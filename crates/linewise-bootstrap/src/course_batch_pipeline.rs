@@ -56,8 +56,8 @@ struct BatchSink {
     source_ms: u64,
     batch: BatchPosition,
 }
-impl StageProgressSink for BatchSink {
-    fn report(&self, mut m: MeasuredStageProgress) {
+impl BatchSink {
+    fn normalized(&self, mut m: MeasuredStageProgress) -> MeasuredStageProgress {
         m.batch = Some(self.batch.clone());
         if m.stage == CourseBatchStage::Upload {
             let local = m.total.filter(|total| *total > 0).map_or(0, |total| {
@@ -82,7 +82,18 @@ impl StageProgressSink for BatchSink {
             m.unit = ProgressUnit::AudioMs;
             m.basis = ProgressBasis::WholeSource;
         }
-        self.target.report(m);
+        m
+    }
+}
+impl StageProgressSink for BatchSink {
+    fn report(&self, m: MeasuredStageProgress) {
+        self.target.report(self.normalized(m));
+    }
+    fn report_committed(&self, m: MeasuredStageProgress) {
+        self.target.report_committed(self.normalized(m));
+    }
+    fn persistence_failure_count(&self) -> u64 {
+        self.target.persistence_failure_count()
     }
 }
 #[allow(clippy::too_many_arguments)]
@@ -97,8 +108,41 @@ fn report(
     index: u64,
     count: u64,
 ) {
+    report_with_policy(
+        sink, stage, status, completed, total, basis, unit, index, count, false,
+    );
+}
+#[allow(clippy::too_many_arguments)]
+fn report_committed(
+    sink: &Option<Arc<dyn StageProgressSink>>,
+    stage: CourseBatchStage,
+    status: StageActivity,
+    completed: u64,
+    total: u64,
+    basis: ProgressBasis,
+    unit: ProgressUnit,
+    index: u64,
+    count: u64,
+) {
+    report_with_policy(
+        sink, stage, status, completed, total, basis, unit, index, count, true,
+    );
+}
+#[allow(clippy::too_many_arguments)]
+fn report_with_policy(
+    sink: &Option<Arc<dyn StageProgressSink>>,
+    stage: CourseBatchStage,
+    status: StageActivity,
+    completed: u64,
+    total: u64,
+    basis: ProgressBasis,
+    unit: ProgressUnit,
+    index: u64,
+    count: u64,
+    committed: bool,
+) {
     if let Some(sink) = sink {
-        sink.report(MeasuredStageProgress {
+        let measurement = MeasuredStageProgress {
             stage,
             status,
             basis,
@@ -109,6 +153,26 @@ fn report(
                 index,
                 total: count,
             }),
+        };
+        if committed {
+            sink.report_committed(measurement)
+        } else {
+            sink.report(measurement)
+        }
+    }
+}
+
+/// A saved complete source is not the text consumer's resume batch.
+fn report_complete_asr(sink: &Option<Arc<dyn StageProgressSink>>, duration_ms: u64) {
+    if let Some(sink) = sink {
+        sink.report_committed(MeasuredStageProgress {
+            stage: CourseBatchStage::Asr,
+            status: StageActivity::Completed,
+            basis: ProgressBasis::WholeSource,
+            unit: ProgressUnit::AudioMs,
+            completed: duration_ms,
+            total: Some(duration_ms),
+            batch: None,
         });
     }
 }
@@ -212,7 +276,7 @@ fn start(spec: InputSpec) -> Result<Prefetch, AppError> {
                     .received
                     .fetch_add(recorded.subtitle.cues.len() as u64, Ordering::AcqRel)
                     + recorded.subtitle.cues.len() as u64;
-                report(
+                report_committed(
                     &spec.progress,
                     CourseBatchStage::Asr,
                     if spec.index + 1 == spec.count {
@@ -754,7 +818,7 @@ pub(crate) async fn run(
                 local_chunk_evidence: None,
             })?;
             let done = counters.text_done.fetch_add(added, Ordering::AcqRel) + added;
-            report(
+            report_committed(
                 &progress,
                 CourseBatchStage::Text,
                 if index + 1 == count {
@@ -769,7 +833,7 @@ pub(crate) async fn run(
                 index,
                 count,
             );
-            report(
+            report_committed(
                 &progress,
                 CourseBatchStage::Publish,
                 if index + 1 == count {
@@ -939,7 +1003,13 @@ async fn run_recorded_inner(
         language: request.language.clone(),
     };
     let mut recorded = if stream_local {
-        RecordedSource::start(app, asr, logical, request.media_duration_ms, &request.idempotency_key)?
+        RecordedSource::start(
+            app,
+            asr,
+            logical,
+            request.media_duration_ms,
+            &request.idempotency_key,
+        )?
     } else {
         let recorded = if resolution.is_some() {
             // A saved user decision only authorizes text work, never another ASR.
@@ -1003,17 +1073,7 @@ async fn run_recorded_inner(
     let cancel = app.cancellation_token();
     let progress = app.processing_progress_sink();
     if !recorded.is_live() {
-        report(
-            &progress,
-            CourseBatchStage::Asr,
-            StageActivity::Completed,
-            request.media_duration_ms,
-            request.media_duration_ms,
-            ProgressBasis::WholeSource,
-            ProgressUnit::AudioMs,
-            first_index.min(count - 1),
-            count,
-        );
+        report_complete_asr(&progress, request.media_duration_ms);
     }
     let initial_media = if cursor.is_none() {
         Some(original_media(
@@ -1154,7 +1214,7 @@ async fn run_recorded_inner(
         })?;
         prefix = next_prefix;
         consumed = next;
-        report(
+        report_committed(
             &progress,
             CourseBatchStage::Text,
             if index + 1 == count {
@@ -1169,7 +1229,7 @@ async fn run_recorded_inner(
             index,
             count,
         );
-        report(
+        report_committed(
             &progress,
             CourseBatchStage::Publish,
             if index + 1 == count {
@@ -1304,5 +1364,73 @@ mod recorded_windows_tests {
             (1, false)
         );
         assert_eq!((raw.cues[0].start_ms, raw.cues[0].end_ms), (0, 601000));
+    }
+}
+
+#[cfg(test)]
+mod committed_progress_tests {
+    use super::*;
+    struct Target {
+        normal: AtomicU64,
+        committed: AtomicU64,
+        last: std::sync::Mutex<Option<MeasuredStageProgress>>,
+    }
+    impl StageProgressSink for Target {
+        fn report(&self, _: MeasuredStageProgress) {
+            self.normal.fetch_add(1, Ordering::AcqRel);
+        }
+        fn report_committed(&self, m: MeasuredStageProgress) {
+            self.committed.fetch_add(1, Ordering::AcqRel);
+            *self.last.lock().unwrap() = Some(m);
+        }
+    }
+    #[test]
+    fn complete_source_asr_has_no_text_resume_batch() {
+        let target = Arc::new(Target {
+            normal: AtomicU64::new(0),
+            committed: AtomicU64::new(0),
+            last: std::sync::Mutex::new(None),
+        });
+        let sink = Some(target.clone() as Arc<dyn StageProgressSink>);
+        report_complete_asr(&sink, 4607000);
+        let m = target.last.lock().unwrap().clone().unwrap();
+        assert_eq!(m.completed, 4607000);
+        assert_eq!(m.total, Some(4607000));
+        assert!(m.batch.is_none());
+        assert_eq!(m.status, StageActivity::Completed);
+        assert_eq!(target.committed.load(Ordering::Acquire), 1);
+    }
+    #[test]
+    fn batch_wrapper_preserves_committed_semantics_and_global_counts() {
+        let target = Arc::new(Target {
+            normal: AtomicU64::new(0),
+            committed: AtomicU64::new(0),
+            last: std::sync::Mutex::new(None),
+        });
+        let counters = Arc::new(Counters::default());
+        counters.recognized.store(600000, Ordering::Release);
+        let sink = BatchSink {
+            target: target.clone(),
+            counters,
+            start_ms: 0,
+            end_ms: 600000,
+            source_ms: 1200000,
+            batch: BatchPosition { index: 0, total: 2 },
+        };
+        sink.report_committed(MeasuredStageProgress {
+            stage: CourseBatchStage::Asr,
+            status: StageActivity::Running,
+            basis: ProgressBasis::ReceivedInput,
+            unit: ProgressUnit::Items,
+            completed: 1,
+            total: Some(1),
+            batch: None,
+        });
+        assert_eq!(target.normal.load(Ordering::Acquire), 0);
+        assert_eq!(target.committed.load(Ordering::Acquire), 1);
+        let m = target.last.lock().unwrap().clone().unwrap();
+        assert_eq!(m.completed, 600000);
+        assert_eq!(m.total, Some(1200000));
+        assert_eq!(m.unit, ProgressUnit::AudioMs);
     }
 }

@@ -38,7 +38,17 @@ impl StageProgressSink for WakeSink {
             self.notify();
         }
     }
+    fn report_committed(&self, m: MeasuredStageProgress) {
+        let notify = m.stage == CourseBatchStage::Asr;
+        if let Some(target) = &self.target {
+            target.report_committed(m);
+        }
+        if notify {
+            self.notify();
+        }
+    }
 }
+
 struct Producer {
     chunks: Arc<dyn AsrChunkRepo>,
     parent_request_id: String,
@@ -85,18 +95,7 @@ impl Producer {
                 Ok(recorded) => {
                     self.final_recorded = Some(recorded);
                     if !self.cancel.is_cancelled() {
-                        let count = self.duration_ms.div_ceil(600000);
-                        report(
-                            &self.progress,
-                            CourseBatchStage::Asr,
-                            StageActivity::Completed,
-                            self.duration_ms,
-                            self.duration_ms,
-                            ProgressBasis::WholeSource,
-                            ProgressUnit::AudioMs,
-                            count - 1,
-                            count,
-                        );
+                        report_complete_asr(&self.progress, self.duration_ms);
                     }
                 }
                 Err(error) => self.failure = Some(error),
@@ -291,3 +290,45 @@ impl RecordedSource {
 #[cfg(all(test, feature = "factory-sqlite"))]
 #[path = "local_recorded_stream_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod committed_progress_tests {
+    use super::*;
+    use futures::FutureExt;
+    struct Target {
+        normal: AtomicU64,
+        committed: AtomicU64,
+    }
+    impl StageProgressSink for Target {
+        fn report(&self, _: MeasuredStageProgress) {
+            self.normal.fetch_add(1, Ordering::AcqRel);
+        }
+        fn report_committed(&self, _: MeasuredStageProgress) {
+            self.committed.fetch_add(1, Ordering::AcqRel);
+        }
+    }
+    #[test]
+    fn native_wake_wrapper_preserves_committed_semantics_and_notification() {
+        let target = Arc::new(Target {
+            normal: AtomicU64::new(0),
+            committed: AtomicU64::new(0),
+        });
+        let (send, mut recv) = futures_channel::mpsc::channel(1);
+        let sink = WakeSink {
+            target: Some(target.clone()),
+            wake: Mutex::new(send),
+        };
+        sink.report_committed(MeasuredStageProgress {
+            stage: CourseBatchStage::Asr,
+            status: StageActivity::Running,
+            basis: ProgressBasis::WholeSource,
+            unit: ProgressUnit::AudioMs,
+            completed: 30000,
+            total: Some(630000),
+            batch: None,
+        });
+        assert_eq!(target.normal.load(Ordering::Acquire), 0);
+        assert_eq!(target.committed.load(Ordering::Acquire), 1);
+        assert_eq!(recv.next().now_or_never(), Some(Some(())));
+    }
+}

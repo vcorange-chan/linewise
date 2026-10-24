@@ -646,7 +646,7 @@ impl App {
         raw.lang = request.language.clone();
         if let Some(sink) = self.processing_progress_sink() {
             use linewise_core::course_batches::*;
-            sink.report(MeasuredStageProgress {
+            sink.report_committed(MeasuredStageProgress {
                 stage: CourseBatchStage::Asr,
                 status: StageActivity::Completed,
                 basis: ProgressBasis::WholeSource,

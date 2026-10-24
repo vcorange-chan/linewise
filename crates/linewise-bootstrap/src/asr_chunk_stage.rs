@@ -164,7 +164,7 @@ impl ChunkStagePort {
         if completed >= total && status != StageActivity::Completed {
             return;
         }
-        sink.report(MeasuredStageProgress {
+        sink.report_committed(MeasuredStageProgress {
             stage: CourseBatchStage::Asr,
             status,
             basis: ProgressBasis::WholeSource,

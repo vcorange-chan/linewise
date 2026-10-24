@@ -692,6 +692,17 @@ pub trait ProcessingQueueRepo: Send + Sync {
     ) -> Result<(), StorageError> {
         Err(StorageError::Unsupported)
     }
+    /// Low-frequency durable milestone, always after the producing business
+    /// transaction released its locks. Compatible adapters may delegate.
+    fn record_committed_stage_progress(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+        key: &str,
+        generation: u64,
+        measurement: &crate::course_batches::MeasuredStageProgress,
+    ) -> Result<(), StorageError> {
+        self.record_stage_progress(worker, key, generation, measurement)
+    }
     fn stage_progress(
         &self,
         _key: &str,

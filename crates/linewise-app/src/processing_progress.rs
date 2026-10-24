@@ -239,7 +239,51 @@ struct ScopedStageProgressSink {
     active: ActiveProgress,
     last: Mutex<Vec<(Instant, MeasuredStageProgress)>>,
 }
+impl ScopedStageProgressSink {
+    fn persist(&self, measurement: &MeasuredStageProgress, committed: bool) {
+        if self.active.closed.load(Ordering::Acquire) {
+            return;
+        }
+        let result = if committed {
+            self.active.repo.record_committed_stage_progress(
+                &self.active.worker,
+                &self.active.key,
+                self.active.generation,
+                measurement,
+            )
+        } else {
+            self.active.repo.record_stage_progress(
+                &self.active.worker,
+                &self.active.key,
+                self.active.generation,
+                measurement,
+            )
+        };
+        if result.is_err() {
+            self.active.failures.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+}
 impl StageProgressSink for ScopedStageProgressSink {
+    fn report_committed(&self, measurement: MeasuredStageProgress) {
+        if self.active.closed.load(Ordering::Acquire) {
+            return;
+        }
+        let mut latest = self.last.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(entry) = latest
+            .iter_mut()
+            .find(|(_, p)| p.stage == measurement.stage)
+        {
+            *entry = (Instant::now(), measurement.clone());
+        } else {
+            latest.push((Instant::now(), measurement.clone()));
+        }
+        // Never retain the throttle mutex while waiting for SQLite. Milestones
+        // bypass both the one-second cadence and an earlier dropped equal tick.
+        drop(latest);
+        self.persist(&measurement, true);
+    }
+
     fn report(&self, measurement: MeasuredStageProgress) {
         if self.active.closed.load(Ordering::Acquire) {
             return;
@@ -272,21 +316,67 @@ impl StageProgressSink for ScopedStageProgressSink {
         if self.active.closed.load(Ordering::Acquire) {
             return;
         }
-        if self
-            .active
-            .repo
-            .record_stage_progress(
-                &self.active.worker,
-                &self.active.key,
-                self.active.generation,
-                &measurement,
-            )
-            .is_err()
-        {
-            self.active.failures.fetch_add(1, Ordering::Relaxed);
-        }
+        self.persist(&measurement, false);
     }
     fn persistence_failure_count(&self) -> u64 {
         self.active.failures.load(Ordering::Relaxed)
+    }
+}
+
+#[cfg(test)]
+mod committed_progress_tests {
+    use super::*;
+    use linewise_core::course_batches::{
+        CourseBatchStage, ProgressBasis, ProgressUnit, StageActivity,
+    };
+    #[test]
+    fn committed_bypasses_equal_tick_suppression_and_errors_stay_diagnostic() {
+        let stores = linewise_storage::SqliteStores::memory().unwrap();
+        let sink = ScopedStageProgressSink {
+            active: ActiveProgress {
+                identity: Arc::new(()),
+                closed: Arc::new(AtomicBool::new(false)),
+                failures: Arc::new(AtomicU64::new(0)),
+                batch_stage_revisits: Arc::new(AtomicBool::new(false)),
+                key: "missing-job".into(),
+                generation: 1,
+                worker: WorkerLease {
+                    owner_id: "owner".into(),
+                    term: 1,
+                },
+                repo: stores.queue,
+            },
+            last: Mutex::new(Vec::new()),
+        };
+        let m = MeasuredStageProgress {
+            stage: CourseBatchStage::Text,
+            status: StageActivity::Running,
+            basis: ProgressBasis::ReceivedInput,
+            unit: ProgressUnit::Items,
+            completed: 2,
+            total: Some(10),
+            batch: None,
+        };
+        sink.report(m.clone());
+        assert_eq!(sink.persistence_failure_count(), 1);
+        sink.report(m.clone());
+        assert_eq!(
+            sink.persistence_failure_count(),
+            1,
+            "equal ordinary tick is suppressed"
+        );
+        sink.report_committed(m.clone());
+        assert_eq!(
+            sink.persistence_failure_count(),
+            2,
+            "equal committed event must reach the fenced repository"
+        );
+        sink.active.closed.store(true, Ordering::Release);
+        sink.report_committed(m);
+        assert_eq!(
+            sink.persistence_failure_count(),
+            2,
+            "closed scope stays closed"
+        );
     }
 }

@@ -53,13 +53,33 @@ pub(super) fn record(
     generation: u64,
     measurement: &MeasuredStageProgress,
 ) -> Result<(), StorageError> {
+    record_with_policy(stores, worker, key, generation, measurement, false)
+}
+pub(super) fn record_committed(
+    stores: &SqliteStores,
+    worker: &WorkerLease,
+    key: &str,
+    generation: u64,
+    measurement: &MeasuredStageProgress,
+) -> Result<(), StorageError> {
+    record_with_policy(stores, worker, key, generation, measurement, true)
+}
+fn record_with_policy(
+    stores: &SqliteStores,
+    worker: &WorkerLease,
+    key: &str,
+    generation: u64,
+    measurement: &MeasuredStageProgress,
+    committed: bool,
+) -> Result<(), StorageError> {
     // Frequent observations may be dropped rather than stall audio upload.
     // Terminal observations follow completed business transactions and must
     // survive short connection contention; failures remain diagnostic only.
-    let mut connection = if matches!(
-        measurement.status,
-        StageActivity::Completed | StageActivity::Failed | StageActivity::Stopped
-    ) {
+    let mut connection = if committed
+        || matches!(
+            measurement.status,
+            StageActivity::Completed | StageActivity::Failed | StageActivity::Stopped
+        ) {
         stores.lock()?
     } else {
         stores
@@ -95,6 +115,37 @@ pub(super) fn record(
         .iter_mut()
         .find(|p| p.stage == measurement.stage)
     {
+        // Delayed ordinary callbacks cannot roll back a committed global ASR
+        // cursor or published text prefix. Cleanup/translation received-input
+        // counters intentionally retain their existing reset/growth behavior.
+        let stale_tick = !committed
+            && matches!(
+                measurement.status,
+                StageActivity::Running | StageActivity::Waiting | StageActivity::WaitingForProvider
+            )
+            && matches!(
+                measurement.stage,
+                linewise_core::course_batches::CourseBatchStage::Asr
+                    | linewise_core::course_batches::CourseBatchStage::Text
+            )
+            && existing.basis == measurement.basis
+            && existing.unit == measurement.unit
+            && (measurement.completed < existing.completed
+                || measurement
+                    .total
+                    .zip(existing.total)
+                    .is_some_and(|(new, old)| new < old)
+                || (existing.total.is_some() && measurement.total.is_none())
+                || (existing.status == StageActivity::Completed
+                    && existing.view().measurement_issue.is_none())
+                || measurement
+                    .batch
+                    .as_ref()
+                    .zip(existing.batch.as_ref())
+                    .is_some_and(|(new, old)| new.index < old.index));
+        if stale_tick {
+            return Ok(());
+        }
         *existing = measurement.clone();
     } else {
         next.stages.push(measurement.clone());
@@ -223,5 +274,100 @@ mod tests {
                 matches!(record(&stores, &owner(), "job", 1, &measurement(status)), Err(StorageError::Io(message)) if message == "progress storage is busy")
             );
         }
+    }
+    #[test]
+    fn running_committed_milestone_waits_short_lock_and_is_not_dropped() {
+        let stores = stores();
+        let held = stores.connection.lock().unwrap();
+        let mut milestone = measurement(StageActivity::Running);
+        milestone.stage = CourseBatchStage::Text;
+        milestone.completed = 20;
+        milestone.total = Some(100);
+        thread::scope(|scope| {
+            let (started_tx, started_rx) = mpsc::channel();
+            let (done_tx, done_rx) = mpsc::channel();
+            let stores = &stores;
+            let milestone = &milestone;
+            let writer = scope.spawn(move || {
+                started_tx.send(()).unwrap();
+                done_tx
+                    .send(record_committed(stores, &owner(), "job", 1, milestone))
+                    .unwrap();
+            });
+            started_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+            assert!(matches!(
+                done_rx.recv_timeout(Duration::from_millis(100)),
+                Err(mpsc::RecvTimeoutError::Timeout)
+            ));
+            drop(held);
+            done_rx
+                .recv_timeout(Duration::from_secs(2))
+                .unwrap()
+                .unwrap();
+            writer.join().unwrap();
+        });
+        let rows = get(&stores.connection.lock().unwrap(), "job").unwrap();
+        assert_eq!(rows[0].measurement, milestone);
+        assert_eq!(rows[0].percent, Some(20));
+        assert_eq!(rows[0].measurement.status, StageActivity::Running);
+    }
+    #[test]
+    fn stale_ticks_cannot_regress_committed_asr_or_text_counts_totals_or_completion() {
+        for stage in [CourseBatchStage::Asr, CourseBatchStage::Text] {
+            let stores = stores();
+            let mut committed = measurement(StageActivity::Running);
+            committed.stage = stage;
+            committed.completed = 20;
+            committed.total = Some(100);
+            committed.batch =
+                Some(linewise_core::course_batches::BatchPosition { index: 2, total: 8 });
+            record_committed(&stores, &owner(), "job", 1, &committed).unwrap();
+            for variant in 0..4 {
+                let mut stale = committed.clone();
+                match variant {
+                    0 => stale.completed = 10,
+                    1 => stale.total = Some(50),
+                    2 => stale.total = None,
+                    _ => stale.batch.as_mut().unwrap().index = 1,
+                }
+                record(&stores, &owner(), "job", 1, &stale).unwrap();
+                assert_eq!(
+                    get(&stores.connection.lock().unwrap(), "job").unwrap()[0].measurement,
+                    committed
+                );
+            }
+            committed.status = StageActivity::Completed;
+            committed.completed = 100;
+            record_committed(&stores, &owner(), "job", 1, &committed).unwrap();
+            let mut late = committed.clone();
+            late.status = StageActivity::Running;
+            record(&stores, &owner(), "job", 1, &late).unwrap();
+            assert_eq!(
+                get(&stores.connection.lock().unwrap(), "job").unwrap()[0].measurement,
+                committed
+            );
+        }
+    }
+    #[test]
+    fn committed_milestone_retains_generation_and_cancellation_fences() {
+        let stores = stores();
+        let p = measurement(StageActivity::Running);
+        assert!(matches!(
+            record_committed(&stores, &owner(), "job", 2, &p),
+            Err(StorageError::Conflict(_))
+        ));
+        stores
+            .connection
+            .lock()
+            .unwrap()
+            .execute("UPDATE processing_jobs SET cancel_requested=1", [])
+            .unwrap();
+        assert!(matches!(
+            record_committed(&stores, &owner(), "job", 1, &p),
+            Err(StorageError::Conflict(_))
+        ));
+        assert!(get(&stores.connection.lock().unwrap(), "job")
+            .unwrap()
+            .is_empty());
     }
 }

@@ -571,6 +571,15 @@ impl ProcessingQueueRepo for SqliteStores {
     ) -> Result<(), StorageError> {
         super::stage_progress::record(self, worker, key, generation, measurement)
     }
+    fn record_committed_stage_progress(
+        &self,
+        worker: &WorkerLease,
+        key: &str,
+        generation: u64,
+        measurement: &linewise_core::course_batches::MeasuredStageProgress,
+    ) -> Result<(), StorageError> {
+        super::stage_progress::record_committed(self, worker, key, generation, measurement)
+    }
     fn stage_progress(
         &self,
         key: &str,

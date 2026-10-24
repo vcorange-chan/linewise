@@ -405,17 +405,32 @@ fn fixture(cancel: bool, resume: bool, degrade: bool) {
             );
         }
     }
-    let asr = stores
-        .queue
-        .stage_progress(key)
-        .unwrap()
+    let measured = stores.queue.stage_progress(key).unwrap();
+    let text_progress = measured
+        .iter()
+        .find(|p| p.measurement.stage == CourseBatchStage::Text)
+        .unwrap();
+    let published = measured
+        .iter()
+        .find(|p| p.measurement.stage == CourseBatchStage::Publish)
+        .unwrap();
+    assert_eq!(published.measurement.completed, 1);
+    assert_eq!(
+        text_progress.measurement.completed,
+        first.raw.cues.len() as u64,
+        "published prefix and committed text count must agree"
+    );
+    let asr = measured
         .into_iter()
         .find(|p| p.measurement.stage == CourseBatchStage::Asr)
         .unwrap();
-    assert!(asr.measurement.completed <= 600000);
+    assert_eq!(
+        asr.measurement.completed, 600000,
+        "accepted-cursor milestone must survive contention before prefix becomes visible"
+    );
     assert_eq!(asr.measurement.status, StageActivity::Running);
-    // High-frequency progress is best effort; accepted SQLite evidence is the
-    // authoritative proof that exactly 20 completed chunks are available.
+    // The low-frequency accepted-cursor milestone is durable; exact raw/cursor
+    // evidence independently proves the same twenty completed chunks.
     let logical = LocalAsrRequest {
         operation: "transcribe_audio".into(),
         audio_path: root.0.join("source.wav").to_str().unwrap().into(),

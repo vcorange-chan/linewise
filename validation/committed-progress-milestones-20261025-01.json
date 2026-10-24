@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-25",
+  "base_contract": "495c4ee contains the backward-compatible StageProgressSink default method; this batch adds production milestone implementations and call sites",
+  "scope": "Reliable accepted-ASR and published-prefix progress; no request/dispatch/schema changes",
+  "source_files": [
+    "crates/linewise-core/src/ports.rs",
+    "crates/linewise-app/src/processing_progress.rs",
+    "crates/linewise-app/src/audio_import.rs",
+    "crates/linewise-bootstrap/src/asr_chunk_stage.rs",
+    "crates/linewise-bootstrap/src/course_batch_pipeline.rs",
+    "crates/linewise-bootstrap/src/local_recorded_stream.rs",
+    "crates/linewise-bootstrap/src/local_recorded_stream_tests.rs",
+    "crates/linewise-storage/src/processing_queue.rs",
+    "crates/linewise-storage/src/stage_progress.rs"
+  ],
+  "implementation": [
+    "QueueRepo default-compatible record_committed_stage_progress is overridden by SQLite to wait for its short connection mutex; business scope/generation/cancellation fences are unchanged",
+    "Scoped sink committed observations bypass one-second throttle and equal-tick suppression; persistence errors remain diagnostic counters and never replace business success",
+    "Native accepted cursor, saved whole ASR response and completed course append use committed observations after their transactions return; normal packet/UI ticks retain try_lock",
+    "Batch and native-wake wrappers forward committed semantics without inventing counts",
+    "Delayed ordinary ASR/Text observations cannot replace newer counts, known larger totals with smaller/None totals, later batch positions, or valid Completed status with Running; cleanup/translation received-input growth behavior remains unchanged",
+    "Saved whole-source ASR completion carries no text-resume batch index; completed/total remain exact full-source duration"
+  ],
+  "lock_review": [
+    "Chunk accept and course append release their SQLite transaction before committed report",
+    "Scoped sink releases throttle mutex before waiting for SQLite",
+    "Native execution serial gate has no inverse SQLite-held call into native IO; no native IO is introduced under SQLite/playback locks"
+  ],
+  "checks": {
+    "unique_cases": 20,
+    "new_cases": 7,
+    "sqlite_unit": {
+      "passed": 7,
+      "seconds": 0.47,
+      "exit_code": 0,
+      "command": "cargo test -p linewise-storage --lib stage_progress::tests -- --test-threads=1"
+    },
+    "sink_and_projection": {
+      "app_passed": 1,
+      "bootstrap_passed": 3,
+      "exit_code": 0,
+      "command": "cargo test -p linewise-app -p linewise-bootstrap --features linewise-bootstrap/factory-media,linewise-bootstrap/factory-sqlite,linewise-bootstrap/factory-http,linewise-bootstrap/factory-native-ctc --lib committed_progress_tests -- --test-threads=1"
+    },
+    "existing_stage_integration": {
+      "passed": 5,
+      "seconds": 0.32,
+      "exit_code": 0,
+      "command": "cargo test -p linewise-storage --test stage_progress"
+    },
+    "strengthened_native_stream": {
+      "passed": 4,
+      "seconds": 10.04,
+      "exit_code": 0,
+      "proof": "At visible translated first prefix: ASR committed count exactly 600000/630000, Text committed count equals published raw cue count, Publish=1; controlled model remains held at next chunk; existing cancel/resume/window-diagnostic cases retained"
+    },
+    "strict": {
+      "exit_code": 0,
+      "command": "cargo clippy -p linewise-core -p linewise-storage -p linewise-app -p linewise-bootstrap --features linewise-bootstrap/factory-media,linewise-bootstrap/factory-sqlite,linewise-bootstrap/factory-http,linewise-bootstrap/factory-native-ctc --lib --test stage_progress -- -D warnings"
+    },
+    "first_run_failures": [],
+    "diff_check": 0
+  },
+  "limits": [
+    "Current fixed GUI binary was not modified by these source checks",
+    "No model, external API, full workspace test, installer or manual listening run in this batch",
+    "Optional batch-review publication remains a separate following task; this commit contains no review behavior or mode changes"
+  ],
+  "target": "D:/Projects/Linewise-integration-20261020/target",
+  "jobs": 1
+}
