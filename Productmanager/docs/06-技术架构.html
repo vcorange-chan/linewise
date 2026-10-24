@@ -27,7 +27,7 @@ strong{color:#fff}
 </style></head><body><div class="wrap">
 <div class="banner">本页由 <code>06-技术架构.md</code> 单源脚本生成（U0 改图任务，2026-10-17）；md 为唯一事实源，改 md 后重新生成。</div>
 <h1>06 · 技术架构（v2 定稿）</h1>
-<p><strong>当前交付范围（2026-10-21补记，ADR-CODEX-11）：本轮极客版优先云制课、正常媒体播放和Windows/Android学习闭环，客户端直连用户配置的第三方服务；本机Whisper、离线制作及原生TXT强制对齐留在独立下一版。云版用户不需要Python、PyTorch或本机模型；无可靠时间的TXT只作为阅读稿。下文完整目标设计与历史选型不代表当前安装包已交付，实际状态以PROGRESS.md和DEVELOPMENT.md为准。</strong></p>
+<p><strong>历史交付范围快照（2026-10-21补记，ADR-CODEX-11）：本轮极客版优先云制课、正常媒体播放和Windows/Android学习闭环，客户端直连用户配置的第三方服务；本机Whisper、离线制作及原生TXT强制对齐留在独立下一版。云版用户不需要Python、PyTorch或本机模型；无可靠时间的TXT只作为阅读稿。下文完整目标设计与历史选型不代表当前安装包已交付，实际状态以PROGRESS.md和DEVELOPMENT.md为准。</strong></p>
 <blockquote>契约驱动的可替换壳架构。本文取代 v1，为 5 轮架构评审收敛后的定稿版。</blockquote>
 <hr>
 <h2>1. 定稿说明</h2>
@@ -85,7 +85,7 @@ strong{color:#fff}
 <p><strong>命令目录</strong>：意图，返回 Ack/错误，写命令必带 idempotency_key。示例：import_material / start_processing / resume / cancel / submit_dictation / apply_revision / seek_sentence / undo / redo / sync / set_cloud_consent / ota 命令族。交互边界命令化：<code>dictation_input(text, composition_active)</code>（IME 组词期不判分）；ADR-CODEX-10：Rust统一决定句末自动暂停策略；连续/逐句共用处理版音频与清洗文本。Mode立即更新暂停策略并保持位置/当前句/音轨/playing或paused，不触发换源、seek或自动播放；UI只转发意图、渲染投影，传输层只串行执行与隔离旧代。</p>
 <p><strong>查询通道</strong>：幂等只读可任意重发，最小形态=初始快照+事件流 fold，ViewState 即其返回 schema。</p>
 <p><strong>事件目录</strong>：单向推送，UI 不轮询；负载带单调序号（轮询兜底只拉增量）。增量事件：TaskStageChanged（Stage 类型化枚举 asr/segment/refill/resegment/rewrite/mute/translate/export；export＝学习数据导出（错题/复习 JSON，用户可取文件）；学习总结导出＝未来需求登记，ADR-U0-05）、QuotaEntitlementChanged、ModelStateChanged/ModelDownloadProgress、SentenceScored、SilenceDegraded、CloudConsentChanged。</p>
-<p>节流契约分层：契约部分=进度事件 percent 单调非减、允许合并丢中间值、每 stage 至少一条、终态事件必达携最终值（进 golden 断言）；实现部分=200ms 间隔等数值留实现文档可调。</p>
+<p>节流与进度契约分层（ADR-CODEX-15）：单批同一输入版本的完成量和终态不倒退；ASR按全课时长计，文本等按当前已获输入计。新批扩大分母时百分比允许下降，须携分子、分母、单位、批次和版本，替代“所有percent全局单调”的断言。上传与识别完成分开，供应商未知比例不伪造。允许合并中间事件，终态和最新已保存快照可恢复；节流只改通知频率，不改事实或结算。旧协议/历史golden保留，新分母语义应版本化，不能重新解释旧字段。</p>
 <p><strong>回放确定性规则</strong>（被 headless diff=0、事件 golden、双 driver trace 三处引用）：墙钟时间戳→单调序号；实例 id→稳定 id；计量字段（延迟/内存）标记不可比对；未归一字段白名单封闭。这是 diff=0 公式的前置条件。</p>
 <p><strong>幂等信封</strong>：全部写命令信封 <code>idempotency_key: Uuid(v7)</code> 壳生成、重试复用同键；session 层落盘键表去重，TTL 24h，同键返回首次结果（防抖层；任务身份与计费账本分层见 §10.8 三表，ADR-U0-08）。</p>
 <h3>3.2 ViewState schema</h3>
@@ -235,4 +235,12 @@ struct EditOp {
 <li>core 按工序填算法；<strong>app crate 创建锚点=第一个真实消费者（headless）需要驱动完整流程之日，headless 壳与 app 同日创建</strong>——headless 是契约冻结后每次变更的守护，晚于 UI 壳出现则"契约先行"在第一行 UI 代码落地时即失去自动验证。</li>
 <li>端到端冒烟 harness 常驻，作 core 填充期接口假设校验。</li>
 </ol>
-</div><section><h2>15. 代码补漏登记（2026-10-17）</h2><p>ADR-CODEX-01：用户批准请求 UUID 与业务去重键分离，替代 §10.8 与 02-R1 的混用表述。原始轨不删除重叠正文，派生轨合并重叠簇并撤销词级精度；无效区间/词戳显式报错。LRC end_estimated 向下传递为 Degraded，媒体真实终点确认后解除。采纳记录与 grounded 分开，用户采纳不制造音频依据。当前 EditScript 仅支持版本 2，不支持版本须先走显式迁移再校验；无隐式猜测迁移。FFI api_version=2（字幕终点精度字段），domain 行版本与 provider_contract 各自演进。Checkpoint 执行器的完备性检查独立于只校顺序的 validate_dispatch_order。原 ADR-U0-04 设备规范序不等于 FSRS 时间序，跨设备调度接线前须另定时钟偏差/迟到策略。Q9 装配根选择按 deliverables/q9-composition-roots.md 定稿落实：app、bootstrap、headless 同批创建。实际验收与待办见仓库 DEVELOPMENT.md。</p></section></body></html>
+</div><section><h2>15. 代码补漏登记（2026-10-17）</h2><p>ADR-CODEX-01：用户批准请求 UUID 与业务去重键分离，替代 §10.8 与 02-R1 的混用表述。原始轨不删除重叠正文，派生轨合并重叠簇并撤销词级精度；无效区间/词戳显式报错。LRC end_estimated 向下传递为 Degraded，媒体真实终点确认后解除。采纳记录与 grounded 分开，用户采纳不制造音频依据。当前 EditScript 仅支持版本 2，不支持版本须先走显式迁移再校验；无隐式猜测迁移。FFI api_version=2（字幕终点精度字段），domain 行版本与 provider_contract 各自演进。Checkpoint 执行器的完备性检查独立于只校顺序的 validate_dispatch_order。原 ADR-U0-04 设备规范序不等于 FSRS 时间序，跨设备调度接线前须另定时钟偏差/迟到策略。Q9 装配根选择按 deliverables/q9-composition-roots.md 定稿落实：app、bootstrap、headless 同批创建。实际验收与待办见仓库 DEVELOPMENT.md。</p></section><section><p>2026-10-24增量：分批流水、同课追加、真实阶段进度及删除列表一致性见ADR-CODEX-15，需求不代签实现/包/设备验收。Windows英文句级离线收口见ADR-CODEX-14；2026-10-21云版范围仅为历史快照。</p></section>
+<section>
+<h2>16. 分批执行、进度投影与课程追加（ADR-CODEX-15）</h2>
+<p>共享Rust沿用既有任务/UUID、原件、恢复和完成收条，增加约10分钟处理窗口及各阶段事实；不建第二工作流或页面队列。批次绑定材料/处理配方/窗口范围，接缝和时间映射共用同一实现；后一批ASR可与前一批文本/媒体重叠，各批依赖顺序不变，有界在途与背压适应设备和服务能力。</p>
+<p>录音文件识别只承担课程ASR；实时流式识别只承担麦克风听写。用途路由和传输能力独立，凭据可复用；录音文件接口失败不静默回退流式。历史StreamingFile身份只供既有任务和已存raw按原身份恢复，不能将旧接口冒充新极速接口；供应商适配负责协议归一，不决定课程发布。</p>
+<p>同一课程原子追加可靠内容/媒体与稳定句身份，不覆盖播放中文件，不重置当前句、位置或输入。客户端观察课程版本局部刷新。删除撤销旧代次后续发布权并使列表/详情/缓存失效，迟到批次和旧查询不能复活；未来服务端复用命令语义，账号和训练留后续。</p>
+<p>上传音频位置、已保存识别覆盖、各阶段完成/已获输入量、批次与观测时间分别报告；未知供应商比例不伪造。新增可增长分母和课程版本字段须版本化兼容，Flutter/headless不各写算法；迁移和桥接以实现证据为准，不因本文宣称已经完成。见<a href="ADR-CODEX-15-分批可用课程与真实阶段进度.md">专门ADR</a>。</p>
+</section>
+</body></html>
