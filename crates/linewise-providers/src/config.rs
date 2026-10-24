@@ -9,6 +9,7 @@ pub enum Operation {
     GroupFragments,
     RewriteSentence,
     VerifyEquivalence,
+    ReviewBatch,
     Translate,
 }
 impl Operation {
@@ -17,6 +18,7 @@ impl Operation {
             "group_fragments" => Ok(Self::GroupFragments),
             "rewrite_sentence" => Ok(Self::RewriteSentence),
             "verify_equivalence" => Ok(Self::VerifyEquivalence),
+            "review_batch" => Ok(Self::ReviewBatch),
             "translate" => Ok(Self::Translate),
             _ => Err(invalid("unsupported processing operation")),
         }
@@ -35,6 +37,21 @@ pub struct ChatProfile {
     /// Explicit wire dialect; absent preserves the historical request and identity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request_options: Option<ChatRequestOptions>,
+}
+
+impl ChatProfile {
+    /// Only the new versioned batch-review role overrides a supported dialect.
+    /// Historical equivalence requests retain their configured wire options.
+    pub fn effective_request_options(&self, operation: Operation) -> Option<ChatRequestOptions> {
+        match (&self.request_options, operation) {
+            (Some(ChatRequestOptions::Deepseek { .. }), Operation::ReviewBatch) => {
+                Some(ChatRequestOptions::Deepseek {
+                    thinking: DeepSeekThinking::Enabled,
+                })
+            }
+            _ => self.request_options.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,7 +80,7 @@ impl OperationRoutes {
         match operation {
             Operation::GroupFragments => &self.group_fragments,
             Operation::RewriteSentence => &self.rewrite_sentence,
-            Operation::VerifyEquivalence => &self.verify_equivalence,
+            Operation::VerifyEquivalence | Operation::ReviewBatch => &self.verify_equivalence,
             Operation::Translate => &self.translate,
         }
         .as_deref()

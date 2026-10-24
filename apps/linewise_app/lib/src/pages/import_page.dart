@@ -316,7 +316,7 @@ class _ImportPageState extends State<ImportPage> {
                 : null,
           ),
           const SizedBox(height: 6),
-          const Text('未选择语言时只制作识别原文课程，不自动调用整理和翻译；之后仍可到审查页处理。'),
+          const Text('未选语言时不生成译文；若已配置可选批次核对，仍会先整理和核对文稿。纯离线模式保留原文原声。'),
         ],
         if (_subtitle != null) const Text('本次使用配套字幕或文稿；整理和翻译可在审查页明确发起。'),
         const SizedBox(height: 12),

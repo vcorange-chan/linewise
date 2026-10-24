@@ -62,7 +62,6 @@ fn plan(config: Value) -> Result<CheckPlan, String> {
     let missing_routes = [
         (Operation::GroupFragments, "group_fragments"),
         (Operation::RewriteSentence, "rewrite_sentence"),
-        (Operation::VerifyEquivalence, "verify_equivalence"),
         (Operation::Translate, "translate"),
     ]
     .into_iter()
@@ -72,10 +71,9 @@ fn plan(config: Value) -> Result<CheckPlan, String> {
     let mut references = BTreeSet::new();
     for profile in chat.profiles {
         references.insert(profile.credential_ref.clone());
-        let uses = [
+        let mut uses: Vec<_> = [
             (Operation::GroupFragments, "group_fragments"),
             (Operation::RewriteSentence, "rewrite_sentence"),
-            (Operation::VerifyEquivalence, "verify_equivalence"),
             (Operation::Translate, "translate"),
         ]
         .into_iter()
@@ -83,13 +81,35 @@ fn plan(config: Value) -> Result<CheckPlan, String> {
             (chat.routes.profile_id(operation) == Some(profile.id.as_str())).then_some(name)
         })
         .collect();
-        planned.push(PlannedCheck {
-            domain: "chat",
-            profile_id: profile.id.clone(),
-            model: profile.model.clone(),
-            uses,
-            target: AvailabilityTarget::Chat(profile),
-        });
+        let reviewer = chat.routes.profile_id(Operation::ReviewBatch) == Some(profile.id.as_str());
+        let separate_role = reviewer
+            && !uses.is_empty()
+            && profile.effective_request_options(Operation::ReviewBatch) != profile.request_options;
+        if reviewer && !separate_role {
+            uses.push("verify_equivalence");
+        }
+        if separate_role || !reviewer {
+            planned.push(PlannedCheck {
+                domain: "chat",
+                profile_id: profile.id.clone(),
+                model: profile.model.clone(),
+                uses: uses.clone(),
+                target: AvailabilityTarget::Chat(profile.clone()),
+            });
+        }
+        if reviewer {
+            planned.push(PlannedCheck {
+                domain: "chat",
+                profile_id: profile.id.clone(),
+                model: profile.model.clone(),
+                uses: if separate_role {
+                    vec!["verify_equivalence"]
+                } else {
+                    uses
+                },
+                target: AvailabilityTarget::BatchReview(profile),
+            });
+        }
     }
     if let Some(settings) = speech {
         for profile in &settings.profiles {
@@ -147,7 +167,15 @@ pub async fn command(value: &Value) -> Result<Option<String>, String> {
     let mut completed = stream::iter(planned.into_iter().enumerate().map(|(index, item)| {
         let secrets = secrets.clone();
         async move {
-            let outcome = availability::check(item.target, secrets).await;
+            let mut outcome = availability::check(item.target, secrets).await;
+            if item.uses == ["verify_equivalence"]
+                && outcome.status != availability::ServiceCheckStatus::Available
+            {
+                outcome.message = format!(
+                    "可选批次核对检查未完成；其余服务设置仍可保存。{}",
+                    outcome.message
+                );
+            }
             (
                 index,
                 CheckResult {
@@ -201,7 +229,7 @@ mod tests {
         .unwrap();
         assert_eq!(checks.len(), 1);
         assert_eq!(checks[0].uses, ["group_fragments", "translate"]);
-        assert_eq!(missing_routes, ["rewrite_sentence", "verify_equivalence"]);
+        assert_eq!(missing_routes, ["rewrite_sentence"]);
         assert_eq!(references.into_iter().collect::<Vec<_>>(), ["one-version"]);
     }
 
@@ -222,6 +250,25 @@ mod tests {
         assert_eq!(missing, ["group_fragments"]);
         assert_eq!(checks[0].uses, ["rewrite_sentence", "translate"]);
     }
+    #[test]
+    fn optional_reviewer_does_not_create_missing_route_and_distinct_wire_roles_are_checked_separately(
+    ) {
+        let (checks, _, missing) = plan(json!({
+            "profiles":[{"id":"one","endpoint":"https://example.invalid/chat","model":"model","credential_ref":"key","timeout_ms":1000,
+                "request_options":{"dialect":"deepseek","thinking":"disabled"}}],
+            "routes":{"group_fragments":"one","translate":"one","verify_equivalence":"one"}
+        })).unwrap();
+        assert_eq!(missing, ["rewrite_sentence"]);
+        assert_eq!(checks.len(), 2);
+        assert_eq!(checks[0].uses, ["group_fragments", "translate"]);
+        assert_eq!(checks[1].uses, ["verify_equivalence"]);
+        assert!(matches!(checks[0].target, AvailabilityTarget::Chat(_)));
+        assert!(matches!(
+            checks[1].target,
+            AvailabilityTarget::BatchReview(_)
+        ));
+    }
+
     #[test]
     fn one_dual_capability_profile_gets_one_live_check_when_used_for_dictation() {
         let (checks, _, _) = plan(json!({"profiles":[],"routes":{},"speech":{
@@ -252,7 +299,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             serde_json::from_str::<Value>(&result).unwrap(),
-            json!({"results":[{"domain":"configuration","uses":["group_fragments","rewrite_sentence","verify_equivalence","translate"],"status":"unverified","code":"settings.operation_not_configured","message":"以下文字用途尚未选择服务；使用这些用途前请完成选择。设置仍已保存。"}]})
+            json!({"results":[{"domain":"configuration","uses":["group_fragments","rewrite_sentence","translate"],"status":"unverified","code":"settings.operation_not_configured","message":"以下文字用途尚未选择服务；使用这些用途前请完成选择。设置仍已保存。"}]})
         );
     }
 
@@ -333,15 +380,13 @@ mod tests {
             "config": {"profiles":[
                 {"id":"first","endpoint":endpoint,"model":"good","credential_ref":"new-good","timeout_ms":1000},
                 {"id":"second","endpoint":endpoint,"model":"bad","credential_ref":"new-bad","timeout_ms":1000}
-            ],"routes":{"group_fragments":"first","rewrite_sentence":"first","translate":"first"}},
+            ],"routes":{"group_fragments":"first","rewrite_sentence":"first","translate":"first","verify_equivalence":"second"}},
             "secrets":{"new-good":"current-good","new-bad":"current-bad","orphan":"invalid\nold key"}
         }}))).unwrap().unwrap();
         assert_eq!(peer.join().unwrap(), 2);
         let parsed: Value = serde_json::from_str(&result).unwrap();
         let rows = parsed["results"].as_array().unwrap();
-        assert_eq!(rows.len(), 3);
-        assert_eq!(rows[2]["uses"], json!(["verify_equivalence"]));
-        assert_eq!(rows[2]["code"], "settings.operation_not_configured");
+        assert_eq!(rows.len(), 2);
         assert_eq!(rows[0]["profile_id"], "first");
         assert_eq!(
             rows[0]["uses"],
@@ -351,6 +396,10 @@ mod tests {
         assert_eq!(rows[1]["profile_id"], "second");
         assert_eq!(rows[1]["status"], "failed");
         assert_eq!(rows[1]["http_status"], 401);
+        assert!(rows[1]["message"]
+            .as_str()
+            .unwrap()
+            .contains("可选批次核对检查未完成"));
         for secret in ["current-good", "current-bad", "invalid\nold key"] {
             assert!(!result.contains(secret));
         }

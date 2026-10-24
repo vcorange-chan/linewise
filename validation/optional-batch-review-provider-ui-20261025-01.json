@@ -1,0 +1,66 @@
+{
+  "date": "2026-10-25",
+  "scope": "Optional batch reviewer provider routes, supported thinking policy, settings and new Dart admission modes",
+  "status": "provider_and_dart_verified_bootstrap_and_app_integration_pending",
+  "decisions": [
+    "Reuse optional routes.verify_equivalence for new review_batch; retain legacy verify_equivalence behavior and configuration bytes. No new provider route or configuration schema.",
+    "New admission freezes batch_review disabled or configured with thinking_recipe enabled_v1. Historical requests lacking batch_review remain untouched.",
+    "Configured batch review uses supported DeepSeek dialect thinking enabled, independently of the main profile thinking disabled. Other dialects receive no invented thinking fields.",
+    "Review request requires review_recipe batch_review_v1 plus thinking_recipe enabled_v1. Request includes original text and read-only words; response is schema_version 1 plus optional per-sentence corrections, without a model-echoed hash.",
+    "An empty new target_language means source-only cleanup/review, never translation. Pure Windows GPU offline mode never creates preparation because a global reviewer happens to be configured.",
+    "The review route is absent from required-settings diagnostics. Saved-settings checks use the same effective options as production; distinct main/reviewer wire options are checked separately only during explicit save.",
+    "User policy: review errors or unusable results publish existing processed text/translations; do not wait for a choice, force raw fallback or automatically resend. App adoption/publication enforcement belongs to the shared engine implementation, not this provider module."
+  ],
+  "shared_boundaries": {
+    "providers": "ChatProfile.effective_request_options is the shared supported-dialect role policy; HttpRegistry handles the new operation and availability uses the identical payload builder.",
+    "ui": "Select optional review profile through existing field; create explicit new admission modes, preserve historical outbox payloads; no feature-page connectivity probe.",
+    "engine": "Core BatchReviewSpec, typed correction validation, original-word evidence, frozen candidate scope and atomic review/publication gate are implemented separately by batch_contract_engine.",
+    "deferred": "No Kimi-specific thinking adapter without official confirmation; no hosted/account/payment implementation."
+  },
+  "verification": [
+    {
+      "command": "cargo test -j 1 -p linewise-providers --features http --test http_contract --test availability_contract -- --test-threads=1",
+      "result": "passed",
+      "counts": {
+        "http_contract": 16,
+        "availability_contract": 10
+      }
+    },
+    {
+      "command": "cargo clippy -j 1 -p linewise-providers --features http --lib --test http_contract --test availability_contract -- -D warnings",
+      "result": "passed"
+    },
+    {
+      "command": "flutter test --no-pub test/processing_queue_test.dart test/settings_store_test.dart test/speech_settings_test.dart test/settings_initialization_test.dart test/service_model_picker_test.dart",
+      "result": "109 passed; one new fixture lacked a selected course. That fixture was corrected and its isolated case passed."
+    },
+    {
+      "command": "flutter test --no-pub test/processing_queue_test.dart --plain-name \"new audio and Prepare freeze optional reviewer\"",
+      "result": "passed",
+      "count": 1
+    },
+    {
+      "command": "flutter test --no-pub test/processing_queue_test.dart --plain-name \"review without a target\"",
+      "result": "passed",
+      "count": 1
+    },
+    {
+      "command": "flutter test --no-pub test/private_file_picker_test.dart --plain-name \"audio preparation target\"",
+      "result": "passed",
+      "count": 3
+    },
+    {
+      "command": "dart analyze (8 changed Dart files)",
+      "result": "No issues found"
+    },
+    {
+      "command": "bootstrap service_check unit tests",
+      "result": "pending shared App source stability; no claim of integration pass"
+    }
+  ],
+  "limits": [
+    "Current running GUI A, its settings/data/binaries and existing requests are unchanged.",
+    "No real vendor/key/model requests, no packaging, no installation, no speed or quality acceptance.",
+    "Provider and Dart tests do not establish correct reviewer adoption/publication on all App entry points; engine integration must pass separately."
+  ]
+}

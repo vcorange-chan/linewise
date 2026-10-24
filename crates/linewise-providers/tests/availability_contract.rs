@@ -358,3 +358,32 @@ fn explicit_chat_check_uses_the_same_deepseek_thinking_option_as_production() {
         assert_eq!(outcome.status, ServiceCheckStatus::Available);
     }
 }
+
+#[test]
+fn optional_batch_review_check_forces_only_explicit_deepseek_thinking_on() {
+    for configured in [false, true] {
+        let (endpoint, server) = http(
+            200,
+            json!({"choices":[{"finish_reason":"stop","message":{"content":"{\"ok\":true}"}}]}),
+            Duration::ZERO,
+        );
+        let AvailabilityTarget::Chat(mut profile) = chat(endpoint, 2000) else {
+            unreachable!()
+        };
+        if configured {
+            profile.request_options =
+                serde_json::from_value(json!({"dialect":"deepseek","thinking":"disabled"}))
+                    .unwrap();
+        }
+        let outcome = block_on(check(AvailabilityTarget::BatchReview(profile), secrets()));
+        let wire = server.join().unwrap();
+        let end = wire.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let body: Value = serde_json::from_slice(&wire[end + 4..]).unwrap();
+        if configured {
+            assert_eq!(body["thinking"]["type"], "enabled");
+        } else {
+            assert!(body.get("thinking").is_none());
+        }
+        assert_eq!(outcome.status, ServiceCheckStatus::Available);
+    }
+}

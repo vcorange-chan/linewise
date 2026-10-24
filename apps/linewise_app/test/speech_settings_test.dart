@@ -317,7 +317,7 @@ void main() {
       ]);
       expect(find.text('整理句子'), findsOneWidget);
       expect(find.text('文稿整理'), findsOneWidget);
-      expect(find.text('独立核对'), findsOneWidget);
+      expect(find.text('批次核对（可选）'), findsOneWidget);
       expect(find.text('翻译'), findsOneWidget);
       await tester.ensureVisible(_key('save-settings'));
       await tester.tap(_key('save-settings'));

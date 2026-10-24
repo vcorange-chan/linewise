@@ -57,7 +57,7 @@ class SettingsValidationFailure implements Exception {
     'settings.invalid_profile' => '请填写模型名称，检查服务资料和超时设置。',
     'settings.duplicate_profile' => '服务编号重复，请移除重复服务后重新添加。',
     'settings.missing_route_profile' => '某个用途选择的服务已不存在，请重新选择。',
-    'settings.independent_model_required' => '独立核对须选择与文稿整理不同的模型。',
+    'settings.independent_model_required' => '可选批次核对配置后须选择与文稿整理不同的模型。',
     'settings.invalid_endpoint' => '请输入完整的 chat/completions 服务地址。',
     'settings.endpoint_has_extra_parts' => '服务地址不能包含用户名、密码、查询参数或片段。',
     'settings.https_required' => '远程服务地址须使用 HTTPS；本机服务可使用 HTTP。',

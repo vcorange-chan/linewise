@@ -394,7 +394,7 @@ void main() {
             tester.widget<DropdownButtonFormField<String>>(field).initialValue,
             '',
           );
-          expect(find.textContaining('未选择语言时只制作识别原文课程'), findsOneWidget);
+          expect(find.textContaining('未选语言时不生成译文'), findsOneWidget);
           if (target != null) {
             await tester.tap(field);
             await tester.pumpAndSettle();

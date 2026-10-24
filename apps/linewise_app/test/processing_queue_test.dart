@@ -610,6 +610,7 @@ void main() {
         final expected = {
           'target_language': target,
           'translation_recipe': 'neighbor_context_v1',
+          'batch_review': {'mode': 'disabled'},
         };
         expect(intent.payload['preparation'], expected);
         expect(
@@ -626,6 +627,70 @@ void main() {
     },
     skip: !Platform.isWindows,
   );
+
+  test('new audio and Prepare freeze optional reviewer and retries never reinterpret settings', () async {
+    controller.serviceConfig = {
+      'profiles': <dynamic>[],
+      'routes': {'verify_equivalence': 'reviewer'},
+    };
+    api.admissionFailure = StateError('controlled intake unavailable');
+    await controller.importAudio(
+      'private/review.mp4',
+      'en',
+      preparationTargetLanguage: 'zh',
+    );
+    final frozen = (await controller.outbox.pending()).single;
+    expect(frozen.payload['preparation']['batch_review'], {
+      'mode': 'configured',
+      'thinking_recipe': 'enabled_v1',
+    });
+    controller.serviceConfig['routes'] = <String, dynamic>{};
+    api.admissionFailure = null;
+    await controller.retry(frozen);
+    expect(api.writes.last.payload['preparation']['batch_review'], {
+      'mode': 'configured',
+      'thinking_recipe': 'enabled_v1',
+    });
+    controller.course = {'material_id': 'selected', 'sentences': <dynamic>[]};
+    await controller.prepare('zh');
+    expect(api.writes.last.payload['batch_review'], {'mode': 'disabled'});
+    controller.serviceConfig['routes'] = {'verify_equivalence': 'reviewer'};
+    await controller.prepare('zh');
+    expect(api.writes.last.payload['batch_review'], {
+      'mode': 'configured',
+      'thinking_recipe': 'enabled_v1',
+    });
+    final converted = await processingCommand(api.writes.last);
+    expect(
+      converted['prepare']['request']['batch_review'],
+      api.writes.last.payload['batch_review'],
+    );
+  }, skip: !Platform.isWindows);
+
+  test('review without a target checks source only while pure offline ignores global reviewer', () async {
+    controller.serviceConfig = {
+      'profiles': <dynamic>[],
+      'routes': {'verify_equivalence': 'reviewer'},
+      'speech': {
+        'routes': {
+          'file_asr': {'kind': 'local_whisper'},
+        },
+      },
+    };
+    controller.preferences = {
+      'windows_gpu_offline_v1': true,
+      'windows_local_text_services_v1': true,
+    };
+    await controller.importAudio('private/source-only.mp4', 'en');
+    expect(api.writes.last.payload['preparation'], {
+      'target_language': '',
+      'translation_recipe': 'neighbor_context_v1',
+      'batch_review': {'mode': 'configured', 'thinking_recipe': 'enabled_v1'},
+    });
+    controller.preferences = {'windows_gpu_offline_v1': true};
+    await controller.importAudio('private/offline.mp4', 'en');
+    expect(api.writes.last.payload.containsKey('preparation'), isFalse);
+  }, skip: !Platform.isWindows);
 
   test('audio admission retry after reopening keeps the original preparation language', () async {
     api.admissionFailure = StateError('controlled unavailable intake');
@@ -648,6 +713,7 @@ void main() {
     expect(retried.payload['preparation'], {
       'target_language': 'zh',
       'translation_recipe': 'neighbor_context_v1',
+      'batch_review': {'mode': 'disabled'},
     });
     expect(
       (await processingCommand(

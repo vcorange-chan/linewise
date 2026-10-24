@@ -649,3 +649,58 @@ fn explicit_deepseek_options_apply_to_all_operations_without_model_name_inferenc
         }
     }
 }
+
+#[test]
+fn batch_review_reuses_optional_route_with_versioned_thinking_on_without_changing_legacy() {
+    for (operation, expected) in [
+        ("translate", "disabled"),
+        ("verify_equivalence", "disabled"),
+        ("review_batch", "enabled"),
+    ] {
+        let (url, incoming, worker) = server(
+            200,
+            "",
+            envelope(r#"{"schema_version":1,"corrections":[]}"#),
+            0,
+        );
+        let mut cfg = config(url);
+        for p in &mut cfg.profiles {
+            p.request_options =
+                serde_json::from_value(json!({"dialect":"deepseek","thinking":"disabled"}))
+                    .unwrap();
+        }
+        let provider = registry(cfg);
+        let input = json!({"operation":operation,"review_recipe":"batch_review_v1","thinking_recipe":"enabled_v1","scope_hash":"owned-by-app","language":"en","target_language":"zh","items":[]});
+        block_on(provider.send("role-fixture", &serde_json::to_vec(&input).unwrap())).unwrap();
+        let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let body: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+        assert_eq!(body["thinking"]["type"], expected);
+        if operation == "review_batch" {
+            assert_eq!(body["model"], "independent-model");
+            let prompt = body["messages"][0]["content"].as_str().unwrap();
+            assert!(prompt.contains("whole bounded batch"));
+            assert!(prompt.contains("missed permitted cleanup"));
+            assert!(prompt.contains("corrections"));
+            assert!(prompt.contains("Do not echo scope_hash"));
+        }
+        worker.join().unwrap();
+    }
+    let provider = registry(config("https://example.invalid/chat".into()));
+    for input in [
+        json!({"operation":"review_batch"}),
+        json!({"operation":"review_batch","review_recipe":"future","thinking_recipe":"enabled_v1"}),
+        json!({"operation":"review_batch","review_recipe":"batch_review_v1","thinking_recipe":"off"}),
+    ] {
+        assert!(matches!(
+            block_on(provider.send("invalid-review", &serde_json::to_vec(&input).unwrap())),
+            Err(ProviderError::NotSent { .. })
+        ));
+    }
+    let mut cfg = config("https://example.invalid/chat".into());
+    cfg.routes.verify_equivalence = None;
+    assert!(cfg.validate().is_ok());
+    assert!(cfg
+        .profile(linewise_providers::config::Operation::ReviewBatch)
+        .is_err());
+}

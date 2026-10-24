@@ -2,7 +2,7 @@
 //! business calls never invoke this module. One synthetic request, no retry.
 use crate::{
     cloud_asr::{cloud_asr_provider, CloudAsrConfig, CloudAsrErrorDetails},
-    config::{ChatProfile, ProviderConfig, SecretResolver},
+    config::{ChatProfile, Operation, ProviderConfig, SecretResolver},
     realtime_asr::{RealtimeAsrConfig, RealtimeAsrEventKind, RealtimeAsrSession},
     transport::ProviderFailure,
     ProviderError,
@@ -27,6 +27,7 @@ const LIVE_SCOPE: &str = "自有合成测试语音的实时协议；不评判麦
 #[derive(Debug, Clone)]
 pub enum AvailabilityTarget {
     Chat(ChatProfile),
+    BatchReview(ChatProfile),
     FileSpeech(CloudAsrConfig),
     RealtimeSpeech(RealtimeAsrConfig),
 }
@@ -93,7 +94,12 @@ pub async fn check(
         .name("linewise-service-check".into())
         .spawn(move || {
             let outcome = match target {
-                AvailabilityTarget::Chat(profile) => check_chat(profile, secrets),
+                AvailabilityTarget::Chat(profile) => {
+                    check_chat(profile, Operation::Translate, secrets)
+                }
+                AvailabilityTarget::BatchReview(profile) => {
+                    check_chat(profile, Operation::ReviewBatch, secrets)
+                }
                 AvailabilityTarget::FileSpeech(config) => check_file(config, secrets),
                 AvailabilityTarget::RealtimeSpeech(config) => check_live(config, secrets),
             };
@@ -131,7 +137,11 @@ impl Drop for CheckWorker {
     }
 }
 
-fn check_chat(mut profile: ChatProfile, secrets: Arc<dyn SecretResolver>) -> ServiceCheckOutcome {
+fn check_chat(
+    mut profile: ChatProfile,
+    operation: Operation,
+    secrets: Arc<dyn SecretResolver>,
+) -> ServiceCheckOutcome {
     let validation = ProviderConfig {
         profiles: vec![profile.clone()],
         ..Default::default()
@@ -158,6 +168,7 @@ fn check_chat(mut profile: ChatProfile, secrets: Arc<dyn SecretResolver>) -> Ser
     };
     let payload = crate::http::chat_payload(
         &profile,
+        operation,
         "Return one JSON object only: {\"ok\":true}.",
         "Settings connection check. Return JSON.",
     );

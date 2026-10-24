@@ -176,7 +176,7 @@ class _SettingsPageState extends State<SettingsPage> {
   static const _operations = {
     'group_fragments': '整理句子',
     'rewrite_sentence': '文稿整理',
-    'verify_equivalence': '独立核对',
+    'verify_equivalence': '批次核对（可选）',
     'translate': '翻译',
   };
   static const _pathNames = {
@@ -509,7 +509,7 @@ class _SettingsPageState extends State<SettingsPage> {
   List<Widget> _speechFields(SpeechServiceCatalog? catalog, bool available) => [
     const SizedBox(height: 24),
     const Text('语音服务', style: TextStyle(fontSize: 17)),
-    const Text('文件制课识别与听写答题语音输入分别选择，不占用上面的四个文字用途。云识别由本机直接连接你选择的供应商。'),
+    const Text('文件制课识别与听写答题语音输入分别选择，不占用上面的文字用途。云识别由本机直接连接你选择的供应商。'),
     if (_speechCatalogLoading) const Text('正在读取语音能力目录…'),
     if (_speechCatalogError case final message?) Text(message),
     if (catalog == null) const Text('当前客户端未提供语音服务目录；原语音配置仍会保留。'),
@@ -1133,7 +1133,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       contentPadding: EdgeInsets.zero,
                       title: const Text('关闭深度思考／快速响应'),
                       subtitle: const Text(
-                        '仅用于 DeepSeek；保存后对新任务生效，已发送的请求保持原设置。',
+                        '用于 DeepSeek 主处理；批次核对始终开启思考。保存后对新任务生效，已发送的请求保持原设置。',
                       ),
                       value: profile.requestOptions?['thinking'] == 'disabled',
                       onChanged: !available
@@ -1269,7 +1269,9 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
         const SizedBox(height: 10),
-        const Text('独立核对请选择与文稿整理不同的模型。'),
+        const Text(
+          '批次核对可不配置，仍正常制课；配置后请选与文稿整理不同的模型。支持的 DeepSeek 核对请求会开启思考。核对未完成时保存已有处理结果，不自动重发。',
+        ),
         ..._speechFields(speechCatalog, available),
         const SizedBox(height: 24),
         const Text('学习目标', style: TextStyle(fontSize: 17)),
@@ -1508,7 +1510,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
         const Text(
-          '红色表示该项检查失败或尚未验证，设置仍会保留。请按原因核对服务地址、模型 ID 和用途；其他已通过的服务可继续使用。独立核对须选择与文稿整理不同的模型。',
+          '红色表示该项检查失败或尚未验证，设置仍会保留。请按原因核对服务地址、模型 ID 和用途；其他已通过的服务可继续使用。可选批次核对配置后须选择与文稿整理不同的模型。',
         ),
         const SizedBox(height: 24),
         const Text('数据与隐私', style: TextStyle(fontSize: 17)),

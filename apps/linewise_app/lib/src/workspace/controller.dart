@@ -1651,6 +1651,13 @@ class WorkspaceController extends ChangeNotifier {
     });
   }
 
+  Map<String, dynamic> _newBatchReviewSelection() {
+    final reviewer = (serviceConfig['routes'] as Map?)?['verify_equivalence'];
+    return reviewer is String && reviewer.isNotEmpty
+        ? {'mode': 'configured', 'thinking_recipe': 'enabled_v1'}
+        : {'mode': 'disabled'};
+  }
+
   Future<void> importAudio(
     String path,
     String language, {
@@ -1666,10 +1673,13 @@ class WorkspaceController extends ChangeNotifier {
         {
           'source_path': path,
           'language': language,
-          if (preparationTargetLanguage != null)
+          if (!windowsGpuOfflineSelected &&
+              (preparationTargetLanguage != null ||
+                  _newBatchReviewSelection()['mode'] == 'configured'))
             'preparation': {
-              'target_language': preparationTargetLanguage,
+              'target_language': preparationTargetLanguage ?? '',
               'translation_recipe': 'neighbor_context_v1',
+              'batch_review': _newBatchReviewSelection(),
             },
           if (queued && Platform.isAndroid)
             'native_config': {
@@ -1731,6 +1741,7 @@ class WorkspaceController extends ChangeNotifier {
         final receipt = await _write('queue_prepare', {
           'material_id': materialId,
           'target_language': targetLanguage,
+          'batch_review': _newBatchReviewSelection(),
           'translation_recipe': 'neighbor_context_v1',
         }, displayName: course?['display_name'] as String?);
         await _accepted(receipt as Map);
@@ -1740,6 +1751,7 @@ class WorkspaceController extends ChangeNotifier {
         await _write('prepare', {
           'material_id': materialId,
           'target_language': targetLanguage,
+          'batch_review': _newBatchReviewSelection(),
         }) as Map,
       );
       notice = '文稿与译文已保存。';
