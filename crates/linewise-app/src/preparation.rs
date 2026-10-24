@@ -87,6 +87,208 @@ struct Translation {
     translation: String,
 }
 
+#[derive(Clone, Default)]
+struct PreparationAnalysisScope {
+    candidate: Option<std::sync::Arc<std::sync::Mutex<CandidateAnalysisState>>>,
+}
+struct CandidateAnalysisState {
+    expected: linewise_core::execution::MaterialReviewSnapshot,
+    analyses: std::collections::BTreeMap<String, SentenceAnalysis>,
+    choices: std::collections::BTreeMap<String, linewise_core::execution::SentenceChoice>,
+    positions: std::collections::BTreeMap<String, usize>,
+}
+impl PreparationAnalysisScope {
+    fn candidate(expected: linewise_core::execution::MaterialReviewSnapshot) -> Self {
+        let analyses = expected
+            .analyses
+            .iter()
+            .flatten()
+            .map(|a| (a.sentence_id.clone(), a.clone()))
+            .collect();
+        Self {
+            candidate: Some(std::sync::Arc::new(std::sync::Mutex::new(
+                CandidateAnalysisState {
+                    choices: expected
+                        .choices
+                        .iter()
+                        .map(|c| (c.sentence_id.clone(), c.clone()))
+                        .collect(),
+                    positions: expected
+                        .material
+                        .sentence_ids()
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, id)| (id, i))
+                        .collect(),
+                    expected,
+                    analyses,
+                },
+            ))),
+        }
+    }
+    fn snapshot(&self) -> Result<linewise_core::execution::MaterialReviewSnapshot, AppError> {
+        let state = self
+            .candidate
+            .as_ref()
+            .ok_or_else(|| AppError::Invalid("candidate scope missing".into()))?
+            .lock()
+            .map_err(|_| AppError::Invalid("candidate analysis unavailable".into()))?;
+        let mut snapshot = state.expected.clone();
+        snapshot.analyses = snapshot
+            .material
+            .sentence_ids()
+            .iter()
+            .map(|id| state.analyses.get(id).cloned())
+            .collect();
+        Ok(snapshot)
+    }
+    fn analysis(&self, app: &App, id: &str) -> Result<Option<SentenceAnalysis>, AppError> {
+        if let Some(state) = &self.candidate {
+            return Ok(state
+                .lock()
+                .map_err(|_| AppError::Invalid("candidate analysis unavailable".into()))?
+                .analyses
+                .get(id)
+                .cloned());
+        }
+        Ok(app.stores.materials.analysis(id)?)
+    }
+    fn save(&self, app: &App, analysis: &SentenceAnalysis) -> Result<(), AppError> {
+        if let Some(state) = &self.candidate {
+            let mut state = state
+                .lock()
+                .map_err(|_| AppError::Invalid("candidate analysis unavailable".into()))?;
+            let mut analysis = analysis.clone();
+            if let Some(index) = state.positions.get(&analysis.sentence_id) {
+                let raw = &state.expected.material.sentences[*index].raw_text;
+                let restored = state
+                    .choices
+                    .get(&analysis.sentence_id)
+                    .is_some_and(|c| c.restored);
+                if !restored
+                    && analysis
+                        .script
+                        .as_ref()
+                        .is_some_and(|s| apply_edit_script(raw, s) != *raw)
+                {
+                    analysis.fallback_reason = analysis.fallback_reason.and_then(|reason| {
+                        let lines = reason
+                            .lines()
+                            .filter(|line| *line != "清洗候选已保存：处理音轨就绪前保留原文原声")
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        (!lines.is_empty()).then_some(lines)
+                    });
+                }
+            }
+            state
+                .analyses
+                .insert(analysis.sentence_id.clone(), analysis);
+            return Ok(());
+        }
+        Ok(app.stores.materials.save_analysis(analysis)?)
+    }
+    fn choice(
+        &self,
+        app: &App,
+        id: &str,
+    ) -> Result<linewise_core::execution::SentenceChoice, AppError> {
+        if let Some(state) = &self.candidate {
+            return state
+                .lock()
+                .map_err(|_| AppError::Invalid("candidate analysis unavailable".into()))?
+                .choices
+                .get(id)
+                .cloned()
+                .ok_or_else(|| AppError::Invalid("candidate sentence choice missing".into()));
+        }
+        app.sentence_choice(id)
+    }
+    fn material(
+        &self,
+        app: &App,
+        id: &str,
+    ) -> Result<Option<linewise_core::execution::Material>, AppError> {
+        if self.candidate.is_some() {
+            return Ok(Some(self.snapshot()?.material));
+        }
+        app.material(id)
+    }
+    fn course(&self, app: &App, id: &str) -> Result<crate::workspace::CourseView, AppError> {
+        if self.candidate.is_some() {
+            return app.named_course(crate::workspace::course_from_snapshot(&self.snapshot()?)?);
+        }
+        app.course(id)
+    }
+}
+#[derive(Debug, Clone)]
+pub struct PreparedCourseCandidate {
+    pub expected: linewise_core::execution::MaterialReviewSnapshot,
+    pub analyses: Vec<SentenceAnalysis>,
+    pub course: crate::workspace::CourseView,
+    pub mute_spans: linewise_core::mute::MuteSpans,
+    original_analyses: Vec<SentenceAnalysis>,
+}
+fn candidate_mute_plan(
+    snapshot: &linewise_core::execution::MaterialReviewSnapshot,
+) -> Result<linewise_core::mute::MuteSpans, AppError> {
+    let mut spans = vec![];
+    for ((sentence, analysis), choice) in snapshot
+        .material
+        .sentences
+        .iter()
+        .zip(&snapshot.analyses)
+        .zip(&snapshot.choices)
+    {
+        if choice.restored {
+            continue;
+        }
+        if let Some(script) = analysis.as_ref().and_then(|a| a.script.as_ref()) {
+            spans.extend(
+                linewise_core::mute::plan_mute(sentence, script, 50)
+                    .map_err(AppError::Invalid)?
+                    .mute_spans
+                    .spans,
+            );
+        }
+    }
+    spans.sort_by_key(|s| s.start_ms);
+    if spans.windows(2).any(|w| w[0].end_ms > w[1].start_ms) {
+        return Err(AppError::Invalid("overlapping mute evidence".into()));
+    }
+    Ok(linewise_core::mute::MuteSpans { spans })
+}
+impl PreparedCourseCandidate {
+    /// Same immutable baseline; publishing this still requires the original CAS.
+    pub fn original_fallback(&self, reason: &str) -> Result<Self, AppError> {
+        let mut snapshot = self.expected.clone();
+        snapshot.analyses = self
+            .original_analyses
+            .iter()
+            .cloned()
+            .map(|mut a| {
+                let old = a.fallback_reason.take().unwrap_or_default();
+                a.fallback_reason = Some(if old.is_empty() {
+                    reason.into()
+                } else {
+                    format!("{old}\n{reason}")
+                });
+                Some(a)
+            })
+            .collect();
+        let mut course = crate::workspace::course_from_snapshot(&snapshot)?;
+        course.display_name = self.course.display_name.clone();
+        course.source_coverage = self.course.source_coverage.clone();
+        course.reading_notice = self.course.reading_notice.clone();
+        Ok(Self {
+            expected: self.expected.clone(),
+            analyses: snapshot.analyses.iter().flatten().cloned().collect(),
+            mute_spans: candidate_mute_plan(&snapshot)?,
+            course,
+            original_analyses: self.original_analyses.clone(),
+        })
+    }
+}
 type CleanupCandidate = (Option<EditScript>, Option<String>);
 type PrefetchedCleanup = Option<(usize, Result<CleanupCandidate, AppError>)>;
 #[derive(Clone)]
@@ -330,11 +532,12 @@ impl App {
         material: &linewise_core::execution::Material,
         course: &crate::workspace::CourseView,
         index: usize,
+        scope: &PreparationAnalysisScope,
     ) -> Result<String, AppError> {
         let sentence = &material.sentences[index];
         let id = &course.sentences[index].sentence_id;
-        let analysis = self.stores.materials.analysis(id)?;
-        let choice = self.sentence_choice(id)?;
+        let analysis = scope.analysis(self, id)?;
+        let choice = scope.choice(self, id)?;
         Ok(crate::review::selected_text(
             &sentence.raw_text,
             analysis.as_ref().and_then(|a| a.script.as_ref()),
@@ -346,16 +549,23 @@ impl App {
         material: &linewise_core::execution::Material,
         course: &crate::workspace::CourseView,
         index: usize,
+        scope: &PreparationAnalysisScope,
     ) -> Result<TranslationContext, AppError> {
         Ok(TranslationContext {
             version: 1,
             before: if index > 0 {
-                bounded_context(&self.preparation_text(material, course, index - 1)?, true)
+                bounded_context(
+                    &self.preparation_text(material, course, index - 1, scope)?,
+                    true,
+                )
             } else {
                 String::new()
             },
             after: if index + 1 < material.sentences.len() {
-                bounded_context(&self.preparation_text(material, course, index + 1)?, false)
+                bounded_context(
+                    &self.preparation_text(material, course, index + 1, scope)?,
+                    false,
+                )
             } else {
                 String::new()
             },
@@ -449,12 +659,13 @@ impl App {
         course: &crate::workspace::CourseView,
         target: &str,
         progress: &mut PreparationProgress,
+        scope: &PreparationAnalysisScope,
     ) -> Result<(), AppError> {
         let mut texts = Vec::with_capacity(material.sentences.len());
         for (index, sentence) in material.sentences.iter().enumerate() {
             let id = &course.sentences[index].sentence_id;
-            let analysis = self.stores.materials.analysis(id)?;
-            let choice = self.sentence_choice(id)?;
+            let analysis = scope.analysis(self, id)?;
+            let choice = scope.choice(self, id)?;
             texts.push(crate::review::selected_text(
                 &sentence.raw_text,
                 analysis.as_ref().and_then(|a| a.script.as_ref()),
@@ -466,7 +677,7 @@ impl App {
             if progress.context_failed.contains(&view.sentence_id) {
                 continue;
             }
-            let Some(mut analysis) = self.stores.materials.analysis(&view.sentence_id)? else {
+            let Some(mut analysis) = scope.analysis(self, &view.sentence_id)? else {
                 continue;
             };
             if analysis.target_language != target
@@ -487,7 +698,7 @@ impl App {
                 if analysis.translation != cached {
                     analysis.translation = cached;
                     analysis.fallback_reason = cleanup_fallback_only(analysis.fallback_reason);
-                    self.stores.materials.save_analysis(&analysis)?;
+                    scope.save(self, &analysis)?;
                 }
                 continue;
             }
@@ -526,7 +737,7 @@ impl App {
                     });
                 }
             }
-            self.stores.materials.save_analysis(&analysis)?;
+            scope.save(self, &analysis)?;
             progress.verification(StageActivity::Running);
         }
         Ok(())
@@ -720,6 +931,106 @@ impl App {
         });
         Ok(summary)
     }
+    /// Build analyses and matching mute evidence without adopting any of them.
+    /// The original review snapshot is the CAS baseline for later media publish.
+    pub async fn prepare_course_candidate(
+        &mut self,
+        material_id: &str,
+        spec: &CoursePreparationSpec,
+    ) -> Result<PreparedCourseCandidate, AppError> {
+        spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
+        self.check_cancelled()?;
+        let expected = self
+            .stores
+            .materials
+            .review_snapshot(material_id)?
+            .ok_or_else(|| AppError::Invalid("course not found".into()))?;
+        let scope = PreparationAnalysisScope::candidate(expected.clone());
+        let course = self
+            .prepare_course_material_inner(
+                PreparationTarget {
+                    material_id: material_id.into(),
+                    target_language: spec.target_language.clone(),
+                },
+                Some(spec.translation_recipe),
+                PreparationMode::FinalBatch,
+                scope.clone(),
+                |_, _| Ok(()),
+            )
+            .await?;
+        self.check_cancelled()?;
+        let snapshot = scope.snapshot()?;
+        let analyses = snapshot
+            .analyses
+            .iter()
+            .cloned()
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(|| AppError::Invalid("prepared candidate analysis missing".into()))?;
+        let texts = expected
+            .material
+            .sentences
+            .iter()
+            .map(|s| s.raw_text.clone())
+            .collect::<Vec<_>>();
+        let original_ids = expected.material.sentence_ids();
+        let mut original_analyses = Vec::with_capacity(analyses.len());
+        for (index, sentence) in expected.material.sentences.iter().enumerate() {
+            if expected.choices[index].restored || expected.choices[index].adopted_ungrounded {
+                if let Some(existing) = &expected.analyses[index] {
+                    original_analyses.push(existing.clone());
+                    continue;
+                }
+            }
+            let id = original_ids[index].clone();
+            let hash = content_hash(sentence.raw_text.as_bytes());
+            let context = context_from_texts(&texts, index);
+            let key = self.preparation_translation_key(
+                &expected.material.raw.lang,
+                &spec.target_language,
+                &sentence.raw_text,
+                Some(&context),
+            )?;
+            let mut translation = self.stores.materials.translation(&key)?;
+            if translation.is_none() {
+                translation = expected.analyses[index]
+                    .as_ref()
+                    .filter(|a| {
+                        a.target_language == spec.target_language
+                            && a.translation_source_hash.as_deref() == Some(hash.as_str())
+                            && !a.translation.is_empty()
+                    })
+                    .map(|a| a.translation.clone());
+            }
+            if expected.material.raw.lang == spec.target_language && translation.is_none() {
+                translation = Some(sentence.raw_text.clone());
+            }
+            let mut reason = expected.analyses[index]
+                .as_ref()
+                .and_then(|a| a.fallback_reason.clone());
+            if translation.is_none() {
+                let notice = "本句翻译未完成：原文版本没有可复用初译，已保留原文原声";
+                reason = Some(match reason {
+                    Some(old) => format!("{old}\n{notice}"),
+                    None => notice.into(),
+                });
+            }
+            original_analyses.push(SentenceAnalysis {
+                sentence_id: id,
+                script: None,
+                target_language: spec.target_language.clone(),
+                translation_source_hash: translation.as_ref().map(|_| hash),
+                translation: translation.unwrap_or_default(),
+                fallback_reason: reason,
+            });
+        }
+        Ok(PreparedCourseCandidate {
+            expected,
+            analyses,
+            course,
+            mute_spans: candidate_mute_plan(&snapshot)?,
+            original_analyses,
+        })
+    }
     /// Final material processing shares the ordinary Prepare implementation,
     /// but completion belongs to the existing audio parent UUID, not a new job.
     pub async fn finalize_course_batch_preparation<F>(
@@ -750,6 +1061,7 @@ impl App {
             },
             Some(spec.translation_recipe),
             PreparationMode::FinalBatch,
+            PreparationAnalysisScope::default(),
             complete,
         )
         .await
@@ -825,6 +1137,7 @@ impl App {
                 },
                 recipe,
                 PreparationMode::Explicit,
+                PreparationAnalysisScope::default(),
                 complete,
             )
             .await?;
@@ -842,14 +1155,15 @@ impl App {
         request: PreparationTarget,
         recipe: Option<PreparationTranslationRecipe>,
         mode: PreparationMode,
+        scope: PreparationAnalysisScope,
         complete: F,
     ) -> Result<crate::workspace::CourseView, AppError>
     where
         F: FnOnce(&App, &crate::workspace::CourseView) -> Result<(), AppError>,
     {
-        let course = self.course(&request.material_id)?;
-        let material = self
-            .material(&request.material_id)?
+        let course = scope.course(self, &request.material_id)?;
+        let material = scope
+            .material(self, &request.material_id)?
             .ok_or_else(|| AppError::Invalid("course not found".into()))?;
         let expose_rewrite = self.active_processing_job()?.is_none_or(|job| {
             job.stage.is_none_or(|old| {
@@ -883,9 +1197,9 @@ impl App {
             };
             let cleanup_already_counted = prepared_candidate.is_some();
             let id = course.sentences[index].sentence_id.clone();
-            let choice = self.sentence_choice(&id)?;
+            let choice = scope.choice(self, &id)?;
             let context = recipe
-                .map(|_| self.preparation_context(&material, &course, index))
+                .map(|_| self.preparation_context(&material, &course, index, &scope))
                 .transpose()?;
             if expose_rewrite {
                 self.emit(Event::TaskStageChanged {
@@ -894,7 +1208,7 @@ impl App {
                 })?;
             }
 
-            let existing = self.stores.materials.analysis(&id)?;
+            let existing = scope.analysis(self, &id)?;
             let original_translation = existing
                 .as_ref()
                 .filter(|a| {
@@ -1000,10 +1314,8 @@ impl App {
                 let next_index = index + 1;
                 let prefetch_next = recipe.is_some()
                     && next_index < material.sentences.len()
-                    && self
-                        .stores
-                        .materials
-                        .analysis(&course.sentences[next_index].sentence_id)?
+                    && scope
+                        .analysis(self, &course.sentences[next_index].sentence_id)?
                         .is_none_or(|a| a.target_language.is_empty());
                 let lookahead =
                     prefetch_next.then(|| (next_index, &material.sentences[next_index]));
@@ -1040,16 +1352,19 @@ impl App {
                             Some(old) => format!("{old}\n{notice}"),
                             None => notice.into(),
                         });
-                        self.stores.materials.save_analysis(&SentenceAnalysis {
-                            translation_source_hash: Some(content_hash(
-                                sentence.raw_text.as_bytes(),
-                            )),
-                            sentence_id: id.clone(),
-                            script: None,
-                            target_language: request.target_language.clone(),
-                            translation: original,
-                            fallback_reason: reason,
-                        })?;
+                        scope.save(
+                            self,
+                            &SentenceAnalysis {
+                                translation_source_hash: Some(content_hash(
+                                    sentence.raw_text.as_bytes(),
+                                )),
+                                sentence_id: id.clone(),
+                                script: None,
+                                target_language: request.target_language.clone(),
+                                translation: original,
+                                fallback_reason: reason,
+                            },
+                        )?;
                         progress.translated += 1;
                         progress.translation(StageActivity::Running);
                         continue;
@@ -1060,14 +1375,17 @@ impl App {
                             Some(old) => format!("{old}\n{reason}"),
                             None => reason.into(),
                         });
-                        self.stores.materials.save_analysis(&SentenceAnalysis {
-                            translation_source_hash: Some(content_hash(cleaned.as_bytes())),
-                            sentence_id: id.clone(),
-                            script: accepted,
-                            target_language: request.target_language.clone(),
-                            translation: previous,
-                            fallback_reason,
-                        })?;
+                        scope.save(
+                            self,
+                            &SentenceAnalysis {
+                                translation_source_hash: Some(content_hash(cleaned.as_bytes())),
+                                sentence_id: id.clone(),
+                                script: accepted,
+                                target_language: request.target_language.clone(),
+                                translation: previous,
+                                fallback_reason,
+                            },
+                        )?;
                         progress.translated += 1;
                         progress.verification_total += 1;
                         progress.verified += 1;
@@ -1084,14 +1402,17 @@ impl App {
                     // No success cache or translated-source claim for an absent
                     // translation. Keep this sentence's text/audio on its original
                     // version; other sentences can still finish preparation.
-                    self.stores.materials.save_analysis(&SentenceAnalysis {
-                        translation_source_hash: None,
-                        sentence_id: id,
-                        script: None,
-                        target_language: request.target_language.clone(),
-                        translation: String::new(),
-                        fallback_reason: Some(fallback_reason),
-                    })?;
+                    scope.save(
+                        self,
+                        &SentenceAnalysis {
+                            translation_source_hash: None,
+                            sentence_id: id,
+                            script: None,
+                            target_language: request.target_language.clone(),
+                            translation: String::new(),
+                            fallback_reason: Some(fallback_reason),
+                        },
+                    )?;
                     progress.translation_failed = true;
                     progress.translation(StageActivity::Running);
                     continue;
@@ -1101,14 +1422,17 @@ impl App {
                 .stores
                 .materials
                 .save_translation(&cache_key, &translation)?;
-            self.stores.materials.save_analysis(&SentenceAnalysis {
-                translation_source_hash: Some(content_hash(cleaned.as_bytes())),
-                sentence_id: id,
-                script: accepted,
-                target_language: request.target_language.clone(),
-                translation,
-                fallback_reason: fallback,
-            })?;
+            scope.save(
+                self,
+                &SentenceAnalysis {
+                    translation_source_hash: Some(content_hash(cleaned.as_bytes())),
+                    sentence_id: id,
+                    script: accepted,
+                    target_language: request.target_language.clone(),
+                    translation,
+                    fallback_reason: fallback,
+                },
+            )?;
             progress.translated += 1;
             progress.translation(StageActivity::Running);
         }
@@ -1118,6 +1442,7 @@ impl App {
                 &course,
                 &request.target_language,
                 &mut progress,
+                &scope,
             )
             .await?;
         }
@@ -1147,13 +1472,13 @@ impl App {
             self.invalidate_playback(&request.material_id)?;
         }
         self.check_cancelled()?;
-        let result = self.course(&request.material_id)?;
+        let result = scope.course(self, &request.material_id)?;
         complete(self, &result)?;
         self.check_cancelled()?;
         // Media completion can atomically retain original text/audio instead
         // of a failed optional enhancement. The receipt must describe that
         // durable result, not the candidate passed to the callback.
-        let result = self.course(&request.material_id)?;
+        let result = scope.course(self, &request.material_id)?;
         Ok(result)
     }
 }
