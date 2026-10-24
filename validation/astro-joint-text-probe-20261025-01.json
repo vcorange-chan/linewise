@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Real provider joint request using saved Astro ASR window; not full course or GUI",
+  "tool_commit": "d3599ab005929d9b985312b8c2ef9164867c3dbf",
+  "provider": "DeepSeek",
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "requests": 1,
+  "elapsed_seconds": 3.8024012000000003,
+  "cue_count": 24,
+  "compact_request_bytes": 16029,
+  "raw_bytes": 4034,
+  "raw_sha256": "ae66e2a93e76abd6a99a15733d08e15623da13be729b951e5b201f125a0d0a8d",
+  "structural_cue_coverage_valid": true,
+  "groups": 18,
+  "nonempty_translations": 18,
+  "proposed_scripts": 2,
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 5916,
+    "completion_tokens": 844,
+    "total_tokens": 6760,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 5916
+  },
+  "script_review": {
+    "method": "Static comparison to App validator; not actual App adoption",
+    "expected_rejected_groups": [
+      4,
+      5
+    ],
+    "reasons": [
+      "Group4 span exceeds31Unicode scalars and attempts non-permitted correction",
+      "Group5 span exceeds25Unicode scalars and removes subject I rather than filler"
+    ],
+    "expected_behavior": "Retain original body/audio and batch-translate matching fallback units; actual resulting unit count and acceptance deferred to GUI"
+  },
+  "non_claims": [
+    "Does not prove scripts accepted or all semantic boundaries complete",
+    "Does not prove actual ASR/text overlap, full-course speed, media or GUI acceptance",
+    "Raw transcript,response and keys remain local; no implicit retry performed"
+  ]
+}
