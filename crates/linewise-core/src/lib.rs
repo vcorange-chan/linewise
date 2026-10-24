@@ -57,6 +57,7 @@ pub mod subtitle;
 pub mod task;
 pub mod text_failure_resolution;
 pub mod text_track;
+pub mod text_batch;
 pub mod timing;
 pub mod validate;
 
