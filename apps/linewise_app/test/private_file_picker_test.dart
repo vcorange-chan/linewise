@@ -124,15 +124,34 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
     String language, {
     String? displayName,
     String? defaultDisplayName,
+    String? preparationTargetLanguage,
   }) async {
     submissions.add({
       'route': 'audio',
       'path': path,
       'language': language,
+      'preparation_target_language': ?preparationTargetLanguage,
       'display_name': displayName,
       'default_display_name': ?defaultDisplayName,
     });
     await pendingSubmission?.future;
+  }
+
+  void selectOfflineMode(bool pureOffline) {
+    preferences = {
+      'windows_gpu_offline_v1': true,
+      'windows_local_text_services_v1': !pureOffline,
+    };
+    serviceConfig = {
+      'profiles': <dynamic>[],
+      'routes': <String, dynamic>{},
+      'speech': {
+        'routes': {
+          'file_asr': {'kind': 'local_whisper'},
+        },
+      },
+    };
+    notifyListeners();
   }
 
   @override
@@ -346,6 +365,181 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       }
     },
+  );
+
+  for (final target in <String?>[null, 'zh', 'en']) {
+    testWidgets(
+      'audio preparation target ${target ?? "unselected"} is explicit before submission',
+      (tester) async {
+        workspace.dispose();
+        final controller = _ImportSubmissionWorkspace(root);
+        workspace = controller;
+        final nav = ShellNav();
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: WorkspaceScope(
+                  notifier: controller,
+                  child: ImportPage(nav: nav),
+                ),
+              ),
+            ),
+          );
+          picker.selected = _SelectedFile('lesson.wav', [4, 5, 6]);
+          await _choose(tester, 'choose-media', '已选择音视频：lesson.wav');
+          final field = find.byKey(const ValueKey('import-preparation-target'));
+          await _reveal(tester, field);
+          expect(
+            tester.widget<DropdownButtonFormField<String>>(field).initialValue,
+            '',
+          );
+          expect(find.textContaining('未选择语言时只制作识别原文课程'), findsOneWidget);
+          if (target != null) {
+            await tester.tap(field);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(target == 'zh' ? '中文' : '英语').last);
+            await tester.pumpAndSettle();
+          }
+          final start = find.byKey(const ValueKey('start-course'));
+          await _reveal(tester, start);
+          await tester.tap(start);
+          await tester.pumpAndSettle();
+          expect(controller.submissions.single['route'], 'audio');
+          expect(
+            controller.submissions.single['preparation_target_language'],
+            target,
+          );
+          if (target == null) {
+            expect(
+              controller.submissions.single.containsKey(
+                'preparation_target_language',
+              ),
+              false,
+            );
+          }
+          expect(tester.takeException(), isNull);
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          nav.dispose();
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+    );
+  }
+  testWidgets(
+    'adding subtitles clears hidden automatic preparation rather than sending it elsewhere',
+    (tester) async {
+      workspace.dispose();
+      final controller = _ImportSubmissionWorkspace(root);
+      workspace = controller;
+      final nav = ShellNav();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: WorkspaceScope(
+                notifier: controller,
+                child: ImportPage(nav: nav),
+              ),
+            ),
+          ),
+        );
+        picker.selected = _SelectedFile('lesson.wav', [4, 5, 6]);
+        await _choose(tester, 'choose-media', '已选择音视频：lesson.wav');
+        final field = find.byKey(const ValueKey('import-preparation-target'));
+        await _reveal(tester, field);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('中文').last);
+        await tester.pumpAndSettle();
+        picker.selected = _SelectedFile('lesson.vtt', [7, 8]);
+        await _choose(tester, 'choose-subtitle', '已选择字幕或文稿：lesson.vtt');
+        expect(field, findsNothing);
+        expect(find.textContaining('整理和翻译可在审查页明确发起'), findsOneWidget);
+        final start = find.byKey(const ValueKey('start-course'));
+        await _reveal(tester, start);
+        await tester.tap(start);
+        await tester.pumpAndSettle();
+        expect(controller.submissions.single['route'], 'subtitle');
+        expect(
+          controller.submissions.single.containsKey(
+            'preparation_target_language',
+          ),
+          false,
+        );
+        final remove = find.byKey(const ValueKey('remove-optional-subtitle'));
+        await _reveal(tester, remove);
+        await tester.tap(remove);
+        await tester.pumpAndSettle();
+        await _reveal(tester, field);
+        expect(
+          tester.widget<DropdownButtonFormField<String>>(field).initialValue,
+          '',
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        nav.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
+  testWidgets(
+    'pure offline hides and clears a previously selected translation target',
+    (tester) async {
+      workspace.dispose();
+      final controller = _ImportSubmissionWorkspace(root);
+      workspace = controller;
+      final nav = ShellNav();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: WorkspaceScope(
+                notifier: controller,
+                child: ImportPage(nav: nav),
+              ),
+            ),
+          ),
+        );
+        picker.selected = _SelectedFile('lesson.wav', [4, 5, 6]);
+        await _choose(tester, 'choose-media', '已选择音视频：lesson.wav');
+        final field = find.byKey(const ValueKey('import-preparation-target'));
+        await _reveal(tester, field);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('中文').last);
+        await tester.pumpAndSettle();
+        controller.selectOfflineMode(true);
+        await tester.pumpAndSettle();
+        expect(field, findsNothing);
+        controller.selectOfflineMode(false);
+        await tester.pumpAndSettle();
+        await _reveal(tester, field);
+        expect(
+          tester.widget<DropdownButtonFormField<String>>(field).initialValue,
+          '',
+        );
+        controller.selectOfflineMode(true);
+        await tester.pumpAndSettle();
+        final start = find.byKey(const ValueKey('start-course'));
+        await _reveal(tester, start);
+        await tester.tap(start);
+        await tester.pumpAndSettle();
+        expect(controller.submissions.single['route'], 'audio');
+        expect(
+          controller.submissions.single.containsKey(
+            'preparation_target_language',
+          ),
+          false,
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        nav.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+    skip: !Platform.isWindows,
   );
 
   for (final withSubtitle in [true, false]) {

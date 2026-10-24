@@ -126,6 +126,10 @@ Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
             'idempotency_key': request.id,
             'source_path': payload['source_path'],
             'language': payload['language'],
+            // Frozen in the original intent. Absence preserves historical
+            // request JSON; retries never add a language or recipe default.
+            if (payload.containsKey('preparation'))
+              'preparation': payload['preparation'],
           },
           'config': payload['native_config'] ?? payload['whisper_config'],
         },

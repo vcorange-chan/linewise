@@ -30,6 +30,15 @@ class _ImportPageState extends State<ImportPage> {
   bool _nameEdited = false;
   bool _documentNameEdited = false;
   bool _submitting = false;
+  String? _preparationTargetLanguage;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (WorkspaceScope.of(context)?.windowsGpuOfflineSelected == true) {
+      _preparationTargetLanguage = null;
+    }
+  }
 
   void _setDefaultName() {
     if (!_nameEdited) _name.text = _mediaName ?? '';
@@ -54,6 +63,7 @@ class _ImportPageState extends State<ImportPage> {
         } else {
           _subtitle = path;
           _subtitleName = selectedName;
+          _preparationTargetLanguage = null;
         }
       });
     });
@@ -90,6 +100,9 @@ class _ImportPageState extends State<ImportPage> {
             _language,
             displayName: nameEdited ? name : null,
             defaultDisplayName: nameEdited ? null : defaultName,
+            preparationTargetLanguage: workspace.windowsGpuOfflineSelected
+                ? null
+                : _preparationTargetLanguage,
           );
         }
         if (mounted) widget.nav.push(ShellPageId.progress);
@@ -280,6 +293,32 @@ class _ImportPageState extends State<ImportPage> {
             workspace?.queueProcessing == true &&
             _subtitle?.toLowerCase().endsWith('.txt') == true)
           _textProcessingChoice(documentOnly: false, enabled: available),
+        if (_media != null &&
+            _subtitle == null &&
+            workspace?.windowsGpuOfflineSelected != true) ...[
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            key: const ValueKey('import-preparation-target'),
+            initialValue: _preparationTargetLanguage ?? '',
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: '识别后整理与翻译（可选）'),
+            items: const [
+              DropdownMenuItem(value: '', child: Text('不选择译文语言')),
+              DropdownMenuItem(value: 'zh', child: Text('中文')),
+              DropdownMenuItem(value: 'en', child: Text('英语')),
+            ],
+            onChanged: available
+                ? (value) => setState(() {
+                    _preparationTargetLanguage = value == null || value.isEmpty
+                        ? null
+                        : value;
+                  })
+                : null,
+          ),
+          const SizedBox(height: 6),
+          const Text('未选择语言时只制作识别原文课程，不自动调用整理和翻译；之后仍可到审查页处理。'),
+        ],
+        if (_subtitle != null) const Text('本次使用配套字幕或文稿；整理和翻译可在审查页明确发起。'),
         const SizedBox(height: 12),
         Container(
           key: const ValueKey('new-course-input-summary'),

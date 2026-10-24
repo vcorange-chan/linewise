@@ -1423,6 +1423,7 @@ class WorkspaceController extends ChangeNotifier {
     String language, {
     String? displayName,
     String? defaultDisplayName,
+    String? preparationTargetLanguage,
   }) async {
     await run(() async {
       final queued =
@@ -1432,6 +1433,11 @@ class WorkspaceController extends ChangeNotifier {
         {
           'source_path': path,
           'language': language,
+          if (preparationTargetLanguage != null)
+            'preparation': {
+              'target_language': preparationTargetLanguage,
+              'translation_recipe': 'neighbor_context_v1',
+            },
           if (queued && Platform.isAndroid)
             'native_config': {
               'model_path': localWhisperModelPath,

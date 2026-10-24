@@ -597,6 +597,66 @@ void main() {
     expect(controller.preferences['whisper_model'], 'old-small');
   }, skip: !Platform.isWindows);
 
+  test(
+    'audio automatic preparation choice is frozen in the admission intent',
+    () async {
+      for (final target in ['zh', 'en']) {
+        await controller.importAudio(
+          'private/$target.mp4',
+          'en',
+          preparationTargetLanguage: target,
+        );
+        final intent = api.writes.last;
+        final expected = {
+          'target_language': target,
+          'translation_recipe': 'neighbor_context_v1',
+        };
+        expect(intent.payload['preparation'], expected);
+        expect(
+          (await processingCommand(
+            intent,
+          ))['audio_source']['request']['preparation'],
+          expected,
+        );
+        expect(
+          (intent.payload['whisper_config'] as Map).containsKey('preparation'),
+          false,
+        );
+      }
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test('audio admission retry after reopening keeps the original preparation language', () async {
+    api.admissionFailure = StateError('controlled unavailable intake');
+    await controller.importAudio(
+      'private/original.mp4',
+      'en',
+      preparationTargetLanguage: 'zh',
+    );
+    final original = (await controller.outbox.pending()).single;
+    final reopened = RequestOutbox(
+      controller.outbox.directory,
+      newId: () => throw StateError('Retry cannot allocate a new request'),
+    );
+    final saved = (await reopened.pending()).single;
+    expect(saved.id, original.id);
+    api.admissionFailure = null;
+    await controller.retry(saved);
+    final retried = api.writes.last;
+    expect(retried.id, original.id);
+    expect(retried.payload['preparation'], {
+      'target_language': 'zh',
+      'translation_recipe': 'neighbor_context_v1',
+    });
+    expect(
+      (await processingCommand(
+        retried,
+      ))['audio_source']['request']['preparation'],
+      retried.payload['preparation'],
+    );
+  }, skip: !Platform.isWindows);
+
   for (final selection in [
     (name: 'unconfigured', route: null, confirmed: true, offline: false),
     (
