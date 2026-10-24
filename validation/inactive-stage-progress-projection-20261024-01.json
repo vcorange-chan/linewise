@@ -1,0 +1,34 @@
+{
+  "id": "inactive-stage-progress-projection-20261024-01",
+  "scope": "Read-only stage view projection; no business-state or durable measurement mutation",
+  "confirmed": "Flutter renders each stage status directly; it does not override running rows from the task lifecycle",
+  "change": {
+    "task_states": [
+      "needs_manual",
+      "awaiting_retry",
+      "interrupted",
+      "cancelled"
+    ],
+    "only_measurement_states": [
+      "running",
+      "waiting_for_provider"
+    ],
+    "projected_status": "stopped"
+  },
+  "preserved": [
+    "All counts, totals, batch identity, percentage and measurement diagnostics",
+    "Completed, failed, stopped and not-yet-started observations",
+    "Active, restoring and cancelling activity; cancellation still requires actual execution exit before settlement"
+  ],
+  "validation": {
+    "course_batches_tests_passed": 24,
+    "new_tests": 4,
+    "failed": 0,
+    "strict": "cargo clippy -p linewise-core --all-targets --offline -- -D warnings passed",
+    "diff_check": "passed"
+  },
+  "not_claimed": [
+    "Native exit proof from a display row",
+    "Task cancellation/slot release or provider retry authorization"
+  ]
+}

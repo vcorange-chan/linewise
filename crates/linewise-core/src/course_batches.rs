@@ -251,7 +251,19 @@ impl MeasuredStageProgress {
     /// that an old stage is still running or that the full input completed.
     pub fn view_for_task(&self, state: crate::TaskLifecycle) -> StageProgressView {
         let mut view = self.view();
-        if state == crate::TaskLifecycle::Cancelled {
+        if matches!(
+            state,
+            crate::TaskLifecycle::Cancelled
+                | crate::TaskLifecycle::NeedsManual
+                | crate::TaskLifecycle::AwaitingRetry
+                | crate::TaskLifecycle::Interrupted
+        ) && matches!(
+            view.measurement.status,
+            StageActivity::Running | StageActivity::WaitingForProvider
+        ) {
+            // Only the view of unfinished activity changes. Completed work,
+            // failures and measured prefix counts remain durable observations.
+            // Cancelling still owns its worker until actual exit is proved.
             view.measurement.status = StageActivity::Stopped;
         }
         view
@@ -637,5 +649,87 @@ mod batch_seam_tests {
     #[test]
     fn cue_beyond_observed_audio_is_a_base_integrity_failure() {
         assert!(course_batch_prefix(&track(&["Hello."]), false, 999).is_err());
+    }
+}
+
+#[cfg(test)]
+mod inactive_stage_projection_tests {
+    use super::*;
+    fn progress(status: StageActivity) -> MeasuredStageProgress {
+        MeasuredStageProgress {
+            stage: CourseBatchStage::Translation,
+            status,
+            basis: ProgressBasis::ReceivedInput,
+            unit: ProgressUnit::Items,
+            completed: 3,
+            total: Some(10),
+            batch: Some(BatchPosition { index: 1, total: 4 }),
+        }
+    }
+    #[test]
+    fn paused_retry_manual_and_interrupted_rows_stop_claiming_active_work() {
+        for state in [
+            crate::TaskLifecycle::NeedsManual,
+            crate::TaskLifecycle::AwaitingRetry,
+            crate::TaskLifecycle::Interrupted,
+            crate::TaskLifecycle::Cancelled,
+        ] {
+            for status in [StageActivity::Running, StageActivity::WaitingForProvider] {
+                let p = progress(status);
+                let mut expected = p.view();
+                expected.measurement.status = StageActivity::Stopped;
+                let projected = p.view_for_task(state);
+                assert_eq!(projected, expected);
+                assert_eq!(p.status, status);
+                assert_eq!(projected.percent, Some(30));
+            }
+        }
+    }
+    #[test]
+    fn active_restoring_and_cancelling_still_report_real_in_flight_activity() {
+        for state in [
+            crate::TaskLifecycle::Active,
+            crate::TaskLifecycle::Restoring,
+            crate::TaskLifecycle::Cancelling,
+        ] {
+            for status in [StageActivity::Running, StageActivity::WaitingForProvider] {
+                let p = progress(status);
+                assert_eq!(p.view_for_task(state), p.view());
+            }
+        }
+    }
+    #[test]
+    fn completed_failed_and_not_started_observations_are_not_rewritten() {
+        for state in [
+            crate::TaskLifecycle::NeedsManual,
+            crate::TaskLifecycle::AwaitingRetry,
+            crate::TaskLifecycle::Interrupted,
+            crate::TaskLifecycle::Cancelled,
+        ] {
+            for status in [
+                StageActivity::Completed,
+                StageActivity::Failed,
+                StageActivity::Waiting,
+                StageActivity::Stopped,
+            ] {
+                let mut p = progress(status);
+                if status == StageActivity::Completed {
+                    p.completed = 10;
+                }
+                assert_eq!(p.view_for_task(state), p.view());
+            }
+        }
+    }
+    #[test]
+    fn stopping_a_view_preserves_invalid_measurement_diagnostics_and_counts() {
+        let mut p = progress(StageActivity::WaitingForProvider);
+        p.completed = 11;
+        let before = p.view();
+        let after = p.view_for_task(crate::TaskLifecycle::NeedsManual);
+        assert_eq!(after.measurement.completed, 11);
+        assert_eq!(after.measurement.total, Some(10));
+        assert_eq!(after.percent, before.percent);
+        assert_eq!(after.measurement_issue, before.measurement_issue);
+        assert_eq!(after.measurement.status, StageActivity::Stopped);
     }
 }
