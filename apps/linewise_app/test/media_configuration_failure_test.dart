@@ -2,6 +2,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/media_configuration_failure.dart';
 
 void main() {
+  test('exact legacy local speech admission rejection explains the bin model and setup', () {
+    for (final message in [
+      'invalid local speech configuration',
+      'invalid local speech configuration\n\nStack backtrace:\nprivate/path/key',
+    ]) {
+      final failure = MediaConfigurationFailure.fromNativeMessage(message)!;
+      expect(failure.code, 'speech.local_configuration_invalid');
+      expect(failure.message, contains('Whisper .bin'));
+      expect(failure.message, contains('重新确认制课'));
+      expect(failure.message, contains('原请求记录保留'));
+      expect(failure.message, isNot(contains('private/path/key')));
+    }
+    for (final message in [
+      'failed: invalid local speech configuration',
+      'invalid local speech configuration\nprivate/path/key',
+    ]) {
+      expect(MediaConfigurationFailure.fromNativeMessage(message), isNull);
+    }
+  });
   test(
     'media tail and missing playback keep their public actionable scope',
     () {

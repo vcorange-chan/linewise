@@ -35,6 +35,10 @@ class MediaConfigurationFailure implements Exception {
           'speech.file_not_configured',
           '请在设置中选择文件制课识别服务；使用离线引擎时需先配置本地工具和模型。',
         ),
+      'invalid local speech configuration' => const MediaConfigurationFailure._(
+        'speech.local_configuration_invalid',
+        '本地语音识别配置不完整。请在设置中导入 Whisper .bin 模型，并确认离线组件与 FFmpeg 已就绪，再从导入页重新确认制课。原请求记录保留。',
+      ),
       'native.cuda_unavailable' => const MediaConfigurationFailure._(
         'native.cuda_unavailable',
         '处理引擎未检测到可用 GPU。原任务与素材保留；可在设置中选择云识别，再重新确认制课。',

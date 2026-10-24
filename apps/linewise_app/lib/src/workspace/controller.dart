@@ -89,6 +89,9 @@ class WorkspaceController extends ChangeNotifier {
   List<Map<String, dynamic>> library = [];
   List<Map<String, dynamic>> reviews = [];
   List<PendingWrite> pending = [];
+  // A native, explicitly mapped rejection observed in this session. It is not
+  // inferred from preferences and is not persisted as an unknown-result fact.
+  final Map<String, String> pendingAdmissionNotices = {};
   List<CompletedWrite> completedWrites = [];
   List<Map<String, dynamic>> processingJobs = [];
   int queueDepth = 0;
@@ -1667,9 +1670,20 @@ class WorkspaceController extends ChangeNotifier {
       return _dispatchCourseRemoval(request, fresh: newCourseRemoval);
     }
     final previous = await outbox.completion(request);
-    final result = previous == null
-        ? await _calls.run(() => api.write(request))
-        : previous.result;
+    pendingAdmissionNotices.remove(request.id);
+    final dynamic result;
+    try {
+      result = previous == null
+          ? await _calls.run(() => api.write(request))
+          : previous.result;
+    } on MediaConfigurationFailure catch (error) {
+      if (request.receiptKind == WriteReceiptKind.queueAdmission) {
+        pendingAdmissionNotices[request.id] = error.message;
+      }
+      // Keep the exact original request. No unknown acknowledgement is erased
+      // or retried automatically merely because another request was rejected.
+      rethrow;
+    }
     try {
       await outbox.finish(request, result: result);
     } on OutboxCleanupPending catch (error) {

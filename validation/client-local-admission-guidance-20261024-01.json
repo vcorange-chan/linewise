@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-24",
+  "status": "known_local_admission_rejection_guidance_verified",
+  "source_evidence": [
+    "ProcessingCommand::audio_identity calls speech::whisper_provider before queue admission",
+    "whisper_provider returns exact invalid local speech configuration when model/model_dir/worker/FFmpeg/job root is missing or model name invalid",
+    "Native command error projection previously did not recognize this fixed legacy string; controller generic catch replaced the actionable reason"
+  ],
+  "changes": [
+    "Recognize only the exact fixed native rejection or its FRB backtrace suffix",
+    "Show native-confirmed failure beside the corresponding pending UUID in red with admission-not-completed title",
+    "Keep the exact pending intent and payload; unknown errors remain unclassified and are never cleared or automatically retried"
+  ],
+  "files": [
+    "apps/linewise_app/lib/src/workspace/controller.dart",
+    "apps/linewise_app/lib/src/workspace/media_configuration_failure.dart",
+    "apps/linewise_app/lib/src/pages/progress_page.dart",
+    "apps/linewise_app/test/media_configuration_failure_test.dart",
+    "apps/linewise_app/test/processing_queue_test.dart"
+  ],
+  "tests": {
+    "passed": 77,
+    "command": "flutter test --no-pub test/media_configuration_failure_test.dart test/processing_queue_test.dart test/course_deletion_test.dart",
+    "failed": 0,
+    "actual_exit": 0
+  },
+  "initial_test_attempt": {
+    "passed": 76,
+    "failed": 1,
+    "cause": "New pending-request widget test omitted a Material/Scaffold ancestor. Fixture corrected; full targeted run then 77/77 passed. No production crash was inferred from this fixture failure."
+  },
+  "additional_preflight_calls": 0,
+  "external_requests": 0,
+  "model_runs": 0,
+  "changed_request_ids": 0,
+  "deleted_unknown_intents": 0,
+  "limitations": [
+    "The newly attached per-request reason is session memory only; no new diagnostic persistence protocol was introduced",
+    "After restart, original requests remain pending and can be explicitly checked with the original UUID; do not claim this new reason survives restart automatically",
+    "No installed package or user-device acceptance by this batch"
+  ],
+  "static_analysis": {
+    "issues": 0,
+    "actual_exit": 0,
+    "command": "dart analyze --fatal-infos lib/src/workspace/controller.dart lib/src/workspace/media_configuration_failure.dart lib/src/pages/progress_page.dart test/media_configuration_failure_test.dart test/processing_queue_test.dart"
+  }
+}

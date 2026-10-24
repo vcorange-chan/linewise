@@ -94,9 +94,18 @@ class ProgressPage extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               title: Text(switch (request.route) {
                 'import' => '字幕导入',
-                'queue_import' => '字幕或文稿 · 入队确认待核对',
-                'queue_prepare' => '整理文稿 · 入队确认待核对',
-                'queue_audio' => '语音识别 · 入队确认待核对',
+                'queue_import' =>
+                  workspace.pendingAdmissionNotices.containsKey(request.id)
+                      ? '字幕或文稿 · 入队未完成'
+                      : '字幕或文稿 · 入队确认待核对',
+                'queue_prepare' =>
+                  workspace.pendingAdmissionNotices.containsKey(request.id)
+                      ? '整理文稿 · 入队未完成'
+                      : '整理文稿 · 入队确认待核对',
+                'queue_audio' =>
+                  workspace.pendingAdmissionNotices.containsKey(request.id)
+                      ? '语音识别 · 入队未完成'
+                      : '语音识别 · 入队确认待核对',
                 'import_audio' => '语音识别',
                 'prepare' => '文稿整理',
                 'attach' => '音频准备',
@@ -107,6 +116,16 @@ class ProgressPage extends StatelessWidget {
                 'set_study_limits' => '每日安排',
                 _ => '处理请求',
               }),
+              subtitle:
+                  workspace.pendingAdmissionNotices.containsKey(request.id)
+                  ? Text(
+                      workspace.pendingAdmissionNotices[request.id]!,
+                      key: ValueKey('pending-admission-failure-${request.id}'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    )
+                  : null,
               trailing: OutlinedButton(
                 onPressed: workspace.busy
                     ? null

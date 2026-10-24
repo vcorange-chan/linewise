@@ -666,6 +666,61 @@ void main() {
     );
   }
 
+  testWidgets(
+    'actual local configuration rejection remains visible beside its pending request',
+    (tester) async {
+      api.admissionFailure = MediaConfigurationFailure.fromNativeMessage(
+        'invalid local speech configuration\n\nStack backtrace:\nprivate/model/path',
+      );
+      await tester.runAsync(
+        () => controller.importAudio('private/input.mp4', 'en'),
+      );
+      final request = controller.pending.single;
+      expect(
+        controller.pendingAdmissionNotices[request.id],
+        contains('Whisper .bin'),
+      );
+      expect(controller.notice, contains('Whisper .bin'));
+      expect(controller.processingJobs, isEmpty);
+      expect(controller.lastSubmittedJobId, isNull);
+      final original = jsonEncode(request.toJson());
+      final bridge = BridgeController();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: WorkspaceScope(
+              notifier: controller,
+              child: ProgressPage(bridge: bridge),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('语音识别 · 入队未完成'), findsOneWidget);
+      final reason = find.byKey(
+        ValueKey('pending-admission-failure-${request.id}'),
+      );
+      expect(reason, findsOneWidget);
+      expect(tester.widget<Text>(reason).data, contains('Whisper .bin'));
+      expect(find.textContaining('private/model/path'), findsNothing);
+      expect(api.writes, hasLength(1));
+      expect(jsonEncode(controller.pending.single.toJson()), original);
+      await tester.pumpWidget(const SizedBox());
+      bridge.dispose();
+    },
+  );
+
+  test('an unknown acknowledgement never becomes a known local rejection or loses its intent', () async {
+    api.admissionFailure = StateError(
+      'invalid local speech configuration in unrelated unknown response',
+    );
+    await controller.importAudio('private/input.mp4', 'en');
+    expect(controller.pending, hasLength(1));
+    expect(controller.pendingAdmissionNotices, isEmpty);
+    expect(controller.notice, isNot(contains('Whisper .bin')));
+    expect(controller.notice, contains('原编号'));
+    expect(api.writes, hasLength(1));
+    expect(controller.processingJobs, isEmpty);
+  });
   test('missing offline model preserves explicit choice and directs settings without fallback', () async {
     controller.preferences = {'windows_gpu_offline_v1': true};
     controller.serviceConfig['speech'] = {
