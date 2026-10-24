@@ -55,6 +55,7 @@ pub mod sentence_timing_review;
 pub mod study;
 pub mod subtitle;
 pub mod task;
+pub mod text_failure_resolution;
 pub mod text_track;
 pub mod timing;
 pub mod validate;

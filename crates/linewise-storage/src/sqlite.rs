@@ -45,6 +45,8 @@ mod review;
 mod sentence_timing_confirmations;
 #[path = "stage_progress.rs"]
 mod stage_progress;
+#[path = "text_failure_resolution.rs"]
+mod text_failure_resolution;
 
 pub struct SqliteStores {
     connection: Mutex<Connection>,

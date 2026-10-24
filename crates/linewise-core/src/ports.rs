@@ -529,6 +529,23 @@ pub trait NativeStageRepo: Send + Sync {
 /// Durable user-command queue. OS worker exclusion belongs to bootstrap; no
 /// method here grants authority to resend an existing provider task.
 pub trait ProcessingQueueRepo: Send + Sync {
+    /// Explicit control UUID receipt and queue resume commit atomically.
+    fn resolve_text_failure(
+        &self,
+        _worker: &crate::processing_queue::WorkerLease,
+        _request: &crate::text_failure_resolution::TextFailureResolutionRequest,
+        _original_text_identity: &str,
+        _current_text_identity: &str,
+    ) -> Result<crate::text_failure_resolution::TextFailureResolution, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    fn text_failure_resolutions(
+        &self,
+        _request_id: &str,
+    ) -> Result<Vec<crate::text_failure_resolution::TextFailureResolutionRecord>, StorageError>
+    {
+        Ok(Vec::new())
+    }
     fn enqueue_named(
         &self,
         job: &crate::processing_queue::NewProcessingJob,

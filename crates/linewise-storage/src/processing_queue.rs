@@ -137,7 +137,10 @@ fn decode(value: Stored) -> Result<ProcessingJob, StorageError> {
         failure,
     })
 }
-fn read(connection: &Connection, key: &str) -> Result<Option<ProcessingJob>, StorageError> {
+pub(super) fn read(
+    connection: &Connection,
+    key: &str,
+) -> Result<Option<ProcessingJob>, StorageError> {
     connection
         .query_row(
             &format!("SELECT {COLUMNS} FROM processing_jobs WHERE request_id=?1"),
@@ -166,7 +169,10 @@ fn first_unfinished(connection: &Connection) -> Result<Option<ProcessingJob>, St
     connection.query_row(&format!("SELECT {COLUMNS} FROM processing_jobs WHERE state NOT IN ('completed','cancelled') ORDER BY enqueue_seq LIMIT 1"),[],row)
         .optional().map_err(io)?.map(decode).transpose()
 }
-fn assert_worker(tx: &Transaction<'_>, worker: &WorkerLease) -> Result<(), StorageError> {
+pub(super) fn assert_worker(
+    tx: &Transaction<'_>,
+    worker: &WorkerLease,
+) -> Result<(), StorageError> {
     let current: Option<(String, u64)> = tx
         .query_row(
             "SELECT owner_id,term FROM processing_worker WHERE singleton=1",
@@ -241,7 +247,7 @@ fn save(
     }
     Ok(())
 }
-fn claim(
+pub(super) fn claim(
     tx: &Transaction<'_>,
     old: &ProcessingJob,
     worker: &WorkerLease,
@@ -429,6 +435,30 @@ impl SqliteStores {
     }
 }
 impl ProcessingQueueRepo for SqliteStores {
+    fn resolve_text_failure(
+        &self,
+        worker: &WorkerLease,
+        request: &linewise_core::text_failure_resolution::TextFailureResolutionRequest,
+        original_text_identity: &str,
+        current_text_identity: &str,
+    ) -> Result<linewise_core::text_failure_resolution::TextFailureResolution, StorageError> {
+        super::text_failure_resolution::resolve(
+            self,
+            worker,
+            request,
+            original_text_identity,
+            current_text_identity,
+        )
+    }
+    fn text_failure_resolutions(
+        &self,
+        key: &str,
+    ) -> Result<
+        Vec<linewise_core::text_failure_resolution::TextFailureResolutionRecord>,
+        StorageError,
+    > {
+        super::text_failure_resolution::records(self, key)
+    }
     fn worker_lock_path(&self) -> Result<PathBuf, StorageError> {
         let connection = self.lock()?;
         let mut path = match connection
