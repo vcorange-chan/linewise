@@ -1,0 +1,84 @@
+{
+  "date": "2026-10-21",
+  "status": "signed_off_current_geek_cloud_scope_checkpoints_60_and_61",
+  "scope": "Current published cloud-client scope per user local-model deferral; future native/TXT work stays isolated and unchecked under original composite items. No denominator change.",
+  "aggregate": {
+    "speech_first_actual_exit": 1,
+    "full_batch_first_actual_exit": 1,
+    "full_batch_directory_followup_actual_exit": 0,
+    "explicit_local_model_skips": 2,
+    "speech_fixture_followup_actual_exit": 0,
+    "failed_remaining": 0,
+    "composition": "304 current-pair cases plus 2 new speech entry cases; not one full batch with exit zero",
+    "distinct_cases_passed": 306
+  },
+  "checkpoint_60": {
+    "coverage": [
+      "Current FFI/RPC cloud file first success, hot/cold UUID replay and complete durable-row equality",
+      "Realtime partial/final, finish/cancel, wire payload and session mapping equality",
+      "Real saved cloud course read/export and 23 learning/review/version/replay responses with durable rows",
+      "Existing subtitle/prepare/media/queue/recovery/playback shared entry contracts"
+    ],
+    "accepted": true,
+    "evidence": [
+      "validation/cloud-speech-multi-entry-20261021-01.json",
+      "validation/current-client-regression-20261021-01.json",
+      "validation/real-cloud-learning-multi-entry-20261020-01.json",
+      "validation/real-cloud-gui-course-20261020-01.json"
+    ]
+  },
+  "checkpoint_61": {
+    "coverage": "Impact-based union of current native-pair host regressions, actual packaged native contracts, existing real GUI/device acceptance and latest affected-runner/long-IO device checks",
+    "accepted": true,
+    "evidence": [
+      "validation/current-client-regression-20261021-01.json",
+      "validation/cloud-speech-multi-entry-20261021-01.json",
+      "validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json",
+      "validation/gui-bridge-startup-d98-20261020-01.json",
+      "validation/windows-cloud-full-gui-signoff-20261020-01.json",
+      "validation/windows-programmatic-exit-20261021-01.json",
+      "validation/windows-close-pending-http-20261021-01.json",
+      "validation/android-cloud-resource-device-20261021-01.json"
+    ]
+  },
+  "delivery": {
+    "reason": "This batch adds tests and records only; no product source change.",
+    "installed_formal_versions": "d98d7b57 unchanged",
+    "rebuild_needed": false,
+    "android": "fe097aa4",
+    "windows": "afb09ebf"
+  },
+  "limits": [
+    "No fresh Windows/Android patch installation or new human-hearing claim.",
+    "Android long-IO check is Profile synthetic input, not Release peak or four-hour speech quality.",
+    "Native-model and timed TXT success remain in #19/#20/#21/#33/#62/#63; not inferred from rejection or fixtures.",
+    "Old formal whole-window hang root remains unknown and #63 stays open."
+  ],
+  "progress": {
+    "percent": 90.8,
+    "remaining_ids": [
+      19,
+      20,
+      21,
+      33,
+      62,
+      63
+    ],
+    "stage6": "8/10",
+    "human_listening": "5/5",
+    "total": 65,
+    "completed": 59,
+    "increment": 2
+  },
+  "document_drift": {
+    "log": "target/current-client-regression-20261021-01/document-drift.log",
+    "scope": "Headings/ADR/stale phrases/orphans only",
+    "paired_documents": 23,
+    "actual_exit": 0
+  },
+  "checklist_count_check": {
+    "total": 65,
+    "checked": 59,
+    "unchecked": 6
+  }
+}

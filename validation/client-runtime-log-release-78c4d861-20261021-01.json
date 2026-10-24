@@ -1,0 +1,211 @@
+{
+  "source": "78c4d861046169eaeb47034823cb901d3cea40f2",
+  "status": "both_fixed_packages_audited_delivered_not_installed",
+  "product": "Linewise",
+  "repository": "https://github.com/vcorange-chan/linewise",
+  "source_checks": "validation/client-runtime-log-source-20261021-01.json",
+  "targeted_tests": 99,
+  "packages": {
+    "windows": {
+      "source": "78c4d861046169eaeb47034823cb901d3cea40f2",
+      "target": "Windows",
+      "status": "actual_fixed_package_audited_not_installed",
+      "build": {
+        "source": "78c4d861046169eaeb47034823cb901d3cea40f2",
+        "actual_exit": 0,
+        "started_utc": "2026-10-21T05:16:21.0629455Z",
+        "finished_utc": "2026-10-21T05:18:15.9231683Z",
+        "source_head_unchanged": true,
+        "source_dirty_after": [],
+        "standard_entry": "scripts/build-geek-release.ps1 -Target Windows",
+        "local_models_included": false,
+        "installed": false,
+        "reused_checks": "Current client log targeted source regressions and full Flutter analysis; unchanged Rust/native inputs reused; no model/vendor calls"
+      },
+      "artifacts": [
+        {
+          "path": "D:\\Projects\\Linewise\\target\\geek-release\\OMP-geek-windows-x64-78c4d861.zip",
+          "bytes": 159405064,
+          "sha256": "ffd8580ce637f21871c2d0b00b8c33d0d7b3a05f4d2381cf8a2244830596fadb"
+        },
+        {
+          "path": "D:\\Projects\\Linewise\\target\\geek-release\\OMP-geek-windows-x64-78c4d861-setup.exe",
+          "bytes": 134518746,
+          "sha256": "e52f9e590941e387c989c795fad15c1036fe8b1c51cc38cdd3c4881a349e30e0"
+        }
+      ],
+      "assembly": {
+        "standard_archive_files_match_output": true,
+        "file_count": 58,
+        "aot_changed": true,
+        "rust_ffi_byte_identical_to_3cfe6db0": true,
+        "entry": "lib/main.dart",
+        "diagnostic_defines": false
+      },
+      "changed_vs_3cfe6db0": [
+        {
+          "path": "data/app.so",
+          "before": {
+            "bytes": 7308168,
+            "sha256": "e76a87ee8004abd4da72ad0d19eb2a121b7225b9a513c6b875d28ff3bc2747bd"
+          },
+          "after": {
+            "bytes": 7373704,
+            "sha256": "7661682807e9f0aee49e767a40db9240278c1deea3e9f43c0a845f47a3e4daa2"
+          }
+        }
+      ],
+      "removed_entries": [],
+      "vendor_calls": 0,
+      "model_runs": 0,
+      "formal_user_store_access": false,
+      "new_device_or_full_gui_acceptance": false
+    },
+    "android": {
+      "source": "78c4d861046169eaeb47034823cb901d3cea40f2",
+      "target": "Android",
+      "status": "actual_fixed_package_audited_not_installed",
+      "build": {
+        "source": "78c4d861046169eaeb47034823cb901d3cea40f2",
+        "actual_exit": 0,
+        "started_utc": "2026-10-21T05:16:21.8813247Z",
+        "finished_utc": "2026-10-21T05:17:37.1160212Z",
+        "source_head_unchanged": true,
+        "source_dirty_after": [],
+        "standard_entry": "scripts/build-geek-release.ps1 -Target Android",
+        "local_models_included": false,
+        "installed": false,
+        "reused_checks": "Current client log targeted source regressions and full Flutter analysis; unchanged Rust/native inputs reused; no model/vendor calls"
+      },
+      "artifacts": [
+        {
+          "path": "D:\\Projects\\Linewise\\target\\geek-release\\OMP-geek-android-78c4d861.apk",
+          "bytes": 134272904,
+          "sha256": "b7616aff871debf995257e24133813e2553d19524e1aacf69b5bdc0e3db30904"
+        }
+      ],
+      "assembly": {
+        "both_abis_aot_changed": true,
+        "rust_whisper_ort_byte_identical_to_3cfe6db0": true,
+        "signing": {
+          "signature_verified": true,
+          "certificate_sha256": [
+            "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+          ],
+          "debug_signing_certificate": true,
+          "distribution_identity_confirmed": false
+        },
+        "abi_alignment_gates": "Standard build returned0; see actual manifest/build log"
+      },
+      "changed_vs_3cfe6db0": [
+        {
+          "path": "assets/flutter_assets/fonts/MaterialIcons-Regular.otf",
+          "before": {
+            "bytes": 4288,
+            "sha256": "e00a2aafc91e65cbbad278536ce6e94466580e1877edf156c409e702786ded67"
+          },
+          "after": {
+            "bytes": 4508,
+            "sha256": "3ad89e7a9f12f3edb3eb8f2ba25572cc9ab498b5e31cc5f52ae3532a8b9c68be"
+          }
+        },
+        {
+          "path": "lib/arm64-v8a/libapp.so",
+          "before": {
+            "bytes": 6226824,
+            "sha256": "dac9e5508733d88a829850c98d182afad5c5f350c39c33d38249ad3a226fdf74"
+          },
+          "after": {
+            "bytes": 6292360,
+            "sha256": "305a50be111621fd04f80fa255d734881ae81bc9bde0def261e86572755f1ce7"
+          }
+        },
+        {
+          "path": "lib/x86_64/libapp.so",
+          "before": {
+            "bytes": 6423432,
+            "sha256": "a6e70861959214d6e95298e8fdbd6ceb7cb95a90788f328ca8593b980aa35256"
+          },
+          "after": {
+            "bytes": 6488968,
+            "sha256": "fa632948661bacc22cd94fed2adaa78da72a14de91da40571e4f46239016dbac"
+          }
+        }
+      ],
+      "removed_entries": [],
+      "vendor_calls": 0,
+      "model_runs": 0,
+      "formal_user_store_access": false,
+      "new_device_or_full_gui_acceptance": false
+    }
+  },
+  "delivery": {
+    "directory": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-78c4d861",
+    "copied_files": [
+      {
+        "name": "OMP-geek-windows-x64-78c4d861.zip",
+        "bytes": 159405064,
+        "sha256": "ffd8580ce637f21871c2d0b00b8c33d0d7b3a05f4d2381cf8a2244830596fadb"
+      },
+      {
+        "name": "OMP-geek-windows-x64-78c4d861-setup.exe",
+        "bytes": 134518746,
+        "sha256": "e52f9e590941e387c989c795fad15c1036fe8b1c51cc38cdd3c4881a349e30e0"
+      },
+      {
+        "name": "OMP-geek-android-78c4d861.apk",
+        "bytes": 134272904,
+        "sha256": "b7616aff871debf995257e24133813e2553d19524e1aacf69b5bdc0e3db30904"
+      },
+      {
+        "name": "manifest-78c4d861-Windows.json",
+        "bytes": 18515,
+        "sha256": "cb6cb3114d608277addad8457b0eb78b9ee35cf54a910aa8470302c2952d2210"
+      },
+      {
+        "name": "manifest-78c4d861-Android.json",
+        "bytes": 22437,
+        "sha256": "7d63f4141783644dddca9e5d3fa7b25f52a8cef4f8a863247854267e5747c6ee"
+      },
+      {
+        "name": "OMP-geek-windows-x64-78c4d861-setup.json",
+        "bytes": 664,
+        "sha256": "94e3638e0f6cdd3459da4a0d63ad15928ef0163afb75d4408e57889ff88330bd"
+      }
+    ],
+    "copy_sha_verified": true,
+    "installed": false
+  },
+  "no_vendor_or_model_runs": true,
+  "formal_user_store_access": false,
+  "progress_unchanged": "59/65",
+  "human_listening_unchanged": "5/5",
+  "new_gui_or_device_acceptance": false,
+  "remote_publication": false,
+  "public_release_remaining_facts": [
+    "Repository currently private; visibility change is separate from local package delivery",
+    "Root dual-license text and public attachment URLs still need completion",
+    "Existing third-party notices retain their documented source-correspondence limitations"
+  ],
+  "handoff_only_followup": {
+    "runtime_source_unchanged": true,
+    "ignored_credential_filename_checks": {
+      "matched": [
+        ".env",
+        ".env.local",
+        "api-key.env",
+        "api-keys.env",
+        "apps/linewise_app/.env",
+        "apps/linewise_app/api-key.env"
+      ],
+      "examples_remain_trackable": [
+        ".env.example",
+        "apps/linewise_app/service.env.example"
+      ],
+      "actual_exit": 0,
+      "secrets_read": false
+    },
+    "publication_observation": "GitHub repo view returned vcorange-chan/linewise PRIVATE default master; no push or visibility change",
+    "third_party_inventory": "C:/Users/1/Documents/OMP/working/client-log-release-20261021/public-release-existing-facts.json; existing notices/provenance limits retained, not a new complete-license claim"
+  }
+}

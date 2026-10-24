@@ -1,0 +1,10 @@
+{
+ "previous_source":"237d48c881b09bdbbac91addca055af65649f2ef",
+ "status":"Windows diagnostic URI assertion corrected; pending rerun",
+ "actual_windows_run":{"pid":16188,"native_video_track":"1","native_video_codec":"h264","native_clock_before_seconds":0.100282,"native_clock_after_seconds":0.501499,"native_volume":0,"selected_audio":"file URI points to the expected clean.wav","file_asr_requests":0,"test_failure":"Verifier compared file URI with Windows filesystem path without URI conversion","source":"target/windows-visible-queue-cloud-memory-20261020-01"},
+ "cleanup":{"normal_X_clicked":true,"os_process_exit_observed":true,"process_lifetime_seconds":60.016323,"samples":59,"forced_kill":false,"close_deadlock_proven":false,"explanation":"Diagnostic catch closes controller but does not request application exit. Retained closing notice does not establish a pending close future."},
+ "fix":"Diagnostic only: decode file URIs to Windows paths before slash/case comparison; retain original property values",
+ "checks":{"single_file_dart_analysis_actual_exit":0,"diff_check_actual_exit":0},
+ "reuse":{"android_entry_10546b4_unchanged":true,"android_237d48c_apk_reused":true,"product_source_changed":false,"new_real_vendor_requests":0,"model_runs":0},
+ "progress":"56/65 unchanged"
+}

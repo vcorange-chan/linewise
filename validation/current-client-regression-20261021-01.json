@@ -1,0 +1,150 @@
+{
+  "date": "2026-10-21",
+  "status": "current_main_native_pair_client_regression_passed_with_two_deferred_model_cases",
+  "source": "cc2bfc0489b7f14d7ed9edfefa7787d989398e32",
+  "scope": "Whole Flutter suite using current packaged fe/afb FFI and freshly built current-main headless; original first-attempt failure and targeted correction retained",
+  "build": {
+    "source": "cc2bfc0489b7f14d7ed9edfefa7787d989398e32",
+    "ffi_sha256": "1ea5de34140c59762ac293d094f3e29159f9aec093650200793466b9ce6fbb95",
+    "scope": "Current main headless only; existing current packaged FFI reused; no model or SDK package rebuild",
+    "source_dirty_after": [],
+    "finished_utc": "2026-10-20T15:19:11.524604Z",
+    "started_utc": "2026-10-20T15:18:19.2898608Z",
+    "source_head_unchanged": true,
+    "actual_exit": 0,
+    "headless_sha256": "4d29c9701206fee8ce8f8e2d4e6ea56f3f4b15121d720846527be2ed0a328703"
+  },
+  "headless_schema_smoke": {
+    "actual_exit": 0,
+    "user_version": 19,
+    "headless_sha256": "4d29c9701206fee8ce8f8e2d4e6ea56f3f4b15121d720846527be2ed0a328703",
+    "stdout": "",
+    "stderr": "",
+    "scope": "Fresh private schema19 startup and graceful stdin EOF; no service configuration or request"
+  },
+  "initial_full_batch": {
+    "passed": 303,
+    "failed": 1,
+    "skipped": 2,
+    "failed_cases": [
+      "actual release DLL rejects the isolated future database then opens its own current store"
+    ],
+    "terminal": [
+      {
+        "success": false,
+        "type": "done",
+        "time": 113111
+      }
+    ]
+  },
+  "single_case_followup": {
+    "product_source_changed": false,
+    "actual_exit": 0,
+    "started_utc": "2026-10-20T15:23:43.0429205Z",
+    "correction": "Prepared required private proof directory; original full-batch missing-directory failure retained",
+    "finished_utc": "2026-10-20T15:23:49.429319Z",
+    "test": "native_release_schema_boundary_test.dart"
+  },
+  "distinct_aggregate": {
+    "passed": 304,
+    "failed_remaining": 0,
+    "skipped": [
+      "real AudioSource and AudioPcm independent FFI/RPC first calls and durable replay",
+      "actual saved Whisper raw imports via direct FFI then RPC and queue without rerunning a model"
+    ]
+  },
+  "source_stability": {
+    "head_unchanged": true,
+    "changed_inputs": [],
+    "dirty_after": [],
+    "tracked_input_count": 644
+  },
+  "analyze": {
+    "log": "target/current-client-regression-20261021-01/dart-analyze.log",
+    "result": "No issues found",
+    "actual_exit": 0
+  },
+  "environment_correction": "Caller omitted required private schema proof parent directory; test did not enter product code. Prepared that directory and reran only the failed case; no product or test source changed.",
+  "actual_full_batch_exit": 1,
+  "actual_followup_exit": 0,
+  "native_models_executed": false,
+  "real_supplier_requests": 0,
+  "formal_user_database_accessed": false,
+  "package_rebuilt_or_installed": false,
+  "artifacts": [
+    {
+      "sha256": "d39ed5d470a99395fac2d040727e70b21debd37f76ec5979778a471c666ef440",
+      "path": "target/current-client-regression-20261021-01/flutter-test.jsonl",
+      "bytes": 186940
+    },
+    {
+      "sha256": "dcb864eb007a209e3ac3b9e69dc4d2a04e0c23ba46903fdae92a1043bc3e022b",
+      "path": "target/current-client-regression-20261021-01/schema-followup.jsonl",
+      "bytes": 1493
+    },
+    {
+      "sha256": "102e8cac654d8fcb843f953d54e134b9881b32449da8d5667b16d2cdb31a3878",
+      "path": "target/current-client-regression-20261021-01/suite-exit.json",
+      "bytes": 622
+    },
+    {
+      "sha256": "c35b40de6883f121836c8d1264a0552d03011fbebb4104c54de7e54a6c053de5",
+      "path": "target/current-client-regression-20261021-01/schema-followup-exit.json",
+      "bytes": 336
+    },
+    {
+      "sha256": "659e34903f7210e0d2575663bb072066d313fec1182a9d5c55a8e88267873ef0",
+      "path": "target/current-client-regression-20261021-01/inputs-before.json",
+      "bytes": 84353
+    },
+    {
+      "sha256": "659e34903f7210e0d2575663bb072066d313fec1182a9d5c55a8e88267873ef0",
+      "path": "target/current-client-regression-20261021-01/inputs-after.json",
+      "bytes": 84353
+    },
+    {
+      "sha256": "b15e6a249cc9c688f2e8f9a9605435ca26e33beaba6a415a51813566dab38c24",
+      "path": "target/current-client-regression-20261021-01/case-inventory.json",
+      "bytes": 82419
+    },
+    {
+      "sha256": "f90866051a40b62f87ad8357436dc5053d6b02b3125e3939247fa26e0afda9c5",
+      "path": "target/current-client-regression-20261021-01/parsed-results.json",
+      "bytes": 967
+    },
+    {
+      "sha256": "8a64260fee48da631c7c7be9e0b4669653998a553f2f951a70c8cc9b10cced53",
+      "path": "target/current-client-regression-20261021-01/dart-analyze.log",
+      "bytes": 45
+    },
+    {
+      "sha256": "8b894c5375e9ab7cc2892b0c021052bfdf829801f704992d646340cedfc6eceb",
+      "path": "target/current-client-regression-20261021-01/headless-build.json",
+      "bytes": 535
+    },
+    {
+      "sha256": "001fa932cd4091aa520e88f0e7a78321b714b97daa640ea159dc52ef7b20386e",
+      "path": "target/current-client-regression-20261021-01/schema-smoke.json",
+      "bytes": 277
+    }
+  ],
+  "reused_device_and_gui_evidence": [
+    "validation/android-cloud-resource-device-20261021-01.json",
+    "validation/windows-programmatic-exit-20261021-01.json",
+    "validation/windows-close-pending-http-20261021-01.json",
+    "validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json"
+  ],
+  "limits": [
+    "Union of full batch and targeted environmental followup; not a single zero-exit full batch.",
+    "Two explicit local-model paths remain deferred; no inference or TXT timed-alignment completion inferred.",
+    "Real media-kit uses null sinks; this is not fresh human listening or speaker latency measurement.",
+    "Android Profile actual-device and Windows full-shell evidence are separately scoped, not replaced by host tests.",
+    "Old formal whole-window hang root remains open."
+  ],
+  "progress": {
+    "increment": 0,
+    "total": 65,
+    "reason": "Evidence batch recorded; checkpoint scope review pending.",
+    "completed": 57
+  }
+}

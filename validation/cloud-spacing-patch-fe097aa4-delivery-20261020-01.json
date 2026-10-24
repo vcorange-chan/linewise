@@ -1,0 +1,167 @@
+{
+  "date": "2026-10-20",
+  "source_commit": "fe097aa46008baf5a5a08e9bf9051ed4e54f588a",
+  "status": "both same-source patch packages built, audited and delivered; not installed",
+  "delivery_directory": "C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4",
+  "build": {
+    "source": "fe097aa46008baf5a5a08e9bf9051ed4e54f588a",
+    "actual_exit": 0,
+    "started_utc": "2026-10-20T13:02:36.9075578Z",
+    "finished_utc": "2026-10-20T13:16:15.2345419Z",
+    "source_head_unchanged": true,
+    "source_dirty_after": [],
+    "standard_entry": "scripts/build-geek-release.ps1 -Target Both",
+    "local_models_included": false,
+    "installed": false,
+    "reused_checks": "41 affected offline tests, strictClippy and prior client regression; no full repeated suite"
+  },
+  "platform_seconds": {
+    "windows_flutter": 166.2,
+    "windows_installer": 32.828,
+    "android_gradle": 498.8
+  },
+  "source_checks": "41 distinct targeted offline tests passed; relevant strictClippy0; previous whole-client checks reused",
+  "windows": {
+    "archive_files": 58,
+    "exact_file_set_match": true,
+    "every_file_hash_match": true,
+    "changed_vs_d471": [
+      "linewise_ffi.dll",
+      "native-runtime.json",
+      "omp-setup.exe"
+    ],
+    "gui_aot_and_exe_reused": true,
+    "new_dll_sha256": "1ea5de34140c59762ac293d094f3e29159f9aec093650200793466b9ce6fbb95",
+    "actual_packaged_dll_tests": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "actual_exit": 0,
+      "cases": [
+        "default startup",
+        "actual cancel button/FIFO/reopen",
+        "unknown-result resume no redispatch",
+        "schema19 rejects owned schema20 then normal schema19 open/close/reopen"
+      ]
+    }
+  },
+  "android": {
+    "verified_abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "abi_and_16k_elf": [
+      {
+        "entry": "lib/arm64-v8a/liblinewise_ffi.so",
+        "elf64_little_endian": true,
+        "machine": 183,
+        "load_alignments": [
+          16384,
+          16384,
+          16384,
+          16384
+        ],
+        "minimum_load_alignment": 16384,
+        "at_least_16k": true
+      },
+      {
+        "entry": "lib/arm64-v8a/liblinewise_whisper.so",
+        "elf64_little_endian": true,
+        "machine": 183,
+        "load_alignments": [
+          16384,
+          16384,
+          16384
+        ],
+        "minimum_load_alignment": 16384,
+        "at_least_16k": true
+      },
+      {
+        "entry": "lib/x86_64/liblinewise_ffi.so",
+        "elf64_little_endian": true,
+        "machine": 62,
+        "load_alignments": [
+          16384,
+          16384,
+          16384,
+          16384
+        ],
+        "minimum_load_alignment": 16384,
+        "at_least_16k": true
+      },
+      {
+        "entry": "lib/x86_64/liblinewise_whisper.so",
+        "elf64_little_endian": true,
+        "machine": 62,
+        "load_alignments": [
+          16384,
+          16384,
+          16384
+        ],
+        "minimum_load_alignment": 16384,
+        "at_least_16k": true
+      }
+    ],
+    "ffi_both_updated": true,
+    "aot_both_reused": true,
+    "whisper_both_reused": true,
+    "flutter_mpv_ort_both_reused": true,
+    "signature": {
+      "signature_verified": true,
+      "certificate_sha256": [
+        "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+      ],
+      "debug_signing_certificate": true,
+      "distribution_identity_confirmed": false
+    },
+    "standard_proofs_recomputed_and_equal": {
+      "media_inputs_source_recipe_and_notice": true,
+      "ctc_official_members_and_resolver_notice": true,
+      "runtime_notice_catalog_and_mpv": true,
+      "apk_signature": true
+    },
+    "installed_or_new_device_acceptance": false
+  },
+  "artifacts": [
+    {
+      "name": "OMP-geek-windows-x64-fe097aa4.zip",
+      "bytes": 159381355,
+      "sha256": "d60846d0fcbcec1da0535076ed3db0d1f6ce8c317f5e9538d3853ecfe5f321f1"
+    },
+    {
+      "name": "OMP-geek-windows-x64-fe097aa4-setup.exe",
+      "bytes": 134497979,
+      "sha256": "bcd4430e550ff364b2c09522be4db0a5af684c79dafa4b430ed59aec8f82f03d"
+    },
+    {
+      "name": "OMP-geek-android-fe097aa4.apk",
+      "bytes": 134141700,
+      "sha256": "6b08c6199cd3618c197053c2b749c3d27c51ba40c974df94f879bb78f679d0ad"
+    }
+  ],
+  "document_drift": {
+    "actual_exit": 0,
+    "paired_documents": 23,
+    "scope": "headings/ADR markers/stale phrases/orphans, not full semantic comparison"
+  },
+  "local_decode": {
+    "old_words": 0,
+    "new_adapter_words": 49,
+    "shared_usable_words": 17,
+    "separate_contraction_mismatch_cues": 1,
+    "original_bytes_text_and_cue_times_unchanged": true,
+    "first_exploratory_assertion_failure_retained": true
+  },
+  "replay_contract": "Old v2 requests retain original decode/service/payload/file envelope/business receipt; saved semantic bytes and Unknown remain authoritative; genuine config switches still conflict. No automatic course reprocessing.",
+  "current_installed": "d98d7b57 unchanged",
+  "progress": "56/65=86.2%; listening5/5",
+  "logs": "D:/Projects/Linewise/target/cloud-spacing-patch-20261020-01",
+  "limits": [
+    "No fresh real provider call, neural inference or formal user-store access",
+    "No installed update, new human listening or long-task/device performance acceptance",
+    "Old-session whole-window/worker-close failure root cause remains open; diagnostics are not a root-cause fix",
+    "Independent schema20 native/TXT work is not included",
+    "Cargo was offline; ordinary Flutter/Dart dependency resolution was used",
+    "Android retains development signing identity, not a claim of commercial distribution certification"
+  ]
+}

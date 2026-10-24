@@ -1,0 +1,53 @@
+{
+  "current_windows_installed": {
+    "fresh_binary_hash_check": true,
+    "last_release": "d98d7b57",
+    "user_database_read": false,
+    "exe_sha256": "8beb4e874bc6cbde3a5b9109a05cd214287ff7d0bf226b35bd3ca4c58774c9fc",
+    "ffi_sha256": "7f7554f8da8c88e7d7959f4b095b1f44d49f9a50001bc64364efb638aa49dcca"
+  },
+  "guide": "GEEK_QUICKSTART.md",
+  "status": "current_local_delivery_entry_prepared",
+  "local_index": {
+    "path": "C:/Users/1/Documents/OMP/releases/先看这里-当前测试版.txt",
+    "bytes": 1246,
+    "sha256": "097f040375bc97855a668f62df6f2db6e50cf9784b7bbdc62046be2c430adbbc"
+  },
+  "date": "2026-10-21",
+  "progress": "59/65 unchanged",
+  "packages_rebuilt_or_installed": false,
+  "files": [
+    {
+      "path": "C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf/OMP-geek-windows-x64-afb09ebf-setup.exe",
+      "bytes": 134497840,
+      "sha256": "e25e1a412c54aab999b6e5f91213f7c63732e620ac50454193b7a4703a9b7a3b"
+    },
+    {
+      "path": "C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf/OMP-geek-windows-x64-afb09ebf.zip",
+      "bytes": 159381219,
+      "sha256": "cd20ab4dd621d748f59dcb31594c2b504f01cc0cf9eae3e2e975eaf06c7dc158"
+    },
+    {
+      "path": "C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/OMP-geek-android-fe097aa4.apk",
+      "bytes": 134141700,
+      "sha256": "6b08c6199cd3618c197053c2b749c3d27c51ba40c974df94f879bb78f679d0ad"
+    }
+  ],
+  "local_source_tags": [
+    {
+      "pushed_to_remote": false,
+      "commit": "afb09ebfb78cf918c806ad4d3d0d52a42e6804af",
+      "name": "geek-windows-20261021-afb09ebf"
+    },
+    {
+      "pushed_to_remote": false,
+      "commit": "fe097aa46008baf5a5a08e9bf9051ed4e54f588a",
+      "name": "geek-android-20261020-fe097aa4"
+    }
+  ],
+  "quickstart_links": {
+    "external_request_made": false,
+    "checked": 8,
+    "all_targets_exist": true
+  }
+}

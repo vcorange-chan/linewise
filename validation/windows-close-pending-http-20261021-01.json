@@ -1,0 +1,221 @@
+{
+  "date": "2026-10-21",
+  "status": "private_complete_gui_close_during_pending_http_and_cold_reopen_passed",
+  "source": "afb09ebfb78cf918c806ad4d3d0d52a42e6804af",
+  "entry": {
+    "path": "tool/queue_gui_acceptance.dart",
+    "sha256": "cd3c94c2dc4b77a37095ab10ecad24a0b9cb4e3f653b8ec8c96d04f380d8fb7f"
+  },
+  "peer": {
+    "session": 89631,
+    "pid": 32708,
+    "port": 49684,
+    "mode": "hold-first",
+    "source_sha256": "5c2a6f95d614572c599b5cda29896802ef9e2e7d2a135acb69e18541c32f9d63",
+    "actual_exit": 0
+  },
+  "binary": {
+    "path": "target/windows-visible-queue-close-pending-20261021-01/client/linewise_app.exe",
+    "sha256": "e5e38dc9d860c6dba2992a833c1c0d039d6644b5eb1a9c1b4c460f5a559533eb",
+    "frozen_file_count": 58,
+    "ffi_path": "D:\\Projects\\Linewise\\target\\cloud-spacing-patch-20261020-01\\windows-frozen\\linewise_ffi.dll",
+    "ffi_sha256": "1ea5de34140c59762ac293d094f3e29159f9aec093650200793466b9ce6fbb95"
+  },
+  "build": {
+    "actual_exit": 0,
+    "started_utc": "2026-10-20T15:00:49.0599221Z",
+    "finished_utc": "2026-10-20T15:01:46.0971517Z",
+    "scope": "Existing complete-shell diagnostic entry; explicit Flutter/JAVA/SDK/offline/jobs2 environment retained in build.json; no product source changes"
+  },
+  "scenario": [
+    "Two previously exercised short SRT inputs; observed first request is group_fragments, not a deterministic bypass.",
+    "Normal UI first stops queued second task, then stops active first task to Cancelling.",
+    "Normal title-bar X while response held; closing notice visible, process alive, requests1/responses0.",
+    "Only after observation, peer stdin release sends original HTTP200; original raw preserved and normal process exit0.",
+    "Same immutable EXE cold reopened; both jobs remain Cancelled and queue0; independent peer kept listening with requests1/responses1; ordinary X exits0."
+  ],
+  "waiting": {
+    "requests_received": 1,
+    "ui_text": "正在关闭；正在保存并关闭，请稍候。",
+    "force_exit_used": false,
+    "utc": "2026-10-20T15:03:59.5998625Z",
+    "prior_active_state": "cancelling",
+    "process_still_alive": true,
+    "responses_closed": 0,
+    "pid": 21296,
+    "prior_follower_state": "cancelled",
+    "ui_observed_via": "Sky normal title-bar X and refreshed accessibility/screenshot"
+  },
+  "release": {
+    "control": "target/windows-visible-queue-close-pending-20261021-01/release-control.json",
+    "hold_finished": "2026-10-20T15:04:23.285767Z",
+    "response_closed": "2026-10-20T15:04:23.331291Z"
+  },
+  "exits": {
+    "first": {
+      "elapsed_seconds": 107.0611825,
+      "identity": {
+        "pid": 21296,
+        "started_utc": "2026-10-20T15:02:36.1642218Z",
+        "executable": "D:\\Projects\\Linewise\\target\\windows-visible-queue-close-pending-20261021-01\\client\\linewise_app.exe"
+      },
+      "observed_private_max_bytes": 300937216,
+      "samples": 105,
+      "process_exit_code": 0,
+      "observed_working_max_bytes": 287522816,
+      "os_reported_peak_working_set_bytes": 289918976,
+      "observation_error": null,
+      "process_exit_observed": true,
+      "scope": "One explicitly bound process; 1s samples do not establish a private-memory high-water mark"
+    },
+    "reopen": {
+      "process_exit_code": 0,
+      "observation_error": null,
+      "observed_private_max_bytes": 293568512,
+      "scope": "One explicitly bound process; 1s samples do not establish a private-memory high-water mark",
+      "samples": 33,
+      "os_reported_peak_working_set_bytes": 282644480,
+      "identity": {
+        "executable": "D:\\Projects\\Linewise\\target\\windows-visible-queue-close-pending-20261021-01\\client\\linewise_app.exe",
+        "pid": 32240,
+        "started_utc": "2026-10-20T15:05:08.7707689Z"
+      },
+      "process_exit_observed": true,
+      "observed_working_max_bytes": 282505216,
+      "elapsed_seconds": 33.7589627
+    },
+    "peer_actual_exit": 0
+  },
+  "cold_reopen": {
+    "request_count_evidence": {
+      "requests": 1,
+      "responses": 1,
+      "peer_listener_kept_alive": true,
+      "utc": "2026-10-20T15:05:32.4687127Z"
+    },
+    "six_tables_unchanged": true,
+    "row_counts": {
+      "tasks": 1,
+      "task_dispatch": 1,
+      "dispatch_attempt_audit": 2,
+      "raw_responses": 1,
+      "processing_commands": 1,
+      "processing_jobs": 2
+    },
+    "raw_sha256": "cd15964a3d9e14366da63b62e266a5c280d1db3e27c95a2f205caccd7df87fb2",
+    "dispatch_attempts": [
+      1
+    ],
+    "jobs": [
+      {
+        "request_id": "01a159d5-fba4-719e-b80f-e39b5ac5df2f",
+        "enqueue_seq": 1,
+        "state": "cancelled",
+        "cancel_requested": true,
+        "generation": 1,
+        "result": null
+      },
+      {
+        "request_id": "01a159d5-fc5b-7e0d-be09-e177b7d420ed",
+        "enqueue_seq": 2,
+        "state": "cancelled",
+        "cancel_requested": true,
+        "generation": 0,
+        "result": null
+      }
+    ],
+    "audit": "target/windows-visible-queue-close-pending-20261021-01/audit.json"
+  },
+  "retained_driver_issue": {
+    "source": "Parent UI execution report",
+    "detail": "Initial UIA click used a stale index; root refreshed screenshot and used current coordinates successfully. This is an operator/tool failure, not a demonstrated product defect."
+  },
+  "limits": [
+    "Synthetic local HTTP text-service request; no vendor/model/ASR-quality or long-input claim.",
+    "Not a diagnosis of the earlier formal whole-window freeze. No force-exit or timeout was treated as worker-exit proof.",
+    "Formal installed client, settings and user data untouched; immutable released afb package not overwritten.",
+    "Diagnostic temporarily overwrote default Release; root restored all 58 formal files and actual lib/main.dart generated configuration from immutable afb delivery. Proof: target/windows-exit-patch-20261021-01/restored-standard-release.json"
+  ],
+  "evidence": [
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/prepared.json",
+      "bytes": 884,
+      "sha256": "21f10e468384f03d7c433dcab88236eaed47c55fa536c680098258f92716e430"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/build.json",
+      "bytes": 12061,
+      "sha256": "2a06d70fe55e3c4fc898d759d1b26aefb1d646bcba731859caf40e26aa19e884"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/dart-defines.json",
+      "bytes": 563,
+      "sha256": "d0b96e80066021a7a003c09120cedee474b369616e5003290e87e57842a527cc"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/first.srt",
+      "bytes": 119,
+      "sha256": "6bacb21d2f31264b5273b1563f33abaedd84dfc379287c826f58c8a3ee245e42"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/second.srt",
+      "bytes": 120,
+      "sha256": "b6fb7fda3abaef86ef9c93a3e54cbcf71df25499d4f4388d86062f0cf83481fd"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/peer-ready.json",
+      "bytes": 721,
+      "sha256": "f8dd1acc453de81d96057264b56cf9a172c3023c06e1127850972e50c2fa8d11"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/peer-receipts.jsonl",
+      "bytes": 820,
+      "sha256": "72bb9b9b3fd1a7ef5c53cc3bfb35c252339f1a8d0a356169c087f4a2d37149a0"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/gui-receipts.jsonl",
+      "bytes": 9927,
+      "sha256": "a3d15baadc0a64f61e6e1d95727bfdc4832220bb0c544a4d2a23f6764c025cb5"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/ui-close-waiting.json",
+      "bytes": 413,
+      "sha256": "f41905ad6976b5e9320e508dc5fff12c71390dd4029cb9f9a77441cef656c529"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/release-control.json",
+      "bytes": 585,
+      "sha256": "8d316aa04a95098bdfbc7016b3306490058050ffc58bebc186e0559e7c92c8c6"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/peer-stop-control.json",
+      "bytes": 351,
+      "sha256": "725e10459718147a052786a0f67c2b0cb363930f3143390b1ec275a36fa6edd2"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/closed-before-reopen.json",
+      "bytes": 348,
+      "sha256": "f4a5517b89a156772065b3f0dd8487f2ff79176fa7ee3860398228e94ea4287e"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/audit.json",
+      "bytes": 7440,
+      "sha256": "0db7a00d60f49822b16f88254e27c7fbe7407bebc60eab957a088feaf9afdc9a"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/os-memory-summary.json",
+      "bytes": 617,
+      "sha256": "0d98d43b771846aa3c68a740db412356b1c9b8cf2cad9395cb131aa65d06d72d"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/reopen-peer-counts.json",
+      "bytes": 121,
+      "sha256": "ce287c744212ccf4f5973523128f34e5931e7e7e0d9a38468961f59b11c7ec5c"
+    },
+    {
+      "path": "target/windows-visible-queue-close-pending-20261021-01/reopen-os/os-memory-summary.json",
+      "bytes": 615,
+      "sha256": "af1a8b81d94d62fbac2b3dd52505b9fff675d68c1a07ec47ed3bdfebc471032f"
+    }
+  ]
+}

@@ -1,0 +1,303 @@
+{
+  "date": "2026-10-21",
+  "status": "passed_fixed_runner_windows_cloud_upload_playback_cancel_close_and_cold_reopen",
+  "scope": "Independent complete Release Flutter shell/controller/shared Rust/actual MediaKit/native Windows runner; synthetic loopback ASR, declared media fixture, explicit zero player volume",
+  "fixed_build": {
+    "root": "D:/Projects/Linewise/target/windows-visible-queue-cloud-memory-20261021-03",
+    "finished_utc": "2026-10-20T15:51:06.3153678Z",
+    "source_dirty_after": [],
+    "source_head_unchanged": true,
+    "dart_entrypoint": {
+      "path": "tool/windows_cloud_memory.dart",
+      "sha256": "5206e306873f074a079b8beed9867145d87fec478b48e0651984bbe0bcb97358"
+    },
+    "runner_exe_sha256": "e5e38dc9d860c6dba2992a833c1c0d039d6644b5eb1a9c1b4c460f5a559533eb",
+    "actual_exit": 0,
+    "started_utc": "2026-10-20T15:50:04.5803719Z",
+    "installed": false,
+    "ffi_sha256": "1ea5de34140c59762ac293d094f3e29159f9aec093650200793466b9ce6fbb95",
+    "build_mode": "release",
+    "source": "8b8ca36323f83a87a9ed3a656b8875172bde7312"
+  },
+  "input": {
+    "sample_width_bytes": 2,
+    "sha256": "30c3adb61636da11cb317b7f4708f4212f6b40b6e5d522ca65c03ff59d3f8a19",
+    "external_ffmpeg_decode_claimed": false,
+    "channels": 1,
+    "kind": "Physically written repeated tone, already standard PCM WAV",
+    "sample_rate_hz": 16000,
+    "file_bytes": 460800044,
+    "natural_speech_inference_claimed": false,
+    "duration_seconds": 14400
+  },
+  "execution": {
+    "first_run_actual_os_exit": 0,
+    "first_run_os_samples": 127,
+    "phases": [
+      {
+        "phase": "baseline",
+        "pid": 38516,
+        "elapsed_ms": 1057,
+        "rss_bytes": 282431488,
+        "max_rss_bytes": 282435584
+      },
+      {
+        "phase": "assets_ready",
+        "pid": 38516,
+        "elapsed_ms": 4482,
+        "rss_bytes": 384798720,
+        "max_rss_bytes": 384798720
+      },
+      {
+        "phase": "clock_5863",
+        "pid": 38516,
+        "elapsed_ms": 5863,
+        "rss_bytes": 391286784,
+        "max_rss_bytes": 391286784
+      },
+      {
+        "phase": "clean_track_verified",
+        "pid": 38516,
+        "elapsed_ms": 5873,
+        "rss_bytes": 391352320,
+        "max_rss_bytes": 391352320
+      },
+      {
+        "phase": "clock_10548",
+        "pid": 38516,
+        "elapsed_ms": 10548,
+        "rss_bytes": 392847360,
+        "max_rss_bytes": 404799488
+      },
+      {
+        "phase": "upload_playback_overlap",
+        "pid": 38516,
+        "elapsed_ms": 10556,
+        "rss_bytes": 392912896,
+        "max_rss_bytes": 404799488
+      },
+      {
+        "phase": "cancelling_response_held",
+        "pid": 38516,
+        "elapsed_ms": 116702,
+        "rss_bytes": 396406784,
+        "max_rss_bytes": 410394624
+      },
+      {
+        "phase": "terminal_before_normal_close",
+        "pid": 38516,
+        "elapsed_ms": 119841,
+        "rss_bytes": 400633856,
+        "max_rss_bytes": 410394624
+      },
+      {
+        "phase": "post_cancel_idle_before_close",
+        "pid": 38516,
+        "elapsed_ms": 124912,
+        "rss_bytes": 410492928,
+        "max_rss_bytes": 410513408
+      },
+      {
+        "phase": "clock_3730",
+        "pid": 34692,
+        "elapsed_ms": 3730,
+        "rss_bytes": 389275648,
+        "max_rss_bytes": 389275648
+      },
+      {
+        "phase": "clean_track_verified",
+        "pid": 34692,
+        "elapsed_ms": 4131,
+        "rss_bytes": 386129920,
+        "max_rss_bytes": 392290304
+      },
+      {
+        "phase": "cold_reopen_verified",
+        "pid": 34692,
+        "elapsed_ms": 4146,
+        "rss_bytes": 386277376,
+        "max_rss_bytes": 392290304
+      }
+    ],
+    "first_run_pid": 38516,
+    "cold_reopen_pid": 34692,
+    "native_clock_and_clean_audio_video_verified": true,
+    "gui_errors": 0,
+    "player_errors": 0,
+    "cold_reopen_actual_os_exit": 0,
+    "actual_callbacks": "Play/pause, 1.25x rate and progress cancel controls from complete shell",
+    "native_close_confirmed_pids": [
+      38516,
+      34692
+    ],
+    "first_run_observed_seconds": 129.2870011
+  },
+  "cloud_transport": {
+    "upload": {
+      "ordinal": 1,
+      "body_bytes": 460801083,
+      "file_bytes": 460800044,
+      "file_sha256": "30c3adb61636da11cb317b7f4708f4212f6b40b6e5d522ca65c03ff59d3f8a19",
+      "file_chunks": 6554,
+      "retained_audio_bytes": 44,
+      "fields": {
+        "model_id": "scribe_v2",
+        "timestamps_granularity": "word",
+        "tag_audio_events": "false",
+        "diarize": "false",
+        "webhook": "false",
+        "language_code": "en"
+      },
+      "scope": "Streamed byte count and WAV header, not an ASR quality result"
+    },
+    "native_decode_stage_count": 0,
+    "local_asr_plan_count": 0,
+    "file_asr_requests": 1,
+    "semantic_peer_requests": 1,
+    "queue_depth_terminal": 0,
+    "cancel_semantics": "CANCELLING and queued follower remained while response held; only after 200/raw returned did original Cancelled and follower Completed"
+  },
+  "durable_evidence": {
+    "asr_attempts": [
+      1
+    ],
+    "asr_request_id": "01a15a03-09e1-78dd-b5eb-a7179a3286fd",
+    "all_request_evidence_unchanged_after_cold_reopen": true,
+    "tables": [
+      "tasks",
+      "task_dispatch",
+      "dispatch_attempt_audit",
+      "raw_responses",
+      "processing_commands",
+      "processing_jobs",
+      "checkpoints"
+    ],
+    "all_raw_sha_valid": true,
+    "cancelled_asr_published_material": false,
+    "asr_dispatch_rows": 1,
+    "asr_raw_sha256": "e885dd8d4e73cb84a03cf4140c924406c1a9c57b83a7b7b3c86590e51ea026d0",
+    "source_and_owned_input_checksums_valid": true,
+    "follower_request_id": "01a15a03-12b2-7b3c-b3a0-db8c00db2893",
+    "all_private_raw_count": 19,
+    "asr_raw_bytes": 233
+  },
+  "memory": {
+    "cold_reopen_observed_private_max_bytes": 410320896,
+    "os_reported_peak_working_set_bytes": 411148288,
+    "first_run_observed_working_max_bytes": 410378240,
+    "first_run_observed_private_max_bytes": 430186496,
+    "idle_return_to_baseline_proven": false,
+    "post_cancel_idle_seconds": 5,
+    "limits": "1s samples do not establish private high-water; short post-cancel idle rose and did not prove return to baseline; no long-term leak-free claim; 400MB remains optimization goal.",
+    "close_release": "Last pre-exit host sample working343035904/private339083264 bytes; both actual process exits0",
+    "metric": "Windows per-process working set/private bytes, not Android PSS"
+  },
+  "helper_cleanup": {
+    "actual_helper_exit_code": -1,
+    "peer_pid": 17964,
+    "first_guard_failure": "JSON reader decoded timestamp to DateTime; corrected comparison to exact UTC ticks, no identity condition removed",
+    "forced_test_helper_cleanup": true,
+    "normal_helper_exit_claimed": false,
+    "listener_remaining": 0,
+    "formal_app_or_user_data_changed": false,
+    "reason": "Exec stdin already closed; stop command unavailable after all calls and both clients completed",
+    "both_client_runs_actual_os_exit": 0
+  },
+  "default_release_restoration": {
+    "config_modified_to_fit_verifier": false,
+    "first_actual_exit": 1,
+    "formal_installation_touched": false,
+    "actual_exit": 0,
+    "file_count": 58,
+    "generated_config_exact_original": true,
+    "every_release_member_matches_afb_package": true,
+    "default_flutter_target": "\"FLUTTER_TARGET=lib\\\\main.dart\"",
+    "first_verifier_failure": "Expected set(FLUTTER_TARGET ...) but actual generated CMake stores it as an environment entry; no product or restoration defect"
+  },
+  "artifacts": [
+    {
+      "sha256": "43d03b9831b8be7d087004a497cdebe95a10a55f80ca4e7dfe1270afbe0f8908",
+      "bytes": 723,
+      "path": "D:\\Projects\\Linewise\\target\\cloud-client-memory-20261021-05\\windows-build.json"
+    },
+    {
+      "sha256": "f17aa2a04aaef5513c42ae590847c5222108add9c454f85e6c26f8f2fedbf88f",
+      "bytes": 609,
+      "path": "D:\\Projects\\Linewise\\target\\cloud-client-memory-20261021-05\\windows-first-os\\os-memory-summary.json"
+    },
+    {
+      "sha256": "f32e0fc809c68bfdfcf99718324bb924ae605c0341564a0a8fa5d77e1124d798",
+      "bytes": 605,
+      "path": "D:\\Projects\\Linewise\\target\\cloud-client-memory-20261021-05\\windows-cold-os\\os-memory-summary.json"
+    },
+    {
+      "sha256": "fe4e4bdae884e67aaa209cc0c61cb2157e961bcb65d8a35c49744399526dab17",
+      "bytes": 56642,
+      "path": "D:\\Projects\\Linewise\\target\\cloud-client-memory-20261021-05\\windows-db-audit\\initial\\audit.json"
+    },
+    {
+      "sha256": "4cd8e91010f362feb37efd2e00b35715d64c38cb8994519dd3276bc95a7f6d65",
+      "bytes": 18976,
+      "path": "D:\\Projects\\Linewise\\target\\cloud-client-memory-20261021-05\\windows-db-audit\\reopen\\request-evidence.json"
+    },
+    {
+      "sha256": "3b9109fd8939faacba7076723da3d4b28ca144673e150594f9f2541a5c251c6f",
+      "bytes": 128985,
+      "path": "D:\\Projects\\Linewise\\target\\windows-visible-queue-cloud-memory-20261021-03\\gui-receipts.jsonl"
+    },
+    {
+      "sha256": "8b322d8394820d27a7d1a26300f9253e9e6df0472b3a39abdcb060a3fd850a73",
+      "bytes": 871,
+      "path": "D:\\Projects\\Linewise\\target\\windows-visible-queue-cloud-memory-20261021-03\\peer-receipts.jsonl"
+    },
+    {
+      "sha256": "3389ff4f30ed5d24bcbd1c5c9d43106f8a2347c31e45b99d2cc2d3a56c0f9377",
+      "bytes": 16558,
+      "path": "D:\\Projects\\Linewise\\target\\cloud-client-memory-20261021-05\\audit-closed-windows.py"
+    },
+    {
+      "sha256": "91d0ebe865229212a617fe36f61d6fe997876058be36a243ec9460f28cec7e3e",
+      "bytes": 508,
+      "path": "D:\\Projects\\Linewise\\target\\cloud-client-memory-20261021-05\\peer-cleanup.json"
+    }
+  ],
+  "real_supplier_requests": 0,
+  "native_model_runs": 0,
+  "formal_user_store_accessed": false,
+  "installed_app_or_release_packages_changed": false,
+  "limits": [
+    "Four-hour byte load took about129 seconds, not four hours of natural ASR or playback.",
+    "Declared color-frame video and separate PCM establish loading/clock/control wiring, not audiovisual quality/hearing.",
+    "The test helper required forced cleanup after both clients exited0 because exec stdin was closed; no claim of its normal shutdown.",
+    "Prior whole-window hang root remains unproven; this is the fixed runner current path."
+  ],
+  "progress": {
+    "increment": 0,
+    "total": 65,
+    "remaining_ids": [
+      19,
+      20,
+      21,
+      33,
+      62,
+      63
+    ],
+    "reason": "Adds current Windows cloud resource evidence; deferred model/TXT and real long inference remain unaccepted.",
+    "completed": 59
+  },
+  "actual_loaded_identity": {
+    "ffi_sha256": "1ea5de34140c59762ac293d094f3e29159f9aec093650200793466b9ce6fbb95",
+    "pid": 38516,
+    "dart_entrypoint_sha256": "5206e306873f074a079b8beed9867145d87fec478b48e0651984bbe0bcb97358",
+    "matches_frozen_build": true
+  },
+  "peer_review": {
+    "status": "passed",
+    "artifact_metadata_checked": 9,
+    "whole_sqlite_file_identity_claimed": false,
+    "seven_table_request_evidence_checked": true,
+    "os_and_binary_identity_checked": true,
+    "memory_and_helper_limits_checked": true,
+    "scope": "Read-only fixed evidence, no new tests/models/vendor or formal database access"
+  }
+}

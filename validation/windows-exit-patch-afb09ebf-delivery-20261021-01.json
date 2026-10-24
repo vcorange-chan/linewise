@@ -1,0 +1,123 @@
+{
+  "date": "2026-10-21",
+  "status": "delivered_not_installed",
+  "fixed_source": "afb09ebfb78cf918c806ad4d3d0d52a42e6804af",
+  "build": {
+    "started_utc": "2026-10-20T14:55:25.4822817Z",
+    "local_models_included": false,
+    "source_head_unchanged": true,
+    "reused_checks": "Actual affected shutdown matrix and complete-shell cold reopen; no repeated full model or Rust suite",
+    "source": "afb09ebfb78cf918c806ad4d3d0d52a42e6804af",
+    "source_dirty_after": [],
+    "installed": false,
+    "actual_exit": 0,
+    "finished_utc": "2026-10-20T14:57:29.2708103Z",
+    "standard_entry": "scripts/build-geek-release.ps1 -Target Windows"
+  },
+  "component_check": {
+    "status": "passed",
+    "fixed_source": "afb09ebfb78cf918c806ad4d3d0d52a42e6804af",
+    "zip_files": 58,
+    "zip_exactly_matches_standard_release": true,
+    "differences_from_fe097aa4": [
+      {
+        "path": "data/app.so",
+        "before": "c71e6d06fbf3889ae10111ecb1baee1074b52a7246520792702e6b7efccf7fdc",
+        "after": "56d028a92991b1112164ee84e73dbb4c53230b064692f4073f5db8ac84c61524"
+      },
+      {
+        "path": "linewise_app.exe",
+        "before": "8beb4e874bc6cbde3a5b9109a05cd214287ff7d0bf226b35bd3ca4c58774c9fc",
+        "after": "e5e38dc9d860c6dba2992a833c1c0d039d6644b5eb1a9c1b4c460f5a559533eb"
+      }
+    ],
+    "release_runner_equals_exit_matrix_tested_runner": true,
+    "unchanged_rust_ffi_sha256": "1ea5de34140c59762ac293d094f3e29159f9aec093650200793466b9ce6fbb95",
+    "product_entry": "lib/main.dart",
+    "diagnostic_defines_present": false,
+    "formal_windows_unchanged": {
+      "exe": "8beb4e874bc6cbde3a5b9109a05cd214287ff7d0bf226b35bd3ca4c58774c9fc",
+      "ffi": "7f7554f8da8c88e7d7959f4b095b1f44d49f9a50001bc64364efb638aa49dcca"
+    },
+    "formal_data_read": false,
+    "installed": false,
+    "android_new_build_required": false,
+    "android_delivery": "C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/OMP-geek-android-fe097aa4.apk",
+    "artifacts": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-afb09ebf\\OMP-geek-windows-x64-afb09ebf.zip",
+        "bytes": 159381219,
+        "sha256": "cd20ab4dd621d748f59dcb31594c2b504f01cc0cf9eae3e2e975eaf06c7dc158"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-afb09ebf\\OMP-geek-windows-x64-afb09ebf-setup.exe",
+        "bytes": 134497840,
+        "sha256": "e25e1a412c54aab999b6e5f91213f7c63732e620ac50454193b7a4703a9b7a3b"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-afb09ebf\\manifest-afb09ebf-Windows.json",
+        "bytes": 18515,
+        "sha256": "4703fc9f3c0575cfbaf1560eb73b127b027608980cb69b9da321cb16ad5cfb62"
+      },
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-afb09ebf\\OMP-geek-windows-x64-afb09ebf-setup.json",
+        "bytes": 664,
+        "sha256": "3cd5367832b3b72269a5e22f72d8201902a990f43efe4aaa3405228993b598aa"
+      }
+    ]
+  },
+  "after_diagnostics": {
+    "restored_files": 58,
+    "source_archive": "C:\\Users\\1\\Documents\\OMP\\releases\\geek-20261021-afb09ebf\\OMP-geek-windows-x64-afb09ebf.zip",
+    "destination": "D:\\Projects\\Linewise\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release",
+    "all_files_sha256_match_archive": true,
+    "extra_files": [],
+    "generated_entry_restored_from_actual_standard_build": "lib/main.dart",
+    "installed_formal_app_changed": false,
+    "scope": "Build output restoration after independent diagnostic; no source/data deletion"
+  },
+  "android": {
+    "new_product_changes": false,
+    "reused_release_source": "fe097aa46008baf5a5a08e9bf9051ed4e54f588a",
+    "apk_sha256": "6b08c6199cd3618c197053c2b749c3d27c51ba40c974df94f879bb78f679d0ad",
+    "formal_installed_sha256_before_after": "8f08fb01e2f783ecef67cebdedccd0cc0fb13085d5651d81fffa28bb5cb1ea33",
+    "lab_uninstalled": true,
+    "resources_accepted_in": "validation/android-cloud-resource-device-20261021-01.json"
+  },
+  "validation_reused": [
+    "validation/windows-programmatic-exit-20261021-01.json",
+    "validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json",
+    "validation/windows-close-pending-http-20261021-01.json"
+  ],
+  "scope": {
+    "windows_production_change": "Runner destroys window before COM teardown; default-false muted constructor is tested separately and remains false in product",
+    "old_user_window_hang_root_cause_claimed": false,
+    "real_supplier_requests": 0,
+    "model_inference_runs": 0,
+    "new_installation_or_formal_user_store_access": false,
+    "current_progress": "57/65 (87.7%); human listening 5/5",
+    "native_local_alignment_branch_merged": false
+  },
+  "evidence": [
+    {
+      "path": "target/windows-exit-patch-20261021-01/build-exit.json",
+      "bytes": 500,
+      "sha256": "69e449dab63dafe2295efdd6f0d93d6d121564c40e7c475a7546913ec4521b84"
+    },
+    {
+      "path": "target/windows-exit-patch-20261021-01/package-check.json",
+      "bytes": 2260,
+      "sha256": "92258fabffaa424a6e4efe91fe69dbe575de2aa5c4410412546a67e54d7ac910"
+    },
+    {
+      "path": "target/windows-exit-patch-20261021-01/restored-standard-release.json",
+      "bytes": 528,
+      "sha256": "f7d7edad4f64348c08d67f24410f1dcee7ca5295278487aef38132bdb4484e36"
+    },
+    {
+      "path": "target/cloud-client-memory-20261021-04/cleanup.json",
+      "bytes": 4371,
+      "sha256": "b0d4a77887ab065b40ca23183c7ba789347f621530246e85ebc1e966fdef7dcf"
+    }
+  ]
+}

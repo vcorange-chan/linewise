@@ -1,0 +1,105 @@
+{
+  "date": "2026-10-21",
+  "status": "fixed_document_delta_synced_to_isolated_native_branch",
+  "source_document_commit": "8b8ca36323f83a87a9ed3a656b8875172bde7312",
+  "integration_parent": "476ac0a28420b6593e265470ebaf64aa55297fde",
+  "integration_commit": "1014a52d09a5ca0c3c58f87dee68694f47f38978",
+  "integration_worktree": "D:/Projects/Linewise-integration-20261020",
+  "scope": "Exactly eight product/architecture documents plus native-tree own handoff; not a merge of master and no source/schema/runtime changes",
+  "source_before_original_eight_blobs_equal": true,
+  "finished_eight_git_blobs_match": [
+    {
+      "path": "Productmanager/docs/02-用户决策记录.html",
+      "git_blob": "8fd8e26fb4b98272bf6e4cf0a4735a9986d376e0"
+    },
+    {
+      "path": "Productmanager/docs/02-用户决策记录.md",
+      "git_blob": "c7860888f7a50494fecb4e865fb3312486b84b9f"
+    },
+    {
+      "path": "Productmanager/docs/03-PRD.md",
+      "git_blob": "6d56ec0e8448431d502e58bce26e223963d5979a"
+    },
+    {
+      "path": "Productmanager/docs/04-业务逻辑.md",
+      "git_blob": "64570d70ba398b9a691c41faf48edb76d8996302"
+    },
+    {
+      "path": "Productmanager/docs/05-工作流程.html",
+      "git_blob": "c13a328542a8fbad217d97b1826135f10bc60edf"
+    },
+    {
+      "path": "Productmanager/docs/05-工作流程.md",
+      "git_blob": "10d0b4f336568ee24b545868777dfa0c67327e95"
+    },
+    {
+      "path": "Productmanager/docs/06-技术架构.html",
+      "git_blob": "da29d01b61d8403f4b0afeae11bb3059c6162be6"
+    },
+    {
+      "path": "Productmanager/docs/06-技术架构.md",
+      "git_blob": "f8893ce70a231a65f8c42f129d61d8d7c1a65bef"
+    }
+  ],
+  "integration_changed_paths": [
+    "DEVELOPMENT.md",
+    "Productmanager/docs/02-用户决策记录.html",
+    "Productmanager/docs/02-用户决策记录.md",
+    "Productmanager/docs/03-PRD.md",
+    "Productmanager/docs/04-业务逻辑.md",
+    "Productmanager/docs/05-工作流程.html",
+    "Productmanager/docs/05-工作流程.md",
+    "Productmanager/docs/06-技术架构.html",
+    "Productmanager/docs/06-技术架构.md"
+  ],
+  "check_drift": {
+    "scope": "Headings/ADR/stale phrases/orphans plus changed-clause/ADR83 body comparisons",
+    "adr83_full_text_equal": true,
+    "changed_clause_checks": [
+      {
+        "stem": "02-用户决策记录",
+        "clauses": [
+          "首发以本地为主、本机排期及临时回退的当前交付边界由第83条",
+          "逐家WER抽样要求不作为本轮发布门槛",
+          "ADR-CODEX-11"
+        ],
+        "all_match": true
+      },
+      {
+        "stem": "05-工作流程",
+        "clauses": [
+          "ADR-CODEX-11",
+          "不额外强制运行本机对齐",
+          "原生词级对齐留到下一版",
+          "拒绝候选，保留原句原声并记录原因",
+          "当前自动采纳仅开放可验证的停顿词删除"
+        ],
+        "all_match": true
+      },
+      {
+        "stem": "06-技术架构",
+        "clauses": [
+          "ADR-CODEX-11",
+          "原生本机与离线回退留到独立下一版",
+          "非法编辑范围直接拒绝",
+          "保留原句原声",
+          "用户运行不依赖Python"
+        ],
+        "all_match": true
+      }
+    ],
+    "actual_exit": 0,
+    "paired_documents": 23
+  },
+  "source_run_or_model_executed": false,
+  "formal_client_or_user_database_changed": false,
+  "native_schema": 20,
+  "current_cloud_schema": 19,
+  "native_release_accepted": false,
+  "existing_native_failures_and_evidence_preserved": true,
+  "proof": {
+    "path": "D:/Projects/Linewise-integration-20261020/target/native-doc-scope-sync-20261021-01/summary.json",
+    "sha256": "6ae7662a20f6ef9cbb67abd77aedad9469588179f2f7a6ee70458beb046e8ad9"
+  },
+  "progress": "59/65 unchanged; no native capability inferred from documentation sync"
+}

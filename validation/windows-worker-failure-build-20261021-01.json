@@ -1,0 +1,68 @@
+{
+  "restored_generated_entry_config_same": true,
+  "frozen_file_count": 58,
+  "dll_sha256": "1ea5de34140c59762ac293d094f3e29159f9aec093650200793466b9ce6fbb95",
+  "restored_standard_release_all_58_same": true,
+  "artifacts": [
+    {
+      "path": "target\\windows-worker-failure-run-20261021-01\\build.json",
+      "bytes": 553,
+      "sha256": "c477dcb212bbfb909b46f8d81ab2a7e5aad1fa669615ff2dbb500e44d6ad3bd3"
+    },
+    {
+      "path": "target\\windows-worker-failure-run-20261021-01\\build.log",
+      "bytes": 135,
+      "sha256": "c255723e20a5ea79f76b683f23ffd6b62f497a5c21d38295d24ded43177569d1"
+    },
+    {
+      "path": "target\\windows-worker-failure-run-20261021-01\\dart-defines.json",
+      "bytes": 410,
+      "sha256": "ed1a497b23c2e59648fde944222d4ba8398f0bcc872446d5dd84831c2fc1c67f"
+    },
+    {
+      "path": "target\\windows-worker-failure-run-20261021-01\\frozen-files.json",
+      "bytes": 9964,
+      "sha256": "9017b6c1117b1c9d656b39eb7d090efd022560bc224a93cec596cc70727471b8"
+    },
+    {
+      "path": "target\\windows-worker-failure-run-20261021-01\\restored.json",
+      "bytes": 176,
+      "sha256": "a3aff6c2c53dcb66d661ae6314419dc198421c02f97ca29b93855ad19e7503db"
+    },
+    {
+      "path": "target\\windows-worker-failure-run-20261021-01\\release-before.json",
+      "bytes": 9964,
+      "sha256": "8611ed5526a70d2bdf26147d47aa5f94b3c07c127bf30ac150f066af61701244"
+    },
+    {
+      "path": "target\\windows-worker-failure-run-20261021-01\\generated-config-before.cmake",
+      "bytes": 1308,
+      "sha256": "678bd91f57d3abec984ccb186bbf4d7460991d0d7a0ef069c82c6f7433505dcb"
+    }
+  ],
+  "limits": [
+    "Test GUI not started; no failure/recovery/runtime acceptance claimed.",
+    "Formal user window remains available for pending human hearing/typing confirmation; no UI action by this build.",
+    "No model/vendor requests/installations/new Rust source; build does not establish whether every unchanged component was skipped by compiler.",
+    "Source fixed96616ee; diagnostic AOT separate from formal lib/main.dart payload, which was restored."
+  ],
+  "private_root": "D:\\Projects\\Linewise\\target\\windows-visible-queue-worker-failure-20261021-01",
+  "original_exec_session": 91761,
+  "build_script": {
+    "path": "C:/Users/1/Documents/OMP/working/worker-failure-20261021/build.ps1",
+    "sha256": "34139085d22acd0e1b739676cd7cf0580bb445a372d28869eb72013702c58664"
+  },
+  "ended_utc": "2026-10-21T03:46:59.735424Z",
+  "flutter_reported_seconds": 95.7,
+  "entry_sha256": "dc3924e5ee0a91263836a314a47992d82bb679e3a42c20f7b111a092fbe14562",
+  "entry": "apps/linewise_app/tool/windows_worker_failure.dart",
+  "progress": "59/65 unchanged",
+  "date": "2026-10-21",
+  "port": 61527,
+  "build_actual_exit": 0,
+  "status": "isolated_diagnostic_built_and_frozen_not_started",
+  "source": "96616eedb20d83957b100cc647ea6a75249802c6",
+  "runner_sha256": "e5e38dc9d860c6dba2992a833c1c0d039d6644b5eb1a9c1b4c460f5a559533eb",
+  "frozen_client": "D:\\Projects\\Linewise\\target\\windows-visible-queue-worker-failure-20261021-01\\client",
+  "started_utc": "2026-10-21T03:45:11.8281322Z"
+}

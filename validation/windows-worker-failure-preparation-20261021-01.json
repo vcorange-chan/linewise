@@ -1,0 +1,25 @@
+{
+  "plan": [
+    "Explicit fresh private workspace, packaged cloud FFI, synthetic loopback peer only.",
+    "Host injects existing storage acknowledgement-failure trigger, then releases one held response after two admissions.",
+    "Observe real fatal notice, Settings/Progress navigation, close failure and actual retry button.",
+    "Host observes OS exit, removes owned trigger, cold reopens same private store and resumes same UUID without duplicate HTTP."
+  ],
+  "checks": "target/windows-worker-failure-tool-20261021-01/checks.json",
+  "first_analysis": "Interrupted own stalled analyze session89704 actual1; no diagnostic emitted, rerun with explicit standard FLUTTER_ROOT/PUB_CACHE",
+  "sdk_built": false,
+  "runtime_python_dependency": false,
+  "gui_started": false,
+  "host_sql_audit_is_development_only": true,
+  "installed_app_or_formal_store_touched": false,
+  "progress": "59/65 unchanged",
+  "status": "prepared_not_built_or_run",
+  "entry": "apps/linewise_app/tool/windows_worker_failure.dart",
+  "format_actual_exit": 0,
+  "date": "2026-10-21",
+  "source_parent": "a62db4a",
+  "not_original_hang_root_claim": true,
+  "analyze_actual_exit": 0,
+  "entry_sha256": "dc3924e5ee0a91263836a314a47992d82bb679e3a42c20f7b111a092fbe14562",
+  "product_changed": false
+}

@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-21",
+  "status": "passed_current_cloud_file_and_live_speech_public_entry_success_and_replay",
+  "product_source": "cc2bfc0489b7f14d7ed9edfefa7787d989398e32",
+  "test": "apps/linewise_app/test/native_cloud_speech_entry_contract_test.dart",
+  "source_sha256": "04e0de883b1d6741f7625ece1e655265a011dee27d18fc4b7d9a0cffb6baa76d",
+  "test_actual_exit": 0,
+  "passed": 2,
+  "failed": 0,
+  "skipped": 0,
+  "source_checks": {
+    "source_unchanged": true,
+    "finished_utc": "2026-10-20T15:34:23.0130316Z",
+    "source_sha256_after": "04e0de883b1d6741f7625ece1e655265a011dee27d18fc4b7d9a0cffb6baa76d",
+    "analyze_actual_exit": 0,
+    "test_rerun": false,
+    "model_runs": 0,
+    "format_actual_exit": 0,
+    "source_sha256_before": "04e0de883b1d6741f7625ece1e655265a011dee27d18fc4b7d9a0cffb6baa76d"
+  },
+  "fixed_native_pair": {
+    "ffi_sha256": "1ea5de34140c59762ac293d094f3e29159f9aec093650200793466b9ce6fbb95",
+    "headless_sha256": "4d29c9701206fee8ce8f8e2d4e6ea56f3f4b15121d720846527be2ed0a328703"
+  },
+  "file": {
+    "independent_private_stores": 2,
+    "full_job_and_course_response_equal": true,
+    "entries": [
+      "typed FFI",
+      "headless JSON-RPC"
+    ],
+    "both_jobs": "completed",
+    "raw_dispatch_checkpoint_command_rows_equal": true,
+    "sqlite_schema": 19,
+    "grouping_request_count": 2,
+    "hot_and_cold_uuid_replay_no_additional_http": true,
+    "file_asr_request_count": 2,
+    "cold_replay_private_sql_unchanged": true,
+    "pcm_file_bytes": 32044,
+    "raw_hashes_verified": true
+  },
+  "live": {
+    "completed_text": "Hello world.",
+    "websocket_count": 4,
+    "event_sequences": [
+      1,
+      2
+    ],
+    "repeated_cancel_idempotent": true,
+    "draft_text": "Hello",
+    "cancelled_pcm_bytes": 3200,
+    "finished_pcm_bytes": 4800,
+    "complete_event_and_return_fields_equal": true,
+    "session_mapping": {
+      "ffi": {
+        "finished_session": "dictation-1",
+        "cancelled_session": "dictation-2"
+      },
+      "rpc": {
+        "finished_session": "dictation-1",
+        "cancelled_session": "dictation-2"
+      }
+    },
+    "finish_commits": [
+      false,
+      true
+    ],
+    "cancel_commits": [
+      false
+    ]
+  },
+  "initial_failure": {
+    "fixture_only_fix": "Inserted the space token between Hello and world. No production changes, relaxed validator, replaced original log or new real vendor request.",
+    "failed": 1,
+    "log": "target/current-client-regression-20261021-01/cloud-speech-extension.jsonl",
+    "cause": "New synthetic ElevenLabs response omitted spacing token; concatenated raw word evidence disagreed with response text. Product preserved raw and correctly refused incomplete evidence.",
+    "passed": 1,
+    "actual_exit": 1
+  },
+  "artifacts": [
+    {
+      "path": "apps/linewise_app/build/native-cloud-speech-entry/actual-1815c208/proof.json",
+      "bytes": 72779,
+      "sha256": "b5c39aae240eead4dc7f722324835bac11ca4c90db4a58b7bfe39208fc4db543"
+    },
+    {
+      "path": "target/current-client-regression-20261021-01/cloud-speech-extension-02.jsonl",
+      "bytes": 2634,
+      "sha256": "56b162c0f0fedc582630ab720f375b9842f5e295df9d16eb77e03c49f3f8a6e9"
+    },
+    {
+      "path": "target/current-client-regression-20261021-01/cloud-speech-extension-02-exit.json",
+      "bytes": 584,
+      "sha256": "e18c84899a56c10f9558a8bf246ee758051cf4c8e402194d3b596f59d0f2f58c"
+    },
+    {
+      "path": "target/current-client-regression-20261021-01/cloud-speech-extension-02-source-checks.json",
+      "bytes": 375,
+      "sha256": "29a7867b619026c70e3432b6e8e30af0bb6b6e66a5949bf785f913783315173b"
+    },
+    {
+      "path": "target/current-client-regression-20261021-01/cloud-speech-extension.jsonl",
+      "bytes": 3596,
+      "sha256": "4312f5536eda383d1940ae201d7371f98cf58621e868deb674f68e9b2af8d992"
+    }
+  ],
+  "limits": [
+    "Synthetic numeric loopback contracts, not a new vendor-account or recognition-quality claim.",
+    "Host Python reads only disposable private SQLite evidence; not client runtime dependency.",
+    "No native model inference, device interaction, formal user database access, package rebuild or installation.",
+    "Deferred native Whisper/CTC/TXT successful inference remains unaccepted."
+  ],
+  "real_supplier_requests": 0,
+  "native_model_runs": 0
+}

@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-21",
+  "status": "read_only_original_session_hang_root_unproven",
+  "references": [
+    "validation/windows-formal-cloud-video-20261020-01.json",
+    "validation/runtime-failure-site-20261020-01.json",
+    "validation/windows-programmatic-exit-20261021-01.json",
+    "validation/windows-close-pending-http-20261021-01.json"
+  ],
+  "findings": [
+    "Observed runtime_notice proves a stopped worker/internal failure, not a Windows UI deadlock. Ordinary provider failure is a different task-level path.",
+    "Existing async shutdown stops ownership then joins/drains. Held-HTTP full-shell proof confirms visible waiting, original response preservation, actual exit0 and cold reopen without redispatch.",
+    "Retained run_ready site reaches wait/close error; current Dart catch replaces it with a generic close notice. No structured public runtime stage code exists for reliable rendering.",
+    "No original hang dump/thread stack/specific run_ready site was captured; no source chain uniquely reproduces the prior whole-window freeze."
+  ],
+  "source_sites": [
+    "crates/linewise-bootstrap/src/processing_runtime.rs::drive",
+    "crates/linewise-bootstrap/src/processing_runtime.rs::shutdown",
+    "crates/linewise-ffi/src/api/bootstrap.rs",
+    "apps/linewise_app/lib/src/workspace/controller.dart::_close",
+    "apps/linewise_app/lib/src/shell/shell_scaffold.dart::_closeForExit"
+  ],
+  "decision": "Keep #63 open and keep tested runner fix. Do not add brittle Dart parsing of English exception strings, forced exit or shorter shutdown deadline. A future specific reproduction needs a fixed structured stage or process/thread evidence; no diagnostic dump collected automatically.",
+  "independent_native_inspection": {
+    "threshold_changed": false,
+    "source_changed": false,
+    "finding": "Early original raw already contains empty words with non_positive_interval; current projection safety correction exists, exact historical token cause unproven. Later single-run raw/build binding insufficient; no fresh code defect established.",
+    "scope": "Read-only existing native branch raw evidence and token projection",
+    "models_rerun": false
+  },
+  "formal_gui_or_user_store_accessed": false,
+  "new_runtime_tests_needed": false,
+  "product_source_changed": false,
+  "progress": "59/65 unchanged"
+}

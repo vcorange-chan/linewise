@@ -1,0 +1,38 @@
+{
+  "date": "2026-10-20",
+  "scope": "Preparation of isolated complete-client cloud upload, concurrent playback, cancellation and resource diagnostics",
+  "status": "prepared_not_built_or_run",
+  "base_commit": "898195b17207f78d18addfee1e1c806589101618",
+  "unchanged_release": "Installed Windows and Android remain d98d7b57; fe097aa4 delivery remains separately preserved",
+  "production_changes": {
+    "media_adapter": "Optional per-player initialMuted, default false, forwarded only at actual Player creation; no system volume changes",
+    "android_build": "Explicit independent dev.linewise.linewise_app.cloudmemory ID permitted only for assembleProfile; default application ID and signing remain unchanged",
+    "dependencies": "Existing locked mime 2.1.0 and crypto 3.0.7 explicitly declared dev-only; all 135 dependency versions and SHA values unchanged"
+  },
+  "checks": {
+    "android_host_tests": {"passed": 7, "actual_exit": 0, "log": "target/cloud-client-memory-20261020-01/android-tool-checks/host-tests.log"},
+    "android_dart_analysis": {"actual_exit": 0, "log": "target/cloud-client-memory-20261020-01/android-tool-checks/dart-analyze.log"},
+    "windows_peer_tests": {"passed": 4, "actual_exit": 0, "log": "target/cloud-client-memory-20261020-01/windows-diagnostic-peer-test.log"},
+    "windows_dart_analysis": {"actual_exit": 0, "log": "target/cloud-client-memory-20261020-01/windows-diagnostic-analyze.log"},
+    "platform_regression": {"passed": 23, "skipped": 1, "actual_exit": 0, "skip_reason": "Native playback multi-entry contract requires explicit DLL/headless/Python environment; not configured in this batch", "receipt": "target/cloud-client-memory-20261020-01/platform-regression-exit.json"},
+    "os_sampler_selfcheck": {"actual_exit": 0, "samples": 6, "process_exit_observed": true, "receipt": "target/cloud-client-memory-20261020-01/sampler-selfcheck/os-memory-summary.json"}
+  },
+  "inputs": {
+    "four_hour_pcm": {"bytes": 460800044, "frames": 230400000, "sample_rate": 16000, "channels": 1, "bits": 16, "sha256": "30c3adb61636da11cb317b7f4708f4212f6b40b6e5d522ca65c03ff59d3f8a19", "kind": "Generated repeated tone, not natural speech"},
+    "video": {"seconds": 61.008870, "bytes": 1658770, "sha256": "ecc98b08b940ddb78832c332e29f600d868f051495560a5af84bd4ed3757eb19", "kind": "Repeated tracked H264/AAC fixture; separate declared processed PCM, no source audio sample-identity claim"}
+  },
+  "acceptance_boundaries": [
+    "No model inference or new real third-party request",
+    "No shell reads of formal user stores; both diagnostic stores are private and separate",
+    "Profile milestone PSS/RSS is not Release peak; one-second OS samples do not establish private-memory high-water",
+    "400 MB remains an optimization target, not a blocker",
+    "Cancel acknowledgment does not prove underlying exit; wait for real request return, then cancelled/FIFO; worker exit requires successful Rust closeSession",
+    "Long byte/decode/transport workload is not four-hour ASR quality acceptance",
+    "Do not count preparation as completion: fixed checklist stays 56/65 and human listening stays 5/5"
+  ],
+  "retained_preparation_failures": [
+    "Android first host run: five passed and two test-fixture Windows database-handle cleanup errors; closing handles fixed, final seven passed",
+    "Windows initial analysis: multipart parser needed explicit existing dev dependency",
+    "Windows follower route initially used timed-only semantic fixture; detected before build and repaired with dedicated untimed handler, ASR and semantic counts separate"
+  ]
+}
