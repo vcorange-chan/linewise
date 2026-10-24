@@ -1214,6 +1214,9 @@ class MediaKitDevice implements PlaybackDevice {
           _trace('open', epoch, view);
           return player.open(Media(source), play: false);
         });
+        if (native is NativePlayer) {
+          await _waitForNativePosition(epoch, native);
+        }
         _source = source;
         _audio = null;
         _nativeRate = null;
@@ -1244,6 +1247,13 @@ class MediaKitDevice implements PlaybackDevice {
             AudioTrack.uri(Uri.file(audio).toString()),
           );
         });
+        if (native is NativePlayer) {
+          await _waitForNativePosition(
+            epoch,
+            native,
+            audioUri: Uri.file(audio).toString(),
+          );
+        }
         _audio = audio;
       }
       final seek = view['seek_ms'] as int?;
@@ -1261,6 +1271,13 @@ class MediaKitDevice implements PlaybackDevice {
             Duration(milliseconds: seek ?? view['position_ms'] as int),
           );
         });
+        if (native is NativePlayer) {
+          await _waitForNativePosition(
+            epoch,
+            native,
+            targetMs: seek ?? view['position_ms'] as int,
+          );
+        }
       }
       final rate = (view['rate'] as num).toDouble();
       if (_nativeRate != rate) {
@@ -1307,6 +1324,47 @@ class MediaKitDevice implements PlaybackDevice {
     // A very short range can finish while open/play is awaiting. The observer
     // is installed before open and this read covers that startup window.
     unawaited(_checkEnded(epoch));
+  }
+
+  /// media_kit open/audio-add/seek acknowledge commands before mpv has loaded
+  /// the source or completed its seek. Do not let that command receipt become
+  /// Play or a clock handoff until the actual native timeline is ready.
+  Future<void> _waitForNativePosition(
+    int epoch,
+    NativePlayer native, {
+    String? audioUri,
+    int? targetMs,
+  }) async {
+    final elapsed = Stopwatch()..start();
+    while (elapsed.elapsed < const Duration(seconds: 8)) {
+      final position = double.tryParse(
+        await _commands.observe(epoch, () => native.getProperty('time-pos')),
+      );
+      final seeking = await _commands.observe(
+        epoch,
+        () => native.getProperty('seeking'),
+      );
+      final selected = audioUri == null
+          ? null
+          : await _commands.observe(
+              epoch,
+              () =>
+                  native.getProperty('current-tracks/audio/external-filename'),
+            );
+      if (position != null &&
+          position.isFinite &&
+          position >= 0 &&
+          seeking == 'no' &&
+          (audioUri == null || selected == audioUri) &&
+          (targetMs == null || (position * 1000 - targetMs).abs() < 100)) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      _commands.check(epoch);
+    }
+    throw StateError(
+      'Native media loading or absolute positioning did not finish',
+    );
   }
 
   static String _nativeSource(String source) {

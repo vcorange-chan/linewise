@@ -20,6 +20,7 @@ class _Native extends Fake implements NativePlayer {
     'eof-reached': 'no',
     'seeking': 'no',
     'end': 'none',
+    'time-pos': '0',
   };
 
   void reachEof() {
@@ -66,6 +67,7 @@ class _Native extends Fake implements NativePlayer {
   Future<void> seek(Duration duration, {bool synchronized = true}) async {
     calls.add('seek:${duration.inMilliseconds}');
     properties['eof-reached'] = 'no';
+    properties['time-pos'] = '${duration.inMilliseconds / 1000}';
     state = state.copyWith(position: duration, completed: false);
   }
 
@@ -90,10 +92,62 @@ class _Native extends Fake implements NativePlayer {
   }) async {
     calls.add('audio-track');
     selectedAudioUri = track.id;
+    properties['current-tracks/audio/external-filename'] = track.id;
   }
 
   @override
   Future<void> dispose({bool synchronized = true}) async {}
+}
+
+class _PendingNative extends _Native {
+  _PendingNative({this.holdOpen = false, this.holdSeek = false});
+  bool holdOpen;
+  bool holdSeek;
+  final opened = Completer<void>();
+  final seekIssued = Completer<void>();
+  Duration? pendingSeek;
+
+  @override
+  Future<void> open(
+    Playable playable, {
+    bool play = true,
+    bool synchronized = true,
+  }) async {
+    await super.open(playable, play: play, synchronized: synchronized);
+    if (!opened.isCompleted) opened.complete();
+  }
+
+  @override
+  Future<String> getProperty(
+    String property, {
+    bool waitForInitialization = true,
+  }) async {
+    if (holdOpen && property == 'time-pos') return '';
+    return super.getProperty(
+      property,
+      waitForInitialization: waitForInitialization,
+    );
+  }
+
+  @override
+  Future<void> seek(Duration duration, {bool synchronized = true}) async {
+    if (holdSeek) {
+      calls.add('seek:${duration.inMilliseconds}');
+      pendingSeek = duration;
+      properties['seeking'] = 'yes';
+      if (!seekIssued.isCompleted) seekIssued.complete();
+      return; // Accepted native command, not an observed completed seek.
+    }
+    return super.seek(duration, synchronized: synchronized);
+  }
+
+  void finishSeek() {
+    final duration = pendingSeek!;
+    properties['time-pos'] = '${duration.inMilliseconds / 1000}';
+    properties['seeking'] = 'no';
+    state = state.copyWith(position: duration, completed: false);
+    holdSeek = false;
+  }
 }
 
 Map<String, dynamic> _view({
@@ -115,6 +169,51 @@ Map<String, dynamic> _view({
 };
 
 void main() {
+  test(
+    'a superseded cold open never seeks or plays the old projection',
+    () async {
+      final native = _PendingNative(holdOpen: true);
+      final device = MediaKitDevice.withPlayer(
+        Player(platformPlayer: native),
+        onEvent: (_) async {},
+      );
+      addTearDown(device.dispose);
+      final old = device.apply(_view(position: 1500));
+      await native.opened.future;
+      expect(native.calls, isNot(contains('audio-track')));
+      expect(native.calls, isNot(contains('seek:1500')));
+      final fresh = device.apply(_view(generation: 8, position: 1675));
+      native.holdOpen = false;
+      await old;
+      await fresh;
+      expect(native.calls, isNot(contains('seek:1500')));
+      expect(native.calls.where((call) => call == 'play'), hasLength(1));
+      expect(native.state.position.inMilliseconds, 1675);
+    },
+  );
+  test(
+    'a superseded seek completion never arms or plays the old generation',
+    () async {
+      final native = _PendingNative(holdSeek: true);
+      final events = <PlaybackDeviceEvent>[];
+      final device = MediaKitDevice.withPlayer(
+        Player(platformPlayer: native),
+        onEvent: (event) async => events.add(event),
+      );
+      addTearDown(device.dispose);
+      final old = device.apply(_view(position: 1500));
+      await native.seekIssued.future;
+      expect(native.calls, isNot(contains('play')));
+      final fresh = device.apply(_view(generation: 8, position: 1675));
+      native.finishSeek();
+      await old;
+      await fresh;
+      expect(native.calls.where((call) => call == 'play'), hasLength(1));
+      expect(native.state.position.inMilliseconds, 1675);
+      expect(events.where((event) => event.binding.generation == 7), isEmpty);
+    },
+  );
+
   test(
     'a playing mode change only changes the end of the same clean stream',
     () async {

@@ -23,6 +23,7 @@ class _Native extends Fake implements NativePlayer {
     'eof-reached': 'no',
     'seeking': 'no',
     'end': 'none',
+    'time-pos': '0',
     'path': '',
   };
   final observers = <String, Future<void> Function(String)>{};
@@ -96,7 +97,10 @@ class _Native extends Fake implements NativePlayer {
   Future<void> setAudioTrack(
     AudioTrack value, {
     bool synchronized = true,
-  }) async {}
+  }) async {
+    properties['current-tracks/audio/external-filename'] = value.id;
+  }
+
   @override
   Future<void> stop({
     bool open = false,

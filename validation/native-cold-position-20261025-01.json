@@ -1,0 +1,58 @@
+{
+  "date": "2026-10-25",
+  "scope": "Dart media_kit/libmpv cold-load absolute positioning, no Rust playback policy change",
+  "status": "source_and_private_native_transport_verified_gui_and_long_tail_eof_ack_not_accepted",
+  "finding": "media_kit 1.2.6 open/audio-add/seek return command receipts before native source/seek readiness. The original absolute seek was issued before Opening done, failed inside media_kit logging, and left both time-pos and audio-pts at zero while shared state retained position 4607440.",
+  "baseline": "platform.dart behavior is unchanged between fixed running 4646bb5 and the source inspected before this patch.",
+  "source_evidence": {
+    "local_dependency": "D:/flutter/pub-cache/hosted/pub.dev/media_kit-1.2.6/lib/src/player/native/player/real.dart",
+    "official_reference": "https://mpv.io/manual/stable/",
+    "semantics": "audio-pts is a position in the current file, not a sentence-relative offset; file-loaded/playback-restart are distinct asynchronous events."
+  },
+  "change": [
+    "After source open and external audio selection, wait for a finite native time-pos, seeking=no, and the requested external audio URI where applicable before positioning.",
+    "After explicit native seek, wait for observed native position within 100ms of the requested absolute position and seeking=no before Play or clock handoff. This is a transport readiness check, not precision/hearing acceptance.",
+    "All observations and the 10ms polling delay recheck the existing command epoch; each readiness phase has an eight-second bound. Superseded open/seek cannot issue old Play or revive an old generation.",
+    "Rust retains all sentence/end/replay decisions. No clock offset is added, no sentence is reselected, and missing post-EOF audio-pts is never replaced with zero."
+  ],
+  "verification": [
+    {
+      "command": "flutter test --no-pub test/media_kit_cold_position_test.dart (before patch, private native sinks, read-only sealed Astro source/audio)",
+      "result": "failed as expected: requested 4607440ms, actual native paused time-pos 0; seek command error before source finished opening",
+      "proof": "validation/cold-open-native-before-20261025-01.json"
+    },
+    {
+      "command": "flutter test --no-pub test/media_kit_projection_test.dart test/native_playback_failure_test.dart test/native_commands_test.dart test/native_range_events_test.dart (run together with native probe)",
+      "result": "43 existing controlled checks passed"
+    },
+    {
+      "command": "flutter test --no-pub test/media_kit_projection_test.dart --plain-name superseded",
+      "result": "two new delayed open/seek checks passed"
+    },
+    {
+      "command": "flutter test --no-pub test/media_kit_cold_position_test.dart (position=4607440,limit=4607675)",
+      "result": "passed; paused time-pos 4607.466667s and audio-pts 4607.466625s; subsequent native position reached 4607.675s without rewind; seek errors zero",
+      "proof": "validation/cold-open-native-after-20261025-01.json"
+    },
+    {
+      "command": "flutter test --no-pub test/media_kit_cold_position_test.dart (position=4600640,limit=4607440)",
+      "result": "passed; paused time-pos 4600.666667s; live audio-pts advanced 4600.670359 to 4601.087467s, never near zero",
+      "proof": "validation/cold-open-native-after-20261025-02.json"
+    },
+    {
+      "command": "dart analyze lib/src/workspace/platform.dart test/media_kit_projection_test.dart test/native_playback_failure_test.dart test/media_kit_cold_position_test.dart",
+      "result": "No issues found"
+    },
+    {
+      "command": "git diff --check (owned files)",
+      "result": "passed"
+    }
+  ],
+  "test_adjustment": "The initial post-fix probe assumed audio-pts remained readable after a 235ms tail had ended. Native evidence showed correct EOF and unavailable audio-pts. The probe now verifies the restored paused audio position and every available native clock/position without inventing a post-EOF clock.",
+  "open_followup": "For requested native end 4607.675, getProperty(end) reads 4607.68. Existing exact string-derived EOF verification consequently emits no Ended ACK for this near-tail probe. This batch preserves that diagnostic and does not claim long-tail EOF completion acceptance; typed native property transport must be investigated separately.",
+  "limits": [
+    "No running GUI A control, real database writes, models or vendor/API calls. Sealed source.mp4/raw.wav were opened read-only by an independent native player.",
+    "Native sinks are silent/null; timestamps establish transport behavior, not actual GUI texture pixels or human hearing.",
+    "No new executable/package was built or installed. Shared pipeline/App playback implementation is unchanged by this patch."
+  ]
+}
