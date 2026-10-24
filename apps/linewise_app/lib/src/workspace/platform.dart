@@ -255,7 +255,8 @@ class NativeWorkspaceApi
   }
 
   Future<dynamic> _query(Map<String, dynamic> command) async {
-    final resume = command['queue_resume'];
+    final resolution = command['queue_resolve_text_failure'];
+    final resume = command['queue_resume'] ?? resolution;
     if (_androidRuntime && resume is Map) {
       return _runtime.protectSubmission(() async {
         final job = await _session.run(
@@ -267,7 +268,8 @@ class NativeWorkspaceApi
             (job['requires_native_runtime'] == true ||
                 (job['requires_native_runtime'] == null &&
                     job['operation'] == 'audio_source')) &&
-            (job['allowed_actions'] as List? ?? []).contains('resume')) {
+            ((job['allowed_actions'] as List? ?? []).contains('resume') ||
+                (resolution is Map && job['text_failure_decision'] is Map))) {
           await _session.run(_runtime.prepare);
         }
         return _session.run(() => readCommand(command));
@@ -420,6 +422,15 @@ class NativeWorkspaceApi
   }
 
   Future<dynamic> _write(PendingWrite request) async {
+    if (request.route == 'queue_resolve_text_failure') {
+      return query({
+        'queue_resolve_text_failure': {
+          ...request.payload,
+          'control_request_id': request.id,
+          'now_ms': request.createdAt,
+        },
+      });
+    }
     if (request.route == 'remove_course') {
       return query({
         'remove_course': {...request.payload, 'request_id': request.id},

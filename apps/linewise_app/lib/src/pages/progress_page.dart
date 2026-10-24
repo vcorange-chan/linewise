@@ -84,11 +84,11 @@ class ProgressPage extends StatelessWidget {
               ),
             ),
         ],
-        if (workspace?.pending.isNotEmpty == true) ...[
+        if (workspace?.visiblePending.isNotEmpty == true) ...[
           const SizedBox(height: 20),
           const Text('待确认的请求', style: TextStyle(fontSize: 17)),
           const Text('重试会使用原编号，已完成的结果由本机记录恢复。'),
-          for (final request in workspace!.pending)
+          for (final request in workspace!.visiblePending)
             ListTile(
               key: ValueKey('pending-${request.id}'),
               contentPadding: EdgeInsets.zero,
@@ -108,6 +108,7 @@ class ProgressPage extends StatelessWidget {
                       : '语音识别 · 入队确认待核对',
                 'import_audio' => '语音识别',
                 'prepare' => '文稿整理',
+                'queue_resolve_text_failure' => '文字处理选择 · 确认待核对',
                 'attach' => '音频准备',
                 'dictation' => '听写记录',
                 'rate' => '复习记录',

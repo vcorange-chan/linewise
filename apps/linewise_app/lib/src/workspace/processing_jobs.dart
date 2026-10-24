@@ -185,7 +185,14 @@ class ProcessingJobsPanel extends StatelessWidget {
                 if (job['cancel_requested'] == true &&
                     job['state'] != 'cancelled')
                   const Text('停止请求已保存，等待实际处理结束。'),
-                if (job['failure'] is Map)
+                if (job['text_failure_decision'] is Map)
+                  _TextFailureDecision(
+                    job: job,
+                    workspace: workspace,
+                    nav: nav,
+                  ),
+                if (job['failure'] is Map &&
+                    job['text_failure_decision'] is! Map)
                   Text(
                     job['failure']['code'] == 'storage.database_corrupt'
                         ? '本地任务资料无法读取，素材仍保留。请先恢复本地资料，再查看原任务。'
@@ -287,9 +294,10 @@ class ProcessingJobsPanel extends StatelessWidget {
                             : () => workspace.processingAction(job, 'cancel'),
                         child: const Text('停止此任务'),
                       ),
-                    if ((job['allowed_actions'] as List? ?? []).contains(
-                      'resume',
-                    ))
+                    if (job['text_failure_decision'] is! Map &&
+                        (job['allowed_actions'] as List? ?? []).contains(
+                          'resume',
+                        ))
                       OutlinedButton(
                         key: ValueKey('resume-job-${job['request_id']}'),
                         onPressed:
@@ -338,4 +346,104 @@ class ProcessingJobsPanel extends StatelessWidget {
       const SizedBox(height: 18),
     ],
   );
+}
+
+class _TextFailureDecision extends StatelessWidget {
+  const _TextFailureDecision({
+    required this.job,
+    required this.workspace,
+    this.nav,
+  });
+  final Map<String, dynamic> job;
+  final WorkspaceController workspace;
+  final ShellNav? nav;
+  @override
+  Widget build(BuildContext context) {
+    final value = job['text_failure_decision'] as Map;
+    final enabled =
+        workspace.ready &&
+        !workspace.closing &&
+        !workspace.queueActionsInFlight.contains(job['request_id']);
+    String? field(String key) =>
+        value[key] is String && (value[key] as String).isNotEmpty
+        ? value[key] as String
+        : null;
+    final provider = field('provider_label') ?? field('provider_identity');
+    final model = field('model');
+    final at = value['occurred_at_ms'];
+    String? time;
+    if (at is int) {
+      try {
+        time = DateTime.fromMillisecondsSinceEpoch(at).toLocal().toString();
+      } catch (_) {}
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value['can_keep_original'] == true
+              ? '整理仍未完成。可以更换文字服务，或使用原文原声继续制课。'
+              : '文字处理未完成，已保留识别原文。请明确选择本次如何继续。',
+          key: ValueKey('text-failure-${job['request_id']}'),
+        ),
+        if (time != null) Text('发生时间：$time'),
+        if (provider != null) Text('文字服务：$provider'),
+        if (model != null) Text('模型：$model'),
+        if (field('stage') case final String stage)
+          Text('失败工序：${processingStageNames[stage] ?? stage}'),
+        if (field('reason_code') case final String reason)
+          Text(
+            reason == 'result_unknown'
+                ? '原因：服务结果尚未确认。'
+                : workspace.technicalDetails
+                ? '原因：$reason'
+                : '文字服务暂未完成本次处理。',
+          ),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            if (value['can_retry'] == true)
+              FilledButton(
+                key: ValueKey('retry-text-${job['request_id']}'),
+                onPressed: enabled
+                    ? () => workspace.resolveTextFailure(job, 'retry_once')
+                    : null,
+                child: const Text('重试整理一次'),
+              ),
+            if (value['can_change_service'] == true) ...[
+              OutlinedButton(
+                key: ValueKey('change-text-service-${job['request_id']}'),
+                onPressed: enabled && nav != null
+                    ? () => nav!.push(ShellPageId.settings)
+                    : null,
+                child: const Text('更换文字服务'),
+              ),
+              OutlinedButton(
+                key: ValueKey('apply-text-service-${job['request_id']}'),
+                onPressed:
+                    enabled &&
+                        workspace.currentTextServiceIdentity != null &&
+                        workspace.currentTextServiceIdentity !=
+                            value['provider_identity']
+                    ? () => workspace.resolveTextFailure(job, 'change_service')
+                    : null,
+                child: const Text('使用已保存的服务重新整理'),
+              ),
+            ],
+            if (value['can_keep_original'] == true)
+              FilledButton(
+                key: ValueKey('keep-original-${job['request_id']}'),
+                onPressed: enabled
+                    ? () => workspace.resolveTextFailure(job, 'keep_original')
+                    : null,
+                child: const Text('使用原文原声继续制课'),
+              ),
+          ],
+        ),
+        if (value['can_change_service'] == true)
+          const Text('更换并保存文字服务后，回到这里明确选择重新整理；不会自动发送。'),
+      ],
+    );
+  }
 }

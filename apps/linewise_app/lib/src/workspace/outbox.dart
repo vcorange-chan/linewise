@@ -165,7 +165,13 @@ class RequestOutbox {
 
   Future<bool> _cleanDeletedTask(String id) async {
     var clean = true;
-    for (final suffix in const ['.json', '.ack', '.tmp', '.ack.tmp']) {
+    for (final suffix in const [
+      '.json',
+      '.ack',
+      '.tmp',
+      '.ack.tmp',
+      '.admission',
+    ]) {
       final file = File('${directory.path}/$id$suffix');
       try {
         final type = await FileSystemEntity.type(file.path, followLinks: false);
@@ -279,6 +285,103 @@ class RequestOutbox {
     return result;
   }
 
+  File _admissionDiagnostic(String id) =>
+      File('${directory.path}/$id.admission');
+
+  /// Local mapped rejection only. This is not a business receipt or permission
+  /// to dispatch. Unknown requests never receive this marker.
+  Future<void> recordAdmissionFailure(
+    PendingWrite request,
+    String code,
+    String message,
+  ) => _serial(() async {
+    await directory.create(recursive: true);
+    await _admissionDiagnostic(request.id).writeAsString(
+      jsonEncode({
+        'version': 1,
+        'request_id': request.id,
+        'code': code,
+        'message': message,
+        'resolved': false,
+      }),
+      flush: true,
+    );
+  });
+
+  Future<Map<String, Map<String, dynamic>>> admissionDiagnostics() =>
+      _serial(() async {
+        final result = <String, Map<String, dynamic>>{};
+        if (!await directory.exists()) return result;
+        await for (final file in directory.list(followLinks: false)) {
+          if (file is! File || !file.path.endsWith('.admission')) continue;
+          try {
+            final value = Map<String, dynamic>.from(
+              jsonDecode(await file.readAsString()) as Map,
+            );
+            final id = value['request_id'];
+            if (value['version'] == 1 &&
+                id is String &&
+                _validTaskId(id) &&
+                file.uri.pathSegments.last == '$id.admission' &&
+                value['message'] is String &&
+                value['code'] is String &&
+                value['resolved'] is bool &&
+                value['superseded'] != true) {
+              result[id] = value;
+            }
+          } catch (_) {
+            /* A diagnostic cannot suppress an unknown intent. */
+          }
+        }
+        return result;
+      });
+
+  Future<void> resolveAdmissionFailures() => _serial(() async {
+    if (!await directory.exists()) return;
+    await for (final file in directory.list(followLinks: false)) {
+      if (file is! File || !file.path.endsWith('.admission')) continue;
+      try {
+        final value = Map<String, dynamic>.from(
+          jsonDecode(await file.readAsString()) as Map,
+        );
+        final id = value['request_id'];
+        if (value['version'] != 1 ||
+            id is! String ||
+            !_validTaskId(id) ||
+            file.uri.pathSegments.last != '$id.admission' ||
+            (value['resolved'] != false || value['superseded'] == true)) {
+          continue;
+        }
+        await file.writeAsString(
+          jsonEncode({...value, 'resolved': true}),
+          flush: true,
+        );
+      } catch (_) {
+        /* Keep unresolved diagnostics visible if IO did not finish. */
+      }
+    }
+  });
+
+  /// A retry invalidates the old known rejection before crossing the boundary;
+  /// its new outcome may be unknown and must never inherit a resolved marker.
+  Future<void> clearAdmissionFailure(String id) => _serial(() async {
+    final file = _admissionDiagnostic(id);
+    if (!await file.exists()) return;
+    Map<String, dynamic> value;
+    try {
+      value = Map<String, dynamic>.from(
+        jsonDecode(await file.readAsString()) as Map,
+      );
+    } catch (_) {
+      return;
+    } // Invalid diagnostics cannot suppress unknown work.
+    if (value['superseded'] != true) {
+      await file.writeAsString(
+        jsonEncode({...value, 'superseded': true}),
+        flush: true,
+      );
+    }
+  });
   Future<PendingWrite> begin(
     String route,
     Map<String, dynamic> payload, {

@@ -92,6 +92,11 @@ class WorkspaceController extends ChangeNotifier {
   // A native, explicitly mapped rejection observed in this session. It is not
   // inferred from preferences and is not persisted as an unknown-result fact.
   final Map<String, String> pendingAdmissionNotices = {};
+  final Set<String> _resolvedAdmissionNotices = {};
+  List<PendingWrite> get visiblePending => pending
+      .where((request) => !_resolvedAdmissionNotices.contains(request.id))
+      .toList();
+  String? currentTextServiceIdentity;
   List<CompletedWrite> completedWrites = [];
   List<Map<String, dynamic>> processingJobs = [];
   int queueDepth = 0;
@@ -476,6 +481,8 @@ class WorkspaceController extends ChangeNotifier {
           await _query({'queue_snapshot': <String, dynamic>{}}) as Map;
       if (_disposed || epoch != _queueEpoch) return;
       final projection = jsonEncode(value);
+      currentTextServiceIdentity =
+          value['current_text_service_identity'] as String?;
       final runtimeNotice = value['runtime_notice'] as String?;
       final failure = value['runtime_failure'] as Map?;
       final failureCode = failure == null
@@ -814,6 +821,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> _accepted(Map receipt) async {
     lastSubmittedJobId = receipt['request_id'] as String;
     _record(ClientLogEvent.commandAccepted, requestId: lastSubmittedJobId);
+    await _resolveAdmissionDiagnostics();
     notice = '命令已保存在本机队列，完成后可在进度页打开结果。';
     try {
       pending = await outbox.pending();
@@ -830,6 +838,89 @@ class WorkspaceController extends ChangeNotifier {
   }) {
     if (_disposed || closing) return Future.value();
     return _calls.run(() => _processingAction(job, action, displayName));
+  }
+
+  Future<void> resolveTextFailure(Map<String, dynamic> job, String action) {
+    if (_disposed || closing) return Future.value();
+    return _calls.run(() async {
+      final id = job['request_id'] as String;
+      final decision = job['text_failure_decision'];
+      if (decision is! Map ||
+          queueActionsInFlight.contains(id) ||
+          decision[switch (action) {
+                'retry_once' => 'can_retry',
+                'keep_original' => 'can_keep_original',
+                'change_service' => 'can_change_service',
+                _ => '',
+              }] !=
+              true) {
+        return;
+      }
+      final failedTask = decision['failed_task_id'];
+      if (failedTask is! String || failedTask.isEmpty) return;
+      final identity = currentTextServiceIdentity;
+      if (action == 'change_service' &&
+          (identity == null ||
+              identity.isEmpty ||
+              identity == decision['provider_identity'])) {
+        notice = '请先在设置中更换并保存文字服务，再回到此处明确继续。';
+        _notify();
+        return;
+      }
+      queueActionsInFlight.add(id);
+      _notify();
+      try {
+        final result = await _write('queue_resolve_text_failure', {
+          'request_id': id,
+          'expected_revision': job['revision'],
+          'failed_task_id': failedTask,
+          'action': {
+            action: {
+              if (action == 'change_service') 'text_service_identity': identity,
+            },
+          },
+        });
+        if (result is! Map ||
+            result['record'] is! Map ||
+            result['job'] is! Map) {
+          throw const FormatException('Invalid text failure decision receipt');
+        }
+        notice = action == 'keep_original'
+            ? '已保存使用原文原声的选择，请查看制课进度。'
+            : '已保存本次整理选择，请查看制课进度。';
+      } catch (_) {
+        pending = await outbox.pending();
+        notice = '本次选择尚未确认，原请求编号已保留。请刷新任务状态后重试原选择。';
+      } finally {
+        queueActionsInFlight.remove(id);
+        await refreshProcessing();
+        _notify();
+      }
+    });
+  }
+
+  Future<void> _reloadAdmissionDiagnostics() async {
+    try {
+      final values = await outbox.admissionDiagnostics();
+      pendingAdmissionNotices.clear();
+      _resolvedAdmissionNotices.clear();
+      for (final entry in values.entries) {
+        if (entry.value['resolved'] == true) {
+          _resolvedAdmissionNotices.add(entry.key);
+        } else {
+          pendingAdmissionNotices[entry.key] = entry.value['message'] as String;
+        }
+      }
+    } catch (_) {
+      /* Unknown pending entries remain visible. */
+    }
+  }
+
+  Future<void> _resolveAdmissionDiagnostics() async {
+    try {
+      await outbox.resolveAdmissionFailures();
+    } catch (_) {}
+    await _reloadAdmissionDiagnostics();
   }
 
   /// Saved evidence only. This read never submits/resumes a job or journals a write.
@@ -1387,6 +1478,7 @@ class WorkspaceController extends ChangeNotifier {
     reviewSummary = nextReviewSummary;
     reviews = (nextReviewSummary['entries'] as List)
         .cast<Map<String, dynamic>>();
+    await _reloadAdmissionDiagnostics();
     pending = nextPending;
     completedWrites = nextCompleted;
     _notify();
@@ -1735,6 +1827,8 @@ class WorkspaceController extends ChangeNotifier {
       serviceSettingsLoaded = true;
       serviceSettingsReadError = null;
       _serviceConfigurationUncertain = false;
+      await _resolveAdmissionDiagnostics();
+      await refreshProcessing();
       notice = '服务与模型设置已保存在这台设备。';
       _notify();
       await _checkSavedServices(saved.services, checkEpoch);
@@ -1883,6 +1977,11 @@ class WorkspaceController extends ChangeNotifier {
       }
       final result = await _dispatch(request);
       if (request.route == 'remove_course') return;
+      if (request.route == 'queue_resolve_text_failure') {
+        await refreshProcessing();
+        notice = '已核对并保存原来的整理选择，请查看任务进度。';
+        return;
+      }
       if (request.receiptKind == WriteReceiptKind.queueAdmission) {
         await _accepted(result as Map);
         return;
@@ -1947,6 +2046,12 @@ class WorkspaceController extends ChangeNotifier {
     }
     final previous = await outbox.completion(request);
     pendingAdmissionNotices.remove(request.id);
+    _resolvedAdmissionNotices.remove(request.id);
+    await outbox.clearAdmissionFailure(request.id);
+    if (request.route == 'queue_resolve_text_failure' &&
+        !(request.payload['action'] as Map).containsKey('keep_original')) {
+      _checkServiceState('queue_resume');
+    }
     final dynamic result;
     try {
       result = previous == null
@@ -1955,6 +2060,18 @@ class WorkspaceController extends ChangeNotifier {
     } on MediaConfigurationFailure catch (error) {
       if (request.receiptKind == WriteReceiptKind.queueAdmission) {
         pendingAdmissionNotices[request.id] = error.message;
+        try {
+          await outbox.recordAdmissionFailure(
+            request,
+            error.code,
+            error.message,
+          );
+        } catch (_) {}
+        _record(
+          ClientLogEvent.taskFailed,
+          code: error.code,
+          requestId: request.id,
+        );
       }
       // Keep the exact original request. No unknown acknowledgement is erased
       // or retried automatically merely because another request was rejected.
