@@ -4,17 +4,17 @@
 
 Linewise 是一个帮助外语学习者逐句精听、听写和复习的 Windows / Android 应用。极客版由用户自行配置语音、文字服务，客户端直接连接所选供应商，无需 Linewise 服务端或账号。
 
-## 下载 v1.0.0
+## 下载 v1.0.1
 
-这是首个正式编号的极客版。仓库当前保持私有，下载需要相应仓库权限。
+当前可下载版本为 v1.0.1，包含整句优先和冷重开播放修复。仓库保持私有，下载需要相应仓库权限。
 
 | 平台 | 安装包 |
 | --- | --- |
-| Windows 64 位安装版 | [Linewise-v1.0.0-windows-x64-setup.exe](https://github.com/vcorange-chan/linewise/releases/download/v1.0.0/Linewise-v1.0.0-windows-x64-setup.exe) |
-| Windows 64 位便携版 | [Linewise-v1.0.0-windows-x64-portable.zip](https://github.com/vcorange-chan/linewise/releases/download/v1.0.0/Linewise-v1.0.0-windows-x64-portable.zip) |
-| Android 64 位 | [Linewise-v1.0.0-android-universal.apk](https://github.com/vcorange-chan/linewise/releases/download/v1.0.0/Linewise-v1.0.0-android-universal.apk) |
+| Windows 64 位安装版 | [Linewise-v1.0.1-windows-x64-setup.exe](https://github.com/vcorange-chan/linewise/releases/download/v1.0.1/Linewise-v1.0.1-windows-x64-setup.exe) |
+| Windows 64 位便携版 | [Linewise-v1.0.1-windows-x64-portable.zip](https://github.com/vcorange-chan/linewise/releases/download/v1.0.1/Linewise-v1.0.1-windows-x64-portable.zip) |
+| Android 64 位 | [Linewise-v1.0.1-android-universal.apk](https://github.com/vcorange-chan/linewise/releases/download/v1.0.1/Linewise-v1.0.1-android-universal.apk) |
 
-[版本说明](https://github.com/vcorange-chan/linewise/releases/tag/v1.0.0) · [SHA-256 校验文件](https://github.com/vcorange-chan/linewise/releases/download/v1.0.0/SHA256SUMS.txt) · [配置教程](docs/geek-configuration-guide.md)
+[版本说明](https://github.com/vcorange-chan/linewise/releases/tag/v1.0.1) · [SHA-256 校验文件](https://github.com/vcorange-chan/linewise/releases/download/v1.0.1/SHA256SUMS.txt) · [配置教程](docs/geek-configuration-guide.md)
 
 Windows 可自选安装位置，安装器准备或复用 FFmpeg/FFprobe；便携版需要完整解压。Android APK 支持 arm64-v8a、x86_64，最低 Android 7.0；沿用现有测试签名，可保留资料覆盖更新。
 
