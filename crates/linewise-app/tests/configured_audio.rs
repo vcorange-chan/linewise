@@ -296,3 +296,319 @@ fn configured_local_entry_rejects_external_asr_without_dispatch() {
     assert_eq!(asr.calls.load(Ordering::SeqCst), 0);
     assert!(text.operations.lock().unwrap().is_empty());
 }
+
+#[derive(Clone, Copy)]
+enum GroupFault {
+    Unknown,
+    InvalidCoverage,
+    InvalidJson,
+}
+struct FailingGrouping {
+    fault: GroupFault,
+    calls: AtomicUsize,
+    cancel_after_send: Mutex<Option<linewise_app::cancellation::CancellationToken>>,
+}
+impl FailingGrouping {
+    fn new(fault: GroupFault) -> Arc<Self> {
+        Arc::new(Self {
+            fault,
+            calls: AtomicUsize::new(0),
+            cancel_after_send: Mutex::new(None),
+        })
+    }
+}
+#[async_trait]
+impl RawProvider for FailingGrouping {
+    fn identity(&self) -> &str {
+        "configured-text-failure-v1"
+    }
+    async fn send(&self, task: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        let input: serde_json::Value = serde_json::from_slice(request).unwrap();
+        assert!(matches!(
+            input["operation"].as_str(),
+            Some("group_fragments" | "rewrite_sentence" | "translate")
+        ));
+        if let Some(cancel) = self.cancel_after_send.lock().unwrap().as_ref() {
+            cancel.cancel();
+        }
+        match self.fault {
+            GroupFault::Unknown => Err(ProviderError::Ambiguous {
+                task_ref: task.into(),
+            }),
+            GroupFault::InvalidCoverage => Ok(br#"{"groups":[[0]]}"#.to_vec()),
+            GroupFault::InvalidJson => Ok(b"not-json".to_vec()),
+        }
+    }
+}
+fn multi_cue_asr() -> Arc<Asr> {
+    Arc::new(Asr {
+        local: true,
+        calls: AtomicUsize::new(0),
+        task: Mutex::default(),
+        request: Mutex::default(),
+        wire: serde_json::to_vec(&Subtitle {
+            lang: "en".into(),
+            cues: vec![
+                SubtitleCue {
+                    id: 0,
+                    start_ms: 0,
+                    end_ms: 700,
+                    end_estimated: false,
+                    text: "Hello there. Another idea.".into(),
+                    words: vec![],
+                },
+                SubtitleCue {
+                    id: 1,
+                    start_ms: 700,
+                    end_ms: 1000,
+                    end_estimated: false,
+                    text: "Unfinished tail".into(),
+                    words: vec![],
+                },
+            ],
+        })
+        .unwrap(),
+    })
+}
+fn assert_retained(app: &App, id: &str, asr: &Asr) {
+    let material = app.material(id).unwrap().unwrap();
+    let original: Subtitle = serde_json::from_slice(&asr.wire).unwrap();
+    assert_eq!(material.raw, original);
+    let joined = linewise_core::segment_cues(&original.cues, &[vec![0, 1]]).unwrap();
+    assert_eq!(
+        material
+            .sentences
+            .iter()
+            .map(|s| s.raw_text.as_str())
+            .collect::<String>(),
+        joined[0].raw_text
+    );
+    assert_eq!(material.sentences.first().unwrap().start_ms, 0);
+    assert_eq!(material.sentences.last().unwrap().end_ms, 1000);
+    assert!(material
+        .sentences
+        .iter()
+        .all(|s| s.fidelity == linewise_core::SplitFidelity::Degraded && s.words.is_empty()));
+    let course = app.course(id).unwrap();
+    assert!(course.sentences.iter().all(|s| s
+        .fallback_reason
+        .as_deref()
+        .is_some_and(|r| r.contains("语义划句未完成") && r.contains("原文原声"))));
+}
+#[test]
+fn configured_failure_waits_for_decision_then_confirmed_original_reuses_saved_asr() {
+    let text = FailingGrouping::new(GroupFault::Unknown);
+    let asr = multi_cue_asr();
+    let mut app = App::new(SqliteStores::memory().unwrap(), text.clone());
+    assert!(
+        futures::executor::block_on(app.process_audio_with_configured_text_services(
+            request(),
+            asr.clone(),
+            100
+        ))
+        .is_err()
+    );
+    assert!(
+        app.material(&request().source_hash).unwrap().is_none(),
+        "ordinary failures must wait for user decision"
+    );
+    let result = futures::executor::block_on(app.process_audio_with_confirmed_original_grouping(
+        request(),
+        asr.clone(),
+        101,
+        |_, _| Ok(()),
+    ))
+    .unwrap();
+    assert_retained(&app, &result.material_id, &asr);
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+    let replay = futures::executor::block_on(app.process_audio_with_configured_text_services(
+        request(),
+        asr.clone(),
+        102,
+    ))
+    .unwrap();
+    assert_eq!(result, replay);
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+}
+#[test]
+fn invalid_semantic_response_waits_for_decision_and_explicit_helper_keeps_all_cues() {
+    for fault in [GroupFault::InvalidJson, GroupFault::InvalidCoverage] {
+        let text = FailingGrouping::new(fault);
+        let asr = multi_cue_asr();
+        let mut app = App::new(SqliteStores::memory().unwrap(), text.clone());
+        assert!(matches!(
+            futures::executor::block_on(app.process_audio_with_configured_text_services(
+                request(),
+                asr.clone(),
+                100
+            )),
+            Err(AppError::TextStageFailure { .. })
+        ));
+        assert!(app.material(&request().source_hash).unwrap().is_none());
+        let result =
+            futures::executor::block_on(app.process_audio_with_confirmed_original_grouping(
+                request(),
+                asr.clone(),
+                101,
+                |_, _| Ok(()),
+            ))
+            .unwrap();
+        assert_retained(&app, &result.material_id, &asr);
+        assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+    }
+}
+#[test]
+fn confirmed_original_helper_recovers_after_cold_reopen_without_asr_or_unknown_resend() {
+    let root = std::env::temp_dir().join(format!(
+        "linewise-group-recovery-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let path = root.join("state.sqlite");
+    let text = FailingGrouping::new(GroupFault::Unknown);
+    let asr = multi_cue_asr();
+    let mut app = App::new(SqliteStores::open(&path).unwrap(), text.clone());
+    assert!(
+        futures::executor::block_on(app.process_audio_with_configured_text_services(
+            request(),
+            asr.clone(),
+            100
+        ))
+        .is_err()
+    );
+    assert!(app.material(&request().source_hash).unwrap().is_none());
+    drop(app);
+    let stores = SqliteStores::open(&path).unwrap();
+    let journal = stores.checkpoints.clone();
+    let before = rusqlite::Connection::open(&path).unwrap();
+    let count_before: i64 = before
+        .query_row("SELECT count(*) FROM dispatch_attempt_audit", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    let mut app = App::new(stores, text.clone());
+    // This direct helper call models a composition root whose durable decision
+    // was already accepted; it does not test the pending UI/queue protocol.
+    let result = futures::executor::block_on(app.process_audio_with_confirmed_original_grouping(
+        request(),
+        asr.clone(),
+        101,
+        |_, _| Ok(()),
+    ))
+    .unwrap();
+    assert_retained(&app, &result.material_id, &asr);
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        journal
+            .raw_response(&asr.task.lock().unwrap())
+            .unwrap()
+            .unwrap(),
+        asr.wire
+    );
+    let count_after: i64 = before
+        .query_row("SELECT count(*) FROM dispatch_attempt_audit", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(
+        count_before, count_after,
+        "confirmed original recovery must not append a new dispatch attempt"
+    );
+    drop(before);
+    drop(journal);
+    drop(app);
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn optional_preparation_unknown_keeps_the_explicitly_preserved_original_course() {
+    let text = FailingGrouping::new(GroupFault::Unknown);
+    let asr = multi_cue_asr();
+    let mut app = App::new(SqliteStores::memory().unwrap(), text.clone());
+    assert!(
+        futures::executor::block_on(app.process_audio_with_configured_text_services(
+            request(),
+            asr.clone(),
+            100
+        ))
+        .is_err()
+    );
+    let result = futures::executor::block_on(app.process_audio_with_confirmed_original_grouping(
+        request(),
+        asr.clone(),
+        101,
+        |_, _| Ok(()),
+    ))
+    .unwrap();
+    let _ = futures::executor::block_on(app.prepare_course(
+        PrepareCourseRequest {
+            request_id: "019a0000-0000-7000-8000-000000000066".into(),
+            material_id: result.material_id.clone(),
+            target_language: "zh".into(),
+        },
+        102,
+    ));
+    assert_eq!(
+        app.material(&result.material_id).unwrap().unwrap().raw,
+        serde_json::from_slice::<Subtitle>(&asr.wire).unwrap()
+    );
+    assert!(app
+        .course(&result.material_id)
+        .unwrap()
+        .sentences
+        .iter()
+        .all(|s| s.raw_text == s.clean_text));
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+}
+#[test]
+fn cancelled_confirmed_recovery_never_publishes_a_successful_course() {
+    let text = FailingGrouping::new(GroupFault::Unknown);
+    let asr = multi_cue_asr();
+    let mut app = App::new(SqliteStores::memory().unwrap(), text.clone());
+    assert!(
+        futures::executor::block_on(app.process_audio_with_configured_text_services(
+            request(),
+            asr.clone(),
+            100
+        ))
+        .is_err()
+    );
+    app.cancellation_token().cancel();
+    assert!(matches!(
+        futures::executor::block_on(app.process_audio_with_confirmed_original_grouping(
+            request(),
+            asr.clone(),
+            101,
+            |_, _| Ok(())
+        )),
+        Err(AppError::Cancelled)
+    ));
+    assert!(app.material(&request().source_hash).unwrap().is_none());
+    assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(text.calls.load(Ordering::SeqCst), 1);
+}
+#[test]
+fn invalid_asr_timeline_remains_required_failure_instead_of_grouping_fallback() {
+    let text = FailingGrouping::new(GroupFault::Unknown);
+    let asr = multi_cue_asr();
+    let mut input = request();
+    input.media_duration_ms = 900;
+    let mut app = App::new(SqliteStores::memory().unwrap(), text.clone());
+    assert!(matches!(
+        futures::executor::block_on(app.process_audio_with_configured_text_services(
+            input.clone(),
+            asr,
+            100
+        )),
+        Err(AppError::Invalid(_))
+    ));
+    assert!(app.material(&input.source_hash).unwrap().is_none());
+    assert_eq!(text.calls.load(Ordering::SeqCst), 0);
+}

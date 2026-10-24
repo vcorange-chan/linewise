@@ -90,9 +90,155 @@ enum AudioTextExecution {
     Legacy,
     Offline(OfflineAudioExecution),
     ConfiguredTextServices,
+    ConfirmedOriginalGrouping,
 }
 
+/// The historical configured-local-audio fingerprint, with identical JSON field
+/// order and omissions. Recovery may add choices, never reinterpret this identity.
+pub fn configured_text_audio_fingerprint(
+    request: &ProcessAudioRequest,
+    asr: &str,
+    text: &str,
+) -> Result<String, AppError> {
+    recorded_audio_fingerprint(request, asr, Some(text))
+}
+fn recorded_audio_fingerprint(
+    request: &ProcessAudioRequest,
+    asr: &str,
+    text: Option<&str>,
+) -> Result<String, AppError> {
+    #[derive(Serialize)]
+    struct Identity<'a> {
+        processing_version: u32,
+        source_hash: &'a str,
+        language: &'a str,
+        duration_ms: u64,
+        asr_identity: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        audio_hash: Option<&'a str>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        configured_text_services: Option<&'a str>,
+    }
+    serde_json::to_vec(&Identity {
+        processing_version: 1,
+        source_hash: request
+            .origin_hash
+            .as_deref()
+            .unwrap_or(&request.source_hash),
+        language: &request.language,
+        duration_ms: request.media_duration_ms,
+        asr_identity: asr,
+        audio_hash: request
+            .origin_hash
+            .as_ref()
+            .map(|_| request.source_hash.as_str()),
+        configured_text_services: text,
+    })
+    .map(|bytes| content_hash(&bytes))
+    .map_err(|e| AppError::Invalid(e.to_string()))
+}
 impl App {
+    pub fn begin_configured_recorded_audio_recovery(
+        &mut self,
+        request: &ProcessAudioRequest,
+        asr_identity: &str,
+        now_ms: i64,
+    ) -> Result<(String, Option<CommandResult>), AppError> {
+        self.check_cancelled()?;
+        let configured = self.active_processing_job()?.is_none_or(|job| {
+            job.command
+                .service_identity
+                .starts_with(CONFIGURED_TEXT_AUDIO_POLICY)
+        });
+        let fingerprint = recorded_audio_fingerprint(
+            request,
+            asr_identity,
+            configured.then_some(self.provider.identity()),
+        )?;
+        let result = if configured {
+            self.begin_import_command_with_service_identity(
+                &request.idempotency_key,
+                &fingerprint,
+                &configured_text_audio_processing_identity(asr_identity, self.provider.identity()),
+                now_ms,
+            )?
+        } else {
+            self.begin_import_command(
+                &request.idempotency_key,
+                &fingerprint,
+                linewise_core::processing_queue::ProcessingOperation::AudioPcm,
+                now_ms,
+            )?
+        };
+        let replay = match result {
+            IdemBegin::Replayed(bytes) => {
+                Some(serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))?)
+            }
+            IdemBegin::Fresh | IdemBegin::InProgress => None,
+        };
+        if replay.is_none() {
+            if let Some(job) = self.active_processing_job()? {
+                if self
+                    .stores
+                    .queue
+                    .text_failure_resolutions(&job.command.request_id)?
+                    .is_empty()
+                {
+                    self.emit(Event::TaskStageChanged {
+                        stage: Stage::Asr,
+                        percent: 0,
+                    })?;
+                    if let Some(sink) = self.processing_progress_sink() {
+                        use linewise_core::course_batches::*;
+                        sink.report(MeasuredStageProgress {
+                            stage: CourseBatchStage::Asr,
+                            status: StageActivity::Running,
+                            basis: ProgressBasis::WholeSource,
+                            unit: ProgressUnit::AudioMs,
+                            completed: 0,
+                            total: Some(request.media_duration_ms),
+                            batch: None,
+                        });
+                    }
+                }
+            }
+        }
+        Ok((fingerprint, replay))
+    }
+    /// Only decode an already saved and hash-checked original. No missing
+    /// evidence may dispatch a new ASR/model, including after a user downgrade.
+    pub async fn replay_saved_audio_batch(
+        &self,
+        request: LocalAsrRequest,
+        asr: Arc<dyn RawProvider>,
+        duration_ms: u64,
+    ) -> Result<RecordedAudioBatch, AppError> {
+        self.check_cancelled()?;
+        let bytes = serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?;
+        let mut recorded = false;
+        for (task, hash) in
+            crate::local_provider::local_request_identity_candidates(asr.identity(), &bytes)?
+        {
+            if let Some(checkpoint) = self.stores.checkpoints.latest(&task)? {
+                if checkpoint.request_hash != hash {
+                    return Err(AppError::Invalid(
+                        "saved ASR request identity changed".into(),
+                    ));
+                }
+                recorded =
+                    checkpoint.step.rank() >= linewise_core::DispatchStep::ResponsePersisted.rank();
+                break;
+            }
+        }
+        if !recorded {
+            return Err(AppError::Invalid(
+                "recovery requires saved ASR evidence".into(),
+            ));
+        }
+        self.audio_batch_transcriber(asr, None)
+            .transcribe(request, duration_ms)
+            .await
+    }
     pub async fn process_audio(
         &mut self,
         request: ProcessAudioRequest,
@@ -257,6 +403,30 @@ impl App {
         .await
     }
 
+    /// Execution helper for a confirmed recovery decision. The trusted queue
+    /// composition root must first validate and persist that decision against
+    /// the original job/failure revision; ordinary processing never selects it.
+    /// This is not an automatic fallback or permission to retry unknown work.
+    pub async fn process_audio_with_confirmed_original_grouping<F>(
+        &mut self,
+        request: ProcessAudioRequest,
+        asr: Arc<dyn RawProvider>,
+        now_ms: i64,
+        complete: F,
+    ) -> Result<CommandResult, AppError>
+    where
+        F: FnOnce(&App, &CommandResult) -> Result<(), AppError>,
+    {
+        self.process_audio_for_operation(
+            request,
+            asr,
+            linewise_core::processing_queue::ProcessingOperation::AudioPcm,
+            AudioTextExecution::ConfirmedOriginalGrouping,
+            now_ms,
+            complete,
+        )
+        .await
+    }
     async fn process_audio_for_operation<F>(
         &mut self,
         request: ProcessAudioRequest,
@@ -292,8 +462,11 @@ impl App {
                 "invalid local audio identity, language or duration".into(),
             ));
         }
-        if matches!(&execution, AudioTextExecution::ConfiguredTextServices)
-            && asr.capability() != linewise_providers::transport::DispatchCapability::LocalReadOnly
+        if matches!(
+            &execution,
+            AudioTextExecution::ConfiguredTextServices
+                | AudioTextExecution::ConfirmedOriginalGrouping
+        ) && asr.capability() != linewise_providers::transport::DispatchCapability::LocalReadOnly
         {
             return Err(AppError::Invalid(
                 "configured local audio requires a trusted local ASR adapter".into(),
@@ -360,6 +533,7 @@ impl App {
             configured_text_services: matches!(
                 &execution,
                 AudioTextExecution::ConfiguredTextServices
+                    | AudioTextExecution::ConfirmedOriginalGrouping
             )
             .then_some(self.provider.identity()),
         })
@@ -379,7 +553,8 @@ impl App {
                     ),
                     now_ms,
                 )?,
-            AudioTextExecution::ConfiguredTextServices => self
+            AudioTextExecution::ConfiguredTextServices
+            | AudioTextExecution::ConfirmedOriginalGrouping => self
                 .begin_import_command_with_service_identity(
                     &request.idempotency_key,
                     &fingerprint,
@@ -425,7 +600,28 @@ impl App {
             language: request.language.clone(),
         })
         .map_err(|e| AppError::Invalid(e.to_string()))?;
-        // decoder只在executor完成原始响应事务与摘要校验后执行。
+        if matches!(execution, AudioTextExecution::ConfirmedOriginalGrouping) {
+            let mut recorded = false;
+            for (task, hash) in
+                crate::local_provider::local_request_identity_candidates(asr.identity(), &bytes)?
+            {
+                if let Some(checkpoint) = self.stores.checkpoints.latest(&task)? {
+                    if checkpoint.request_hash != hash {
+                        return Err(AppError::Invalid(
+                            "saved ASR request identity changed".into(),
+                        ));
+                    }
+                    recorded = checkpoint.step.rank()
+                        >= linewise_core::DispatchStep::ResponsePersisted.rank();
+                    break;
+                }
+            }
+            if !recorded {
+                return Err(AppError::Invalid(
+                    "confirmed original recovery requires saved ASR evidence".into(),
+                ));
+            }
+        } // decoder只在executor完成原始响应事务与摘要校验后执行。
         self.check_cancelled()?;
         let projection: LocalAsrProjection =
             crate::local_provider::execute_local(&*self.stores.checkpoints, &*asr, &bytes).await?;
@@ -476,7 +672,7 @@ impl App {
                 )
                 .await?
             }
-            AudioTextExecution::Legacy | AudioTextExecution::ConfiguredTextServices => {
+            AudioTextExecution::Legacy => {
                 self.group_and_store_with_timing(
                     material_hash,
                     &fingerprint,
@@ -485,6 +681,27 @@ impl App {
                     degraded_ranges,
                 )
                 .await?
+            }
+            AudioTextExecution::ConfiguredTextServices => {
+                self.group_and_store_with_timing(
+                    material_hash,
+                    &fingerprint,
+                    raw.clone(),
+                    raw,
+                    degraded_ranges,
+                )
+                .await?
+            }
+            AudioTextExecution::ConfirmedOriginalGrouping => {
+                // Only the trusted recovery composition root may select this
+                // after validating the user's persisted downgrade decision.
+                // No semantic call, new ASR or replacement provider is allowed.
+                self.store_retained_audio_grouping(
+                    material_hash,
+                    &fingerprint,
+                    raw,
+                    degraded_ranges,
+                )?
             }
         };
         complete(self, &result)?;

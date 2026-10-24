@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-25",
+  "scope": "Explicit text-failure decisions and incremental consumption of recorded ASR",
+  "depends_on": [
+    "44f921b",
+    "269cb91"
+  ],
+  "public_protocol": "queue_resolve_text_failure with durable control UUID, parent UUID/revision, failed task and retry_once/keep_original/change_service; safe JobView response",
+  "proven": [
+    "Ordinary semantic failure still waits for an explicit user decision; it never silently adopts local output.",
+    "Authorized retry applies a new attempt before checkpoint lookup, leaving the original Sent/Ambiguous evidence unchanged; successful same-service requests retain their identities.",
+    "Changed service uses the frozen selected registry, separate text evidence identities and the unchanged original ASR/parent command.",
+    "A 601-second real WAV/SQLite/public JSON queue fixture saves its first prefix, independently fails/retries the next batch, cold reopens, accepts confirmed original for only that batch, completes the same course, and cold replays with one ASR and four text calls total.",
+    "Original raw text and observed audio ranges are retained; unconfirmed boundaries are marked coarse and receive explicit review reasons.",
+    "New configured-local admissions freeze recorded_text_batch_recipe; historical missing fields remain omitted and replay byte-identically.",
+    "Each text batch binds its authoritative parent/generation/index before dispatch; observed progress remains diagnostic. Grouping failure markers preserve the actual operation even when the legacy stage stays at a higher water mark.",
+    "Cancellation, identity changes, malformed source timelines and storage failures are not converted to a successful fallback.",
+    "Queue snapshots expose explicit capabilities/current registry identity and do not echo private source payloads in control responses."
+  ],
+  "checks": [
+    {
+      "passed": 51,
+      "target": "App configured_audio/grouping_seams/offline_audio"
+    },
+    {
+      "passed": 2,
+      "target": "App text_recovery units"
+    },
+    {
+      "target": "Bootstrap audio_preparation_admission/processing_api/processing_runtime/processing_progress/speech_service_queue",
+      "note": "processing_progress later gained one test and was repeated as six; runtime repeated as nineteen",
+      "passed": 45
+    },
+    {
+      "passed": 9,
+      "target": "Bootstrap offline_speech_queue"
+    },
+    {
+      "passed": 6,
+      "target": "Bootstrap processing_progress"
+    },
+    {
+      "passed": 3,
+      "target": "Bootstrap recorded_windows_tests"
+    },
+    {
+      "target": "Bootstrap recorded_course_batches public JSON recovery",
+      "passed": 1,
+      "final_exit": 0
+    },
+    {
+      "exit_code": 0,
+      "target": "App/Bootstrap production library strict Clippy"
+    },
+    {
+      "exit_code": 0,
+      "target": "Bootstrap recorded_course_batches/offline_speech_queue/processing_progress strict Clippy"
+    },
+    {
+      "exit_code": 0,
+      "target": "Owned-path git diff --check"
+    }
+  ],
+  "counts_note": "Targets overlap; do not add all rows as a unique total. Only relevant tests were run.",
+  "corrected_during_validation": [
+    "Initial automatic fallback was removed before commit when the user required first retry and then explicit downgrade.",
+    "Public recovery caught old App and SQLite batch-recipe guards rejecting a newly persisted recovery authorization; both were narrowed to accept the exact frozen recipe without changing old commands.",
+    "A historical-admission fixture initially lacked a sealed input binding; the fixture now seeds the isolated existing private job in its historical wire format.",
+    "A test-only nested format Clippy finding was corrected."
+  ],
+  "limits": [
+    "No external supplier request, neural-model run, package build, formal database modification or human listening acceptance in this batch.",
+    "Recorded-local processing begins after the ASR response is saved; this is not concurrent consumption while Whisper produces its 154 chunks.",
+    "A fresh real AstroTutorial course and actual recovery of the user database copy remain separate root-owned acceptance.",
+    "Historical failure time/provider display/model are absent when not reliably frozen; unknown result is not relabeled as a proven timeout."
+  ]
+}

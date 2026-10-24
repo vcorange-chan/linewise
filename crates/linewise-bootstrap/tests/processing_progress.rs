@@ -282,3 +282,26 @@ fn failed_measured_progress_write_is_separate_from_business_and_can_recover() {
     );
     assert_eq!(sink.persistence_failure_count(), 1);
 }
+
+#[test]
+fn a_new_batch_observation_is_not_throttled_when_counts_and_status_match() {
+    use linewise_core::course_batches::{
+        BatchPosition, CourseBatchStage, ProgressBasis, ProgressUnit,
+    };
+    let (_path, app, repo, job) = observed_scope();
+    let _scope = app.enter_processing_progress(&job).unwrap();
+    let sink = app.processing_progress_sink().unwrap();
+    let mut measured = observation(10, 100);
+    measured.stage = CourseBatchStage::Text;
+    measured.unit = ProgressUnit::Items;
+    measured.basis = ProgressBasis::ReceivedInput;
+    measured.batch = Some(BatchPosition { index: 0, total: 2 });
+    sink.report(measured.clone());
+    measured.batch = Some(BatchPosition { index: 1, total: 2 });
+    sink.report(measured.clone());
+    assert_eq!(
+        repo.stage_progress(&job.command.request_id).unwrap()[0].measurement,
+        measured
+    );
+    assert_eq!(sink.persistence_failure_count(), 0);
+}

@@ -401,3 +401,62 @@ fn configured_gpu_worker_source_and_pcm_reach_local_asr_with_the_admitted_file_i
         fixture.cleanup();
     }
 }
+
+#[test]
+fn configured_new_admission_freezes_recorded_batch_recipe_without_dispatch() {
+    for pcm in [false, true] {
+        let fixture = Fixture::new();
+        let command = configured_gpu_command(&fixture, pcm);
+        let queued = QueueIngress::from_app(&fixture.app)
+            .enqueue(command.clone(), 100, &ProcessControl::default())
+            .unwrap();
+        let saved: serde_json::Value = serde_json::from_slice(&queued.command.payload).unwrap();
+        assert_eq!(
+            saved["recorded_text_batch_recipe"],
+            linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
+        );
+        let replay = QueueIngress::from_app(&fixture.app)
+            .enqueue(command, 101, &ProcessControl::default())
+            .unwrap();
+        assert_eq!(queued.command.payload, replay.command.payload);
+        assert_eq!(fixture.text.calls.load(Ordering::SeqCst), 0);
+        assert_eq!(fixture.cloud.calls.load(Ordering::SeqCst), 0);
+        fixture.cleanup();
+    }
+}
+#[test]
+fn old_configured_payload_without_batch_recipe_is_not_silently_upgraded() {
+    let fixture = Fixture::new();
+    let command = configured_gpu_command(&fixture, true);
+    let first = QueueIngress::from_app(&fixture.app)
+        .enqueue(command.clone(), 100, &ProcessControl::default())
+        .unwrap();
+    let mut old = first.command.clone();
+    let mut payload: serde_json::Value = serde_json::from_slice(&old.payload).unwrap();
+    payload
+        .as_object_mut()
+        .unwrap()
+        .remove("recorded_text_batch_recipe");
+    // Re-encode in the exact original Payload field order, not Value map order.
+    let old_wire = format!(
+        "{{\"version\":1,\"command\":{},\"file_speech\":{{\"kind\":\"local_whisper\",\"identity\":{}}}}}",
+        serde_json::to_string(&command).unwrap(),
+        serde_json::to_string(&payload["file_speech"]["identity"]).unwrap()
+    );
+    old.payload = old_wire.into_bytes();
+    old.payload_hash = content_hash(&old.payload);
+    let sql = rusqlite::Connection::open(fixture.root.join("state.sqlite")).unwrap();
+    sql.execute(
+        "UPDATE processing_jobs SET command=?2 WHERE request_id=?1",
+        rusqlite::params![old.request_id, serde_json::to_vec(&old).unwrap()],
+    )
+    .unwrap();
+    let replay = QueueIngress::from_app(&fixture.app)
+        .enqueue(command, 101, &ProcessControl::default())
+        .unwrap();
+    assert_eq!(replay.command.payload, old.payload);
+    let saved: serde_json::Value = serde_json::from_slice(&replay.command.payload).unwrap();
+    assert!(saved.get("recorded_text_batch_recipe").is_none());
+    drop(sql);
+    fixture.cleanup();
+}

@@ -55,9 +55,13 @@ impl From<&WhisperConfig> for SourceDecodeConfig {
 // direct entry points cannot accept the new option and silently omit its tail.
 fn require_preparation_parent(app: &App, request: &AudioFileRequest) -> Result<(), AppError> {
     if request.preparation.is_some()
-        && app.active_processing_job()?.is_none_or(|job| job.command.request_id != request.idempotency_key)
+        && app
+            .active_processing_job()?
+            .is_none_or(|job| job.command.request_id != request.idempotency_key)
     {
-        return Err(AppError::Invalid("automatic preparation requires the shared queue_submit audio entry".into()));
+        return Err(AppError::Invalid(
+            "automatic preparation requires the shared queue_submit audio entry".into(),
+        ));
     }
     Ok(())
 }
@@ -846,6 +850,40 @@ async fn process_audio_with_context(
         media_duration_ms,
     };
     if let Some(job) = app.active_processing_job()? {
+        let history = app
+            .processing_queue_repo()
+            .text_failure_resolutions(&job.command.request_id)?;
+        if let Some(resolution) = history.last() {
+            let logical = linewise_app::audio_import::LocalAsrRequest {
+                operation: "transcribe_audio".into(),
+                audio_path: request.audio_path.clone(),
+                source_hash: request.source_hash.clone(),
+                language: request.language.clone(),
+            };
+            let bytes = serde_json::to_vec(&logical)
+                .map_err(|error| AppError::Invalid(error.to_string()))?;
+            let excluded = linewise_app::local_request_identity_candidates(asr.identity(), &bytes)?
+                .into_iter()
+                .map(|(task, _)| task)
+                .collect();
+            app.enable_course_batch_stages(
+                linewise_core::course_batches::CourseBatchPolicy::TenMinuteOriginalV1,
+            )?;
+            let mut recovered = app.text_failure_execution_context(&history, excluded)?;
+            return crate::course_batch_pipeline::run_recorded(
+                &mut recovered,
+                request,
+                asr,
+                &job,
+                Some(resolution),
+                &media_root,
+                &source_media,
+                now_ms,
+            )
+            .await;
+        }
+    }
+    if let Some(job) = app.active_processing_job()? {
         if let Some(policy) =
             crate::processing_queue::course_batch_policy_for_job(&job).map_err(AppError::Invalid)?
         {
@@ -861,6 +899,28 @@ async fn process_audio_with_context(
                 now_ms,
             )
             .await;
+        }
+    }
+    if matches!(execution, AudioExecution::ConfiguredTextServices) {
+        if let Some(job) = app.active_processing_job()? {
+            if crate::processing_queue::recorded_text_batch_for_job(&job)
+                .map_err(AppError::Invalid)?
+            {
+                app.enable_course_batch_stages(
+                    linewise_core::course_batches::CourseBatchPolicy::TenMinuteOriginalV1,
+                )?;
+                return crate::course_batch_pipeline::run_recorded(
+                    app,
+                    request,
+                    asr,
+                    &job,
+                    None,
+                    &media_root,
+                    &source_media,
+                    now_ms,
+                )
+                .await;
+            }
         }
     }
     let complete = |app: &App, result: &CommandResult| {

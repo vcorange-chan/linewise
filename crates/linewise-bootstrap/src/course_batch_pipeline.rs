@@ -446,12 +446,18 @@ async fn prepare_prefix(
     plan: &CourseBatchPlan,
     job: &ProcessingJob,
 ) -> Result<(), AppError> {
-    let Some(spec) = &plan.preparation else { return Ok(()); };
-    if prefix.sentences.is_empty() { return Ok(()); }
+    let Some(spec) = &plan.preparation else {
+        return Ok(());
+    };
+    if prefix.sentences.is_empty() {
+        return Ok(());
+    }
     let prefix_hash = content_hash(
         &serde_json::to_vec(prefix).map_err(|error| AppError::Invalid(error.to_string()))?,
     );
-    let worker = job.worker.clone()
+    let worker = job
+        .worker
+        .clone()
         .ok_or_else(|| AppError::Invalid("batch job has no owner".into()))?;
     app.prepare_course_batch_prefix(prefix, spec, |update| {
         app.check_cancelled()?;
@@ -466,7 +472,8 @@ async fn prepare_prefix(
             },
         )?;
         Ok(!outcome.updated_sentence_ids.is_empty())
-    }).await?;
+    })
+    .await?;
     Ok(())
 }
 
@@ -493,9 +500,10 @@ pub(crate) async fn run(
     .map_err(|error| AppError::Invalid(error.into()))?;
     // The target and recipe participate in the course business identity. The
     // parent's UUID remains the replay identity, never the plan content hash.
-    plan.preparation = crate::processing_queue::course_preparation_for_job(job)
-        .map_err(AppError::Invalid)?;
-    plan.validate().map_err(|error| AppError::Invalid(error.into()))?;
+    plan.preparation =
+        crate::processing_queue::course_preparation_for_job(job).map_err(AppError::Invalid)?;
+    plan.validate()
+        .map_err(|error| AppError::Invalid(error.into()))?;
     let info = wav::inspect(Path::new(&request.audio_path))
         .map_err(|error| AppError::Invalid(error.to_string()))?;
     // Leave room below the provider's 100 MB ceiling even for stereo/high-rate
@@ -747,4 +755,397 @@ pub(crate) async fn run(
     };
     app.finish_audio_batch_import(&request.idempotency_key, &fingerprint, &result)?;
     Ok(result)
+}
+
+/// Partition a saved whole-file transcript at its original cue boundaries.
+/// Unfinished trailing cues remain in the next input, never re-recognized or
+/// silently dropped. A source cue spanning a window stays whole as well.
+fn recorded_window_prefix(
+    subtitle: &Subtitle,
+    first: usize,
+    end_ms: u64,
+    last: bool,
+) -> Result<(usize, bool), AppError> {
+    let observed = if last {
+        subtitle.cues.len()
+    } else {
+        first
+            + subtitle.cues[first..]
+                .iter()
+                .take_while(|cue| cue.end_ms <= end_ms)
+                .count()
+    };
+    let candidate = Subtitle {
+        lang: subtitle.lang.clone(),
+        cues: subtitle.cues[first..observed].to_vec(),
+    };
+    let prefix = course_batch_prefix(&candidate, last, end_ms)
+        .map_err(|error| AppError::Invalid(error.into()))?;
+    // Retain the last cue as continuation without making missing punctuation
+    // block every previous usable coarse range. No artificial cut is inserted
+    // inside an original cue, and a coarse prefix never claims a proven seam.
+    if !last && prefix.coarse_tail {
+        let coarse_end = observed.saturating_sub(1).max(first);
+        Ok((coarse_end, coarse_end > first))
+    } else {
+        Ok((first + prefix.cue_count, prefix.coarse_tail))
+    }
+}
+
+/// Finalize one recorded transcript through the existing owned queue job.
+/// New configured input records ASR once; an authorized resume only reads raw.
+/// Neither path creates a second queue. Each successfully grouped
+/// window becomes durable before another window's text request is started.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn run_recorded(
+    app: &mut App,
+    request: ProcessAudioRequest,
+    asr: Arc<dyn linewise_providers::transport::RawProvider>,
+    job: &ProcessingJob,
+    resolution: Option<&linewise_core::text_failure_resolution::TextFailureResolutionRecord>,
+    media_root: &Path,
+    source: &Path,
+    now_ms: i64,
+) -> Result<CommandResult, AppError> {
+    use linewise_core::text_failure_resolution::{TextFailureAction, TEXT_FAILURE_RECIPE};
+    app.check_cancelled()?;
+    if resolution.is_some_and(|record| {
+        record.request.request_id != request.idempotency_key
+            || record.text_batch_recipe != TEXT_FAILURE_RECIPE
+            || record.parent_service_identity != job.command.service_identity
+    }) {
+        return Err(AppError::Invalid(
+            "text_failure.recorded_identity_changed".into(),
+        ));
+    }
+    let (fingerprint, replay) =
+        app.begin_configured_recorded_audio_recovery(&request, asr.identity(), now_ms)?;
+    if let Some(result) = replay {
+        return Ok(result);
+    }
+    let logical = LocalAsrRequest {
+        operation: "transcribe_audio".into(),
+        audio_path: request.audio_path.clone(),
+        source_hash: request.source_hash.clone(),
+        language: request.language.clone(),
+    };
+    let recorded = if resolution.is_some() {
+        // A saved user decision only authorizes text work, never another ASR.
+        app.replay_saved_audio_batch(logical, asr, request.media_duration_ms)
+            .await?
+    } else {
+        // A newly admitted configured-text job records ASR exactly once, then
+        // publishes its transcript incrementally instead of grouping it whole.
+        app.audio_batch_transcriber(asr, app.processing_progress_sink())
+            .transcribe(logical, request.media_duration_ms)
+            .await?
+    };
+    let mut plan = CourseBatchPlan::new(
+        request
+            .origin_hash
+            .clone()
+            .unwrap_or_else(|| request.source_hash.clone()),
+        format!("{TEXT_FAILURE_RECIPE}:{}", job.command.service_identity),
+        request.media_duration_ms,
+    )
+    .map_err(|error| AppError::Invalid(error.into()))?;
+    plan.preparation =
+        crate::processing_queue::course_preparation_for_job(job).map_err(AppError::Invalid)?;
+    plan.validate()
+        .map_err(|error| AppError::Invalid(error.into()))?;
+    let count = plan
+        .batch_count()
+        .map_err(|error| AppError::Invalid(error.into()))?;
+    let id = plan
+        .course_id()
+        .map_err(|error| AppError::Invalid(error.into()))?;
+    let plan_id = plan.id().map_err(|error| AppError::Invalid(error.into()))?;
+    let mut prefix = app.material(&id)?.unwrap_or(Material {
+        material_id: id.clone(),
+        source_hash: plan.source_hash.clone(),
+        processing_fingerprint: plan_id.clone(),
+        raw: Subtitle {
+            cues: vec![],
+            lang: request.language.clone(),
+        },
+        linear: Subtitle {
+            cues: vec![],
+            lang: request.language.clone(),
+        },
+        sentences: vec![],
+    });
+    let cursor = app.course_batch_cursor(&id)?;
+    if let Some(cursor) = &cursor {
+        if cursor.plan_id != plan_id || cursor.parent_request_id != request.idempotency_key {
+            return Err(AppError::Invalid(
+                "recorded batch course ownership changed".into(),
+            ));
+        }
+    }
+    let first_index = cursor.as_ref().map_or(0, |value| value.next_index);
+    let fallback_batch = resolution
+        .filter(|record| matches!(record.request.action, TextFailureAction::KeepOriginal {}))
+        .map(|record| record.batch_index.unwrap_or(0));
+    let cancel = app.cancellation_token();
+    let progress = app.processing_progress_sink();
+    report(
+        &progress,
+        CourseBatchStage::Asr,
+        StageActivity::Completed,
+        request.media_duration_ms,
+        request.media_duration_ms,
+        ProgressBasis::WholeSource,
+        ProgressUnit::AudioMs,
+        first_index.min(count - 1),
+        count,
+    );
+    let initial_media = if cursor.is_none() {
+        Some(original_media(
+            Path::new(&request.audio_path),
+            source,
+            media_root,
+            &plan,
+            &cancel,
+        )?)
+    } else {
+        None
+    };
+    // Reconstruct completed window boundaries using only the immutable source;
+    // resume never requests another ASR or replaces a previously learned prefix.
+    let mut consumed = 0;
+    for index in 0..first_index {
+        let window = plan
+            .window(index)
+            .map_err(|error| AppError::Invalid(error.into()))?;
+        consumed = recorded_window_prefix(
+            &recorded.subtitle,
+            consumed,
+            window.end_ms,
+            index + 1 == count,
+        )?
+        .0;
+    }
+    if prefix.raw.cues.len() != consumed {
+        return Err(AppError::Invalid(
+            "recorded batch prefix no longer matches source".into(),
+        ));
+    }
+    if fallback_batch.is_none() && !prefix.sentences.is_empty() {
+        app.processing_queue_repo().bind_text_failure_batch(
+            job.worker
+                .as_ref()
+                .ok_or_else(|| AppError::Invalid("recorded batch has no worker".into()))?,
+            &job.command.request_id,
+            job.generation,
+            first_index.min(count - 1),
+        )?;
+        prepare_prefix(app, &prefix, &plan, job).await?;
+    }
+    for index in first_index..count {
+        app.processing_queue_repo().bind_text_failure_batch(
+            job.worker
+                .as_ref()
+                .ok_or_else(|| AppError::Invalid("recorded batch has no worker".into()))?,
+            &job.command.request_id,
+            job.generation,
+            index,
+        )?;
+        let keep_original = fallback_batch == Some(index);
+        app.check_cancelled()?;
+        let window = plan
+            .window(index)
+            .map_err(|error| AppError::Invalid(error.into()))?;
+        let (next, coarse_tail) = recorded_window_prefix(
+            &recorded.subtitle,
+            consumed,
+            window.end_ms,
+            index + 1 == count,
+        )?;
+        let raw = Subtitle {
+            lang: recorded.subtitle.lang.clone(),
+            cues: recorded.subtitle.cues[consumed..next].to_vec(),
+        };
+        report(
+            &progress,
+            CourseBatchStage::Text,
+            StageActivity::Running,
+            consumed as u64,
+            recorded.subtitle.cues.len() as u64,
+            ProgressBasis::ReceivedInput,
+            ProgressUnit::Items,
+            index,
+            count,
+        );
+        let mut batch = if raw.cues.is_empty() {
+            Material {
+                material_id: id.clone(),
+                source_hash: plan.source_hash.clone(),
+                processing_fingerprint: plan_id.clone(),
+                raw: raw.clone(),
+                linear: raw,
+                sentences: vec![],
+            }
+        } else if keep_original {
+            app.build_retained_audio_material(&id, &plan_id, raw, recorded.degraded_ranges.clone())?
+        } else {
+            app.build_audio_batch_material(
+                &id,
+                &plan_id,
+                raw.clone(),
+                raw,
+                recorded.degraded_ranges.clone(),
+            )
+            .await?
+        };
+        batch.source_hash = plan.source_hash.clone();
+        let old_count = prefix.sentences.len();
+        let next_prefix = append_prefix(prefix, batch, coarse_tail);
+        let ids = next_prefix.sentence_ids();
+        let analyses = ids[old_count..].iter().enumerate().map(|(offset, sentence_id)| SentenceAnalysis {
+            translation_source_hash: None,
+            sentence_id: sentence_id.clone(),
+            script: None,
+            target_language: String::new(),
+            translation: String::new(),
+            fallback_reason: if keep_original {
+                Some("语义划句未完成；已按明确选择保留原文原声与原始粗范围，可继续学习，句界待核对。".into())
+            } else {
+                (coarse_tail && old_count + offset + 1 == next_prefix.sentences.len())
+                    .then(|| "本批末尾保留原文原声粗范围，整句接缝尚未确认".into())
+            },
+        }).collect();
+        app.check_cancelled()?;
+        app.append_course_batch(&CourseBatchAppendMutation {
+            parent_request_id: request.idempotency_key.clone(),
+            worker: job
+                .worker
+                .clone()
+                .ok_or_else(|| AppError::Invalid("batch job has no owner".into()))?,
+            generation: job.generation,
+            plan: plan.clone(),
+            batch_index: index,
+            expected_next_index: index,
+            next_material: next_prefix.clone(),
+            new_analyses: analyses,
+            initial_media: if index == 0 {
+                initial_media.clone()
+            } else {
+                None
+            },
+            raw_evidence: vec![recorded.evidence.clone()],
+        })?;
+        prefix = next_prefix;
+        consumed = next;
+        report(
+            &progress,
+            CourseBatchStage::Text,
+            if index + 1 == count {
+                StageActivity::Completed
+            } else {
+                StageActivity::Running
+            },
+            consumed as u64,
+            recorded.subtitle.cues.len() as u64,
+            ProgressBasis::ReceivedInput,
+            ProgressUnit::Items,
+            index,
+            count,
+        );
+        report(
+            &progress,
+            CourseBatchStage::Publish,
+            if index + 1 == count {
+                StageActivity::Completed
+            } else {
+                StageActivity::Running
+            },
+            index + 1,
+            count,
+            ProgressBasis::WholeSource,
+            ProgressUnit::Batches,
+            index,
+            count,
+        );
+        if !keep_original {
+            prepare_prefix(app, &prefix, &plan, job).await?;
+        }
+    }
+    if prefix.sentences.is_empty() {
+        return Err(AppError::Invalid("asr.no_transcript".into()));
+    }
+    let result = CommandResult {
+        material_id: id,
+        sentence_count: prefix.sentences.len(),
+    };
+    app.finish_audio_batch_import(&request.idempotency_key, &fingerprint, &result)?;
+    Ok(result)
+}
+
+#[cfg(test)]
+mod recorded_windows_tests {
+    use super::*;
+    fn track(entries: &[(u64, u64, &str)]) -> Subtitle {
+        Subtitle {
+            lang: "en".into(),
+            cues: entries
+                .iter()
+                .enumerate()
+                .map(|(id, (start, end, text))| linewise_core::SubtitleCue {
+                    id: id as u64,
+                    start_ms: *start,
+                    end_ms: *end,
+                    end_estimated: false,
+                    text: (*text).into(),
+                    words: vec![],
+                })
+                .collect(),
+        }
+    }
+    #[test]
+    fn complete_prefix_carries_unfinished_original_cues_into_the_next_window() {
+        let raw = track(&[
+            (0, 1000, "Complete."),
+            (590000, 591000, "Also complete."),
+            (599000, 600000, "Unfinished thought"),
+            (600000, 601000, "continued to completion."),
+        ]);
+        assert_eq!(
+            recorded_window_prefix(&raw, 0, 600000, false).unwrap(),
+            (2, false)
+        );
+        assert_eq!(
+            recorded_window_prefix(&raw, 2, 601000, true).unwrap(),
+            (4, false)
+        );
+        assert_eq!(raw.cues[2].text, "Unfinished thought");
+    }
+    #[test]
+    fn missing_punctuation_keeps_a_tail_without_blocking_all_previous_coarse_ranges() {
+        let raw = track(&[
+            (0, 1000, "first fragment"),
+            (1000, 2000, "unfinished tail"),
+            (600000, 601000, "continuation"),
+        ]);
+        assert_eq!(
+            recorded_window_prefix(&raw, 0, 600000, false).unwrap(),
+            (1, true)
+        );
+        assert_eq!(
+            recorded_window_prefix(&raw, 1, 601000, true).unwrap(),
+            (3, true)
+        );
+    }
+    #[test]
+    fn a_cue_crossing_the_nominal_window_is_kept_whole_on_the_original_timeline() {
+        let raw = track(&[(0, 601000, "One original coarse block.")]);
+        assert_eq!(
+            recorded_window_prefix(&raw, 0, 600000, false).unwrap(),
+            (0, false)
+        );
+        assert_eq!(
+            recorded_window_prefix(&raw, 0, 601000, true).unwrap(),
+            (1, false)
+        );
+        assert_eq!((raw.cues[0].start_ms, raw.cues[0].end_ms), (0, 601000));
+    }
 }

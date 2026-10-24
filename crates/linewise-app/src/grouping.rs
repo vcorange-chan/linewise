@@ -207,7 +207,7 @@ fn optional_seam_failure(
                 matches!(entry.event, DispatchAuditEvent::PermanentRejected { .. })
             }))
         }
-        AppError::Storage(_) | AppError::Cancelled => Ok(false),
+        AppError::Storage(_) | AppError::Cancelled | AppError::TextStageFailure { .. } => Ok(false),
     }
 }
 
@@ -410,12 +410,22 @@ pub(crate) async fn group_cues(
             .sum::<usize>()
             <= MAX_CHARACTERS
         && legacy.len() <= MAX_REQUEST_BYTES;
-    if legacy_fits || legacy_response_or_safe_migration(journal, &legacy_task, &legacy)? {
+    if legacy_fits
+        || legacy_response_or_safe_migration(journal, &legacy_task, &legacy)
+            .map_err(|e| text_failure(journal, &legacy_task, e))?
+    {
         let grouping: SentenceGrouping =
-            executor::execute(journal, provider, &legacy_task, &legacy).await?;
+            executor::execute(journal, provider, &legacy_task, &legacy)
+                .await
+                .map_err(|e| text_failure(journal, &legacy_task, e))?;
         active(cancel)?;
-        segment_cues(&subtitle.cues, &grouping.groups)
-            .map_err(|e| AppError::Invalid(e.to_string()))?;
+        segment_cues(&subtitle.cues, &grouping.groups).map_err(|e| {
+            text_failure(
+                journal,
+                &legacy_task,
+                AppError::ResponseFormat(format!("grouping coverage: {e}")),
+            )
+        })?;
         return Ok(CueGrouping {
             groups: grouping.groups,
             uncertain_boundaries: vec![],
@@ -450,11 +460,19 @@ pub(crate) async fn group_cues(
                     })
                     .collect(),
             })?;
+            let request_task = task_id(provider, &bytes);
             let grouping: SentenceGrouping =
-                executor::execute(journal, provider, &task_id(provider, &bytes), &bytes).await?;
+                executor::execute(journal, provider, &request_task, &bytes)
+                    .await
+                    .map_err(|e| text_failure(journal, &request_task, e))?;
             active(cancel)?;
-            segment_cues(&subtitle.cues[range.clone()], &grouping.groups)
-                .map_err(|e| AppError::Invalid(e.to_string()))?;
+            segment_cues(&subtitle.cues[range.clone()], &grouping.groups).map_err(|e| {
+                text_failure(
+                    journal,
+                    &request_task,
+                    AppError::ResponseFormat(format!("grouping coverage: {e}")),
+                )
+            })?;
             groups.extend(
                 grouping
                     .groups
@@ -613,10 +631,12 @@ pub(crate) async fn segment_text(
     })?;
     let legacy_task = task_id(provider, &legacy);
     if (text.chars().count() <= MAX_CHARACTERS && legacy.len() <= MAX_REQUEST_BYTES)
-        || legacy_response_or_safe_migration(journal, &legacy_task, &legacy)?
+        || legacy_response_or_safe_migration(journal, &legacy_task, &legacy)
+            .map_err(|e| text_failure(journal, &legacy_task, e))?
     {
-        let result: TextSegmentation =
-            executor::execute(journal, provider, &legacy_task, &legacy).await?;
+        let result: TextSegmentation = executor::execute(journal, provider, &legacy_task, &legacy)
+            .await
+            .map_err(|e| text_failure(journal, &legacy_task, e))?;
         active(cancel)?;
         validate_text(&result, text)?;
         return Ok(TextGrouping {
@@ -1234,5 +1254,30 @@ mod tests {
                 );
             }
         });
+    }
+}
+
+fn text_failure(journal: &dyn CheckpointRepo, task: &str, error: AppError) -> AppError {
+    let optional = match &error {
+        AppError::Provider(ProviderError::Cancelled) => false,
+        AppError::ProviderDetailed(f) if f.error == ProviderError::Cancelled => false,
+        AppError::Provider(_)
+        | AppError::ProviderDetailed(_)
+        | AppError::ResponseFormat(_)
+        | AppError::Ambiguous(_) => true,
+        _ => false,
+    };
+    if optional {
+        let actual = match journal.latest(task) {
+            Ok(Some(cp)) => cp.task_id,
+            Ok(None) => task.into(),
+            Err(e) => return AppError::Storage(e),
+        };
+        AppError::TextStageFailure {
+            task_id: actual,
+            cause: Box::new(error),
+        }
+    } else {
+        error
     }
 }

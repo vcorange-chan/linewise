@@ -64,6 +64,8 @@ enum QueueCommand {
         request_id: String,
         expected_revision: u64,
     },
+    #[serde(rename = "queue_resolve_text_failure")]
+    ResolveTextFailure(linewise_core::text_failure_resolution::TextFailureResolutionRequest),
     #[serde(rename = "queue_resume")]
     Resume {
         request_id: String,
@@ -76,6 +78,7 @@ struct JobView {
     summary: ProcessingJobSummary,
     result: Option<serde_json::Value>,
     hidden: bool,
+    text_failure_decision: Option<crate::processing_runtime::TextFailureDecisionView>,
 }
 fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String> {
     let allowed_actions = handle.actions_for(&job)?;
@@ -92,7 +95,9 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
     } else {
         None
     };
+    let text_failure_decision = handle.text_failure_decision(&job.command.request_id)?;
     Ok(JobView {
+        text_failure_decision,
         summary: ProcessingJobSummary {
             material_id: display.material_id,
             stage_progress: handle.stage_progress(&job.command.request_id)?,
@@ -191,6 +196,29 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
                 snapshot["blocked_by"] = serde_json::json!(blocked_by);
                 snapshot["runtime_notice"] = serde_json::json!(handle.runtime_notice());
                 snapshot["runtime_failure"] = serde_json::json!(handle.runtime_failure());
+                snapshot["current_text_service_identity"] =
+                    serde_json::json!(handle.current_text_service_identity());
+                if let Some(jobs) = snapshot["jobs"].as_array_mut() {
+                    for job in jobs {
+                        if matches!(
+                            job["state"].as_str(),
+                            Some("needs_manual" | "awaiting_retry" | "interrupted")
+                        ) && matches!(
+                            job["operation"].as_str(),
+                            Some("audio_source" | "audio_pcm")
+                        ) && job["failure"]["task_id"].as_str().is_some()
+                        {
+                            if let Some(id) = job["request_id"].as_str() {
+                                job["text_failure_decision"] = serde_json::json!(handle
+                                    .text_failure_decision(id)
+                                    .ok()
+                                    .flatten());
+                            }
+                        } else {
+                            job["text_failure_decision"] = serde_json::Value::Null;
+                        }
+                    }
+                }
                 snapshot
             })
         }
@@ -207,6 +235,10 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
             handle,
             handle.cancel(&request_id, expected_revision)?,
         )?),
+        QueueCommand::ResolveTextFailure(request) => {
+            let resolved = handle.resolve_text_failure(&request)?;
+            Ok(serde_json::json!({"record":resolved.record,"job":view(handle,resolved.job)?}))
+        }
         QueueCommand::Resume {
             request_id,
             expected_revision,

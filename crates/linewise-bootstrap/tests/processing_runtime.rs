@@ -256,7 +256,7 @@ fn ambiguous_is_manual_and_restart_resume_never_redispatches_the_unknown_task() 
     assert_eq!(paused.state, TaskLifecycle::NeedsManual);
     let failure = paused.failure.clone().unwrap();
     assert_eq!(failure.kind, FailureKind::Ambiguous);
-    assert_eq!(failure.code, "dispatch_ambiguous");
+    assert_eq!(failure.code, "semantic_grouping.dispatch_ambiguous");
     let task = failure.task_id.clone().unwrap();
     let observer = defaults::sqlite(&path, fixture.clone()).unwrap();
     let before = observer.stores.checkpoints.dispatch_audit(&task).unwrap();

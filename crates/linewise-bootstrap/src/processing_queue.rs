@@ -91,6 +91,8 @@ struct Payload {
     file_speech: Option<FileSpeechBinding>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     course_batch_policy: Option<linewise_core::course_batches::CourseBatchPolicy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    recorded_text_batch_recipe: Option<String>,
 }
 /// Non-secret execution identity captured before admission. Historical payloads
 /// without this field keep their explicitly persisted local configuration.
@@ -227,6 +229,11 @@ impl ProcessingCommand {
         {
             return Err("invalid course batch binding".into());
         }
+        if payload.recorded_text_batch_recipe.as_deref().is_some_and(|recipe|
+            recipe!=linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
+                || !matches!(&payload.command,Self::AudioSource{config,..}|Self::AudioPcm{config,..} if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices)) {
+            return Err("invalid recorded text batch recipe".into());
+        }
         if payload.version != 1
             || payload.command.request_id() != job.command.request_id
             || payload.command.operation() != job.command.operation
@@ -258,6 +265,9 @@ impl PreparedAdmission {
     }
 }
 impl QueueIngress {
+    pub(crate) fn text_identity(&self) -> &str {
+        &self.text_service_identity
+    }
     pub fn from_app(app: &App) -> Self {
         Self {
             repo: app.processing_queue_repo(),
@@ -387,7 +397,11 @@ impl QueueIngress {
             version: 1,
             command: command.clone(),
             file_speech: file_speech.clone(),
-            course_batch_policy: if let Some(previous) = &previous_payload {
+            recorded_text_batch_recipe: if let Some(previous) = &previous_payload {
+                previous.recorded_text_batch_recipe.clone()
+            } else if matches!(&command, ProcessingCommand::AudioSource { config, .. } | ProcessingCommand::AudioPcm { config, .. } if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices) {
+                Some(linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE.into())
+            } else { None },            course_batch_policy: if let Some(previous) = &previous_payload {
                 previous.course_batch_policy
             } else if matches!(&file_speech, Some(FileSpeechBinding::Cloud { .. })) {
                 self.course_batch_policy
@@ -958,6 +972,20 @@ impl ProcessingWorker {
             Ok(c) => c,
             Err(_) => return self.manual(&job, "invalid_payload"),
         };
+        let recovery_history = match self.repo.text_failure_resolutions(key) {
+            Ok(history) => history,
+            Err(linewise_core::ports::StorageError::Unsupported) => vec![],
+            Err(_) => return Err(WorkerFailure::ResultRead),
+        };
+        let mut text_recovery_context = if recovery_history.is_empty() {
+            None
+        } else {
+            match app.text_failure_identity_context(&recovery_history) {
+                Ok(context) => Some(context),
+                Err(_) => return self.manual(&job, "text_failure.selected_service_unavailable"),
+            }
+        };
+        let app = text_recovery_context.as_mut().unwrap_or(app);
         let explicit_audio_identity = match payload
             .command
             .explicit_identity(app.processing_identity_for(ProcessingOperation::TextMemory))
@@ -1127,6 +1155,12 @@ fn cuda_probe_failure_code(detail: &str) -> Option<&'static str> {
     }
 }
 fn app_failure(error: AppError) -> JobFailure {
+    if let AppError::TextStageFailure { task_id, cause } = error {
+        let mut failure = app_failure(*cause);
+        failure.task_id = Some(task_id);
+        failure.code = format!("semantic_grouping.{}", failure.code);
+        return failure;
+    }
     let (error, details) = match error {
         AppError::ProviderDetailed(failure) => (
             AppError::Provider(failure.error),
@@ -1161,6 +1195,7 @@ fn app_failure(error: AppError) -> JobFailure {
             (FailureKind::Manual, "storage.database_corrupt", None)
         }
         AppError::Cancelled => (FailureKind::Manual, "operation_cancelled", None),
+        AppError::ResponseFormat(_) => (FailureKind::Manual, "semantic_invalid_response", None),
         AppError::Invalid(code) if code == "media.ffmpeg_not_configured" => {
             (FailureKind::Manual, "media.ffmpeg_not_configured", None)
         }
@@ -1334,7 +1369,30 @@ async fn execute_command(
         task_id: None,
         details: None,
     })?;
-    if let Some(spec) = preparation {
+    let text_history = match app
+        .processing_queue_repo()
+        .text_failure_resolutions(&job.command.request_id)
+    {
+        Ok(history) => history,
+        Err(linewise_core::ports::StorageError::Unsupported) => vec![],
+        Err(error) => return Err(app_failure(AppError::Storage(error))),
+    };
+    let keep_original = text_history.last().is_some_and(|r| {
+        matches!(
+            r.request.action,
+            linewise_core::text_failure_resolution::TextFailureAction::KeepOriginal {}
+        )
+    });
+    if let Some(spec) = preparation.filter(|_| !keep_original) {
+        let mut recovered = if text_history.is_empty() {
+            None
+        } else {
+            Some(
+                app.text_failure_execution_context(&text_history, vec![])
+                    .map_err(app_failure)?,
+            )
+        };
+        let app = recovered.as_mut().unwrap_or(app);
         let result: linewise_app::contract::CommandResult = serde_json::from_slice(&bytes)
             .map_err(|_| local_failure("invalid audio result".into()))?;
         crate::media::complete_automatic_preparation(app, &result, &spec, job)
@@ -1748,5 +1806,36 @@ pub(crate) fn course_batch_policy_for_job(
 pub(crate) fn course_preparation_for_job(
     job: &ProcessingJob,
 ) -> Result<Option<linewise_core::course_batches::CoursePreparationSpec>, String> {
-    Ok(ProcessingCommand::decode(job)?.command.audio_preparation().cloned())
+    Ok(ProcessingCommand::decode(job)?
+        .command
+        .audio_preparation()
+        .cloned())
+}
+
+pub(crate) fn text_identity_matches_job(job: &ProcessingJob, text: &str) -> bool {
+    let Ok(payload) = ProcessingCommand::decode(job) else {
+        return false;
+    };
+    match payload.command.explicit_identity(text) {
+        Ok(Some(identity)) => return identity == job.command.service_identity,
+        Err(_) => return false,
+        Ok(None) => {}
+    }
+    if job.command.service_identity == text {
+        return true;
+    }
+    let speech = match payload.file_speech {
+        Some(FileSpeechBinding::Cloud { identity }) => identity,
+        _ => return false,
+    };
+    let mut bytes = text.as_bytes().to_vec();
+    bytes.push(0);
+    bytes.extend_from_slice(speech.as_bytes());
+    job.command.service_identity == format!("services-v1:{speech}:{}", content_hash(&bytes))
+}
+
+pub(crate) fn recorded_text_batch_for_job(job: &ProcessingJob) -> Result<bool, String> {
+    Ok(ProcessingCommand::decode(job)?
+        .recorded_text_batch_recipe
+        .is_some())
 }

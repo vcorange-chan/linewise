@@ -141,12 +141,25 @@ impl App {
             .ok_or_else(|| AppError::Invalid("batch execution requires a claimed job".into()))?;
         let payload: serde_json::Value = serde_json::from_slice(&job.command.payload)
             .map_err(|_| AppError::Invalid("invalid batch job payload".into()))?;
-        if payload.get("course_batch_policy")
-            != Some(
+        let native_batch = payload.get("course_batch_policy")
+            == Some(
                 &serde_json::to_value(policy)
                     .map_err(|_| AppError::Invalid("invalid batch recipe".into()))?,
-            )
-        {
+            );
+        let recorded_batch = payload["recorded_text_batch_recipe"].as_str()
+            == Some(linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE)
+            || self
+                .stores
+                .queue
+                .text_failure_resolutions(&job.command.request_id)?
+                .last()
+                .is_some_and(|record| {
+                    record.parent_payload_hash == job.command.payload_hash
+                        && record.parent_service_identity == job.command.service_identity
+                        && record.text_batch_recipe
+                            == linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
+                });
+        if !native_batch && !recorded_batch {
             return Err(AppError::Invalid("batch recipe was not admitted".into()));
         }
         if let Some(active) = self
@@ -243,6 +256,7 @@ impl StageProgressSink for ScopedStageProgressSink {
                 return;
             }
             if old.status == measurement.status
+                && old.batch == measurement.batch
                 && old.total == measurement.total
                 && measurement.total != Some(measurement.completed)
                 && now.duration_since(*at) < Duration::from_secs(1)

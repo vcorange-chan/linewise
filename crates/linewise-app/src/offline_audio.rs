@@ -500,6 +500,69 @@ fn aligned_sentence_plan(
 }
 
 impl App {
+    /// Optional semantic grouping cannot veto independently saved ASR ranges.
+    /// Reuse the existing English rules without CTC; every fallback unit stays
+    /// explicitly coarse, including units with sentence-like punctuation.
+    pub fn build_retained_audio_material(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        degraded_ranges: Vec<Range<u64>>,
+    ) -> Result<linewise_core::execution::Material, AppError> {
+        self.check_cancelled()?;
+        let mut planning = raw.clone();
+        for cue in &mut planning.cues {
+            if degraded_ranges
+                .iter()
+                .any(|r| cue.start_ms < r.end && r.start < cue.end_ms)
+            {
+                cue.words.clear();
+            }
+        }
+        let linear = if raw.lang.split('-').next() == Some("en") {
+            retained_whisper_plan(&planning)?.0.linear
+        } else {
+            linewise_core::linearize(&planning)
+                .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?
+        };
+        let count = linear.cues.len();
+        self.build_grouping_with_quality(
+            source_hash,
+            fingerprint,
+            raw,
+            linear,
+            crate::grouping::CueGrouping {
+                groups: (0..count).map(|i| vec![i]).collect(),
+                uncertain_boundaries: vec![],
+            },
+            SentenceStoragePolicy::PreserveEnglishSentencesV1 {
+                report_segment: true,
+                degraded_sentences: (0..count).collect(),
+                degraded_ranges,
+            },
+        )
+    }
+    pub(crate) fn store_retained_audio_grouping(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        degraded_ranges: Vec<Range<u64>>,
+    ) -> Result<crate::contract::CommandResult, AppError> {
+        let material =
+            self.build_retained_audio_material(source_hash, fingerprint, raw, degraded_ranges)?;
+        let ids = material.sentence_ids();
+        let result = self.store_built_material(material)?;
+        for id in ids {
+            self.check_cancelled()?;
+            self.stores.materials.save_analysis(&linewise_core::execution::SentenceAnalysis {
+                sentence_id: id, script: None, target_language: String::new(), translation: String::new(), translation_source_hash: None,
+                fallback_reason: Some("语义划句未完成（服务失败或结果未知）；已保留原文原声和原始范围，可继续学习；句界待核对，未重新发送未知请求。".into()),
+            })?;
+        }
+        Ok(result)
+    }
     pub(crate) async fn store_offline_audio(
         &mut self,
         source_hash: &str,

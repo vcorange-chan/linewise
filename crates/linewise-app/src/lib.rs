@@ -17,6 +17,7 @@ pub mod review;
 mod sentence_boundary_course;
 pub mod study;
 pub mod text_import;
+pub mod text_recovery;
 pub mod timing_confirmation;
 pub mod timing_course;
 pub mod workspace;
@@ -47,6 +48,10 @@ pub enum AppError {
     /// may reject this candidate; storage/identity failures stay separate.
     ResponseFormat(String),
     Ambiguous(String),
+    TextStageFailure {
+        task_id: String,
+        cause: Box<AppError>,
+    },
     Cancelled,
 }
 impl From<StorageError> for AppError {

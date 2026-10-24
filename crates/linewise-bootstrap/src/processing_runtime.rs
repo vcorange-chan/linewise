@@ -74,6 +74,7 @@ struct Control {
     publication: u64,
     serial: u64,
     ingress: QueueIngress,
+    text_identity_history: BTreeSet<String>,
     lease: WorkerLease,
     admissions: BTreeMap<u64, ProcessControl>,
     app_calls: BTreeSet<u64>,
@@ -220,6 +221,7 @@ impl ProcessingRuntime {
                 epoch: 0,
                 publication: 0,
                 serial: 0,
+                text_identity_history: [ingress.text_identity().to_owned()].into_iter().collect(),
                 ingress,
                 lease: worker.lease(),
                 admissions: BTreeMap::new(),
@@ -1049,6 +1051,8 @@ impl ProcessingHandle {
             control.speech = services.speech;
         }
         control.ingress = control.ingress.refresh_from_app(&app);
+        let published_identity = control.ingress.text_identity().to_owned();
+        control.text_identity_history.insert(published_identity);
         control.publication = publication;
         control.ready = true;
         notify(&self.shared, &mut control);
@@ -1153,5 +1157,150 @@ impl Drop for AdmissionCancellation {
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
+    }
+}
+
+#[derive(serde::Serialize)]
+pub struct TextFailureDecisionView {
+    pub failed_task_id: String,
+    pub occurred_at_ms: Option<i64>,
+    pub stage: linewise_core::Stage,
+    pub provider_identity: Option<String>,
+    pub provider_label: Option<String>,
+    pub model: Option<String>,
+    pub reason_code: String,
+    pub retry_used: bool,
+    pub can_retry: bool,
+    pub can_keep_original: bool,
+    pub can_change_service: bool,
+}
+impl ProcessingHandle {
+    pub fn current_text_service_identity(&self) -> String {
+        self.shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .ingress
+            .text_identity()
+            .to_owned()
+    }
+    pub fn text_failure_decision(
+        &self,
+        key: &str,
+    ) -> Result<Option<TextFailureDecisionView>, String> {
+        let Some(job) = self.get(key)? else {
+            return Ok(None);
+        };
+        if !matches!(
+            job.command.operation,
+            linewise_core::processing_queue::ProcessingOperation::AudioSource
+                | linewise_core::processing_queue::ProcessingOperation::AudioPcm
+        ) {
+            return Ok(None);
+        }
+        let history = self
+            .shared
+            .repo
+            .text_failure_resolutions(key)
+            .map_err(|_| "text_failure.history_unavailable")?;
+        let batch = self
+            .shared
+            .repo
+            .text_failure_batch(key, job.generation)
+            .map_err(|_| "text_failure.batch_scope_unavailable")?;
+        let caps =
+            linewise_core::text_failure_resolution::capabilities_for_batch(&job, &history, batch);
+        if !caps.can_retry_once && !caps.can_keep_original && !caps.can_change_service {
+            return Ok(None);
+        }
+        let current = self.current_text_service_identity();
+        let identity = history
+            .last()
+            .map(|r| r.selected_text_identity.clone())
+            .or_else(|| {
+                crate::processing_queue::text_identity_matches_job(&job, &current)
+                    .then_some(current)
+            });
+        let failure = job.failure.as_ref().ok_or("text_failure.failure_missing")?;
+        let reason = match failure
+            .code
+            .strip_prefix("semantic_grouping.")
+            .unwrap_or(failure.code.as_str())
+        {
+            "dispatch_ambiguous" => "result_unknown",
+            "provider_rate_limited" => "rate_limited",
+            "provider_unavailable" => "service_unavailable",
+            "provider_not_sent" => "not_sent",
+            "semantic_invalid_response" => "invalid_response",
+            _ if failure
+                .details
+                .as_ref()
+                .and_then(|d| d.http_status)
+                .is_some_and(|s| s >= 400) =>
+            {
+                "http_rejected"
+            }
+            _ => "unknown",
+        };
+        Ok(Some(TextFailureDecisionView {
+            failed_task_id: caps.failed_task_id.ok_or("text_failure.failure_missing")?,
+            occurred_at_ms: None,
+            stage: linewise_core::text_failure_resolution::effective_failure_stage(&job)
+                .ok_or("text_failure.stage_missing")?,
+            provider_identity: identity,
+            provider_label: None,
+            model: None,
+            reason_code: reason.into(),
+            retry_used: !caps.can_retry_once,
+            can_retry: caps.can_retry_once,
+            can_keep_original: caps.can_keep_original,
+            can_change_service: caps.can_change_service,
+        }))
+    }
+    pub fn resolve_text_failure(
+        &self,
+        request: &linewise_core::text_failure_resolution::TextFailureResolutionRequest,
+    ) -> Result<linewise_core::text_failure_resolution::TextFailureResolution, String> {
+        let mut control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        initialized(&control)?;
+        let job = self
+            .shared
+            .repo
+            .get(&request.request_id)
+            .map_err(|_| "text_failure.job_unavailable")?
+            .ok_or("text_failure.job_missing")?;
+        if !matches!(
+            job.command.operation,
+            linewise_core::processing_queue::ProcessingOperation::AudioSource
+                | linewise_core::processing_queue::ProcessingOperation::AudioPcm
+        ) {
+            return Err("text_failure.unsupported_parent".into());
+        }
+        let history = self
+            .shared
+            .repo
+            .text_failure_resolutions(&request.request_id)
+            .map_err(|_| "text_failure.history_unavailable")?;
+        let current = control.ingress.text_identity();
+        let original = match history.first() {
+            Some(record) => record.original_text_identity.as_str(),
+            None => control
+                .text_identity_history
+                .iter()
+                .find(|identity| crate::processing_queue::text_identity_matches_job(&job, identity))
+                .map(String::as_str)
+                .ok_or("text_failure.original_service_identity_unavailable")?,
+        };
+        let result = self
+            .shared
+            .repo
+            .resolve_text_failure(&control.lease, request, original, current)
+            .map_err(|error| error.to_string())?;
+        notify(&self.shared, &mut control);
+        Ok(result)
     }
 }
