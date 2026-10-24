@@ -21,6 +21,9 @@
 #ifndef AppExecutable
   #error AppExecutable is required
 #endif
+#ifndef AppIcon
+  #error AppIcon is required
+#endif
 
 [Setup]
 AppId=OMP.{#ProductFlavor}
@@ -40,6 +43,7 @@ OutputBaseFilename={#OutputBase}
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile={#AppIcon}
 SetupLogging=yes
 CloseApplications=no
 RestartApplications=no
@@ -56,8 +60,8 @@ Source: "{#PayloadDir}\tools\ffprobe.exe"; DestDir: "{tmp}\tools"; Flags: dontco
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Excludes: "\omp-setup.exe,\omp-runtime.json,\tools,\tools\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#ProductName}"; Filename: "{app}\{#AppExecutable}"; WorkingDir: "{app}"
-Name: "{group}\卸载 {#ProductName}"; Filename: "{uninstallexe}"
+Name: "{group}\{#ProductName}"; Filename: "{app}\{#AppExecutable}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExecutable}"; IconIndex: 0
+Name: "{group}\卸载 {#ProductName}"; Filename: "{uninstallexe}"; IconFilename: "{app}\{#AppExecutable}"; IconIndex: 0
 
 [Code]
 function PrepareToInstall(var NeedsRestart: Boolean): String;

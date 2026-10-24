@@ -447,14 +447,11 @@ class _Rail extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: ShellColors.line2),
                   ),
-                  child: const Text(
-                    '逐',
-                    style: TextStyle(
-                      fontFamily: 'Consolas',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: ShellColors.accent,
-                    ),
+                  child: Image.asset(
+                    'assets/brand/logo-mark.png',
+                    width: 26,
+                    height: 26,
+                    semanticLabel: 'Linewise',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -583,7 +580,7 @@ class _TopBar extends StatelessWidget {
           Expanded(
             child: Text.rich(
               TextSpan(
-                text: '逐句',
+                text: 'Linewise',
                 style: const TextStyle(fontSize: 12, color: ShellColors.fg2),
                 children: [
                   const TextSpan(text: '  /  '),

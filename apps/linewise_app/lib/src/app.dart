@@ -10,7 +10,7 @@ class LinewiseApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '逐句 linewise',
+      title: 'Linewise',
       debugShowCheckedModeBanner: false,
       theme: ShellTheme.dark(),
       home: const ShellPage(),

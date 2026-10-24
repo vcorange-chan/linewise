@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "dev.linewise" "\0"
-            VALUE "FileDescription", "linewise_app" "\0"
+            VALUE "FileDescription", "Linewise" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "linewise_app" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 dev.linewise. All rights reserved." "\0"
             VALUE "OriginalFilename", "linewise_app.exe" "\0"
-            VALUE "ProductName", "linewise_app" "\0"
+            VALUE "ProductName", "Linewise" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

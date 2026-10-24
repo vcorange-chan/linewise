@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-24 用户品牌图标接入：源码与24项界面/小屏检查通过，准备固定源码更新两端包。** 用户OMP/brand已完整纳入仓库brand统一来源；Windows runner、安装/卸载与快捷方式共用同一ICO；Android五密度legacy、自适应及单色主题图层；共用壳品牌标记和可见名称Linewise同步。包名/AppId/内部文件名/资料目录/签名保持，以保覆盖更新。12项资源同步检查、PowerShell安装脚本语法及格式/diff通过，安装器和实际包资源尚待构建核对，不以源码图标代替成品证明。见validation/brand-icons-source-20261024-01.json。
+
 - **2026-10-24 本轮f34f56f6候选交付收尾完成：代码/定向自动验收、两端正常包及实际启动通过。** Windows setup/ZIP实际69文件/15原生组件与固定源码正常Release一致，包内FFI及同源码Headless制课、阶段末态、正文/静音WAV/译文和同UUID/冷重开零新增调用通过。实际Windows正式主入口由Explorer准确候选路径打开，备份真实库检查ok，两课/设置可读，旧活动任务转中断不重发，默认直接学习，滑条句中定位与选句联动、非编辑Space启动、编辑/中文IME空格豁免、正常关闭已观察；Codex环境启动失败及启动器误选旧安装路径不计通过，记录保留。Android双ABI/16KiB/组件/既定Debug证书验包、指定平板保数据覆盖更新与标准冷启动首帧通过。终态try_lock丢写已由f34修复并9项定向回归；c131983仅新增实际包协议测试，无需重打包。保持发布版/旧63候选、用户资料；本批0真厂商/模型请求、未新发GitHub Release。人工真实长课首批追加/停止关闭/新音轨听感另列，不冒签。见validation/client-candidate-f34f56f6-20261024-01.json、validation/tasks/CURRENT-GOAL-20261024.md及两份新review收条。交付目录target/geek-release，含本版本独立SHA256SUMS；下一步是用户实际使用确认，非继续扩功能。
 
 - **2026-10-24 自动制课最终更新已接通并通过针对性整合，进入固定候选构建，Goal仍待交付/启动。** d5620d0/2ccf28e候选隔离live正文，旧Awaiting永久护栏已删；0c56da5同一事务发布正文/处理音轨，保父任务/用户修改/学习与同时间轴，47相关检查过；787f696客户端按实际媒体完成同步新投影，154相关检查过。Root媒体复用封存raw，只生成新clean，所有显式选择目标语的AudioSource/Pcm/Native入口走同父任务最终处理。真实worker在原版播放时采用处理版仍保当前句/750ms/playing/mode/rate，旧Clock无效且Snapshot仅一次seek；非分批一次任务完整rewrite/verify/MT/WAV+冷重开0调用也过；media5+batch5、生产组合全target严格及FFI/headless检查均0。未运行新模型/真厂商/正式资料，尚未构建新包，不把受控通过当实机。见validation/automatic-course-media-adoption-20261024-01.json及启动卡；下一步只固定源码→两端候选→实际组件/启动验证，不再扩功能。

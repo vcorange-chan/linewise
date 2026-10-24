@@ -55,10 +55,11 @@ if (!$compiler -or !(Test-Path -LiteralPath $compiler -PathType Leaf)) {
 }
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $source = Join-Path $PSScriptRoot 'windows-installer.iss'
+$appIcon = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../brand/windows/app_icon.ico')).ProviderPath
 $arguments = @(
     "/DPayloadDir=$payload", "/DOutputDir=$output", "/DProductFlavor=$flavor",
     "/DProductName=$ProductName", "/DProductVersion=$Version",
-    "/DOutputBase=$baseName", "/DAppExecutable=$AppExecutable", $source
+    "/DOutputBase=$baseName", "/DAppExecutable=$AppExecutable", "/DAppIcon=$appIcon", $source
 )
 & $compiler @arguments
 $actualExit = $LASTEXITCODE
@@ -74,6 +75,7 @@ $result = [ordered]@{
     payload_directory = $payload
     compiler = $compiler
     compiler_exit_code = $actualExit
+    app_icon_sha256 = (Get-FileHash -LiteralPath $appIcon -Algorithm SHA256).Hash.ToLowerInvariant()
     script_sha256 = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
     artifact = $file.FullName
     byte_len = $file.Length

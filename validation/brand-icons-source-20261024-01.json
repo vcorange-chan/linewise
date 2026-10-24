@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-24",
+  "scope": "User brand assets applied to Windows, Android and shared shell; package validation pending",
+  "brand_source": "User-provided OMP/brand imported unchanged into repository brand/",
+  "windows_icon_sha256": "65b21a95767a853f2abee9c3562d991610aea6186e19fc805144bf7d9074b612",
+  "implementation": [
+    "Exact Windows multi-size ICO copied to runner; installer SetupIconFile uses canonical same ICO for Setup and Uninstall",
+    "Start-menu application and uninstall shortcuts explicitly use application EXE icon; Add/Remove Programs entry uses it too",
+    "Android five legacy density icons plus 26+ foreground/background and 33+ monochrome adaptive layers",
+    "Shared Flutter rail replaces placeholder character with reverse brand mark for dark theme",
+    "Visible titles/Android label/EXE description use Linewise; package IDs, AppId, executable filename, data paths and signing remain compatible"
+  ],
+  "verification": {
+    "sync_brand_resources_check": 12,
+    "flutter_widget_and_small_screen_cases_passed": 24,
+    "dart_format_files_changed": 0,
+    "powershell_installer_parse": "passed",
+    "diff_check": "passed",
+    "dart_analyze_fatal_infos": "passed"
+  },
+  "runtime_dependencies_added": [],
+  "development_asset_sync": "scripts/sync-brand-icons.py (Pillow; never invoked by clients)",
+  "not_claimed": [
+    "New installer compilation success",
+    "Actual EXE/APK resource inspection",
+    "New package installation or visual startup"
+  ]
+}
