@@ -26,6 +26,33 @@ pub enum CourseBatchPolicy {
     TenMinuteOriginalV1,
 }
 
+/// Frozen text preparation recipe for newly admitted audio imports.
+/// A missing selection never invokes translation or changes historical jobs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PreparationTranslationRecipe {
+    NeighborContextV1,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoursePreparationSpec {
+    pub target_language: String,
+    pub translation_recipe: PreparationTranslationRecipe,
+}
+impl CoursePreparationSpec {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if self.target_language.trim().is_empty()
+            || self.target_language != self.target_language.trim()
+            || self.target_language.len() > 64
+            || self.target_language.chars().any(char::is_control)
+        {
+            return Err("explicit translation target language required");
+        }
+        Ok(())
+    }
+}
+
 pub const COURSE_BATCH_PLAN_VERSION: u32 = 1;
 pub const DEFAULT_COURSE_BATCH_MS: u64 = 10 * 60 * 1000;
 pub const MAX_COURSE_DURATION_MS: u64 = 4 * 60 * 60 * 1000;
@@ -39,6 +66,8 @@ pub struct CourseBatchPlan {
     pub processing_identity: String,
     pub duration_ms: u64,
     pub target_window_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preparation: Option<CoursePreparationSpec>,
 }
 impl CourseBatchPlan {
     pub fn new(
@@ -52,11 +81,15 @@ impl CourseBatchPlan {
             processing_identity,
             duration_ms,
             target_window_ms: DEFAULT_COURSE_BATCH_MS,
+            preparation: None,
         };
         plan.validate()?;
         Ok(plan)
     }
     pub fn validate(&self) -> Result<(), &'static str> {
+        if let Some(spec) = &self.preparation {
+            spec.validate()?;
+        }
         if self.version != COURSE_BATCH_PLAN_VERSION
             || self.source_hash.len() != 64
             || !self
@@ -731,5 +764,57 @@ mod inactive_stage_projection_tests {
         assert_eq!(after.percent, before.percent);
         assert_eq!(after.measurement_issue, before.measurement_issue);
         assert_eq!(after.measurement.status, StageActivity::Stopped);
+    }
+}
+
+#[cfg(test)]
+mod preparation_contract_tests {
+    use super::*;
+    fn spec(target: &str) -> CoursePreparationSpec {
+        CoursePreparationSpec {
+            target_language: target.into(),
+            translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+        }
+    }
+    #[test]
+    fn missing_selection_preserves_legacy_plan_bytes_and_identity() {
+        let p = CourseBatchPlan::new("a".repeat(64), "provider-v1".into(), 601_000).unwrap();
+        let legacy = serde_json::json!({"version":1,"source_hash":"a".repeat(64),"processing_identity":"provider-v1","duration_ms":601_000,"target_window_ms":600_000});
+        assert_eq!(serde_json::to_value(&p).unwrap(), legacy);
+        let decoded: CourseBatchPlan = serde_json::from_value(legacy).unwrap();
+        assert_eq!(decoded.preparation, None);
+        assert_eq!(decoded.id(), p.id());
+    }
+    #[test]
+    fn preparation_selection_and_target_are_part_of_same_course_identity() {
+        let mut p = CourseBatchPlan::new("a".repeat(64), "provider-v1".into(), 601_000).unwrap();
+        let original = p.course_id().unwrap();
+        p.preparation = Some(spec("zh"));
+        let chinese = p.course_id().unwrap();
+        p.preparation = Some(spec("en"));
+        let english = p.course_id().unwrap();
+        assert_ne!(original, chinese);
+        assert_ne!(chinese, english);
+        assert_ne!(p.window(0).unwrap().id, p.window(1).unwrap().id);
+        let restored: CourseBatchPlan =
+            serde_json::from_slice(&serde_json::to_vec(&p).unwrap()).unwrap();
+        assert_eq!(restored, p);
+    }
+    #[test]
+    fn explicit_target_is_required_and_unknown_recipes_are_rejected() {
+        for bad in ["", " ", " zh", "zh ", "zh\n"] {
+            assert!(spec(bad).validate().is_err());
+        }
+        for valid in ["zh", "en", "zh-Hans", "es"] {
+            assert!(spec(valid).validate().is_ok());
+        }
+        assert!(serde_json::from_value::<CoursePreparationSpec>(
+            serde_json::json!({"target_language":"zh","translation_recipe":"future_unknown"})
+        )
+        .is_err());
+        assert!(serde_json::from_value::<CoursePreparationSpec>(
+            serde_json::json!({"translation_recipe":"neighbor_context_v1"})
+        )
+        .is_err());
     }
 }
