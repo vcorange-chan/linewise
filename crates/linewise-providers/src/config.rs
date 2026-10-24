@@ -213,6 +213,7 @@ impl ProviderConfig {
                 group.same_service(translate, Operation::GroupFragments, Operation::Translate)
             }))
     }
+    #[cfg(feature = "http")]
     pub(crate) fn text_batch_profile(
         &self,
         operation: Operation,
