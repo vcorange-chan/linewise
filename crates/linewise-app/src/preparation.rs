@@ -323,40 +323,132 @@ impl PreparationProgress {
         )
     }
 }
-fn optional_cleanup_failure(error: &AppError, verification: bool) -> Option<&'static str> {
-    match error {
-        AppError::ResponseFormat(_) => Some(if verification {
-            "核对结果格式未通过，已保留原句"
-        } else {
-            "编辑响应格式未通过，已保留原句"
-        }),
+// Publish structural decoder diagnostics and the adapter's already-redacted
+// error projection. Raw model prose/decoder values stay in recorded evidence.
+fn optional_failure_detail(error: &AppError) -> String {
+    use linewise_providers::{NotSentCause, ProviderError};
+    let provider = match error {
+        AppError::ResponseFormat(message) => {
+            for prefix in [
+                "response schema: ",
+                "response envelope: response envelope JSON: ",
+            ] {
+                if let Some(value) = message.strip_prefix(prefix) {
+                    let parts = value.split_whitespace().collect::<Vec<_>>();
+                    if parts.len() == 3
+                        && matches!(
+                            parts[0],
+                            "category=Syntax" | "category=Data" | "category=Eof" | "category=Io"
+                        )
+                        && parts[1]
+                            .strip_prefix("line=")
+                            .is_some_and(|n| n.parse::<usize>().is_ok())
+                        && parts[2]
+                            .strip_prefix("column=")
+                            .is_some_and(|n| n.parse::<usize>().is_ok())
+                    {
+                        return message.clone();
+                    }
+                }
+            }
+            return "response_format：响应格式或字段校验失败；原始响应已保存".into();
+        }
+        AppError::Ambiguous(_) => return "result_unknown：请求结果未知，原任务凭据已保留".into(),
+        AppError::Provider(error) => error,
+        AppError::ProviderDetailed(failure) => {
+            let base = optional_failure_detail(&AppError::Provider(failure.error.clone()));
+            let Some(details) = &failure.details else {
+                return base;
+            };
+            let bounded = |value: &str| {
+                value
+                    .chars()
+                    .filter(|c| !c.is_control())
+                    .take(1024)
+                    .collect::<String>()
+            };
+            let mut fields = vec![base];
+            if let Some(status) = details.http_status {
+                fields.push(format!("HTTP {status}"));
+            }
+            if let Some(code) = &details.vendor_code {
+                fields.push(format!("服务码 {}", bounded(code)));
+            }
+            if let Some(id) = &details.request_id {
+                fields.push(format!("请求编号 {}", bounded(id)));
+            }
+            if !details.message.is_empty() {
+                fields.push(bounded(&details.message));
+            }
+            return fields.join("；");
+        }
+        _ => return String::new(),
+    };
+    match provider {
+        ProviderError::RejectedPermanent { code, .. } => {
+            format!("provider_rejected：服务明确拒绝，状态码 {code}")
+        }
+        ProviderError::RateLimited { retry_after } => {
+            format!("rate_limited：服务限流，retry_after_ms={retry_after:?}")
+        }
+        ProviderError::Unavailable { .. } => "provider_unavailable：服务暂不可用".into(),
+        ProviderError::Ambiguous { .. } => "result_unknown：请求结果未知，原任务凭据已保留".into(),
+        ProviderError::NotSent { cause } => match cause {
+            NotSentCause::InvalidInput { .. } => {
+                "not_sent.invalid_input：服务输入不适用，请求未发送".into()
+            }
+            NotSentCause::UnsupportedLanguage { .. } => {
+                "not_sent.unsupported_language：服务不支持此语言，请求未发送".into()
+            }
+            NotSentCause::TransportBeforeSend { .. } => {
+                "not_sent.transport：连接未建立，请求未发送".into()
+            }
+        },
+        ProviderError::Cancelled => "cancelled".into(),
+    }
+}
+fn optional_cleanup_failure(error: &AppError, verification: bool) -> Option<String> {
+    let base = match error {
+        AppError::Provider(linewise_providers::ProviderError::Cancelled) => return None,
+        AppError::ProviderDetailed(failure)
+            if failure.error == linewise_providers::ProviderError::Cancelled =>
+        {
+            return None
+        }
+        AppError::ResponseFormat(_) => {
+            if verification {
+                "核对结果格式未通过，已保留原句"
+            } else {
+                "编辑响应格式未通过，已保留原句"
+            }
+        }
         AppError::Provider(_) | AppError::ProviderDetailed(_) | AppError::Ambiguous(_) => {
-            Some(if verification {
+            if verification {
                 "本次修改未完成独立核对，已保留原句；未自动重发请求"
             } else {
                 "本次可选清洗未完成，已保留原句；未自动重发请求"
-            })
+            }
         }
-        // Cancellation, damaged raw evidence, changed identity and persistence
-        // failures are not a model's optional suggestion and stay strict.
-        _ => None,
-    }
+        // Cancellation, damaged raw evidence, identity and storage stay strict.
+        _ => return None,
+    };
+    Some(format!("{base}；{}", optional_failure_detail(error)))
 }
-
-fn optional_translation_failure(error: &AppError) -> Option<&'static str> {
+fn optional_translation_failure(error: &AppError) -> Option<String> {
     match error {
-        AppError::ResponseFormat(_) => Some("本句翻译未完成：响应格式未通过，已保留原文原声"),
         AppError::Provider(linewise_providers::ProviderError::Cancelled) => None,
         AppError::ProviderDetailed(failure)
             if failure.error == linewise_providers::ProviderError::Cancelled =>
         {
             None
         }
-        AppError::Provider(_) | AppError::ProviderDetailed(_) | AppError::Ambiguous(_) => {
-            Some("本句翻译未完成：服务未返回可用译文，已保留原文原声；未自动重发请求")
-        }
-        // Cancellation, persistence and raw/identity integrity errors still
-        // stop processing. An optional translation cannot conceal them.
+        AppError::ResponseFormat(_)
+        | AppError::Provider(_)
+        | AppError::ProviderDetailed(_)
+        | AppError::Ambiguous(_) => Some(format!(
+            "本句翻译未完成：已保留原文原声；未自动重发请求；{}",
+            optional_failure_detail(error)
+        )),
         _ => None,
     }
 }
@@ -444,9 +536,35 @@ impl App {
             &task,
             &bytes,
         )
-        .await?;
+        .await;
         self.check_cancelled()?;
-        Ok(result)
+        // Old code-only rejection receipts project as Invalid. Recognize only
+        // an exact persisted request+terminal audit; never soften bad identity,
+        // damaged raw, cancellation or storage errors, and never send again.
+        if matches!(&result, Err(AppError::Invalid(_))) {
+            let journal = self.stores.checkpoints.as_ref();
+            if let Some(checkpoint) = journal.latest(&task)? {
+                if checkpoint.step == linewise_core::DispatchStep::Sent
+                    && checkpoint.request_hash == content_hash(&bytes)
+                {
+                    let audit = match journal.dispatch_audit(&task) {
+                        Ok(audit) => audit,
+                        Err(linewise_core::ports::StorageError::Unsupported) => vec![],
+                        Err(error) => return Err(error.into()),
+                    };
+                    if let Some(entry) = audit.last() {
+                        if let linewise_core::dispatch_audit::DispatchAuditEvent::PermanentRejected { code, .. } = entry.event {
+                            if entry.task_id == task && entry.request_hash == checkpoint.request_hash {
+                                return Err(AppError::Provider(linewise_providers::ProviderError::RejectedPermanent {
+                                    code, detail: "recorded permanent rejection".into(),
+                                }));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        result
     }
     async fn cleanup_candidate(
         &self,
@@ -467,13 +585,21 @@ impl App {
             Err(error) => {
                 self.check_cancelled()?;
                 return match optional_cleanup_failure(&error, false) {
-                    Some(reason) => reject(reason),
+                    Some(reason) => reject(&reason),
                     None => Err(error),
                 };
             }
         };
-        if linewise_core::validate::validate_edit_script(&sentence.raw_text, &script).is_err() {
-            return reject("编辑格式未通过，已保留原句");
+        if let Err(errors) =
+            linewise_core::validate::validate_edit_script(&sentence.raw_text, &script)
+        {
+            let details = errors
+                .iter()
+                .take(4)
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("；");
+            return reject(&format!("编辑格式未通过，已保留原句；{details}"));
         }
         if enforce_rule_lock(&sentence.raw_text, &script, &NoProperNouns).is_err() {
             return reject("修改超出允许范围，已保留原句");
@@ -503,7 +629,7 @@ impl App {
             Err(error) => {
                 self.check_cancelled()?;
                 return match optional_cleanup_failure(&error, true) {
-                    Some(reason) => reject(reason),
+                    Some(reason) => reject(&reason),
                     None => Err(error),
                 };
             }
@@ -697,11 +823,13 @@ impl App {
                 .await;
             self.check_cancelled()?;
             progress.verified += 1;
+            let mut failure_detail = None;
             let translated = match result {
                 Ok(value) if !value.trim().is_empty() && value.len() <= 64 * 1024 => Some(value),
                 Ok(_) => None,
                 Err(error) => {
-                    if optional_translation_failure(&error).is_none() {
+                    failure_detail = optional_translation_failure(&error);
+                    if failure_detail.is_none() {
                         return Err(error);
                     }
                     None
@@ -715,11 +843,14 @@ impl App {
                 None => {
                     progress.verification_failed = true;
                     let prior = cleanup_fallback_only(analysis.fallback_reason).unwrap_or_default();
-                    const NOTICE: &str = "译文上下文复核未完成：已保留初译，未自动重发请求";
+                    let notice = format!(
+                        "译文上下文复核未完成：已保留初译，未自动重发请求；{}",
+                        failure_detail.unwrap_or_else(|| "译文为空或超过大小上限".into())
+                    );
                     analysis.fallback_reason = Some(if prior.is_empty() {
-                        NOTICE.into()
+                        notice
                     } else {
-                        format!("{prior}\n{NOTICE}")
+                        format!("{prior}\n{notice}")
                     });
                 }
             }
@@ -863,25 +994,25 @@ impl App {
                 }
                 result => {
                     self.check_cancelled()?;
-                    if let Err(error) = &result {
-                        if optional_translation_failure(error).is_none() {
-                            return Err(result.expect_err("checked error"));
-                        }
-                    }
+                    let detail = match &result {
+                        Err(error) => match optional_translation_failure(error) {
+                            Some(reason) => reason,
+                            None => return Err(result.expect_err("checked error")),
+                        },
+                        Ok(_) => "本句翻译未完成：译文为空或超过大小上限".into(),
+                    };
                     let retained = expected.target_language == spec.target_language
                         && expected.translation_source_hash.as_deref()
                             == Some(source_hash.as_str())
                         && !expected.translation.trim().is_empty();
                     if retained {
-                        reasons.push(Some(
-                            "译文上下文复核未完成：已保留初译，未自动重发请求".into(),
-                        ));
+                        reasons.push(Some(format!(
+                            "译文上下文复核未完成：已保留初译，未自动重发请求；{detail}"
+                        )));
                     } else {
                         next.translation.clear();
                         next.translation_source_hash = None;
-                        reasons.push(Some(
-                            "本句翻译未完成：已保留原文原声，未自动重发请求".into(),
-                        ));
+                        reasons.push(Some(detail));
                         summary.pending_translation_sentence_ids.push(id.clone());
                         progress.translation_failed = true;
                     }
@@ -992,6 +1123,22 @@ impl App {
             let mut reason = expected.analyses[index]
                 .as_ref()
                 .and_then(|a| a.fallback_reason.clone());
+            // Audio fallback changes adoption, not the evidence of why an
+            // optional enhancement failed. Keep this run's diagnostics too.
+            if let Some(candidate_reason) = &analyses[index].fallback_reason {
+                let mut lines = reason
+                    .as_deref()
+                    .unwrap_or_default()
+                    .lines()
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>();
+                for line in candidate_reason.lines() {
+                    if !line.is_empty() && !lines.iter().any(|old| old == line) {
+                        lines.push(line.into());
+                    }
+                }
+                reason = (!lines.is_empty()).then(|| lines.join("\n"));
+            }
             if translation.is_none() {
                 let notice = "本句翻译未完成：原文版本没有可复用初译，已保留原文原声";
                 reason = Some(match reason {
@@ -1281,7 +1428,7 @@ impl App {
             };
             let translation = match translation {
                 Ok(value) if !value.trim().is_empty() && value.len() <= 64 * 1024 => Ok(value),
-                Ok(_) => Err("本句翻译未完成：译文为空或超过大小上限，已保留原文原声"),
+                Ok(_) => Err("本句翻译未完成：译文为空或超过大小上限，已保留原文原声".to_owned()),
                 Err(error) => {
                     self.check_cancelled()?;
                     match optional_translation_failure(&error) {
@@ -1294,10 +1441,12 @@ impl App {
                 Ok(value) => value,
                 Err(reason) => {
                     if let Some(original) = original_translation {
-                        let notice = "本句翻译未完成：清洗版译文不可用，已保留原文原声与初译";
+                        let notice = format!(
+                            "本句翻译未完成：清洗版译文不可用，已保留原文原声与初译；{reason}"
+                        );
                         let reason = Some(match fallback {
                             Some(old) => format!("{old}\n{notice}"),
-                            None => notice.into(),
+                            None => notice,
                         });
                         scope.save(
                             self,
@@ -1317,10 +1466,11 @@ impl App {
                         continue;
                     }
                     if let Some(previous) = retained_translation {
-                        let reason = "译文上下文复核未完成：已保留初译，未自动重发请求";
+                        let reason =
+                            format!("译文上下文复核未完成：已保留初译，未自动重发请求；{reason}");
                         let fallback_reason = Some(match fallback {
                             Some(old) => format!("{old}\n{reason}"),
-                            None => reason.into(),
+                            None => reason,
                         });
                         scope.save(
                             self,
@@ -1344,7 +1494,7 @@ impl App {
                     }
                     let fallback_reason = match fallback {
                         Some(previous) => format!("{previous}\n{reason}"),
-                        None => reason.into(),
+                        None => reason,
                     };
                     // No success cache or translated-source claim for an absent
                     // translation. Keep this sentence's text/audio on its original
