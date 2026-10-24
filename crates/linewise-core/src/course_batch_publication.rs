@@ -1,0 +1,152 @@
+//! Atomic append-only publication into one course. No dispatch or new queue.
+use crate::{
+    cachekey::content_hash,
+    course_batches::CourseBatchPlan,
+    execution::{valid_request_id, Material, MediaAssets, SentenceAnalysis},
+    processing_queue::WorkerLease,
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseBatchRawEvidence {
+    pub task_id: String,
+    pub request_hash: String,
+    pub response_hash: String,
+}
+/// Trusted shared-engine input. Lease/generation are repository-checked facts,
+/// never accepted as an unverified public UI assertion.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseBatchAppendMutation {
+    pub parent_request_id: String,
+    pub worker: WorkerLease,
+    pub generation: u64,
+    pub plan: CourseBatchPlan,
+    pub batch_index: u64,
+    pub expected_next_index: u64,
+    /// Complete new prefix on the course timeline; old elements must be exact.
+    pub next_material: Material,
+    /// Analyses for newly inserted sentences only, using their global IDs.
+    pub new_analyses: Vec<SentenceAnalysis>,
+    /// First publication needs sealed whole-source original media. Subsequent
+    /// publications may omit this; any supplied value must be identical.
+    pub initial_media: Option<MediaAssets>,
+    /// References to already durable original responses, never copied payloads.
+    pub raw_evidence: Vec<CourseBatchRawEvidence>,
+}
+impl CourseBatchAppendMutation {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        self.plan.validate()?;
+        if !valid_request_id(&self.parent_request_id)
+            || self.worker.owner_id.is_empty()
+            || self.worker.owner_id.chars().any(char::is_control)
+            || self.worker.term == 0
+            || self.generation == 0
+            || self.batch_index >= self.plan.batch_count()?
+            || self.expected_next_index > self.plan.batch_count()?
+            || self.next_material.material_id != self.plan.course_id()?
+            || self.next_material.source_hash != self.plan.source_hash
+            || self.next_material.processing_fingerprint != self.plan.id()?
+            || self.next_material.raw.lang.is_empty()
+            || self.next_material.raw.lang != self.next_material.linear.lang
+            || self.raw_evidence.is_empty()
+        {
+            return Err("invalid course batch publication binding");
+        }
+        crate::validate_subtitle(&self.next_material.raw)
+            .map_err(|_| "invalid course batch source timeline")?;
+        crate::validate_subtitle(&self.next_material.linear)
+            .map_err(|_| "invalid course batch linear timeline")?;
+        for track in [&self.next_material.raw, &self.next_material.linear] {
+            let mut ids = std::collections::BTreeSet::new();
+            if track
+                .cues
+                .iter()
+                .any(|c| c.end_ms > self.plan.duration_ms || !ids.insert(c.id))
+            {
+                return Err("invalid course batch cue identity or bounds");
+            }
+        }
+        let mut previous = 0;
+        for sentence in &self.next_material.sentences {
+            if sentence.start_ms >= sentence.end_ms
+                || sentence.end_ms > self.plan.duration_ms
+                || sentence.start_ms < previous
+                || sentence.raw_text.is_empty()
+                || sentence.first_cue_index > sentence.last_cue_index
+                || sentence.last_cue_index as usize >= self.next_material.linear.cues.len()
+            {
+                return Err("invalid course batch sentence timeline");
+            }
+            previous = sentence.end_ms;
+        }
+        let hash = |v: &str| {
+            v.len() == 64
+                && v.bytes()
+                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        };
+        let mut tasks = std::collections::BTreeSet::new();
+        if self.raw_evidence.iter().any(|e| {
+            e.task_id.is_empty()
+                || !tasks.insert(&e.task_id)
+                || !hash(&e.request_hash)
+                || !hash(&e.response_hash)
+        }) {
+            return Err("invalid course batch original-response reference");
+        }
+        Ok(())
+    }
+    /// Business identity excludes ephemeral CAS position and worker ownership.
+    /// A newer owner can replay the identical committed batch without rewriting
+    /// today's larger prefix. Changed content under one batch remains conflict.
+    pub fn fingerprint(&self) -> Result<String, &'static str> {
+        self.validate()?;
+        serde_json::to_vec(&(
+            "course-batch-append-v1",
+            &self.parent_request_id,
+            self.plan.id()?,
+            self.batch_index,
+            &self.next_material,
+            &self.new_analyses,
+            &self.initial_media,
+            &self.raw_evidence,
+        ))
+        .map(|bytes| content_hash(&bytes))
+        .map_err(|_| "invalid course batch publication encoding")
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseBatchAppendReceipt {
+    pub parent_request_id: String,
+    pub plan_id: String,
+    pub batch_id: String,
+    pub batch_index: u64,
+    pub material_id: String,
+    pub published_batches: u64,
+    pub total_batches: u64,
+    pub sentence_count: u64,
+    pub published_until_ms: u64,
+    pub source_duration_ms: u64,
+    pub prefix_hash: String,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseBatchAppendOutcome {
+    pub receipt: CourseBatchAppendReceipt,
+    pub replayed: bool,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseBatchCursor {
+    pub parent_request_id: String,
+    pub plan_id: String,
+    pub material_id: String,
+    pub next_index: u64,
+    pub total_batches: u64,
+    pub published_until_ms: u64,
+    pub source_duration_ms: u64,
+    pub sentence_count: u64,
+    pub prefix_hash: String,
+}

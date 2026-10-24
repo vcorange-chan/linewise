@@ -58,6 +58,9 @@ pub(crate) fn guard_provider_with_progress(
 }
 #[async_trait::async_trait]
 impl RawProvider for CancellationGuardProvider {
+    fn course_batch_policy(&self) -> Option<linewise_core::course_batches::CourseBatchPolicy> {
+        self.provider.course_batch_policy()
+    }
     fn identity(&self) -> &str {
         self.provider.identity()
     }

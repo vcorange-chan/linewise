@@ -224,14 +224,14 @@ fn schema23_upgrade_adds_observations_only_and_future_version_stays_rejected() {
     drop(s);
     let sql = rusqlite::Connection::open(&p).unwrap();
     sql.execute_batch(
-        "ALTER TABLE processing_job_metadata DROP COLUMN progress_json; PRAGMA user_version=23;",
+        "DROP TABLE course_batch_publications; DROP TABLE course_batch_production; ALTER TABLE processing_job_metadata DROP COLUMN progress_json; PRAGMA user_version=23;",
     )
     .unwrap();
     let upgraded = SqliteStores::open(&p).unwrap();
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        24
+        25
     );
     assert_eq!(upgraded.queue.get(&cmd.request_id).unwrap(), Some(job));
     assert!(upgraded
@@ -240,11 +240,11 @@ fn schema23_upgrade_adds_observations_only_and_future_version_stays_rejected() {
         .unwrap()
         .is_empty());
     drop(upgraded);
-    sql.pragma_update(None, "user_version", 25).unwrap();
+    sql.pragma_update(None, "user_version", 26).unwrap();
     assert!(SqliteStores::open(&p).is_err());
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        25
+        26
     );
 }

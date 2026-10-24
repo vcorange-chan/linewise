@@ -1,0 +1,574 @@
+//! Private SQLite publication fixtures. No API, model or user database.
+use linewise_core::{
+    cachekey::content_hash,
+    course_batch_publication::*,
+    course_batches::CourseBatchPlan,
+    course_deletion::{CourseRemovalJob, CourseRemovalMutation, RemoveMyCourseRequest},
+    execution::{Checkpoint, Material, MediaAssets, SentenceAnalysis, SentenceChoice},
+    mute::{MuteSpans, ProcessedAudioContract},
+    ports::{StorageError, StoreBundle},
+    processing_queue::{ExclusiveWorkerProof, NewProcessingJob, ProcessingOperation},
+    DispatchStep, Subtitle, SubtitleCue,
+};
+use linewise_storage::SqliteStores;
+use rusqlite::{types::Value, Connection};
+fn uuid(n: u64) -> String {
+    format!("019a0000-0000-7000-8000-{n:012x}")
+}
+fn path() -> std::path::PathBuf {
+    std::env::temp_dir().join(format!(
+        "linewise-batch-{}-{}.sqlite",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ))
+}
+fn material(plan: &CourseBatchPlan, count: usize) -> Material {
+    let raw = Subtitle {
+        lang: "en".into(),
+        cues: (0..count)
+            .map(|i| SubtitleCue {
+                id: i as u64,
+                start_ms: i as u64 * 600_000 + 100,
+                end_ms: i as u64 * 600_000 + 900,
+                end_estimated: false,
+                text: format!("Retained sentence {i}."),
+                words: vec![],
+            })
+            .collect(),
+    };
+    Material {
+        material_id: plan.course_id().unwrap(),
+        source_hash: plan.source_hash.clone(),
+        processing_fingerprint: plan.id().unwrap(),
+        sentences: linewise_core::segment_cues(
+            &raw.cues,
+            &(0..count).map(|i| vec![i]).collect::<Vec<_>>(),
+        )
+        .unwrap(),
+        raw: raw.clone(),
+        linear: raw,
+    }
+}
+fn analyses(m: &Material, start: usize) -> Vec<SentenceAnalysis> {
+    m.sentence_ids()
+        .into_iter()
+        .skip(start)
+        .map(|sentence_id| SentenceAnalysis {
+            sentence_id,
+            translation_source_hash: None,
+            script: None,
+            target_language: "zh".into(),
+            translation: "Retained translation".into(),
+            fallback_reason: None,
+        })
+        .collect()
+}
+fn evidence(stores: &StoreBundle) -> CourseBatchRawEvidence {
+    let task_id = "durable-asr-batch".to_owned();
+    let request_hash = content_hash(b"immutable-asr");
+    let response_hash = content_hash(b"original-wire");
+    for step in [DispatchStep::Dispatched, DispatchStep::Sent] {
+        stores
+            .checkpoints
+            .save(&Checkpoint {
+                task_id: task_id.clone(),
+                request_hash: request_hash.clone(),
+                step,
+                response_hash: None,
+            })
+            .unwrap()
+    }
+    stores
+        .checkpoints
+        .save_response(
+            &Checkpoint {
+                task_id: task_id.clone(),
+                request_hash: request_hash.clone(),
+                step: DispatchStep::ResponsePersisted,
+                response_hash: Some(response_hash.clone()),
+            },
+            b"original-wire",
+        )
+        .unwrap();
+    CourseBatchRawEvidence {
+        task_id,
+        request_hash,
+        response_hash,
+    }
+}
+fn seed(stores: &StoreBundle, n: u64) -> CourseBatchAppendMutation {
+    let plan = CourseBatchPlan::new(
+        content_hash(b"whole-sealed-media"),
+        "batch-fixture-provider".into(),
+        1_200_000,
+    )
+    .unwrap();
+    let payload = b"{}".to_vec();
+    let parent = NewProcessingJob {
+        request_id: uuid(n),
+        operation: ProcessingOperation::AudioSource,
+        payload_hash: content_hash(&payload),
+        payload,
+        service_identity: plan.processing_identity.clone(),
+        file_envelope: None,
+        created_at_ms: 100,
+    };
+    stores
+        .queue
+        .enqueue_named(&parent, None, Some("My full lecture.mp4"), None)
+        .unwrap();
+    let worker = stores
+        .queue
+        .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+            format!("batch-worker-{n}"),
+        ))
+        .unwrap();
+    let active = stores.queue.claim_next(&worker).unwrap().unwrap();
+    let next_material = material(&plan, 1);
+    let initial_media = MediaAssets {
+        acoustic_media_identity: None,
+        acoustic_boundaries: None,
+        source_media_path: Some("sealed-source.mp4".into()),
+        material_id: next_material.material_id.clone(),
+        raw_audio_path: "sealed-original.wav".into(),
+        clean_audio_path: "sealed-original.wav".into(),
+        rendered_sha256: content_hash(b"pcm"),
+        contract: ProcessedAudioContract {
+            source_pcm_samples: 19_200_000,
+            rendered_pcm_samples: 19_200_000,
+            sample_rate_hz: 16_000,
+            mute_spans: MuteSpans::default(),
+        },
+    };
+    CourseBatchAppendMutation {
+        parent_request_id: parent.request_id,
+        worker,
+        generation: active.generation,
+        plan,
+        batch_index: 0,
+        expected_next_index: 0,
+        new_analyses: analyses(&next_material, 0),
+        next_material,
+        initial_media: Some(initial_media),
+        raw_evidence: vec![evidence(stores)],
+    }
+}
+fn next(first: &CourseBatchAppendMutation) -> CourseBatchAppendMutation {
+    let mut m = first.clone();
+    m.batch_index = 1;
+    m.expected_next_index = 1;
+    m.next_material = material(&m.plan, 2);
+    m.new_analyses = analyses(&m.next_material, 1);
+    m.initial_media = None;
+    m
+}
+fn rows(sql: &Connection, table: &str) -> Vec<Vec<Value>> {
+    let mut q = sql
+        .prepare(&format!("SELECT * FROM {table} ORDER BY 1"))
+        .unwrap();
+    let count = q.column_count();
+    q.query_map([], |r| (0..count).map(|i| r.get(i)).collect())
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap()
+}
+#[test]
+fn first_batch_is_visible_and_append_keeps_old_learning_choices_media_and_analysis() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = seed(&s, 9101);
+    let first = s.materials.append_course_batch(&a).unwrap();
+    assert!(!first.replayed);
+    assert_eq!(s.materials.list().unwrap(), vec![a.next_material.clone()]);
+    assert_eq!(
+        s.materials
+            .display_name(&a.next_material.material_id)
+            .unwrap()
+            .as_deref(),
+        Some("My full lecture.mp4")
+    );
+    assert_eq!(
+        s.queue
+            .display(&a.parent_request_id)
+            .unwrap()
+            .unwrap()
+            .material_id
+            .as_deref(),
+        Some(a.next_material.material_id.as_str())
+    );
+    let sql = Connection::open(&p).unwrap();
+    let id = &a.next_material.sentence_ids()[0];
+    s.materials
+        .save_sentence_choice(&SentenceChoice {
+            sentence_id: id.clone(),
+            restored: true,
+            adopted_ungrounded: false,
+        })
+        .unwrap();
+    sql.execute(
+        "INSERT INTO srs_records VALUES(?1,1,1,0,1,100,1000,100)",
+        [id],
+    )
+    .unwrap();
+    sql.execute("INSERT INTO wrong_words VALUES(?1,'word','{}')", [id])
+        .unwrap();
+    sql.execute(
+        "INSERT INTO playback_bookmarks VALUES(?1,'{\"position_ms\":555}')",
+        [&a.next_material.material_id],
+    )
+    .unwrap();
+    let tables = [
+        "srs_records",
+        "wrong_words",
+        "playback_bookmarks",
+        "sentence_choices",
+        "material_media",
+    ];
+    let before: Vec<_> = tables.iter().map(|t| rows(&sql, t)).collect();
+    let old_analysis = rows(&sql, "sentence_analysis");
+    let old_sentences = rows(&sql, "sentences");
+    let b = next(&a);
+    let result = s.materials.append_course_batch(&b).unwrap();
+    assert_eq!(result.receipt.published_batches, 2);
+    assert_eq!(result.receipt.sentence_count, 2);
+    for (table, before) in tables.iter().zip(before) {
+        assert_eq!(rows(&sql, table), before, "{table}")
+    }
+    assert!(rows(&sql, "sentence_analysis").contains(&old_analysis[0]));
+    assert!(rows(&sql, "sentences").contains(&old_sentences[0]));
+    assert_eq!(
+        s.materials.get(&a.next_material.material_id).unwrap(),
+        Some(b.next_material)
+    );
+    assert_eq!(
+        s.queue
+            .get(&a.parent_request_id)
+            .unwrap()
+            .unwrap()
+            .generation,
+        a.generation
+    );
+    drop(s);
+    let cold = SqliteStores::open(&p).unwrap();
+    assert_eq!(
+        cold.materials
+            .course_batch_cursor(&a.next_material.material_id)
+            .unwrap()
+            .unwrap()
+            .next_index,
+        2
+    );
+}
+#[test]
+fn replay_of_old_batch_does_not_replace_new_prefix_and_changed_replay_conflicts() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9102);
+    let original = s.materials.append_course_batch(&a).unwrap();
+    let b = next(&a);
+    s.materials.append_course_batch(&b).unwrap();
+    let replay = s.materials.append_course_batch(&a).unwrap();
+    assert!(replay.replayed);
+    assert_eq!(replay.receipt, original.receipt);
+    assert_eq!(
+        s.materials.get(&b.next_material.material_id).unwrap(),
+        Some(b.next_material)
+    );
+    let mut changed = a;
+    changed.new_analyses[0].translation = "changed".into();
+    assert!(matches!(
+        s.materials.append_course_batch(&changed),
+        Err(StorageError::Conflict(_))
+    ));
+}
+#[test]
+fn active_scope_plan_cursor_and_published_prefix_are_fenced() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9103);
+    s.materials.append_course_batch(&a).unwrap();
+    let b = next(&a);
+    let mut variants = vec![];
+    let mut m = b.clone();
+    m.generation += 1;
+    variants.push(m);
+    let mut m = b.clone();
+    m.worker.owner_id = "stale".into();
+    variants.push(m);
+    let mut m = b.clone();
+    m.expected_next_index = 0;
+    variants.push(m);
+    let mut m = b.clone();
+    m.next_material.raw.cues[0].text = "replaced original".into();
+    variants.push(m);
+    let mut m = b.clone();
+    m.plan.processing_identity = "different-provider".into();
+    variants.push(m);
+    for m in variants {
+        assert!(s.materials.append_course_batch(&m).is_err())
+    }
+    assert_eq!(
+        s.materials
+            .course_batch_cursor(&a.next_material.material_id)
+            .unwrap()
+            .unwrap()
+            .next_index,
+        1
+    );
+}
+#[test]
+fn cancellation_keeps_published_prefix_and_refuses_late_new_batch() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9104);
+    s.materials.append_course_batch(&a).unwrap();
+    let active = s.queue.get(&a.parent_request_id).unwrap().unwrap();
+    let stopping = s
+        .queue
+        .cancel(&a.parent_request_id, active.revision)
+        .unwrap();
+    assert!(s.materials.append_course_batch(&next(&a)).is_err());
+    s.queue
+        .settle_cancel(
+            &a.worker,
+            &a.parent_request_id,
+            a.generation,
+            stopping.revision,
+        )
+        .unwrap();
+    assert_eq!(
+        s.materials.get(&a.next_material.material_id).unwrap(),
+        Some(a.next_material.clone())
+    );
+    assert!(s.materials.append_course_batch(&a).unwrap().replayed);
+}
+#[test]
+fn missing_or_tampered_original_evidence_cannot_publish() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let mut a = seed(&s, 9105);
+    a.raw_evidence[0].task_id = "missing".into();
+    assert!(s.materials.append_course_batch(&a).is_err());
+    a.raw_evidence[0].task_id = "durable-asr-batch".into();
+    let sql = Connection::open(&p).unwrap();
+    sql.execute(
+        "UPDATE raw_responses SET bytes=?1",
+        [b"tampered".as_slice()],
+    )
+    .unwrap();
+    assert!(s.materials.append_course_batch(&a).is_err());
+    assert!(s.materials.list().unwrap().is_empty());
+}
+#[test]
+fn late_receipt_write_failure_rolls_back_material_sentences_metadata_and_cursor() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = seed(&s, 9106);
+    let sql = Connection::open(&p).unwrap();
+    let metadata = rows(&sql, "processing_job_metadata");
+    sql.execute_batch("CREATE TRIGGER reject_batch BEFORE INSERT ON course_batch_publications BEGIN SELECT RAISE(ABORT,'fixture publication failure'); END;").unwrap();
+    assert!(s.materials.append_course_batch(&a).is_err());
+    for t in [
+        "materials",
+        "sentences",
+        "sentence_analysis",
+        "material_media",
+        "course_metadata",
+        "course_batch_production",
+        "course_batch_publications",
+    ] {
+        assert!(rows(&sql, t).is_empty(), "{t}")
+    }
+    assert_eq!(rows(&sql, "processing_job_metadata"), metadata);
+    sql.execute_batch("DROP TRIGGER reject_batch;").unwrap();
+    assert!(!s.materials.append_course_batch(&a).unwrap().replayed);
+}
+#[test]
+fn deleted_course_rejects_old_append_and_old_deletion_replay_preserves_explicit_reimport() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = seed(&s, 9107);
+    s.materials.append_course_batch(&a).unwrap();
+    let active = s.queue.get(&a.parent_request_id).unwrap().unwrap();
+    let stopping = s
+        .queue
+        .cancel(&a.parent_request_id, active.revision)
+        .unwrap();
+    let stopped = s
+        .queue
+        .settle_cancel(
+            &a.worker,
+            &a.parent_request_id,
+            a.generation,
+            stopping.revision,
+        )
+        .unwrap();
+    let removal = CourseRemovalMutation {
+        request: RemoveMyCourseRequest {
+            request_id: uuid(9110),
+            material_id: a.next_material.material_id.clone(),
+            now_ms: 100,
+        },
+        related_jobs: vec![CourseRemovalJob {
+            request_id: a.parent_request_id.clone(),
+            revision: stopped.revision,
+        }],
+        owned_files: vec![],
+    };
+    s.materials.remove_my_course(&removal).unwrap();
+    assert!(s
+        .materials
+        .course_batch_cursor(&a.next_material.material_id)
+        .unwrap()
+        .is_none());
+    assert!(s.materials.append_course_batch(&a).is_err());
+    // The provider original is shared and still durable after local course deletion.
+    let mut b = a.clone();
+    let payload = b"{}".to_vec();
+    let command = NewProcessingJob {
+        request_id: uuid(9108),
+        operation: ProcessingOperation::AudioSource,
+        payload_hash: content_hash(&payload),
+        payload,
+        service_identity: b.plan.processing_identity.clone(),
+        file_envelope: None,
+        created_at_ms: 100,
+    };
+    s.queue.enqueue(&command, None).unwrap();
+    let active = s.queue.claim_next(&b.worker).unwrap().unwrap();
+    b.parent_request_id = command.request_id;
+    b.generation = active.generation;
+    s.materials.append_course_batch(&b).unwrap();
+    assert!(s.materials.remove_my_course(&removal).unwrap().replayed);
+    assert_eq!(
+        s.materials.get(&b.next_material.material_id).unwrap(),
+        Some(b.next_material)
+    );
+    assert!(s.materials.append_course_batch(&a).is_err());
+}
+#[test]
+fn task_purge_keeps_course_but_fences_old_batch_callbacks() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9109);
+    s.materials.append_course_batch(&a).unwrap();
+    let active = s.queue.get(&a.parent_request_id).unwrap().unwrap();
+    let stopping = s
+        .queue
+        .cancel(&a.parent_request_id, active.revision)
+        .unwrap();
+    let stopped = s
+        .queue
+        .settle_cancel(
+            &a.worker,
+            &a.parent_request_id,
+            a.generation,
+            stopping.revision,
+        )
+        .unwrap();
+    s.queue
+        .purge(&a.parent_request_id, stopped.revision)
+        .unwrap();
+    assert_eq!(
+        s.materials.get(&a.next_material.material_id).unwrap(),
+        Some(a.next_material.clone())
+    );
+    assert_eq!(
+        s.materials
+            .course_batch_cursor(&a.next_material.material_id)
+            .unwrap()
+            .unwrap()
+            .next_index,
+        1
+    );
+    assert!(s.materials.append_course_batch(&a).is_err());
+}
+#[test]
+fn schema24_upgrade_retains_stage_progress_and_command_bytes() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = seed(&s, 9111);
+    let sql = Connection::open(&p).unwrap();
+    sql.execute("UPDATE processing_job_metadata SET progress_json='historical diagnostic' WHERE request_id=?1",[&a.parent_request_id]).unwrap();
+    let command: Vec<u8> = sql
+        .query_row(
+            "SELECT command FROM processing_jobs WHERE request_id=?1",
+            [&a.parent_request_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    drop(s);
+    sql.execute_batch("DROP TABLE course_batch_publications; DROP TABLE course_batch_production; PRAGMA user_version=24;").unwrap();
+    let upgraded = SqliteStores::open(&p).unwrap();
+    assert_eq!(
+        sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
+            .unwrap(),
+        25
+    );
+    let after:(Vec<u8>,String)=sql.query_row("SELECT command,progress_json FROM processing_jobs JOIN processing_job_metadata USING(request_id) WHERE request_id=?1",[&a.parent_request_id],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
+    assert_eq!(after, (command, "historical diagnostic".into()));
+    assert!(upgraded
+        .materials
+        .course_batch_cursor(&a.next_material.material_id)
+        .unwrap()
+        .is_none());
+    drop(upgraded);
+    sql.pragma_update(None, "user_version", 26).unwrap();
+    assert!(SqliteStores::open(&p).is_err());
+}
+#[test]
+fn a_replaced_global_worker_cannot_append_even_before_recovery_rewrites_job_state() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9112);
+    s.materials.append_course_batch(&a).unwrap();
+    s.queue
+        .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+            "replacement-owner".into(),
+        ))
+        .unwrap();
+    assert!(s.materials.append_course_batch(&next(&a)).is_err());
+    assert_eq!(
+        s.materials
+            .course_batch_cursor(&a.next_material.material_id)
+            .unwrap()
+            .unwrap()
+            .next_index,
+        1
+    );
+    assert!(s.materials.append_course_batch(&a).unwrap().replayed);
+}
+#[test]
+fn initial_media_must_be_full_original_and_later_batches_cannot_replace_it() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9113);
+    let mut wrong = a.clone();
+    wrong.initial_media.as_mut().unwrap().clean_audio_path = "rewritten.wav".into();
+    assert!(s.materials.append_course_batch(&wrong).is_err());
+    let mut wrong = a.clone();
+    wrong
+        .initial_media
+        .as_mut()
+        .unwrap()
+        .contract
+        .source_pcm_samples = 16000;
+    wrong
+        .initial_media
+        .as_mut()
+        .unwrap()
+        .contract
+        .rendered_pcm_samples = 16000;
+    assert!(s.materials.append_course_batch(&wrong).is_err());
+    assert!(s.materials.list().unwrap().is_empty());
+    s.materials.append_course_batch(&a).unwrap();
+    let mut later = next(&a);
+    later.initial_media = a.initial_media.clone();
+    later.initial_media.as_mut().unwrap().source_media_path = Some("changed.mp4".into());
+    assert!(s.materials.append_course_batch(&later).is_err());
+    assert_eq!(
+        s.materials
+            .course_batch_cursor(&a.next_material.material_id)
+            .unwrap()
+            .unwrap()
+            .next_index,
+        1
+    );
+}

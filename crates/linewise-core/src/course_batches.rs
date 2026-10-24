@@ -18,6 +18,14 @@ pub trait StageProgressSink: Send + Sync {
     }
 }
 
+/// Trusted adapter capability, frozen in the admitted command payload. Missing
+/// on historical jobs means whole-file execution, never an implicit upgrade.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CourseBatchPolicy {
+    TenMinuteOriginalV1,
+}
+
 pub const COURSE_BATCH_PLAN_VERSION: u32 = 1;
 pub const DEFAULT_COURSE_BATCH_MS: u64 = 10 * 60 * 1000;
 pub const MAX_COURSE_DURATION_MS: u64 = 4 * 60 * 60 * 1000;
@@ -69,6 +77,12 @@ impl CourseBatchPlan {
         self.validate()?;
         Ok(content_hash(
             &serde_json::to_vec(self).map_err(|_| "invalid course batch encoding")?,
+        ))
+    }
+    /// One course identity for every batch in this frozen processing plan.
+    pub fn course_id(&self) -> Result<String, &'static str> {
+        Ok(content_hash(
+            format!("course-batches-v1:{}", self.id()?).as_bytes(),
         ))
     }
     pub fn batch_count(&self) -> Result<u64, &'static str> {

@@ -74,6 +74,20 @@ pub trait CheckpointRepo: Send + Sync {
 }
 
 pub trait MaterialRepo: Send + Sync {
+    /// Append new sentence rows and a durable batch receipt in one transaction.
+    /// This must never replace learned sentences or finish the parent job early.
+    fn append_course_batch(
+        &self,
+        _mutation: &crate::course_batch_publication::CourseBatchAppendMutation,
+    ) -> Result<crate::course_batch_publication::CourseBatchAppendOutcome, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    fn course_batch_cursor(
+        &self,
+        _material_id: &str,
+    ) -> Result<Option<crate::course_batch_publication::CourseBatchCursor>, StorageError> {
+        Ok(None)
+    }
     fn course_provenance(
         &self,
         _material_id: &str,

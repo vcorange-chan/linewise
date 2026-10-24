@@ -1,0 +1,38 @@
+{
+  "id": "course-batch-append-storage-20261024-01",
+  "scope": "Atomic same-course batch publication and append-only playback projection, not running media pipeline",
+  "schema_version": 25,
+  "evidence": [
+    {"command": "cargo check -p linewise-storage --lib", "result": "passed"},
+    {"command": "cargo test -p linewise-storage --test course_batches", "passed": 11, "failed": 0},
+    {"command": "cargo test -p linewise-app --lib batch_cache", "passed": 3, "failed": 0},
+    {"command": "cargo test -p linewise-storage --test stage_progress --test text_memory_upgrade --test sentence_timing_confirmations --test processing_queue --test native_sentence_course --test job_purge --test native_stage", "passed": 66, "failed": 0},
+    {"command": "cargo clippy -p linewise-core -p linewise-storage -p linewise-app --lib -- -D warnings", "result": "passed"},
+    {"command": "cargo clippy -p linewise-storage --test course_batches -- -D warnings", "result": "passed"}
+  ],
+  "proven": [
+    "One plan-derived course ID; inserts new sentence and analysis rows only",
+    "Existing learning, choices, analysis, bookmarks and media remain unchanged",
+    "Provider identity, parent generation, job lease, global worker term and next-index CAS fence fresh publication",
+    "Durable raw-response and checkpoint hash evidence required before publication",
+    "Old batch replay cannot overwrite newer prefix; changed replay conflicts",
+    "Failed receipt write rolls back material, sentences, media, metadata and cursor together",
+    "Cancel retains prefix; task purge retains course but rejects late callbacks",
+    "Course delete cascades batch metadata and retires parent; old delete replay preserves explicit reimport",
+    "Media is sealed whole-source original; later append cannot replace it",
+    "Cache extends matching prefix without changing generation, position, playing, loop or native media",
+    "Schema24 upgrade retains progress and command bytes; future26 rejected"
+  ],
+  "not_claimed": [
+    "Actual ten-minute ASR/text overlap scheduling",
+    "Cross-window text and acoustic seam quality",
+    "Real API, packaged GUI or manual listening acceptance",
+    "Automatic frontend refresh while editing"
+  ],
+  "failures_corrected": [
+    "Disk-full initial check was repeated successfully after unified cleanup",
+    "New fixture cue indices corrected to usize",
+    "Migration numeric replacement formatting fixed during diff review before tests"
+  ],
+  "handoff": "Pipeline agent owns App lib registration/context and runtime. This batch does not finish parent jobs or rewrite old receipts. Pure rustfmt changes in storage/src/processing_queue.rs left unstaged."
+}

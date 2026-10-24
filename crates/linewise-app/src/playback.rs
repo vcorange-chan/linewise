@@ -27,6 +27,58 @@ pub struct PlaybackReader {
     sessions: std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<String, PlaybackSession>>>,
 }
 impl PlaybackReader {
+    /// Extend a live course after an authoritative append. A projection miss is
+    /// harmless: it must never roll back publication or restart native media.
+    pub(crate) fn extend_course_prefix(
+        &self,
+        course: crate::workspace::CourseView,
+        assets: Option<MediaAssets>,
+    ) {
+        let Ok(mut sessions) = self.sessions.lock() else {
+            return;
+        };
+        let Some(session) = sessions.get_mut(&course.material_id) else {
+            return;
+        };
+        let old = &session.course;
+        if session.invalidated
+            || course.reading_only
+            || old.reading_only
+            || course.language != old.language
+            || assets != session.assets
+            || course.sentences.len() <= old.sentences.len()
+            || serde_json::to_vec(&course.sentences[..old.sentences.len()]).ok()
+                != serde_json::to_vec(&old.sentences).ok()
+        {
+            return;
+        }
+        let bounds = course
+            .sentences
+            .iter()
+            .map(|s| {
+                s.start_ms
+                    .zip(s.end_ms)
+                    .filter(|(a, b)| a < b)
+                    .map(|(start_ms, end_ms)| {
+                        let evidence =
+                            linewise_core::acoustic_boundary::TimeRange { start_ms, end_ms };
+                        let range = assets
+                            .as_ref()
+                            .and_then(|a| a.acoustic_boundaries.as_ref())
+                            .map_or(evidence, |a| a.playback_for(evidence));
+                        (range.start_ms, range.end_ms)
+                    })
+            })
+            .collect::<Option<Vec<_>>>();
+        let Some(bounds) = bounds else { return };
+        if !bounds.starts_with(&session.bounds) {
+            return;
+        }
+        // No intent, seek, generation update or native-file change is emitted.
+        session.course = course;
+        session.bounds = bounds;
+    }
+
     pub(crate) fn commit_course_removal(
         &self,
         material_id: &str,
@@ -919,5 +971,110 @@ mod mode_contract_tests {
         assert_eq!(first.sentence_index, 0);
         assert!(!first.can_previous_sentence);
         assert!(first.can_next_sentence);
+    }
+    fn append_fixture() -> (PlaybackReader, CourseView, Option<MediaAssets>) {
+        let mut cached = session(true);
+        cached.assets.as_mut().unwrap().contract.source_pcm_samples = 64000;
+        cached
+            .assets
+            .as_mut()
+            .unwrap()
+            .contract
+            .rendered_pcm_samples = 64000;
+        cached.state.playing = true;
+        cached.state.position_ms = 321;
+        cached.state.loop_ab = Some((0, 1000));
+        let mut larger = cached.course.clone();
+        let mut added = larger.sentences[1].clone();
+        added.sentence_id = "sentence-2".into();
+        added.start_ms = Some(2500);
+        added.end_ms = Some(3000);
+        added.raw_text = "New sentence".into();
+        added.clean_text = "New sentence".into();
+        added.raw_text_spans.clear();
+        added.clean_text_spans.clear();
+        larger.sentences.push(added);
+        let assets = cached.assets.clone();
+        let reader = PlaybackReader {
+            sessions: std::sync::Arc::new(std::sync::Mutex::new(std::collections::BTreeMap::from(
+                [("c".into(), cached)],
+            ))),
+        };
+        (reader, larger, assets)
+    }
+    #[test]
+    fn batch_cache_append_preserves_playback_generation_position_loop_and_native_media() {
+        let (reader, larger, assets) = append_fixture();
+        let (before_state, before_generation, before_assets) = {
+            let cache = reader.sessions.lock().unwrap();
+            let s = &cache["c"];
+            (format!("{:?}", s.state), s.generation, s.assets.clone())
+        };
+        reader.extend_course_prefix(larger, assets);
+        {
+            let cache = reader.sessions.lock().unwrap();
+            let s = &cache["c"];
+            assert_eq!(s.course.sentences.len(), 3);
+            assert_eq!(s.bounds, vec![(0, 1000), (1500, 2000), (2500, 3000)]);
+            assert_eq!(format!("{:?}", s.state), before_state);
+            assert_eq!(s.generation, before_generation);
+            assert_eq!(s.assets, before_assets);
+            assert!(s.clean_ready);
+        }
+        let selected = reader
+            .command_if_cached(
+                "c",
+                PlaybackIntent::Select {
+                    sentence_id: "sentence-2".into(),
+                },
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(selected.sentence_index, 2);
+        assert_eq!(selected.position_ms, 2500);
+    }
+    #[test]
+    fn batch_cache_rejects_changed_prefix_media_or_invalidated_session() {
+        let (reader, mut larger, assets) = append_fixture();
+        larger.sentences[0].clean_text = "Changed".into();
+        reader.extend_course_prefix(larger, assets);
+        assert_eq!(
+            reader.sessions.lock().unwrap()["c"].course.sentences.len(),
+            2
+        );
+        let (reader, larger, mut assets) = append_fixture();
+        assets.as_mut().unwrap().clean_audio_path = "different.wav".into();
+        reader.extend_course_prefix(larger, assets);
+        assert_eq!(
+            reader.sessions.lock().unwrap()["c"].course.sentences.len(),
+            2
+        );
+        let (reader, larger, assets) = append_fixture();
+        reader
+            .sessions
+            .lock()
+            .unwrap()
+            .get_mut("c")
+            .unwrap()
+            .invalidated = true;
+        reader.extend_course_prefix(larger, assets);
+        assert_eq!(
+            reader.sessions.lock().unwrap()["c"].course.sentences.len(),
+            2
+        );
+    }
+    #[test]
+    fn batch_cache_missing_or_invalid_timeline_does_not_create_or_reinitialize_session() {
+        let (reader, mut larger, assets) = append_fixture();
+        larger.sentences[2].start_ms = None;
+        reader.extend_course_prefix(larger, assets);
+        assert_eq!(
+            reader.sessions.lock().unwrap()["c"].course.sentences.len(),
+            2
+        );
+        let (reader, mut larger, assets) = append_fixture();
+        larger.material_id = "not-cached".into();
+        reader.extend_course_prefix(larger, assets);
+        assert_eq!(reader.sessions.lock().unwrap().len(), 1);
     }
 }

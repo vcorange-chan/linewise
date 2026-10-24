@@ -207,8 +207,17 @@ fn resume_ack_is_persisted_before_wake_and_never_leaps_over_a_paused_head() {
         .get(&first.command.request_id)
         .unwrap()
         .unwrap();
-    assert_eq!(persisted, receipt);
-    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+    // The worker no longer owns the UI App lock while running. It may already
+    // finish after the durable resume acknowledgement, even with this unrelated
+    // UI guard retained; ownership and the acknowledged generation must agree.
+    assert_eq!(persisted.command, receipt.command);
+    assert_eq!(persisted.generation, receipt.generation);
+    assert_eq!(persisted.worker, receipt.worker);
+    assert!(persisted.revision >= receipt.revision);
+    assert!(matches!(
+        persisted.state,
+        TaskLifecycle::Active | TaskLifecycle::Completed
+    ));
     drop(guard);
     assert_eq!(
         wait(&handle, &first.command.request_id).state,
@@ -1056,4 +1065,37 @@ fn shutdown_signals_promptly_but_retains_worker_lock_until_granted_app_write_ret
         assert!((value["desired_retention"].as_f64().unwrap() - 0.8).abs() < 0.00001);
     }
     next.shutdown().unwrap();
+}
+
+#[test]
+fn processing_wait_does_not_hold_the_learning_app_lock() {
+    let path = root().join("state.sqlite");
+    let (provider, entered, release) = gated();
+    let mut runtime =
+        ProcessingRuntime::start(app(&path, provider), "ui-independent".into()).unwrap();
+    let handle = runtime.handle();
+    let first = enqueue(&handle, 998);
+    entered.recv_timeout(Duration::from_secs(10)).unwrap();
+    let observer = handle.clone();
+    let (send, receive) = mpsc::channel();
+    let query = std::thread::spawn(move || {
+        let result = futures::executor::block_on(async {
+            let app = observer.lock_app().await?;
+            app.material("absent")
+                .map(|value| value.is_none())
+                .map_err(|error| error.to_string())
+        });
+        let _ = send.send(result);
+    });
+    let observed = receive.recv_timeout(Duration::from_secs(2));
+    // Always release the fixture before asserting, including the old-lock
+    // regression path, so a failed assertion does not strand the worker.
+    release.send(br#"{"groups":[[0]]}"#.to_vec()).unwrap();
+    assert_eq!(
+        wait(&handle, &first.command.request_id).state,
+        TaskLifecycle::Completed
+    );
+    query.join().unwrap();
+    runtime.shutdown().unwrap();
+    assert!(observed.unwrap().unwrap());
 }

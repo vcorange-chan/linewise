@@ -56,7 +56,7 @@ fn schema_14_queue_survives_text_memory_version_gate_and_reopen() {
         connection
             .pragma_query_value(None, "user_version", |r| r.get::<_, u32>(0))
             .unwrap(),
-        24
+        25
     );
     let retained = stores.queue.get(&legacy.request_id).unwrap().unwrap();
     assert_eq!(retained.command, legacy);
@@ -83,13 +83,13 @@ fn schema_14_queue_survives_text_memory_version_gate_and_reopen() {
     assert_eq!(reopened.queue.get(&new.request_id).unwrap(), Some(queued));
     // Newer schemas remain intact and are never silently downgraded.
     drop(reopened);
-    connection.pragma_update(None, "user_version", 25).unwrap();
+    connection.pragma_update(None, "user_version", 26).unwrap();
     assert!(SqliteStores::open(&path).is_err());
     assert_eq!(
         connection
             .pragma_query_value(None, "user_version", |r| r.get::<_, u32>(0))
             .unwrap(),
-        25
+        26
     );
 }
 

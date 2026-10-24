@@ -45,6 +45,11 @@ pub enum DispatchCapability {
 pub trait RawProvider: Send + Sync {
     /// 稳定非机密模型/协议标识，绑定恢复身份；禁止含 Key。
     fn identity(&self) -> &str;
+    /// Trusted capability copied into a newly admitted command. Execution must
+    /// use that durable recipe, never re-read this method to upgrade an old job.
+    fn course_batch_policy(&self) -> Option<linewise_core::course_batches::CourseBatchPolicy> {
+        None
+    }
     /// Trusted adapter-declared response recipes for the identical current
     /// configuration. Only already admitted jobs may select these identities;
     /// new jobs always use identity(). No account or runtime probing here.

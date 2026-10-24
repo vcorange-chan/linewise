@@ -1,0 +1,32 @@
+{
+  "id": "processing-execution-context-20261024-01",
+  "scope": "Independent processing context and shared course batch foundations; no full pipeline claim",
+  "tests": [
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test processing_runtime --offline",
+      "passed": 19,
+      "failed": 0
+    },
+    {
+      "command": "cargo test -p linewise-app detached_processing_context_tests --offline",
+      "passed": 1,
+      "failed": 0
+    }
+  ],
+  "strict": "App and Bootstrap production libraries with factory-native-ctc: clippy -D warnings passed",
+  "proven": [
+    "Worker snapshots configured raw ports under a short App lock, then releases UI App lock during execution",
+    "Durable stores, event log and playback remain shared; cancellation, progress and file scopes are private",
+    "Cancelled execution cannot poison UI checks or the next execution context",
+    "Shutdown monitor forwards runtime stop into private execution token and actual exit remains required",
+    "Existing FIFO, raw-before-settlement, ambiguous-no-redispatch, publication conflict and close-join tests pass"
+  ],
+  "failures_corrected": [
+    "Initial command used nonexistent native-ctc feature; repeated with factory-native-ctc",
+    "First runtime pass 18/19: old fixture assumed UI lock must prevent worker progress. Updated ownership/generation acknowledgement assertions; second pass 19/19"
+  ],
+  "not_claimed": [
+    "Bounded ASR/text pipeline scheduling or new package acceptance",
+    "Real long-course API or human listening acceptance"
+  ]
+}

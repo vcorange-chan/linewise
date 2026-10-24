@@ -325,14 +325,16 @@ fn drive(mut worker: ProcessingWorker, shared: Arc<SharedState>) {
         // The synchronous worker owns its own executor. Leave the lock-acquire
         // executor before entering it; nesting LocalPool executors is invalid.
         let result = match app {
-            Some(mut app)
+            Some(app)
                 if !shared
                     .control
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())
                     .stopping =>
             {
-                worker.run_ready(&mut app)
+                let mut execution = app.processing_execution_context();
+                drop(app);
+                worker.run_ready(&mut execution)
             }
             _ => Ok(None),
         };
@@ -532,8 +534,14 @@ impl ProcessingHandle {
             .snapshot()
             .map_err(|_| "queue snapshot unavailable".into())
     }
-    pub fn stage_progress(&self,key:&str)->Result<Vec<linewise_core::course_batches::StageProgressView>,String> {
-        self.shared.repo.stage_progress(key).map_err(|_|"processing progress unavailable".into())
+    pub fn stage_progress(
+        &self,
+        key: &str,
+    ) -> Result<Vec<linewise_core::course_batches::StageProgressView>, String> {
+        self.shared
+            .repo
+            .stage_progress(key)
+            .map_err(|_| "processing progress unavailable".into())
     }
     pub fn overview(&self) -> Result<QueueOverview, String> {
         let control = self

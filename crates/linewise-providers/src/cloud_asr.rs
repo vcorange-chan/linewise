@@ -516,6 +516,10 @@ fn audio_request(bytes: &[u8]) -> Result<AudioRequest, String> {
 
 #[async_trait]
 impl RawProvider for CloudAsrProvider {
+    fn course_batch_policy(&self) -> Option<linewise_core::course_batches::CourseBatchPolicy> {
+        (self.config.provider == CloudAsrKind::DoubaoFileFlash)
+            .then_some(linewise_core::course_batches::CourseBatchPolicy::TenMinuteOriginalV1)
+    }
     fn identity(&self) -> &str {
         &self.identity
     }

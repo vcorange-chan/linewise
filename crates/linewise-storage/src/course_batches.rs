@@ -1,0 +1,335 @@
+//! Append-only publication. Old sentence/analysis/learning/media rows are never
+//! replaced; the parent's existing lifecycle and deletion registry fence IO.
+use super::*;
+use linewise_core::{
+    course_batch_publication::{
+        CourseBatchAppendMutation, CourseBatchAppendOutcome, CourseBatchAppendReceipt,
+        CourseBatchCursor,
+    },
+    course_batches::CourseBatchPlan,
+    execution::{Checkpoint, MediaAssets},
+    DispatchStep, TaskLifecycle,
+};
+type ProductionRow = (String, String, String, u64, u64, u64, String);
+type OwnerRow = (u64, Option<String>, Option<u64>, String, bool, Vec<u8>);
+fn conflict(message: &str) -> StorageError {
+    StorageError::Conflict(message.into())
+}
+fn production(
+    connection: &Connection,
+    id: &str,
+) -> Result<Option<(CourseBatchCursor, CourseBatchPlan)>, StorageError> {
+    let row:Option<ProductionRow>=connection.query_row(
+        "SELECT parent_request_id,plan_id,plan_json,next_index,published_until_ms,sentence_count,prefix_hash FROM course_batch_production WHERE material_id=?1",
+        [id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?)),
+    ).optional().map_err(io)?;
+    row.map(
+        |(parent, plan_id, json, next_index, published_until_ms, sentence_count, prefix_hash)| {
+            let plan: CourseBatchPlan = serde_json::from_str(&json).map_err(corrupt)?;
+            if plan.id().map_err(corrupt)? != plan_id
+                || plan.course_id().map_err(corrupt)? != id
+                || next_index == 0
+                || next_index > plan.batch_count().map_err(corrupt)?
+                || plan.window(next_index - 1).map_err(corrupt)?.end_ms != published_until_ms
+            {
+                return Err(corrupt("invalid course batch cursor"));
+            }
+            Ok((
+                CourseBatchCursor {
+                    parent_request_id: parent,
+                    plan_id,
+                    material_id: id.into(),
+                    next_index,
+                    total_batches: plan.batch_count().map_err(corrupt)?,
+                    published_until_ms,
+                    source_duration_ms: plan.duration_ms,
+                    sentence_count,
+                    prefix_hash,
+                },
+                plan,
+            ))
+        },
+    )
+    .transpose()
+}
+pub(super) fn cursor(
+    connection: &Connection,
+    id: &str,
+) -> Result<Option<CourseBatchCursor>, StorageError> {
+    Ok(production(connection, id)?.map(|p| p.0))
+}
+fn evidence(connection: &Connection, m: &CourseBatchAppendMutation) -> Result<(), StorageError> {
+    for e in &m.raw_evidence {
+        let request: Option<String> = connection
+            .query_row(
+                "SELECT request_hash FROM tasks WHERE task_id=?1",
+                [&e.task_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        let raw: Option<(String, Vec<u8>)> = connection
+            .query_row(
+                "SELECT hash,bytes FROM raw_responses WHERE task_id=?1",
+                [&e.task_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(io)?;
+        let last: Option<String> = connection
+            .query_row(
+                "SELECT json FROM checkpoints WHERE task_id=?1 ORDER BY ordinal DESC LIMIT 1",
+                [&e.task_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        let Some((hash, bytes)) = raw else {
+            return Err(conflict("course batch original response missing"));
+        };
+        let last: Checkpoint =
+            serde_json::from_str(&last.ok_or_else(|| conflict("course batch checkpoint missing"))?)
+                .map_err(corrupt)?;
+        if request.as_deref() != Some(e.request_hash.as_str())
+            || hash != e.response_hash
+            || content_hash(&bytes) != e.response_hash
+            || last.task_id != e.task_id
+            || last.request_hash != e.request_hash
+            || last.step.rank() < DispatchStep::ResponsePersisted.rank()
+            || last.response_hash.as_deref() != Some(e.response_hash.as_str())
+        {
+            return Err(conflict("course batch original response differs"));
+        }
+    }
+    Ok(())
+}
+fn media(connection: &Connection, id: &str) -> Result<Option<MediaAssets>, StorageError> {
+    let json: Option<String> = connection
+        .query_row(
+            "SELECT json FROM material_media WHERE material_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(io)?;
+    json.map(|v| serde_json::from_str(&v).map_err(corrupt))
+        .transpose()
+}
+fn original_media(m: &MediaAssets, plan: &CourseBatchPlan) -> Result<(), StorageError> {
+    validate_media_assets(m)?;
+    if m.material_id != plan.course_id().map_err(corrupt)?
+        || m.raw_audio_path.is_empty()
+        || m.raw_audio_path != m.clean_audio_path
+        || !m.contract.mute_spans.spans.is_empty()
+        || m.acoustic_boundaries.is_some()
+        || m.acoustic_media_identity.is_some()
+        || m.contract.source_duration_ms() != plan.duration_ms
+    {
+        return Err(conflict(
+            "course batch requires sealed whole-source original media",
+        ));
+    }
+    Ok(())
+}
+pub(super) fn append(
+    stores: &SqliteStores,
+    m: &CourseBatchAppendMutation,
+) -> Result<CourseBatchAppendOutcome, StorageError> {
+    m.validate().map_err(corrupt)?;
+    let input_hash = m.fingerprint().map_err(corrupt)?;
+    let plan_id = m.plan.id().map_err(corrupt)?;
+    let window = m.plan.window(m.batch_index).map_err(corrupt)?;
+    let next = &m.next_material;
+    let next_json = serde_json::to_string(next).map_err(corrupt)?;
+    let next_hash = content_hash(next_json.as_bytes());
+    let mut connection = stores.lock()?;
+    let tx = connection
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(io)?;
+    super::job_purge::assert_not_deleted(&tx, &m.parent_request_id)?;
+    // Historical batch replay never writes the present material or resets the
+    // newer cursor, including after cancellation or a later completed batch.
+    let old_receipt:Option<(String,Vec<u8>,String)>=tx.query_row("SELECT input_hash,receipt,receipt_hash FROM course_batch_publications WHERE parent_request_id=?1 AND batch_index=?2",params![m.parent_request_id,m.batch_index],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(io)?;
+    if let Some((fingerprint, bytes, hash)) = old_receipt {
+        let receipt: CourseBatchAppendReceipt = serde_json::from_slice(&bytes).map_err(corrupt)?;
+        if fingerprint != input_hash
+            || hash != content_hash(&bytes)
+            || receipt.parent_request_id != m.parent_request_id
+            || receipt.plan_id != plan_id
+            || receipt.batch_id != window.id
+            || receipt.batch_index != m.batch_index
+            || receipt.material_id != next.material_id
+            || receipt.prefix_hash != next_hash
+        {
+            return Err(conflict("course batch replay input changed"));
+        }
+        return Ok(CourseBatchAppendOutcome {
+            receipt,
+            replayed: true,
+        });
+    }
+    let current_worker: Option<(String, u64)> = tx
+        .query_row(
+            "SELECT owner_id,term FROM processing_worker WHERE singleton=1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(io)?;
+    if current_worker != Some((m.worker.owner_id.clone(), m.worker.term)) {
+        return Err(conflict("course batch global worker term changed"));
+    }
+    let owner:Option<OwnerRow>=tx.query_row("SELECT generation,owner_id,owner_term,state,cancel_requested,command FROM processing_jobs WHERE request_id=?1",[&m.parent_request_id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional().map_err(io)?;
+    let Some((generation, owner, term, state, cancelled, command)) = owner else {
+        return Err(conflict("course batch parent job missing"));
+    };
+    let command: linewise_core::processing_queue::NewProcessingJob =
+        serde_json::from_slice(&command).map_err(corrupt)?;
+    let state: TaskLifecycle =
+        serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
+    if generation != m.generation
+        || owner.as_deref() != Some(m.worker.owner_id.as_str())
+        || term != Some(m.worker.term)
+        || cancelled
+        || !matches!(state, TaskLifecycle::Active | TaskLifecycle::Restoring)
+        || command.service_identity != m.plan.processing_identity
+    {
+        return Err(conflict("course batch parent scope changed or stopped"));
+    }
+    let old = production(&tx, &next.material_id)?;
+    let material_json: Option<String> = tx
+        .query_row(
+            "SELECT json FROM materials WHERE material_id=?1",
+            [&next.material_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(io)?;
+    let previous: Option<Material> = material_json
+        .map(|j| serde_json::from_str(&j).map_err(corrupt))
+        .transpose()?;
+    let old_count = match (&old, &previous) {
+        (None, None) if m.batch_index == 0 && m.expected_next_index == 0 => 0,
+        (Some((cursor, plan)), Some(previous))
+            if cursor.parent_request_id == m.parent_request_id
+                && cursor.plan_id == plan_id
+                && plan == &m.plan
+                && cursor.next_index == m.batch_index
+                && m.expected_next_index == cursor.next_index =>
+        {
+            if cursor.prefix_hash
+                != content_hash(serde_json::to_string(previous).map_err(corrupt)?.as_bytes())
+                || previous.material_id != next.material_id
+                || previous.source_hash != next.source_hash
+                || previous.processing_fingerprint != next.processing_fingerprint
+                || previous.raw.lang != next.raw.lang
+                || previous.linear.lang != next.linear.lang
+                || !next.raw.cues.starts_with(&previous.raw.cues)
+                || !next.linear.cues.starts_with(&previous.linear.cues)
+                || !next.sentences.starts_with(&previous.sentences)
+            {
+                return Err(conflict("course batch cannot replace its published prefix"));
+            }
+            previous.sentences.len()
+        }
+        _ => return Err(conflict("course batch publication cursor changed")),
+    };
+    let ids = next.sentence_ids();
+    let new_ids = &ids[old_count..];
+    if m.new_analyses.len() != new_ids.len()
+        || m.new_analyses
+            .iter()
+            .zip(new_ids)
+            .any(|(a, id)| a.sentence_id != *id)
+    {
+        return Err(conflict(
+            "course batch analyses must belong only to new sentences",
+        ));
+    }
+    evidence(&tx, m)?;
+    let old_media = media(&tx, &next.material_id)?;
+    match (&previous, &old_media, &m.initial_media) {
+        (None, None, Some(value)) => original_media(value, &m.plan)?,
+        (Some(_), Some(old), None) => original_media(old, &m.plan)?,
+        (Some(_), Some(old), Some(supplied)) if old == supplied => original_media(old, &m.plan)?,
+        _ => {
+            return Err(conflict(
+                "course batch cannot replace active media references",
+            ))
+        }
+    }
+    if previous.is_none() {
+        tx.execute(
+            "INSERT INTO materials(material_id,source_hash,json) VALUES(?1,?2,?3)",
+            params![next.material_id, next.source_hash, next_json],
+        )
+        .map_err(io)?;
+    } else {
+        tx.execute(
+            "UPDATE materials SET json=?2 WHERE material_id=?1",
+            params![next.material_id, next_json],
+        )
+        .map_err(io)?;
+    }
+    for ((sentence, id), analysis) in next.sentences[old_count..]
+        .iter()
+        .zip(new_ids)
+        .zip(&m.new_analyses)
+    {
+        tx.execute(
+            "INSERT INTO sentences(sentence_id,material_id,json) VALUES(?1,?2,?3)",
+            params![
+                id,
+                next.material_id,
+                serde_json::to_string(sentence).map_err(corrupt)?
+            ],
+        )
+        .map_err(io)?;
+        tx.execute(
+            "INSERT INTO sentence_analysis(sentence_id,json) VALUES(?1,?2)",
+            params![id, serde_json::to_string(analysis).map_err(corrupt)?],
+        )
+        .map_err(io)?;
+    }
+    if previous.is_none() {
+        let initial = m
+            .initial_media
+            .as_ref()
+            .ok_or_else(|| conflict("initial course media missing"))?;
+        tx.execute(
+            "INSERT INTO material_media(material_id,json) VALUES(?1,?2)",
+            params![
+                next.material_id,
+                serde_json::to_string(initial).map_err(corrupt)?
+            ],
+        )
+        .map_err(io)?;
+        tx.execute("INSERT INTO course_batch_production(material_id,parent_request_id,plan_id,plan_json,next_index,published_until_ms,sentence_count,prefix_hash) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",params![next.material_id,m.parent_request_id,plan_id,serde_json::to_string(&m.plan).map_err(corrupt)?,m.batch_index+1,window.end_ms,next.sentences.len() as u64,next_hash]).map_err(io)?;
+        super::display_metadata::link(&tx, &m.parent_request_id, &next.material_id)?;
+    } else {
+        let changed=tx.execute("UPDATE course_batch_production SET next_index=?2,published_until_ms=?3,sentence_count=?4,prefix_hash=?5 WHERE material_id=?1 AND next_index=?6 AND parent_request_id=?7",params![next.material_id,m.batch_index+1,window.end_ms,next.sentences.len() as u64,next_hash,m.expected_next_index,m.parent_request_id]).map_err(io)?;
+        if changed != 1 {
+            return Err(conflict("course batch publication CAS changed"));
+        }
+    }
+    let receipt = CourseBatchAppendReceipt {
+        parent_request_id: m.parent_request_id.clone(),
+        plan_id,
+        batch_id: window.id,
+        batch_index: m.batch_index,
+        material_id: next.material_id.clone(),
+        published_batches: m.batch_index + 1,
+        total_batches: m.plan.batch_count().map_err(corrupt)?,
+        sentence_count: next.sentences.len() as u64,
+        published_until_ms: window.end_ms,
+        source_duration_ms: m.plan.duration_ms,
+        prefix_hash: next_hash,
+    };
+    let encoded = serde_json::to_vec(&receipt).map_err(corrupt)?;
+    tx.execute("INSERT INTO course_batch_publications(parent_request_id,batch_index,input_hash,receipt,receipt_hash) VALUES(?1,?2,?3,?4,?5)",params![m.parent_request_id,m.batch_index,input_hash,encoded,content_hash(&encoded)]).map_err(io)?;
+    tx.commit().map_err(io)?;
+    Ok(CourseBatchAppendOutcome {
+        receipt,
+        replayed: false,
+    })
+}

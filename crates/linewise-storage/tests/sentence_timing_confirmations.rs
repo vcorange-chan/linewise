@@ -453,14 +453,14 @@ fn schema20_upgrade_only_adds_confirmation_storage_and_future_schema_is_preserve
         .unwrap();
     drop(stores);
     let sql = Connection::open(&path).unwrap();
-    sql.execute_batch("ALTER TABLE processing_job_metadata DROP COLUMN progress_json; DROP TRIGGER processing_job_reject_deleted; DROP TRIGGER processing_job_register_identity; DROP TRIGGER file_command_reject_deleted; DROP TRIGGER processing_command_reject_deleted; DROP TRIGGER idempotency_reject_deleted; DROP TRIGGER deleted_request_identity_no_revive; DROP TRIGGER deleted_request_identity_no_delete; DROP TABLE job_purge_cleanup; DROP TABLE processing_request_identities; DROP TABLE course_provenance; DROP TABLE sentence_timing_confirmations; PRAGMA user_version=20;")
+    sql.execute_batch("DROP TABLE course_batch_publications; DROP TABLE course_batch_production; ALTER TABLE processing_job_metadata DROP COLUMN progress_json; DROP TRIGGER processing_job_reject_deleted; DROP TRIGGER processing_job_register_identity; DROP TRIGGER file_command_reject_deleted; DROP TRIGGER processing_command_reject_deleted; DROP TRIGGER idempotency_reject_deleted; DROP TRIGGER deleted_request_identity_no_revive; DROP TRIGGER deleted_request_identity_no_delete; DROP TABLE job_purge_cleanup; DROP TABLE processing_request_identities; DROP TABLE course_provenance; DROP TABLE sentence_timing_confirmations; PRAGMA user_version=20;")
         .unwrap();
     let before = preserved_bytes(&sql);
     let upgraded = SqliteStores::open(&path).unwrap();
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |row| row.get(0))
             .unwrap(),
-        24
+        25
     );
     assert_eq!(preserved_bytes(&sql), before);
     assert_eq!(
@@ -478,12 +478,12 @@ fn schema20_upgrade_only_adds_confirmation_storage_and_future_schema_is_preserve
     );
     assert_eq!(counts(&sql).0, 0);
     drop(upgraded);
-    sql.pragma_update(None, "user_version", 25).unwrap();
+    sql.pragma_update(None, "user_version", 26).unwrap();
     assert!(SqliteStores::open(&path).is_err());
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |row| row.get(0))
             .unwrap(),
-        25
+        26
     );
     assert_eq!(preserved_bytes(&sql), before);
 }

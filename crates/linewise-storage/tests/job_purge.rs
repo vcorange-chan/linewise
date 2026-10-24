@@ -372,7 +372,7 @@ fn migration_21_preserves_cache_bytes_and_immutable_guards_after_real_job_delete
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        24
+        25
     );
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "foreign_keys", |r| r.get(0))

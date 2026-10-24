@@ -974,11 +974,16 @@ impl ProcessingWorker {
             Ok(guard) => guard,
             Err(_) => return self.manual(&job, "progress_scope_unavailable"),
         };
-        let watcher =
-            match CancelWatcher::start(self.repo.clone(), key.clone(), job.generation, token) {
-                Ok(watcher) => watcher,
-                Err(_) => return self.manual(&job, "cancellation_monitor_unavailable"),
-            };
+        let watcher = match CancelWatcher::start(
+            self.repo.clone(),
+            key.clone(),
+            job.generation,
+            token,
+            self.shutdown.clone(),
+        ) {
+            Ok(watcher) => watcher,
+            Err(_) => return self.manual(&job, "cancellation_monitor_unavailable"),
+        };
         let result = futures::executor::block_on(execute_command(
             app,
             payload.command,
@@ -1349,6 +1354,7 @@ impl CancelWatcher {
         key: String,
         generation: u64,
         token: linewise_app::cancellation::CancellationToken,
+        shutdown: Option<Arc<std::sync::atomic::AtomicBool>>,
     ) -> Result<Self, String> {
         let state = Arc::new((
             Mutex::new(WatchState {
@@ -1368,6 +1374,12 @@ impl CancelWatcher {
                         break;
                     }
                     drop(guard);
+                    if shutdown
+                        .as_ref()
+                        .is_some_and(|signal| signal.load(std::sync::atomic::Ordering::Acquire))
+                    {
+                        token.cancel();
+                    }
                     match repo.get(&key) {
                         Ok(Some(job)) if job.generation == generation => {
                             if job.cancel_requested {

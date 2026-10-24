@@ -13,6 +13,8 @@ use std::{
 mod asr_chunks;
 #[path = "confirmed_timing_course.rs"]
 mod confirmed_timing_course;
+#[path = "course_batches.rs"]
+mod course_batches;
 #[path = "course_deletion.rs"]
 mod course_deletion;
 #[path = "dispatch_audit.rs"]
@@ -35,12 +37,12 @@ mod native_stage;
 mod processing_commands;
 #[path = "processing_queue.rs"]
 mod processing_queue;
-#[path = "stage_progress.rs"]
-mod stage_progress;
 #[path = "review.rs"]
 mod review;
 #[path = "sentence_timing_confirmations.rs"]
 mod sentence_timing_confirmations;
+#[path = "stage_progress.rs"]
+mod stage_progress;
 
 pub struct SqliteStores {
     connection: Mutex<Connection>,
@@ -112,7 +114,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 24 {
+        if version > 25 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -317,8 +319,16 @@ impl SqliteStores {
         }
         if version < 24 {
             let tx = connection.transaction().map_err(io)?;
-            tx.execute_batch(include_str!("../migrations/0024.sql")).map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0024.sql"))
+                .map_err(io)?;
             tx.pragma_update(None, "user_version", 24).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 25 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0025.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 25).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let input_root = if let Some(path) = connection
@@ -491,6 +501,20 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn append_course_batch(
+        &self,
+        m: &linewise_core::course_batch_publication::CourseBatchAppendMutation,
+    ) -> Result<linewise_core::course_batch_publication::CourseBatchAppendOutcome, StorageError>
+    {
+        course_batches::append(self, m)
+    }
+    fn course_batch_cursor(
+        &self,
+        id: &str,
+    ) -> Result<Option<linewise_core::course_batch_publication::CourseBatchCursor>, StorageError>
+    {
+        course_batches::cursor(&*self.lock()?, id)
+    }
     fn course_provenance(
         &self,
         id: &str,

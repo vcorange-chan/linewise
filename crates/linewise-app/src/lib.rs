@@ -3,6 +3,7 @@
 pub mod audio_import;
 pub mod cancellation;
 pub mod contract;
+pub mod course_batch_publication;
 pub mod course_deletion;
 pub mod executor;
 pub mod file_commands;
@@ -65,6 +66,8 @@ pub struct App {
     file_context: file_commands::FileContextSlot,
     stores: StoreBundle,
     provider: Arc<dyn RawProvider>,
+    source_provider: Arc<dyn RawProvider>,
+    source_file_speech: Option<Arc<dyn RawProvider>>,
     file_speech: Option<Arc<dyn RawProvider>>,
     file_speech_versions: std::collections::BTreeMap<String, Arc<dyn RawProvider>>,
     service_identity: String,
@@ -78,12 +81,15 @@ impl App {
     pub fn new(stores: StoreBundle, provider: Arc<dyn RawProvider>) -> Self {
         let cancellation = cancellation::CancellationToken::default();
         let service_identity = provider.identity().to_owned();
+        let source_provider = provider.clone();
         let provider = cancellation::guard_provider(provider, cancellation.clone());
         Self {
             processing_progress: Arc::default(),
             file_context: Arc::default(),
             stores,
             provider,
+            source_provider,
+            source_file_speech: None,
             file_speech: None,
             file_speech_versions: Default::default(),
             service_identity,
@@ -115,6 +121,8 @@ impl App {
             }
             None => provider.identity().to_owned(),
         };
+        self.source_provider = provider.clone();
+        self.source_file_speech = file_speech.clone();
         self.provider = cancellation::guard_provider(provider, self.cancellation.clone());
         self.file_speech_versions.clear();
         if let Some(speech) = &file_speech {
@@ -171,6 +179,8 @@ impl App {
                 asr_chunks: self.stores.asr_chunks.clone(),
             },
             provider: self.provider.clone(),
+            source_provider: self.source_provider.clone(),
+            source_file_speech: self.source_file_speech.clone(),
             file_speech: Some(file_speech),
             file_speech_versions: self.file_speech_versions.clone(),
             service_identity: self.speech_service_identity(speech),
@@ -178,6 +188,32 @@ impl App {
             cancellation: self.cancellation.clone(),
             playback: self.playback.clone(),
         })
+    }
+    /// Snapshot configured execution ports under the short runtime lock. Durable
+    /// stores, events and playback remain shared; command/progress/cancellation
+    /// scopes are private so a long provider call never blocks learning or
+    /// poisons another UI operation after cancellation. Provider guards are
+    /// rebuilt from their original ports, not nested around a cancelled scope.
+    pub fn processing_execution_context(&self) -> Self {
+        let mut context = Self::new(
+            StoreBundle {
+                checkpoints: self.stores.checkpoints.clone(),
+                materials: self.stores.materials.clone(),
+                idempotency: self.stores.idempotency.clone(),
+                learning: self.stores.learning.clone(),
+                queue: self.stores.queue.clone(),
+                native_stages: self.stores.native_stages.clone(),
+                asr_chunks: self.stores.asr_chunks.clone(),
+            },
+            self.source_provider.clone(),
+        );
+        context.replace_services(
+            self.source_provider.clone(),
+            self.source_file_speech.clone(),
+        );
+        context.events = self.events.clone();
+        context.playback = self.playback.clone();
+        context
     }
     /// Independent admission/status access; never waits for a processing App lock.
     pub fn processing_queue_repo(&self) -> Arc<dyn linewise_core::ports::ProcessingQueueRepo> {
@@ -699,5 +735,50 @@ mod speech_recipe_context_tests {
         drop(context);
         assert_eq!(app.processing_provider_identity(), identity);
         assert_eq!(app.configured_file_speech().unwrap().identity(), current);
+    }
+}
+
+#[cfg(test)]
+mod detached_processing_context_tests {
+    use super::*;
+    use linewise_providers::transport::UnconfiguredProvider;
+    #[test]
+    fn execution_snapshot_shares_durable_state_but_not_task_scopes() {
+        let app = App::new(
+            linewise_storage::SqliteStores::memory().unwrap(),
+            Arc::new(UnconfiguredProvider),
+        );
+        let context = app.processing_execution_context();
+        assert!(Arc::ptr_eq(
+            &app.stores.materials,
+            &context.stores.materials
+        ));
+        assert!(Arc::ptr_eq(&app.events, &context.events));
+        assert!(Arc::ptr_eq(&app.playback, &context.playback));
+        assert!(!Arc::ptr_eq(
+            &app.processing_progress,
+            &context.processing_progress
+        ));
+        assert!(!Arc::ptr_eq(&app.file_context, &context.file_context));
+        context.cancellation_token().cancel();
+        assert!(matches!(
+            context.check_cancelled(),
+            Err(AppError::Cancelled)
+        ));
+        assert!(app.check_cancelled().is_ok());
+        let fresh = app.processing_execution_context();
+        assert!(fresh.check_cancelled().is_ok());
+        app.cancellation_token().cancel();
+        assert!(fresh.check_cancelled().is_ok());
+        assert!(!matches!(
+            futures::executor::block_on(fresh.provider.send("no-network", b"{}")),
+            Err(ProviderError::Cancelled)
+        ));
+        let _ui = app
+            .enter_file_command("019a0000-0000-7000-8000-000000009003", &"0".repeat(64))
+            .unwrap();
+        let _worker = fresh
+            .enter_file_command("019a0000-0000-7000-8000-000000009004", &"1".repeat(64))
+            .unwrap();
     }
 }
