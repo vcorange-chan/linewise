@@ -11,6 +11,7 @@ pub const MAX_CONTEXT_CHARACTERS: usize = 512;
 #[serde(rename_all = "snake_case")]
 pub enum BatchTextRecipe {
     CueGroupsAndTextV1,
+    CueGroupsAndTextV2,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -265,6 +266,10 @@ mod tests {
         assert_eq!(
             serde_json::to_value(BatchTextRecipe::CueGroupsAndTextV1).unwrap(),
             "cue_groups_and_text_v1"
+        );
+        assert_eq!(
+            serde_json::to_value(BatchTextRecipe::CueGroupsAndTextV2).unwrap(),
+            "cue_groups_and_text_v2"
         );
         let req = TranscriptBatchRequest {
             operation: TextBatchOperation::ProcessTranscriptBatchV1,

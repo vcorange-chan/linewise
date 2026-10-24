@@ -958,3 +958,111 @@ fn canonical_primary_is_an_explicit_new_configuration_identity() {
         .is_err());
     assert_eq!(registry(legacy).identity(), old_identity);
 }
+
+#[test]
+fn transcript_recipe_v2_uses_semantic_atoms_while_v1_prompt_bytes_stay_frozen() {
+    for recipe in ["cue_groups_and_text_v1", "cue_groups_and_text_v2"] {
+        let (url, incoming, worker) = server(
+            200,
+            "",
+            envelope(
+                r#"{"schema_version":1,"groups":[{"cue_indices":[0,1],"script":null,"translation":null}]}"#,
+            ),
+            0,
+        );
+        let provider = registry(canonical_config(url));
+        let mut input = batch_request("process_transcript_batch_v1", "");
+        input["recipe"] = json!(recipe);
+        block_on(provider.send("recipe-fixture", &serde_json::to_vec(&input).unwrap())).unwrap();
+        let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+        let system = wire["messages"][0]["content"].as_str().unwrap();
+        let sent: Value =
+            serde_json::from_str(wire["messages"][1]["content"].as_str().unwrap()).unwrap();
+        assert_eq!(sent, input);
+        if recipe == "cue_groups_and_text_v1" {
+            assert_eq!(
+                linewise_core::cachekey::content_hash(system.as_bytes()),
+                "bbdf992a90c35734fa0573be36b95dd06a38474c09c84b103d159b01f53aca60"
+            );
+            assert_eq!(system.len(), 3020);
+        } else {
+            assert!(system.starts_with(
+                "ASR cue boundaries and punctuation are not reliable sentence boundaries."
+            ));
+            for instruction in [
+                "One sentence can span multiple original cues",
+                "one original cue can contain multiple sentences",
+                "erroneous ASR period",
+                "dependent clause",
+                "program adopts these semantic groups directly",
+                "never inside an atom",
+                "coarse group may contain multiple sentences",
+                "Include EVERY cue index exactly once",
+                "only the program retains and reconciles the tail",
+                "fixed_groups",
+                "must never omit, rewrite, reorder",
+                "without trimming",
+            ] {
+                assert!(system.contains(instruction), "missing {instruction}");
+            }
+            assert!(!system.contains("cue_groups_and_text_v1"));
+            assert!(system.contains("cue_groups_and_text_v2"));
+            assert!(!system.contains("Astro"));
+        }
+        worker.join().unwrap();
+    }
+}
+#[test]
+fn recipe_v2_internal_rewrite_and_translation_keep_the_existing_purpose_prompt() {
+    for operation in ["rewrite_batch_v1", "translate_batch_v1"] {
+        let mut prompts = Vec::new();
+        for recipe in ["cue_groups_and_text_v1", "cue_groups_and_text_v2"] {
+            let (url, incoming, worker) =
+                server(200, "", envelope(r#"{"schema_version":1,"items":[]}"#), 0);
+            let provider = registry(canonical_config(url));
+            let mut input = batch_request(operation, "zh");
+            input["recipe"] = json!(recipe);
+            block_on(provider.send(
+                "purpose-recipe-fixture",
+                &serde_json::to_vec(&input).unwrap(),
+            ))
+            .unwrap();
+            let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+            let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+            let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+            prompts.push(wire["messages"][0]["content"].as_str().unwrap().to_string());
+            let sent: Value =
+                serde_json::from_str(wire["messages"][1]["content"].as_str().unwrap()).unwrap();
+            assert_eq!(sent["recipe"], recipe);
+            worker.join().unwrap();
+        }
+        assert_eq!(prompts[0], prompts[1]);
+    }
+}
+#[test]
+fn recipe_v2_does_not_relax_budget_or_unknown_recipe_guards() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let provider = registry(canonical_config(format!(
+        "http://{}/chat",
+        listener.local_addr().unwrap()
+    )));
+    let mut good = batch_request("process_transcript_batch_v1", "");
+    good["recipe"] = json!("cue_groups_and_text_v2");
+    let mut text = good.clone();
+    text["cues"][0]["text"] = json!("x".repeat(linewise_core::text_batch::MAX_TEXT_CHARACTERS + 1));
+    let mut context = good.clone();
+    context["context_before"] =
+        json!(["x".repeat(linewise_core::text_batch::MAX_CONTEXT_CHARACTERS + 1)]);
+    let mut unknown = good;
+    unknown["recipe"] = json!("cue_groups_and_text_future");
+    for input in [text, context, unknown] {
+        assert!(matches!(
+            block_on(provider.send("invalid-v2", &serde_json::to_vec(&input).unwrap())),
+            Err(ProviderError::NotSent { .. })
+        ));
+    }
+    assert!(matches!(listener.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock));
+}

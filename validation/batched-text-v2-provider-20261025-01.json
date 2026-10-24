@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Versioned provider V2 semantic atom grouping prompt with its minimal Core recipe dependency",
+  "status": "provider_checks_passed_pending_App_atomization_final_group_integration_and_real_prefix_acceptance",
+  "dependency_ownership": "Pipeline owns Core/App V2. It authorized including the five-line Core V2 enum/serde assertion change with this provider commit so this revision does not reference a missing Core symbol. App/Bootstrap/default-admission changes are committed separately by pipeline.",
+  "wire": {
+    "operation": "process_transcript_batch_v1",
+    "schema_version": 1,
+    "v1_recipe": "cue_groups_and_text_v1",
+    "v2_recipe": "cue_groups_and_text_v2",
+    "output": "Existing groups[{cue_indices,script,translation}] and fixed_groups, timing evidence, context, tail, budgets and transport remain unchanged."
+  },
+  "v2_prompt": [
+    "ASR cue boundaries and punctuation are not reliable sentence boundaries. One sentence can span multiple original cues and one original cue can contain multiple sentences.",
+    "Input cues are indivisible atoms prepared by the program using available timing evidence; the model can group across atoms but cannot create internal cuts or indices.",
+    "Erroneous ASR periods must not force a break when the following atoms complete the same utterance; avoid incomplete predicate/argument/modifier/dependent-clause fragments.",
+    "Use semantic completion and coherence instead of cue ends, punctuation alone or arbitrary word/character caps. The new App V2 contract uses model groups directly rather than assuming later punctuation splitting will repair them.",
+    "An atom without an available reliable internal cut stays whole; a continuous coherent coarse group may contain multiple sentences.",
+    "All local indices exactly once in nonempty contiguous order, including the last incomplete/pending atom. Only the program retains/reconciles the tail; supplied fixed_groups remain exact.",
+    "Grouping never omits, rewrites, reorders or repairs source punctuation. Existing conservative script/word-evidence/translation rules remain distinct and unchanged.",
+    "No vendor branch, concrete Astro utterance, special-case phrase or per-source keyword repair."
+  ],
+  "v1_preservation": {
+    "prompt_bytes": 3020,
+    "prompt_sha256": "bbdf992a90c35734fa0573be36b95dd06a38474c09c84b103d159b01f53aca60",
+    "proof": "Actual captured V1 HTTP wire system prompt matches the full prior digest and length; request body recipe remains exactly V1. Existing V1 constant is untouched.",
+    "default_or_replay_policy": "Provider does not change admitted recipes; queue new-default/old-SomeV1 preservation belongs to pipeline."
+  },
+  "validation": "Shared typed request validation explicitly accepts only known V1/V2 recipes and retains every resource guard. Internal rewrite/MT operations accept the V2 recipe for fallback/legacy reuse but use exactly their existing purpose prompts.",
+  "files": [
+    "crates/linewise-core/src/text_batch.rs",
+    "crates/linewise-providers/src/http.rs",
+    "crates/linewise-providers/src/http/batch_text.rs",
+    "crates/linewise-providers/tests/http_contract.rs"
+  ],
+  "checks": [
+    {
+      "command": "cargo test -p linewise-providers --features http --test http_contract --example probe_text_batch",
+      "http_passed": 26,
+      "example_passed": 5,
+      "failed": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-providers --features http --lib --test http_contract --example probe_text_batch -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo build -p linewise-providers --features http --example probe_text_batch",
+      "exit_code": 0
+    }
+  ],
+  "unique_targeted_tests_passed": 31,
+  "new_provider_contracts": [
+    "V2 scene prompt is selected only by explicit recipe and V1 full prompt bytes remain frozen",
+    "V2 internal rewrite/MT accept new recipe while retaining existing purpose prompts",
+    "V2 does not relax text/context budgets and future unknown recipes are NotSent with zero mock HTTP receipt"
+  ],
+  "probe": {
+    "source_changed": false,
+    "reason": "Existing typed input parser already accepts the newly declared Core enum variant; operation/schema remain V1. Only rebuild was needed.",
+    "path": "D:/Projects/Linewise-integration-20261020/target/debug/examples/probe_text_batch.exe",
+    "bytes": 8350208,
+    "sha256": "DAE20174225CC516586EBE5B1D0051025FB4F736A9F721850EC479020EAAAF1B",
+    "root_input_requirement": "Use the pipeline production safe-atom output for the actual source prefix. Changing only an old raw cue request recipe does not prove the complete V2 preparation path."
+  },
+  "runtime": {
+    "cargo_jobs": 1,
+    "target": "D:/Projects/Linewise-integration-20261020/target",
+    "real_api_calls": 0,
+    "model_runs": 0,
+    "real_database_or_settings_writes": 0,
+    "worker_changes": 0,
+    "gui_builds": 0,
+    "gui_actions": 0
+  },
+  "not_claimed": [
+    "This provider commit alone does not implement source atomization or remove App mechanical splitting.",
+    "Core serde assertion was added by pipeline; this batch executes provider/example tests, not the whole Core/App suite.",
+    "No real prefix/model segmentation quality acceptance or current caf runtime change."
+  ]
+}
