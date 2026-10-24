@@ -51,6 +51,17 @@ impl From<&WhisperConfig> for SourceDecodeConfig {
     }
 }
 
+// Automatic final preparation belongs to an owned durable parent. Legacy
+// direct entry points cannot accept the new option and silently omit its tail.
+fn require_preparation_parent(app: &App, request: &AudioFileRequest) -> Result<(), AppError> {
+    if request.preparation.is_some()
+        && app.active_processing_job()?.is_none_or(|job| job.command.request_id != request.idempotency_key)
+    {
+        return Err(AppError::Invalid("automatic preparation requires the shared queue_submit audio entry".into()));
+    }
+    Ok(())
+}
+
 /// 无字幕视频/MP3入口先在本地抽轨，再进入同一个ASR/分组链。
 /// source_path与pcm_path为同一JSON字段的兼容别名，Flutter不负责FFmpeg规则。
 pub(crate) async fn process_source_file_with_provider_typed(
@@ -61,6 +72,7 @@ pub(crate) async fn process_source_file_with_provider_typed(
     alignment: Option<Arc<dyn RawProvider>>,
     now_ms: i64,
 ) -> Result<CommandResult, AppError> {
+    require_preparation_parent(app, &request)?;
     app.check_cancelled()?;
     if !linewise_core::execution::valid_request_id(&request.idempotency_key) {
         return Err(AppError::Invalid("request UUID v7 required".into()));
@@ -671,6 +683,7 @@ async fn process_pcm_audio_typed(
     now_ms: i64,
     execution: AudioExecution,
 ) -> Result<CommandResult, AppError> {
+    require_preparation_parent(app, &request)?;
     app.check_cancelled()?;
     let identity = execution.processing_identity(app, asr.identity());
     let mut accepted = crate::file_commands::accept_with_reader(

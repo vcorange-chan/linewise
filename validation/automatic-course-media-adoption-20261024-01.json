@@ -53,5 +53,10 @@
   "goal_complete": false,
   "real_external_requests": 0,
   "models_run": 0,
-  "formal_user_data_modified": false
+  "formal_user_data_modified": false,
+  "final_entry_check": {
+    "command": "cargo test -p linewise-bootstrap --features factory-media,factory-http,factory-sqlite,factory-native-ctc --test audio_preparation_admission --test audio_media_completion --test course_batch_pipeline --offline",
+    "passed": 14,
+    "new_case": "Legacy direct calls reject the new automatic option rather than silently omit it; GUI and headless use the same durable queue_submit parent. Old missing option unchanged."
+  }
 }

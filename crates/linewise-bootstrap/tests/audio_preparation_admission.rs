@@ -153,3 +153,29 @@ fn blank_target_and_original_only_offline_mode_fail_before_file_or_provider_work
     drop(app);
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn legacy_direct_entry_cannot_silently_ignore_the_new_automatic_option() {
+    let root = root();
+    let mut app = assemble(defaults::sqlite(root.join("state.sqlite"), Arc::new(Never)).unwrap());
+    let request = match command(&root, Some("zh")) {
+        ProcessingCommand::AudioPcm { request, .. } => request,
+        _ => unreachable!(),
+    };
+    let error = futures::executor::block_on(linewise_bootstrap::speech::process_audio_typed(
+        &mut app,
+        request,
+        Arc::new(Never),
+        1,
+    ))
+    .unwrap_err();
+    assert!(
+        matches!(error,linewise_app::AppError::Invalid(message) if message.contains("queue_submit"))
+    );
+    assert!(
+        !root.join("jobs").exists(),
+        "no file capture or provider work before the explicit route error"
+    );
+    drop(app);
+    std::fs::remove_dir_all(root).unwrap();
+}
