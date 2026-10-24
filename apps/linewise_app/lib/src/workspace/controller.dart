@@ -146,6 +146,13 @@ class WorkspaceController extends ChangeNotifier {
   static const _configurationLoadingNotice = '服务设置正在恢复，处理进度和停止操作仍可使用。';
   int _playbackEpoch = 0;
   int _libraryEpoch = 0;
+  int _libraryReadEpoch = 0;
+  final Map<String, String> _publishedLibraryTokens = {};
+  final Map<String, String> _publishedCourseTokens = {};
+  bool _publicationRefreshInFlight = false;
+  int _publicationRetryAfterMs = 0;
+  String? _publicationReadNotice;
+  static const _publicationRefreshFailure = '新保存的课程内容暂时无法刷新；已有课程可继续使用，请稍后刷新进度。';
 
   List<Map<String, dynamic>> get sentences =>
       (course?['sentences'] as List? ?? []).cast<Map<String, dynamic>>();
@@ -484,12 +491,13 @@ class WorkspaceController extends ChangeNotifier {
           : technicalDetails
           ? '${failure['message'] as String}\n诊断码：${failure['code'] as String}'
           : failure['message'] as String;
-      final notices = [?runtimeNotice, ?failureNotice];
+      final notices = [?runtimeNotice, ?failureNotice, ?_publicationReadNotice];
       final projectedNotice = notices.isEmpty ? null : notices.join('\n');
       final jobs = (value['jobs'] as List).cast<Map<String, dynamic>>();
       final depth = (value['queue_depth'] as num).toInt();
       final blocker = (value['blocked_by'] as Map?)?.cast<String, dynamic>();
       if (projection == _queueProjection && queueNotice == projectedNotice) {
+        await _refreshPublishedCourses();
         return;
       }
       _queueProjection = projection;
@@ -534,6 +542,8 @@ class WorkspaceController extends ChangeNotifier {
       runtimeFailureNotice = failureNotice;
       queueNotice = projectedNotice;
       queueBlocker = blocker;
+      _notify();
+      await _refreshPublishedCourses();
     } catch (_) {
       if (_disposed || epoch != _queueEpoch) return;
       if (!_progressReadFailed) _record(ClientLogEvent.progressReadFailed);
@@ -546,6 +556,128 @@ class WorkspaceController extends ChangeNotifier {
       _queueReadsInFlight--;
     }
     _notify();
+  }
+
+  /// Publication observations are supplied by Rust after atomic append. This
+  /// only invalidates read projections; it never starts work or drives media.
+  Map<String, String> _publicationTokens() {
+    final values = <String, Map<String, int>>{};
+    for (final job in processingJobs) {
+      final material = job['material_id'];
+      final request = job['request_id'];
+      final rows = job['stage_progress'];
+      if (material is! String ||
+          material.isEmpty ||
+          request is! String ||
+          rows is! List) {
+        continue;
+      }
+      for (final row in rows) {
+        if (row is! Map ||
+            row['stage'] != 'publish' ||
+            row['unit'] != 'batches' ||
+            row['measurement_issue'] != null) {
+          continue;
+        }
+        final completed = row['completed'];
+        if (completed is int && completed > 0) {
+          (values[material] ??= {})[request] = completed;
+        }
+      }
+    }
+    return {
+      for (final entry in values.entries)
+        entry.key: jsonEncode([
+          for (final id in entry.value.keys.toList()..sort())
+            [id, entry.value[id]],
+        ]),
+    };
+  }
+
+  Future<void> _refreshPublishedCourses() async {
+    if (_publicationRefreshInFlight ||
+        _disposed ||
+        closing ||
+        busy ||
+        DateTime.now().millisecondsSinceEpoch < _publicationRetryAfterMs) {
+      return;
+    }
+    final observed = _publicationTokens();
+    final libraryChanged = {
+      for (final entry in observed.entries)
+        if (_publishedLibraryTokens[entry.key] != entry.value)
+          entry.key: entry.value,
+    };
+    final selected = course;
+    final selectedId = materialId;
+    final selectedToken = observed[selectedId];
+    final readCourse =
+        selectedId != null &&
+        selectedToken != null &&
+        _publishedCourseTokens[selectedId] != selectedToken;
+    if (libraryChanged.isEmpty && !readCourse) return;
+    _publicationRefreshInFlight = true;
+    final epoch = _libraryEpoch;
+    final libraryRead = libraryChanged.isEmpty ? null : ++_libraryReadEpoch;
+    try {
+      final nextLibrary = libraryRead == null
+          ? null
+          : (await _query({'library': <String, dynamic>{}}) as List)
+                .cast<Map<String, dynamic>>();
+      if (_disposed || closing || epoch != _libraryEpoch || busy) return;
+      final nextCourse = !readCourse || !identical(course, selected)
+          ? null
+          : Map<String, dynamic>.from(
+              await _query({
+                'course': {'material_id': selectedId},
+              }) as Map,
+            );
+      if (_disposed || closing || epoch != _libraryEpoch || busy) return;
+      final latest = _publicationTokens();
+      // A later publication or local list read supersedes an older response.
+      if (nextLibrary != null &&
+          libraryRead == _libraryReadEpoch &&
+          libraryChanged.entries.every(
+            (entry) => latest[entry.key] == entry.value,
+          )) {
+        library = nextLibrary;
+        _publishedLibraryTokens.addAll(libraryChanged);
+      }
+      if (nextCourse != null &&
+          identical(course, selected) &&
+          materialId == selectedId &&
+          nextCourse['material_id'] == selectedId &&
+          latest[selectedId] == selectedToken) {
+        // Keep the stable selected sentence, score, input widget and exact
+        // native playback projection. No Snapshot/Seek/Open/Apply is sent.
+        course = nextCourse;
+        _publishedCourseTokens[selectedId!] = selectedToken!;
+      }
+      _publicationRetryAfterMs = 0;
+      _publicationReadNotice = null;
+      final retainedNotice = queueNotice
+          ?.split('\n')
+          .where((line) => line != _publicationRefreshFailure)
+          .join('\n');
+      queueNotice = retainedNotice == null || retainedNotice.isEmpty
+          ? null
+          : retainedNotice;
+      _notify();
+    } catch (_) {
+      // A display refresh failure cannot replace the successful publication or
+      // invoke the provider again. Brief backoff avoids 250ms library retries.
+      _publicationRetryAfterMs = DateTime.now().millisecondsSinceEpoch + 1000;
+      _publicationReadNotice = _publicationRefreshFailure;
+      queueNotice = [
+        if (queueNotice != null &&
+            !queueNotice!.contains(_publicationRefreshFailure))
+          queueNotice!,
+        _publicationRefreshFailure,
+      ].join('\n');
+      _notify();
+    } finally {
+      _publicationRefreshInFlight = false;
+    }
   }
 
   Future<void> _accepted(Map receipt) async {
@@ -1045,6 +1177,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   void _applyCourseName(String id, String displayName) {
+    _libraryEpoch++;
     library = [
       for (final item in library)
         if (item['material_id'] == id)
@@ -1091,6 +1224,7 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> _refresh() async {
     final epoch = _libraryEpoch;
+    final readEpoch = ++_libraryReadEpoch;
     try {
       final learning =
           await _query({'learning_settings': <String, dynamic>{}}) as Map;
@@ -1102,7 +1236,9 @@ class WorkspaceController extends ChangeNotifier {
     }
     final nextLibrary = (await _query({'library': <String, dynamic>{}}) as List)
         .cast<Map<String, dynamic>>();
-    if (_disposed || epoch != _libraryEpoch) return;
+    if (_disposed || epoch != _libraryEpoch || readEpoch != _libraryReadEpoch) {
+      return;
+    }
     final nextReviewSummary = Map<String, dynamic>.from(
       await _query({
         'review_queue_summary': {
@@ -1113,7 +1249,9 @@ class WorkspaceController extends ChangeNotifier {
     );
     final nextPending = await outbox.pending();
     final nextCompleted = await outbox.completed();
-    if (_disposed || epoch != _libraryEpoch) return;
+    if (_disposed || epoch != _libraryEpoch || readEpoch != _libraryReadEpoch) {
+      return;
+    }
     library = nextLibrary;
     reviewSummary = nextReviewSummary;
     reviews = (nextReviewSummary['entries'] as List)
