@@ -1,0 +1,82 @@
+{
+  "date": "2026-10-24",
+  "scope": "Intermediate automatic preparation integration; not a release completion claim",
+  "branch": "codex/inline-batch-preparation-20261024",
+  "selection": {
+    "target_language": "explicit optional, no default",
+    "recipe": "neighbor_context_v1",
+    "old_missing_selection": "unchanged serialized bytes and original behavior"
+  },
+  "verified": [
+    "Course plan identity includes the optional selection; old None encoding is unchanged",
+    "Admission persists target and recipe; same UUID cannot change or remove them",
+    "601-second WAV enters real owned queue and SQLite; original first prefix is readable",
+    "First two sentence translations are readable while the second ASR request is held in flight",
+    "Third sentence appends to the same course; only the affected neighbor translation is revised",
+    "Playback generation, absolute position, current sentence and playing state remain unchanged",
+    "Cold queue replay after deleting the external test source invokes neither speech nor text provider"
+  ],
+  "tests": [
+    {
+      "command": "cargo test -p linewise-core --lib preparation_contract_tests --offline",
+      "passed": 3
+    },
+    {
+      "command": "cargo test -p linewise-core --lib course_batches --offline",
+      "passed": 24,
+      "note": "existing related cases; run before the three new contract cases"
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite --test audio_preparation_admission --offline",
+      "passed": 3
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-http,factory-sqlite --test course_batch_pipeline --offline",
+      "passed": 5,
+      "new_cases": 1
+    }
+  ],
+  "strict_checks": [
+    {
+      "command": "cargo clippy -p linewise-core --all-targets --offline -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-bootstrap --all-targets --features factory-sqlite,factory-http,factory-media,factory-native-ctc --offline -- -D warnings",
+      "exit_code": 0,
+      "initial_failure": "App preparation err_expect; fixed by owning subagent before successful rerun"
+    }
+  ],
+  "related_commits": [
+    "958bf5b",
+    "ac157ed",
+    "85ae03a",
+    "174e818",
+    "809b3e8"
+  ],
+  "remaining": [
+    "Connect final preparation to the parent result for every supported audio provider, including non-batched imports",
+    "Safely adopt a prepared text/audio version when a learner has already opened the published original prefix; the explicit AwaitingMediaAdoption result is not full completion",
+    "Reconcile aggregate stage terminal states only after final adoption or an accurately recorded optional fallback",
+    "Build a fresh fixed-source candidate after remaining integration and validation; keep the 63c4f6b0 candidate unchanged",
+    "Fresh candidate normal GUI/device startup and applicable runtime checks; no human or vendor acceptance inferred from fixtures"
+  ],
+  "external_calls": 0,
+  "models_run": 0,
+  "formal_user_data_modified": false,
+  "new_package_built": false,
+  "source_files": [
+    "crates/linewise-core/src/course_batches.rs",
+    "crates/linewise-bootstrap/src/processing_queue.rs",
+    "crates/linewise-bootstrap/src/speech.rs",
+    "crates/linewise-bootstrap/src/course_batch_pipeline.rs",
+    "crates/linewise-bootstrap/tests/audio_preparation_admission.rs",
+    "crates/linewise-bootstrap/tests/course_batch_pipeline.rs"
+  ],
+  "disk_cleanup": {
+    "kind": "87 old direct PDB files only; no active old target consumer; absolute path and reparse checks passed",
+    "reclaimed_gib": 5.929901123046875,
+    "free_gib_after": 20.02010726928711,
+    "private_receipt": "C:/Users/1/Documents/OMP/working/cache-reclaim-20261024-03.json"
+  }
+}

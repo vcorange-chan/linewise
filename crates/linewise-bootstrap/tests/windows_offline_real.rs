@@ -80,6 +80,7 @@ fn actual_cuda_course_survives_reopen_without_cloud_translation_or_redispatch() 
     app.replace_services(cloud.clone(), Some(cloud.clone()));
     let command = ProcessingCommand::AudioSource {
         request: AudioFileRequest {
+            preparation: None,
             idempotency_key: "019a0000-0000-7000-8000-000000009451".into(),
             pcm_path: input.clone(),
             language: "en".into(),

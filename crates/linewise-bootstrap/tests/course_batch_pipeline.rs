@@ -186,6 +186,7 @@ fn write_audio(path: &Path) {
 fn command(path: &Path, n: u64) -> ProcessingCommand {
     ProcessingCommand::AudioPcm {
         request: AudioFileRequest {
+            preparation: None,
             idempotency_key: format!("019a0000-0000-7000-8000-{n:012}"),
             pcm_path: path.into(),
             language: "en".into(),
@@ -487,4 +488,164 @@ fn old_payload_without_recipe_stays_whole_file_when_adapter_gains_batch_capabili
             .get("course_batch_policy")
             .is_none()
     );
+}
+
+struct PreparedText {
+    seen: Mutex<Vec<serde_json::Value>>,
+}
+#[async_trait]
+impl RawProvider for PreparedText {
+    fn identity(&self) -> &str {
+        "batch-prepared-text-v1"
+    }
+    async fn send(&self, _: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let input: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        self.seen.lock().unwrap().push(input.clone());
+        let reply = if let Some(cues) = input["cues"].as_array() {
+            serde_json::json!({"groups":(0..cues.len()).map(|i|vec![i]).collect::<Vec<_>>()})
+        } else {
+            match input["operation"].as_str().unwrap() {
+                "rewrite_sentence" => {
+                    let text = input["sentence"]["raw_text"].as_str().unwrap();
+                    serde_json::json!({"schema_version":2,"ops":[{"op":"keep","src_span":{"start":0,"end":text.chars().count()},"new_text":null,"ts":null,"grounded":null,"reason":null}]})
+                }
+                "translate" => {
+                    serde_json::json!({"translation":format!("translated:{}:{}",input["text"].as_str().unwrap(),input["context"]["after"].as_str().unwrap())})
+                }
+                op => panic!("unexpected {op}"),
+            }
+        };
+        Ok(serde_json::to_vec(&reply).unwrap())
+    }
+}
+#[test]
+fn chosen_preparation_publishes_translations_before_next_asr_and_replays_without_calls() {
+    use linewise_app::playback::PlaybackIntent;
+    use linewise_core::course_batches::{CoursePreparationSpec, PreparationTranslationRecipe};
+    let root = root();
+    let source = root.join("course.wav");
+    write_audio(&source);
+    let (asr_entered, asr_read) = mpsc::channel();
+    let (asr_release, asr_wait) = futures::channel::oneshot::channel();
+    let speech = speech(Some(asr_entered), Some(asr_wait), false);
+    let text = Arc::new(PreparedText {
+        seen: Mutex::new(vec![]),
+    });
+    let make_app = || {
+        let mut app = assemble(defaults::sqlite(root.join("state.sqlite"), text.clone()).unwrap());
+        app.replace_services(text.clone(), Some(speech.clone()));
+        app
+    };
+    let mut runtime = ProcessingRuntime::start(make_app(), "batch-auto-prefix".into()).unwrap();
+    let handle = runtime.handle();
+    let mut original = command(&source, 8305);
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut original {
+        request.preparation = Some(CoursePreparationSpec {
+            target_language: "zh".into(),
+            translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+        });
+    }
+    let job = handle
+        .enqueue(original.clone(), 100, &ProcessControl::default())
+        .unwrap();
+    asr_read.recv_timeout(Duration::from_secs(15)).unwrap();
+    let material = published(&handle, &job.command.request_id);
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let initial = futures::executor::block_on(async {
+        loop {
+            let app = handle.lock_app().await.unwrap();
+            let course = app.course(&material).unwrap();
+            if course.sentences.len() == 2
+                && course.sentences.iter().all(|s| {
+                    s.translation
+                        .as_ref()
+                        .is_some_and(|t| t.starts_with("translated:"))
+                })
+            {
+                break course;
+            }
+            drop(app);
+            assert!(
+                Instant::now() < deadline,
+                "prefix translations did not become readable"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    });
+    assert_eq!(
+        handle.get(&job.command.request_id).unwrap().unwrap().state,
+        TaskLifecycle::Active
+    );
+    assert_eq!(speech.calls.load(Ordering::SeqCst), 2);
+    let prior = futures::executor::block_on(async {
+        let app = handle.lock_app().await.unwrap();
+        app.playback(&material, PlaybackIntent::Seek { position_ms: 1500 })
+            .unwrap();
+        app.playback(&material, PlaybackIntent::Play {}).unwrap()
+    });
+    asr_release.send(()).unwrap();
+    let completed = wait(&handle, &job.command.request_id);
+    assert_eq!(
+        completed.state,
+        TaskLifecycle::Completed,
+        "{:?}",
+        completed.failure
+    );
+    let final_course = futures::executor::block_on(async {
+        let app = handle.lock_app().await.unwrap();
+        let course = app.course(&material).unwrap();
+        let current = app
+            .playback(&material, PlaybackIntent::Snapshot {})
+            .unwrap();
+        assert_eq!(current.generation, prior.generation);
+        assert_eq!(current.position_ms, prior.position_ms);
+        assert_eq!(current.playing, prior.playing);
+        assert_eq!(current.sentence_id, prior.sentence_id);
+        let assets = app.media_assets(&material).unwrap().unwrap();
+        assert_eq!(assets.raw_audio_path, assets.clean_audio_path);
+        course
+    });
+    assert_eq!(final_course.sentences.len(), 3);
+    assert_eq!(
+        final_course.sentences[0].translation,
+        initial.sentences[0].translation
+    );
+    assert_ne!(
+        final_course.sentences[1].translation,
+        initial.sentences[1].translation
+    );
+    assert!(final_course.sentences[2].translation.is_some());
+    let before = text.seen.lock().unwrap().len();
+    let counts = text
+        .seen
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|v| v["operation"] == "translate")
+        .count();
+    assert_eq!(
+        counts, 4,
+        "only the newly supplied neighbor should revise an old translation"
+    );
+    runtime.shutdown().unwrap();
+    std::fs::remove_file(&source).unwrap();
+    let mut reopened = ProcessingRuntime::start(make_app(), "batch-auto-reopen".into()).unwrap();
+    let handle = reopened.handle();
+    assert_eq!(
+        handle
+            .enqueue(original, 200, &ProcessControl::default())
+            .unwrap()
+            .state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(speech.calls.load(Ordering::SeqCst), 2);
+    assert_eq!(text.seen.lock().unwrap().len(), before);
+    let restored = futures::executor::block_on(async {
+        handle.lock_app().await.unwrap().course(&material).unwrap()
+    });
+    assert_eq!(
+        serde_json::to_value(restored).unwrap(),
+        serde_json::to_value(final_course).unwrap()
+    );
+    reopened.shutdown().unwrap();
 }

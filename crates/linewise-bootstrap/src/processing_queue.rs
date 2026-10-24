@@ -101,6 +101,25 @@ enum FileSpeechBinding {
     LocalWhisper { identity: String },
 }
 impl ProcessingCommand {
+    fn audio_preparation(&self) -> Option<&linewise_core::course_batches::CoursePreparationSpec> {
+        match self {
+            Self::AudioSource { request, .. }
+            | Self::AudioPcm { request, .. }
+            | Self::NativeAudioSource { request, .. } => request.preparation.as_ref(),
+            _ => None,
+        }
+    }
+    fn validate_audio_preparation(&self) -> Result<(), String> {
+        if let Some(spec) = self.audio_preparation() {
+            spec.validate().map_err(str::to_owned)?;
+            if matches!(self, Self::AudioSource { config, .. } | Self::AudioPcm { config, .. }
+                if config.audio_text_policy() == crate::speech::AudioTextPolicy::PreserveEnglishSentencesV1)
+            {
+                return Err("offline original audio mode does not translate; select text services explicitly".into());
+            }
+        }
+        Ok(())
+    }
     pub fn request_id(&self) -> &str {
         match self {
             Self::Subtitle { request }
@@ -198,6 +217,7 @@ impl ProcessingCommand {
         job.command.validate().map_err(str::to_owned)?;
         let payload: Payload =
             serde_json::from_slice(&job.command.payload).map_err(|_| "invalid queue payload")?;
+        payload.command.validate_audio_preparation()?;
         if payload.course_batch_policy.is_some()
             && (!matches!(payload.file_speech, Some(FileSpeechBinding::Cloud { .. }))
                 || !matches!(
@@ -306,6 +326,7 @@ impl QueueIngress {
         now_ms: i64,
         control: &ProcessControl,
     ) -> Result<PreparedAdmission, String> {
+        command.validate_audio_preparation()?;
         if !linewise_core::execution::valid_request_id(command.request_id()) {
             return Err("request UUID v7 required".into());
         }
@@ -1711,4 +1732,12 @@ pub(crate) fn course_batch_policy_for_job(
     job: &ProcessingJob,
 ) -> Result<Option<linewise_core::course_batches::CourseBatchPolicy>, String> {
     Ok(ProcessingCommand::decode(job)?.course_batch_policy)
+}
+
+/// New audio imports freeze this selection inside their original request.
+/// Historical imports remain unprepared; live settings never fill a default.
+pub(crate) fn course_preparation_for_job(
+    job: &ProcessingJob,
+) -> Result<Option<linewise_core::course_batches::CoursePreparationSpec>, String> {
+    Ok(ProcessingCommand::decode(job)?.command.audio_preparation().cloned())
 }

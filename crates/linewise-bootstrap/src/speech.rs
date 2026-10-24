@@ -506,6 +506,9 @@ pub(crate) fn audio_processing_identity(
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioFileRequest {
+    /// Explicit user selection, saved before the file command is admitted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preparation: Option<linewise_core::course_batches::CoursePreparationSpec>,
     pub idempotency_key: String,
     #[serde(alias = "source_path")]
     pub pcm_path: PathBuf,

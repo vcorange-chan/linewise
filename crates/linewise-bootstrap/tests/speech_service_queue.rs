@@ -93,6 +93,7 @@ fn selected_speech_uses_existing_queue_without_local_model_and_replays_without_d
         .unwrap();
     let command = ProcessingCommand::AudioSource {
         request: AudioFileRequest {
+            preparation: None,
             idempotency_key: "019a0000-0000-7000-8000-000000000761".into(),
             pcm_path: pcm.clone(),
             language: "en".into(),
@@ -205,6 +206,7 @@ fn cloud_admission_persists_provider_and_model_in_job_command() {
         .enqueue(
             ProcessingCommand::AudioPcm {
                 request: AudioFileRequest {
+                    preparation: None,
                     idempotency_key: "019a0000-0000-7000-8000-000000000801".into(),
                     pcm_path: source,
                     language: "en".into(),
@@ -271,6 +273,7 @@ fn replace_services_refreshes_admission_and_same_uuid_conflicts_after_switch() {
     std::fs::write(&source, b"admission-only fixture").unwrap();
     let command = ProcessingCommand::AudioPcm {
         request: AudioFileRequest {
+            preparation: None,
             idempotency_key: "019a0000-0000-7000-8000-000000000802".into(),
             pcm_path: source,
             language: "en".into(),
@@ -366,6 +369,7 @@ mod decode_admission {
 
     fn request(root: &Path, n: u32) -> AudioFileRequest {
         AudioFileRequest {
+            preparation: None,
             idempotency_key: format!("019a0000-0000-7000-8000-{n:012}"),
             pcm_path: root.join("source.mp4"),
             language: "en".into(),
@@ -637,6 +641,7 @@ mod doubao_recipe_recovery {
     fn command(root: &Path, n: u32) -> ProcessingCommand {
         ProcessingCommand::AudioPcm {
             request: AudioFileRequest {
+                preparation: None,
                 idempotency_key: format!("019a0000-0000-7000-8000-{n:012}"),
                 pcm_path: root.join("source.wav"),
                 language: "en".into(),
@@ -957,6 +962,7 @@ fn cooperative_cloud_queue(close: bool) {
         .enqueue(
             ProcessingCommand::AudioSource {
                 request: AudioFileRequest {
+                    preparation: None,
                     idempotency_key: id.into(),
                     pcm_path: pcm,
                     language: "en".into(),

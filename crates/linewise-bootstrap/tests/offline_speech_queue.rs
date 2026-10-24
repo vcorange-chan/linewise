@@ -84,6 +84,7 @@ impl Fixture {
     }
     fn command(&self, pcm: bool) -> ProcessingCommand {
         let request = AudioFileRequest {
+            preparation: None,
             idempotency_key: "019a0000-0000-7000-8000-000000009401".into(),
             pcm_path: self.root.join("source.wav"),
             language: "en".into(),

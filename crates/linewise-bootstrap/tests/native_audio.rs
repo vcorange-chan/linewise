@@ -260,6 +260,7 @@ fn run_pipeline(fail_after_asr: bool) {
     futures::executor::block_on(handle.replace_provider(provider)).unwrap();
     let command = ProcessingCommand::NativeAudioSource {
         request: AudioFileRequest {
+            preparation: None,
             idempotency_key: "019a0000-0000-7000-8000-000000007654".into(),
             pcm_path: source.clone(),
             language: "en".into(),
@@ -451,6 +452,7 @@ fn stop_second_chunk(user_cancel: bool) {
         .enqueue(
             ProcessingCommand::NativeAudioSource {
                 request: AudioFileRequest {
+                    preparation: None,
                     idempotency_key: key.into(),
                     pcm_path: source,
                     language: "en".into(),

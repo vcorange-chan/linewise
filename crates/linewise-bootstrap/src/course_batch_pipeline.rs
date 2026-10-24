@@ -437,6 +437,39 @@ fn append_prefix(mut prefix: Material, mut next: Material, coarse_tail: bool) ->
     prefix.sentences.extend(next.sentences);
     prefix
 }
+/// Translate a durable original prefix under the same claimed parent. The
+/// shared preparation layer records cleanup candidates but never adopts them
+/// ahead of a matching immutable processed audio version.
+async fn prepare_prefix(
+    app: &App,
+    prefix: &Material,
+    plan: &CourseBatchPlan,
+    job: &ProcessingJob,
+) -> Result<(), AppError> {
+    let Some(spec) = &plan.preparation else { return Ok(()); };
+    if prefix.sentences.is_empty() { return Ok(()); }
+    let prefix_hash = content_hash(
+        &serde_json::to_vec(prefix).map_err(|error| AppError::Invalid(error.to_string()))?,
+    );
+    let worker = job.worker.clone()
+        .ok_or_else(|| AppError::Invalid("batch job has no owner".into()))?;
+    app.prepare_course_batch_prefix(prefix, spec, |update| {
+        app.check_cancelled()?;
+        let outcome = app.publish_course_batch_analyses(
+            &linewise_core::course_batch_publication::CourseBatchAnalysisMutation {
+                parent_request_id: job.command.request_id.clone(),
+                worker: worker.clone(),
+                generation: job.generation,
+                material_id: prefix.material_id.clone(),
+                expected_prefix_hash: prefix_hash.clone(),
+                updates: vec![update],
+            },
+        )?;
+        Ok(!outcome.updated_sentence_ids.is_empty())
+    }).await?;
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn run(
     app: &mut App,
@@ -458,6 +491,11 @@ pub(crate) async fn run(
         request.media_duration_ms,
     )
     .map_err(|error| AppError::Invalid(error.into()))?;
+    // The target and recipe participate in the course business identity. The
+    // parent's UUID remains the replay identity, never the plan content hash.
+    plan.preparation = crate::processing_queue::course_preparation_for_job(job)
+        .map_err(AppError::Invalid)?;
+    plan.validate().map_err(|error| AppError::Invalid(error.into()))?;
     let info = wav::inspect(Path::new(&request.audio_path))
         .map_err(|error| AppError::Invalid(error.to_string()))?;
     // Leave room below the provider's 100 MB ceiling even for stereo/high-rate
@@ -587,6 +625,9 @@ pub(crate) async fn run(
     if first_index < count {
         let start_ms = prefix.raw.cues.last().map_or(0, |cue| cue.end_ms);
         let mut pending = Some(start_input(first_index, start_ms)?);
+        // A crash may follow prefix publication but precede its translation.
+        // Reuse recorded work while the one next ASR request is already in flight.
+        prepare_prefix(app, &prefix, &plan, job).await?;
         for index in first_index..count {
             let input = pending
                 .take()
@@ -690,7 +731,12 @@ pub(crate) async fn run(
                 index,
                 count,
             );
+            prepare_prefix(app, &prefix, &plan, job).await?;
         }
+    } else {
+        // The last prefix can be durable without the optional text work having
+        // finished; no ASR is restarted just to finish that work on recovery.
+        prepare_prefix(app, &prefix, &plan, job).await?;
     }
     if prefix.sentences.is_empty() {
         return Err(AppError::Invalid("asr.no_transcript".into()));

@@ -54,6 +54,7 @@ fn file_import_child() {
         .unwrap(),
     );
     let request = AudioFileRequest {
+        preparation: None,
         idempotency_key: "019a0000-0000-7000-8000-000000000134".into(),
         pcm_path: root.join("source.wav"),
         language: "en".into(),
@@ -118,6 +119,7 @@ fn killed_import_keeps_accepted_file_and_unknown_dispatch_after_source_is_remove
         .unwrap(),
     );
     let request = AudioFileRequest {
+        preparation: None,
         idempotency_key: "019a0000-0000-7000-8000-000000000134".into(),
         pcm_path: source,
         language: "en".into(),
@@ -190,6 +192,7 @@ fn independent_reader_retains_the_frozen_envelope_format() {
     let stores = linewise_storage::SqliteStores::open(root().join("state.sqlite")).unwrap();
     let reader = FileCommandReader::from_store(stores.idempotency);
     let request = AudioFileRequest {
+        preparation: None,
         idempotency_key: "019a0000-0000-7000-8000-000000000135".into(),
         pcm_path: "relative-source.wav".into(),
         language: "en".into(),
@@ -226,6 +229,7 @@ fn independent_reader_seals_before_app_exists_and_worker_uses_original_request_a
         let source = root.join("原始🧭.wav");
         let original = wav(&source);
         let request = AudioFileRequest {
+            preparation: None,
             idempotency_key: "019a0000-0000-7000-8000-000000000136".into(),
             pcm_path: source.clone(),
             language: "en".into(),
@@ -371,6 +375,7 @@ fn completed_pcm_and_local_original_replay_without_any_original_or_model_file() 
         });
         let mut app = assemble(defaults::sqlite(&db, groups.clone()).unwrap());
         let request = AudioFileRequest {
+            preparation: None,
             idempotency_key: "019a0000-0000-7000-8000-000000000131".into(),
             pcm_path: pcm.clone(),
             language: "en".into(),
@@ -436,6 +441,7 @@ fn accepted_owned_input_tampering_stops_retry_before_another_provider_call() {
         let groups = Arc::new(Groups(AtomicUsize::new(0)));
         let mut app = assemble(defaults::sqlite(&db, groups.clone()).unwrap());
         let request = AudioFileRequest {
+            preparation: None,
             idempotency_key: "019a0000-0000-7000-8000-000000000133".into(),
             pcm_path: pcm.clone(),
             language: "en".into(),

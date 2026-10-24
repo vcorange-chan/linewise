@@ -94,6 +94,7 @@ fn audio_queue_persists_detailed_failure_across_guard_path_executor_and_sqlite_r
         .enqueue(
             ProcessingCommand::AudioPcm {
                 request: AudioFileRequest {
+                    preparation: None,
                     idempotency_key: id.into(),
                     pcm_path: pcm,
                     language: "en".into(),
