@@ -15,6 +15,7 @@ pub(crate) struct PlaybackSession {
     clean_ready: bool,
     invalidated: bool,
     generation: u64,
+    pending_seek_ms: Option<u64>,
 }
 fn next_generation() -> u64 {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -27,6 +28,69 @@ pub struct PlaybackReader {
     sessions: std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<String, PlaybackSession>>>,
 }
 impl PlaybackReader {
+    pub(crate) fn commit_prepared_course(
+        &self,
+        mut course: crate::workspace::CourseView,
+        assets: MediaAssets,
+        commit: impl FnOnce() -> Result<(), AppError>,
+    ) -> Result<(), AppError> {
+        let bounds = course_bounds(&course, &Some(assets.clone()))?;
+        let mut sessions = self
+            .sessions
+            .lock()
+            .map_err(|_| AppError::Invalid("playback state unavailable".into()))?;
+        if let Some(session) = sessions.get(&course.material_id) {
+            let compatible = course.language == session.course.language
+                && course.sentences.len() >= session.course.sentences.len()
+                && bounds.starts_with(&session.bounds)
+                && course
+                    .sentences
+                    .iter()
+                    .zip(&session.course.sentences)
+                    .all(|(next, old)| {
+                        next.sentence_id == old.sentence_id
+                            && next.raw_text == old.raw_text
+                            && next.start_ms == old.start_ms
+                            && next.end_ms == old.end_ms
+                    });
+            if !compatible {
+                return Err(AppError::Storage(
+                    linewise_core::ports::StorageError::Conflict(
+                        "prepared_course.snapshot_changed".into(),
+                    ),
+                ));
+            }
+        }
+        // Same short lock ordering as removal: session -> storage. Native file
+        // opening/rendering belongs to the platform and never occurs here.
+        commit()?;
+        if let Some(session) = sessions.get_mut(&course.material_id) {
+            let index = session.state.sentence_index;
+            let text_changed = session.course.sentences[index].clean_text
+                != course.sentences[index].clean_text
+                || session.course.sentences[index].clean_text_spans
+                    != course.sentences[index].clean_text_spans;
+            let source_changed = !session.clean_ready
+                || session.assets.as_ref().is_none_or(|old| {
+                    old.clean_audio_path != assets.clean_audio_path
+                        || old.rendered_sha256 != assets.rendered_sha256
+                        || old.source_media_path != assets.source_media_path
+                });
+            course.display_name = session.course.display_name.clone();
+            course.source_coverage = session.course.source_coverage.clone();
+            session.state.extend_sentence_evidence(&bounds);
+            session.course = course;
+            session.assets = Some(assets);
+            session.bounds = bounds;
+            session.clean_ready = true;
+            session.invalidated = false;
+            if source_changed || text_changed {
+                session.generation = next_generation();
+                session.pending_seek_ms = Some(session.state.position_ms);
+            }
+        }
+        Ok(())
+    }
     /// Extend a live course after an authoritative append. A projection miss is
     /// harmless: it must never roll back publication or restart native media.
     pub(crate) fn extend_course_prefix(
@@ -110,6 +174,7 @@ impl PlaybackReader {
             if let Some(session) = sessions.get_mut(material_id) {
                 session.invalidated = true;
                 session.state.playing = false;
+                session.pending_seek_ms = None;
                 session.generation = next_generation();
             }
         }
@@ -371,6 +436,7 @@ impl App {
         {
             session.invalidated = true;
             session.state.playing = false;
+            session.pending_seek_ms = None;
             session.generation = next_generation();
         }
         Ok(())
@@ -452,6 +518,7 @@ impl App {
                     clean_ready,
                     invalidated: false,
                     generation: next_generation(),
+                    pending_seek_ms: None,
                 },
             );
         }
@@ -488,11 +555,18 @@ fn apply_cached(
     session: &mut PlaybackSession,
     intent: PlaybackIntent,
 ) -> Result<PlaybackView, AppError> {
+    let stale_device = matches!(&intent, PlaybackIntent::Clock { generation, .. } | PlaybackIntent::Ended { generation, .. } if *generation != session.generation);
+    let publication_pending = session.pending_seek_ms.is_some();
+    let publication_seek = if stale_device || matches!(&intent, PlaybackIntent::Tick { .. }) {
+        None
+    } else {
+        session.pending_seek_ms
+    };
     let state = &mut session.state;
     let course = &session.course;
     let assets = &session.assets;
     let (current_start, current_end) = session.bounds[state.sentence_index];
-    let mut seek = None;
+    let mut seek = publication_seek;
     let prior_sentence = state.sentence_index;
     let was_playing = state.playing;
     let previous_track = state.track();
@@ -562,13 +636,15 @@ fn apply_cached(
         }
         PlaybackIntent::Pause {} => state.playing = false,
         PlaybackIntent::Tick { position_ms } => {
-            seek = state.tick_with_duration(position_ms, &session.bounds, duration_ms);
+            if !publication_pending {
+                seek = state.tick_with_duration(position_ms, &session.bounds, duration_ms);
+            }
         }
         PlaybackIntent::Clock {
             generation,
             position_ms,
         } => {
-            if generation == session.generation && state.playing {
+            if generation == session.generation && state.playing && !publication_pending {
                 seek = state.tick_with_duration(position_ms, &session.bounds, duration_ms);
             }
         }
@@ -577,6 +653,7 @@ fn apply_cached(
             play_until_ms,
         } => {
             if generation == session.generation
+                && !publication_pending
                 && state.playing
                 && state.play_until_ms_with_duration(&session.bounds, duration_ms)
                     == Some(play_until_ms)
@@ -616,7 +693,7 @@ fn apply_cached(
     }
     if explicit_progress
         || completed
-        || seek.is_some()
+        || (seek.is_some() && publication_seek.is_none())
         || previous_track != state.track()
         || previous_limit != state.play_until_ms_with_duration(&session.bounds, duration_ms)
         || was_playing != state.playing
@@ -624,6 +701,9 @@ fn apply_cached(
         session.generation = next_generation();
     }
     let text = sentence.clean_text.clone();
+    if publication_seek.is_some() {
+        session.pending_seek_ms = None;
+    }
     Ok(PlaybackView {
         generation: session.generation,
         play_until_ms: path
@@ -741,6 +821,7 @@ mod mode_contract_tests {
             clean_ready,
             invalidated: false,
             generation: next_generation(),
+            pending_seek_ms: None,
         }
     }
 
@@ -1334,5 +1415,170 @@ mod mode_contract_tests {
                 2
             );
         }
+    }
+    fn prepared_cache_fixture() -> (PlaybackReader, CourseView, MediaAssets) {
+        let mut cached = session(true);
+        cached.state.playing = true;
+        cached.state.sentence_index = 1;
+        cached.state.position_ms = 1789;
+        cached.state.mode = PlaybackMode::Intensive;
+        cached.state.rate = 1.5;
+        cached.state.loop_ab = Some((1500, 1950));
+        let mut next = cached.course.clone();
+        next.sentences[1].clean_text = "Prepared selected text".into();
+        next.sentences[1].clean_text_spans = vec![TimedTextSpan {
+            text: "Prepared selected text".into(),
+            start_ms: Some(1500),
+            end_ms: Some(2000),
+        }];
+        let mut media = cached.assets.clone().unwrap();
+        media.clean_audio_path = "new-sealed-clean.wav".into();
+        media.rendered_sha256 = "b".repeat(64);
+        (
+            PlaybackReader {
+                sessions: std::sync::Arc::new(std::sync::Mutex::new(
+                    std::collections::BTreeMap::from([("c".into(), cached)]),
+                )),
+            },
+            next,
+            media,
+        )
+    }
+    #[test]
+    fn prepared_cache_publish_retains_state_and_old_events_cannot_consume_once_only_seek() {
+        let (reader, next, media) = prepared_cache_fixture();
+        let before = {
+            let sessions = reader.sessions.lock().unwrap();
+            let s = &sessions["c"];
+            (format!("{:?}", s.state), s.generation)
+        };
+        reader
+            .commit_prepared_course(next, media.clone(), || Ok(()))
+            .unwrap();
+        let new_generation = {
+            let sessions = reader.sessions.lock().unwrap();
+            let s = &sessions["c"];
+            assert_eq!(format!("{:?}", s.state), before.0);
+            assert_ne!(s.generation, before.1);
+            assert_eq!(s.pending_seek_ms, Some(1789));
+            assert_eq!(s.assets, Some(media));
+            s.generation
+        };
+        for stale in [
+            PlaybackIntent::Clock {
+                generation: before.1,
+                position_ms: 0,
+            },
+            PlaybackIntent::Ended {
+                generation: before.1,
+                play_until_ms: 1950,
+            },
+            PlaybackIntent::Tick { position_ms: 0 },
+        ] {
+            let view = reader.command_if_cached("c", stale).unwrap().unwrap();
+            assert_eq!(view.position_ms, 1789);
+            assert!(view.playing);
+            assert_eq!(view.generation, new_generation);
+            assert_eq!(view.seek_ms, None);
+        }
+        let projected = reader
+            .command_if_cached("c", PlaybackIntent::Snapshot {})
+            .unwrap()
+            .unwrap();
+        assert_eq!(projected.seek_ms, Some(1789));
+        assert_eq!(projected.generation, new_generation);
+        assert_eq!(projected.sentence_id, "sentence-1");
+        assert_eq!(projected.text, "Prepared selected text");
+        assert_eq!(projected.rate, 1.5);
+        assert_eq!(projected.loop_start_ms, Some(1500));
+        assert_eq!(projected.loop_end_ms, Some(1950));
+        assert_eq!(
+            projected.audio_path.as_deref(),
+            Some("new-sealed-clean.wav")
+        );
+        let again = reader
+            .command_if_cached("c", PlaybackIntent::Snapshot {})
+            .unwrap()
+            .unwrap();
+        assert_eq!(again.seek_ms, None);
+        assert_eq!(again.generation, new_generation);
+    }
+    #[test]
+    fn prepared_cache_failed_commit_or_failed_intent_keeps_current_version_and_pending_seek() {
+        let (reader, next, media) = prepared_cache_fixture();
+        let before = {
+            let sessions = reader.sessions.lock().unwrap();
+            let s = &sessions["c"];
+            (
+                format!("{:?}", s.state),
+                s.generation,
+                s.assets.clone(),
+                s.course.sentences[1].clean_text.clone(),
+            )
+        };
+        assert!(reader
+            .commit_prepared_course(next.clone(), media.clone(), || Err(AppError::Storage(
+                linewise_core::ports::StorageError::Conflict(
+                    "prepared_course.snapshot_changed".into()
+                )
+            )))
+            .is_err());
+        {
+            let sessions = reader.sessions.lock().unwrap();
+            let s = &sessions["c"];
+            assert_eq!(format!("{:?}", s.state), before.0);
+            assert_eq!(s.generation, before.1);
+            assert_eq!(s.assets, before.2);
+            assert_eq!(s.course.sentences[1].clean_text, before.3);
+            assert_eq!(s.pending_seek_ms, None);
+        }
+        reader
+            .commit_prepared_course(next, media, || Ok(()))
+            .unwrap();
+        assert!(reader
+            .command_if_cached("c", PlaybackIntent::Rate { rate: 0.0 })
+            .is_err());
+        assert_eq!(
+            reader
+                .command_if_cached("c", PlaybackIntent::Snapshot {})
+                .unwrap()
+                .unwrap()
+                .seek_ms,
+            Some(1789)
+        );
+    }
+    #[test]
+    fn prepared_cache_display_only_update_keeps_generation_and_paused_adoption_stays_paused() {
+        let (reader, _, _) = prepared_cache_fixture();
+        let (mut next, media, generation) = {
+            let sessions = reader.sessions.lock().unwrap();
+            let s = &sessions["c"];
+            (s.course.clone(), s.assets.clone().unwrap(), s.generation)
+        };
+        next.sentences[1].translation = Some("New translation".into());
+        next.sentences[1].fallback_reason = Some("Diagnostic".into());
+        reader
+            .commit_prepared_course(next, media, || Ok(()))
+            .unwrap();
+        let view = reader
+            .command_if_cached("c", PlaybackIntent::Snapshot {})
+            .unwrap()
+            .unwrap();
+        assert_eq!(view.generation, generation);
+        assert_eq!(view.seek_ms, None);
+        let (reader, next, media) = prepared_cache_fixture();
+        reader
+            .command_if_cached("c", PlaybackIntent::Pause {})
+            .unwrap();
+        reader
+            .commit_prepared_course(next, media, || Ok(()))
+            .unwrap();
+        let view = reader
+            .command_if_cached("c", PlaybackIntent::Snapshot {})
+            .unwrap()
+            .unwrap();
+        assert!(!view.playing);
+        assert_eq!(view.position_ms, 1789);
+        assert_eq!(view.seek_ms, Some(1789));
     }
 }

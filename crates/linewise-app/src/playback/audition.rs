@@ -206,6 +206,7 @@ fn audition_session(
         clean_ready: true,
         invalidated: false,
         generation: next_generation(),
+        pending_seek_ms: None,
     }
 }
 

@@ -929,3 +929,339 @@ fn prefix_analysis_cas_keeps_frozen_translation_target_and_rolls_back_mixed_targ
         2
     );
 }
+
+fn prepared_mutation(
+    stores: &StoreBundle,
+    parent: &CourseBatchAppendMutation,
+) -> linewise_core::execution::PreparedCourseMutation {
+    let expected = stores
+        .materials
+        .review_snapshot(&parent.next_material.material_id)
+        .unwrap()
+        .unwrap();
+    let expected_media = stores
+        .materials
+        .media_assets(&expected.material.material_id)
+        .unwrap()
+        .unwrap();
+    let analyses = expected
+        .material
+        .sentence_ids()
+        .iter()
+        .zip(&expected.material.sentences)
+        .zip(&expected.analyses)
+        .map(|((id, sentence), old)| {
+            let mut analysis = old.clone().unwrap();
+            analysis.sentence_id = id.clone();
+            analysis.target_language = "zh".into();
+            analysis.translation = "Prepared translation".into();
+            analysis.translation_source_hash = Some(content_hash(sentence.raw_text.as_bytes()));
+            analysis
+        })
+        .collect();
+    let mut next_media = expected_media.clone();
+    next_media.clean_audio_path = "sealed-prepared-version.wav".into();
+    next_media.rendered_sha256 = content_hash(b"prepared wav");
+    linewise_core::execution::PreparedCourseMutation {
+        parent_request_id: parent.parent_request_id.clone(),
+        worker: parent.worker.clone(),
+        generation: parent.generation,
+        expected,
+        expected_media,
+        analyses,
+        next_media,
+    }
+}
+fn spoken_parent(stores: &StoreBundle, n: u64) -> CourseBatchAppendMutation {
+    let mut a = seed(stores, n);
+    a.next_material.raw.cues[0].text = "Um hello.".into();
+    a.next_material.raw.cues[0].words = vec![
+        linewise_core::WordSpan {
+            start_ms: 100,
+            end_ms: 250,
+            text: "Um".into(),
+            confidence: None,
+        },
+        linewise_core::WordSpan {
+            start_ms: 300,
+            end_ms: 800,
+            text: "hello".into(),
+            confidence: None,
+        },
+    ];
+    a.next_material.linear = a.next_material.raw.clone();
+    a.next_material.sentences =
+        linewise_core::segment_cues(&a.next_material.linear.cues, &[vec![0]]).unwrap();
+    stores.materials.append_course_batch(&a).unwrap();
+    let mut b = next(&a);
+    b.next_material.raw.cues[0] = a.next_material.raw.cues[0].clone();
+    b.next_material.linear.cues[0] = a.next_material.linear.cues[0].clone();
+    b.next_material.sentences[0] = a.next_material.sentences[0].clone();
+    stores.materials.append_course_batch(&b).unwrap();
+    a
+}
+fn deleting_prepared(
+    stores: &StoreBundle,
+    parent: &CourseBatchAppendMutation,
+) -> linewise_core::execution::PreparedCourseMutation {
+    use linewise_core::edit_script::{EditOp, EditOpKind, EditScript, Reason, Span};
+    let mut m = prepared_mutation(stores, parent);
+    let script = EditScript {
+        schema_version: 2,
+        ops: vec![
+            EditOp {
+                op: EditOpKind::Delete,
+                src_span: Span { start: 0, end: 3 },
+                new_text: None,
+                ts: Some(linewise_core::WordSpanRange {
+                    from_word: 0,
+                    to_word: 1,
+                }),
+                grounded: Some(true),
+                reason: Some(Reason::Filler),
+            },
+            EditOp {
+                op: EditOpKind::Keep,
+                src_span: Span { start: 3, end: 9 },
+                new_text: None,
+                ts: None,
+                grounded: None,
+                reason: None,
+            },
+        ],
+    };
+    m.next_media.contract.mute_spans =
+        linewise_core::mute::plan_mute(&m.expected.material.sentences[0], &script, 50)
+            .unwrap()
+            .mute_spans;
+    m.analyses[0].script = Some(script);
+    m.analyses[0].translation = "你好。".into();
+    m.analyses[0].translation_source_hash = Some(content_hash(b"hello."));
+    m
+}
+#[test]
+fn prepared_publish_commits_text_audio_atomically_without_touching_source_choices_or_cursor() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = spoken_parent(&s, 9301);
+    let m = deleting_prepared(&s, &a);
+    let sql = Connection::open(&p).unwrap();
+    let tables = [
+        "materials",
+        "sentences",
+        "sentence_choices",
+        "course_batch_production",
+        "course_batch_publications",
+        "processing_jobs",
+        "processing_job_metadata",
+        "raw_responses",
+        "tasks",
+        "checkpoints",
+    ];
+    let before = tables
+        .iter()
+        .map(|table| rows(&sql, table))
+        .collect::<Vec<_>>();
+    s.materials.publish_prepared_course(&m).unwrap();
+    for (table, old) in tables.iter().zip(before) {
+        assert_eq!(rows(&sql, table), old, "{table}");
+    }
+    assert_eq!(
+        s.materials.media_assets(&m.next_media.material_id).unwrap(),
+        Some(m.next_media.clone())
+    );
+    let snapshot = s
+        .materials
+        .review_snapshot(&m.next_media.material_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(snapshot.material, m.expected.material);
+    assert_eq!(snapshot.choices, m.expected.choices);
+    assert_eq!(
+        snapshot.analyses,
+        m.analyses.iter().cloned().map(Some).collect::<Vec<_>>()
+    );
+    sql.execute_batch("CREATE TRIGGER reject_prepared_replay BEFORE UPDATE ON material_media BEGIN SELECT RAISE(ABORT,'unexpected duplicate'); END;").unwrap();
+    s.materials.publish_prepared_course(&m).unwrap();
+    drop(s);
+    let cold = SqliteStores::open(&p).unwrap();
+    assert_eq!(
+        cold.materials
+            .media_assets(&m.next_media.material_id)
+            .unwrap(),
+        Some(m.next_media)
+    );
+}
+#[test]
+fn prepared_publish_rolls_back_text_when_media_commit_fails() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = spoken_parent(&s, 9302);
+    let m = deleting_prepared(&s, &a);
+    let sql = Connection::open(&p).unwrap();
+    let before = rows(&sql, "sentence_analysis");
+    sql.execute_batch("CREATE TRIGGER reject_prepared_media BEFORE UPDATE ON material_media BEGIN SELECT RAISE(ABORT,'fixture media failure'); END;").unwrap();
+    assert!(s.materials.publish_prepared_course(&m).is_err());
+    assert_eq!(rows(&sql, "sentence_analysis"), before);
+    assert_eq!(
+        s.materials
+            .media_assets(&m.expected_media.material_id)
+            .unwrap(),
+        Some(m.expected_media)
+    );
+}
+#[test]
+fn prepared_publish_snapshot_media_and_real_learning_conflicts_preserve_current_version() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = spoken_parent(&s, 9303);
+    let m = deleting_prepared(&s, &a);
+    let sql = Connection::open(&p).unwrap();
+    let mut user = m.expected.analyses[0].clone().unwrap();
+    user.translation = "User translation".into();
+    s.materials.save_analysis(&user).unwrap();
+    assert_eq!(
+        s.materials.publish_prepared_course(&m).unwrap_err(),
+        StorageError::Conflict("prepared_course.snapshot_changed".into())
+    );
+    s.materials
+        .save_analysis(m.expected.analyses[0].as_ref().unwrap())
+        .unwrap();
+    let mut media = m.expected_media.clone();
+    media.clean_audio_path = "user-selected.wav".into();
+    s.materials.save_media_assets(&media).unwrap();
+    assert_eq!(
+        s.materials.publish_prepared_course(&m).unwrap_err(),
+        StorageError::Conflict("prepared_course.media_changed".into())
+    );
+    s.materials.save_media_assets(&m.expected_media).unwrap();
+    sql.execute(
+        "INSERT INTO practice_events VALUES('arrived-practice',?1,?2,'{}')",
+        rusqlite::params![m.expected.material.material_id, m.analyses[0].sentence_id],
+    )
+    .unwrap();
+    assert_eq!(
+        s.materials.publish_prepared_course(&m).unwrap_err(),
+        StorageError::Conflict("prepared_course.learning_changed".into())
+    );
+    assert_eq!(
+        s.materials
+            .media_assets(&m.expected_media.material_id)
+            .unwrap(),
+        Some(m.expected_media)
+    );
+}
+#[test]
+fn prepared_publish_all_keep_script_does_not_change_learned_scoring_baseline() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = seed(&s, 9304);
+    s.materials.append_course_batch(&a).unwrap();
+    s.materials.append_course_batch(&next(&a)).unwrap();
+    let mut m = prepared_mutation(&s, &a);
+    m.analyses[0].script = Some(linewise_core::edit_script::EditScript::default());
+    let sql = Connection::open(&p).unwrap();
+    sql.execute(
+        "INSERT INTO practice_events VALUES('kept-practice',?1,?2,'{}')",
+        rusqlite::params![m.expected.material.material_id, m.analyses[0].sentence_id],
+    )
+    .unwrap();
+    let before = rows(&sql, "practice_events");
+    s.materials.publish_prepared_course(&m).unwrap();
+    assert_eq!(rows(&sql, "practice_events"), before);
+    assert_eq!(
+        s.materials.analysis(&m.analyses[0].sentence_id).unwrap(),
+        Some(m.analyses[0].clone())
+    );
+}
+#[test]
+fn prepared_publish_requires_final_batch_and_rejects_stale_owner_cancel_or_foreign_parent() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9305);
+    s.materials.append_course_batch(&a).unwrap();
+    let early = prepared_mutation(&s, &a);
+    assert!(s.materials.publish_prepared_course(&early).is_err());
+    s.materials.append_course_batch(&next(&a)).unwrap();
+    let m = prepared_mutation(&s, &a);
+    let mut bad = m.clone();
+    bad.generation += 1;
+    assert!(s.materials.publish_prepared_course(&bad).is_err());
+    let mut bad = m.clone();
+    bad.worker.owner_id = "other".into();
+    assert!(s.materials.publish_prepared_course(&bad).is_err());
+    let mut bad = m.clone();
+    bad.parent_request_id = uuid(9399);
+    assert!(s.materials.publish_prepared_course(&bad).is_err());
+    let active = s.queue.get(&a.parent_request_id).unwrap().unwrap();
+    s.queue
+        .cancel(&a.parent_request_id, active.revision)
+        .unwrap();
+    assert!(s.materials.publish_prepared_course(&m).is_err());
+    assert_eq!(
+        s.materials
+            .media_assets(&m.expected_media.material_id)
+            .unwrap(),
+        Some(m.expected_media)
+    );
+}
+#[test]
+fn prepared_publish_accepts_nonbatch_parent_business_receipt_before_queue_completion() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9306);
+    s.materials.put(&a.next_material).unwrap();
+    for analysis in &a.new_analyses {
+        s.materials.save_analysis(analysis).unwrap();
+    }
+    s.materials
+        .save_media_assets(a.initial_media.as_ref().unwrap())
+        .unwrap();
+    let m = prepared_mutation(&s, &a);
+    assert!(s.materials.publish_prepared_course(&m).is_err());
+    let fingerprint = content_hash(b"original source operation");
+    s.idempotency
+        .begin(&a.parent_request_id, &fingerprint, 100)
+        .unwrap();
+    s.idempotency
+        .finish(
+            &a.parent_request_id,
+            &fingerprint,
+            &serde_json::to_vec(
+                &serde_json::json!({"material_id":a.next_material.material_id,"sentence_count":1}),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+    assert!(s
+        .queue
+        .get(&a.parent_request_id)
+        .unwrap()
+        .unwrap()
+        .result
+        .is_none());
+    s.materials.publish_prepared_course(&m).unwrap();
+    assert_eq!(
+        s.materials.media_assets(&m.next_media.material_id).unwrap(),
+        Some(m.next_media)
+    );
+}
+#[test]
+fn prepared_publish_rejects_mismatched_text_audio_or_changed_timeline_without_writes() {
+    let s = SqliteStores::memory().unwrap();
+    let a = spoken_parent(&s, 9307);
+    let m = deleting_prepared(&s, &a);
+    let mut bad = m.clone();
+    bad.next_media.contract.mute_spans.spans.clear();
+    assert!(s.materials.publish_prepared_course(&bad).is_err());
+    let mut bad = m.clone();
+    bad.next_media.contract.sample_rate_hz = 8000;
+    assert!(s.materials.publish_prepared_course(&bad).is_err());
+    let mut bad = m.clone();
+    bad.analyses[0].translation_source_hash = Some(content_hash(b"wrong text version"));
+    assert!(s.materials.publish_prepared_course(&bad).is_err());
+    assert_eq!(
+        s.materials
+            .media_assets(&m.expected_media.material_id)
+            .unwrap(),
+        Some(m.expected_media)
+    );
+}

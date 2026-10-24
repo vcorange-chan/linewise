@@ -74,6 +74,12 @@ pub trait CheckpointRepo: Send + Sync {
 }
 
 pub trait MaterialRepo: Send + Sync {
+    fn publish_prepared_course(
+        &self,
+        _mutation: &crate::execution::PreparedCourseMutation,
+    ) -> Result<(), StorageError> {
+        Err(StorageError::Unsupported)
+    }
     /// Publish translation/diagnostic changes only while the original producer
     /// still owns the exact prefix. Newer per-sentence user edits are skipped.
     fn publish_course_batch_analyses(

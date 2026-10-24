@@ -5,6 +5,21 @@ use linewise_core::course_batch_publication::{
     CourseBatchAppendMutation, CourseBatchAppendOutcome, CourseBatchCursor,
 };
 impl App {
+    pub fn publish_prepared_course(
+        &self,
+        mutation: &linewise_core::execution::PreparedCourseMutation,
+    ) -> Result<(), AppError> {
+        let mut prepared = mutation.expected.clone();
+        prepared.analyses = mutation.analyses.iter().cloned().map(Some).collect();
+        let course = crate::workspace::course_from_snapshot(&prepared)?;
+        self.playback_reader()
+            .commit_prepared_course(course, mutation.next_media.clone(), || {
+                self.stores
+                    .materials
+                    .publish_prepared_course(mutation)
+                    .map_err(AppError::from)
+            })
+    }
     pub fn publish_course_batch_analyses(
         &self,
         mutation: &linewise_core::course_batch_publication::CourseBatchAnalysisMutation,

@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-24",
+  "scope": "Atomic prepared text and same-timeline audio publication",
+  "unique_tests": 47,
+  "new_tests": 10,
+  "checks": [
+    {
+      "passed": 27,
+      "command": "cargo test -p linewise-storage --test course_batches --offline"
+    },
+    {
+      "passed": 20,
+      "command": "cargo test -p linewise-app --lib mode_contract_tests --offline"
+    },
+    {
+      "exit_code": 0,
+      "command": "cargo clippy -p linewise-core -p linewise-storage -p linewise-app --lib --offline -- -D warnings"
+    },
+    {
+      "exit_code": 0,
+      "command": "cargo clippy -p linewise-storage --test course_batches --offline -- -D warnings"
+    },
+    {
+      "exit_code": 0,
+      "command": "git diff --check (owned files)"
+    }
+  ],
+  "guarantees": [
+    "Analyses and media are committed in one existing SQLite transaction with snapshot/media CAS.",
+    "Parent worker lease, generation, cancellation, deletion and complete batch prefix are checked.",
+    "Original material, sentence identities/timing, choices, learning, raw media and course cursor remain unchanged.",
+    "Real learned scoring-baseline changes conflict; unchanged all-keep candidates remain publishable.",
+    "Cached playback position, mode, rate, AB and play/pause state survive adoption; only changed source/text advances generation.",
+    "Stale Clock, EOF and legacy Tick cannot consume the one pending seek; invalid intents do not lose it."
+  ],
+  "conflict_codes": [
+    "prepared_course.snapshot_changed",
+    "prepared_course.media_changed",
+    "prepared_course.learning_changed"
+  ],
+  "limits": [
+    "No schema or queue added.",
+    "No native media IO occurs under the playback lock.",
+    "These checks do not claim real model, provider, installed-package or human listening acceptance."
+  ]
+}

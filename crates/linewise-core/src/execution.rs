@@ -38,6 +38,18 @@ pub struct MaterialReviewSnapshot {
     pub analyses: Vec<Option<SentenceAnalysis>>,
     pub choices: Vec<SentenceChoice>,
 }
+/// Final prepared text and its sealed same-timeline audio commit together.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PreparedCourseMutation {
+    pub parent_request_id: String,
+    pub worker: crate::processing_queue::WorkerLease,
+    pub generation: u64,
+    pub expected: MaterialReviewSnapshot,
+    pub expected_media: MediaAssets,
+    pub analyses: Vec<SentenceAnalysis>,
+    pub next_media: MediaAssets,
+}
 /// Choice, optional revision fork and command response commit in one transaction.
 pub struct SentenceReviewMutation {
     pub request_id: String,

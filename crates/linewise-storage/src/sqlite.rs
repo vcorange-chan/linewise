@@ -33,6 +33,8 @@ mod native_processes;
 mod native_sentence_course;
 #[path = "native_stage.rs"]
 mod native_stage;
+#[path = "prepared_course.rs"]
+mod prepared_course;
 #[path = "processing_commands.rs"]
 mod processing_commands;
 #[path = "processing_queue.rs"]
@@ -501,6 +503,12 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn publish_prepared_course(
+        &self,
+        mutation: &linewise_core::execution::PreparedCourseMutation,
+    ) -> Result<(), StorageError> {
+        prepared_course::publish(self, mutation)
+    }
     fn publish_course_batch_analyses(
         &self,
         m: &linewise_core::course_batch_publication::CourseBatchAnalysisMutation,

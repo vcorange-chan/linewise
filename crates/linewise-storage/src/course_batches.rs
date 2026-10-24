@@ -313,7 +313,7 @@ pub(super) fn append(
     })
 }
 
-fn assert_parent_scope(
+pub(super) fn assert_parent_scope(
     connection: &Connection,
     parent: &str,
     worker: &linewise_core::processing_queue::WorkerLease,
