@@ -85,6 +85,7 @@ fn seam_uses_group_route_decision_only_prompt_and_preserves_raw_envelope() {
                 credential_ref: "fixture".into(),
                 timeout_ms: 3000,
                 request_options: None,
+                max_concurrency: None,
             }],
             routes: OperationRoutes {
                 group_fragments: Some("group".into()),

@@ -35,6 +35,7 @@ fn chat(endpoint: String, timeout_ms: u64) -> AvailabilityTarget {
         credential_ref: "version-1".into(),
         timeout_ms,
         request_options: None,
+        max_concurrency: None,
     })
 }
 fn request(socket: &mut TcpStream) -> Vec<u8> {

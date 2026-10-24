@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "HTTP text-provider account-shared admission and cooldown; source and controlled loopback evidence only",
+  "status": "targeted_checks_passed_not_packaged_or_real_provider_accepted",
+  "approved_boundaries": {
+    "shared_implementation": "All compatible chat suppliers and operations reuse one Rust transport schedule. Existing explicit save-time chat checks use the same gate; no new checks are introduced.",
+    "account_key": [
+      "exact endpoint",
+      "credential_ref"
+    ],
+    "excluded_from_account_key": [
+      "operation",
+      "profile id",
+      "model"
+    ],
+    "platforms_and_entrypoints": "Shared Rust remains the implementation for Windows, Android and other entrypoints. No hosted-service implementation or new queue state machine.",
+    "max_concurrency": {
+      "type": "Option<u16>",
+      "valid_some": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "none_effective": 4,
+      "none_serialization": "omitted; legacy serialized profile/config bytes and derived identity preserved",
+      "some_identity": "included in configuration hash; never sent in vendor HTTP JSON"
+    },
+    "conflicting_limits": "Each registry computes the minimum of all profiles with the same account key. Concurrent queued/running requests across registry instances use their minimum until those requests exit; no permanent inference from HTTP 429.",
+    "network_slots": 4,
+    "waiting": "Per-account FIFO; waiting for an account or cooldown holds no global network slot, and another eligible account can send.",
+    "cooldown": "RateLimited terminal result updates account deadline before its network permit is released. Retry-After milliseconds are honored; absent header defaults to 1000ms. A later shorter deadline never shortens a remaining cooldown.",
+    "retry": "No transport retry loop added. The failed request is returned once. Subsequent distinct requests wait; terminal raw responses and unknown-send handling remain unchanged.",
+    "cancellation": "Existing RawProvider context/cancel token is polled only during admission and checked immediately before HTTP execute. Queued cancellation returns NotSent without sending; already in-flight HTTP keeps existing terminal/unknown semantics.",
+    "save_check_cancellation_limit": "Existing availability check API has no cancellation token. It retains its prior wait/join semantics; no UI cancellation capability is claimed.",
+    "business_fallback": "No cleanup, translation or reviewer business fallback policy was changed."
+  },
+  "files": [
+    "crates/linewise-providers/src/config.rs",
+    "crates/linewise-providers/src/http.rs",
+    "crates/linewise-providers/src/http/schedule.rs",
+    "crates/linewise-providers/src/availability.rs",
+    "crates/linewise-providers/tests/http_contract.rs",
+    "crates/linewise-providers/tests/http_schedule_contract.rs",
+    "crates/linewise-providers/tests/http_seam_contract.rs",
+    "crates/linewise-providers/tests/availability_contract.rs",
+    "crates/linewise-app/tests/http_dispatch.rs",
+    "crates/linewise-bootstrap/tests/text_llm_alignment.rs",
+    "crates/linewise-bootstrap/tests/terminal_failure_replay.rs"
+  ],
+  "fixture_migration": "All seven pre-existing ChatProfile literals receive only max_concurrency: None. No App/Bootstrap production behavior changed.",
+  "checks": [
+    {
+      "command": "cargo test -p linewise-providers --features http --lib http:: -- --test-threads=1",
+      "passed": 7,
+      "failed": 0
+    },
+    {
+      "command": "cargo test -p linewise-providers --features http --test availability_contract --test http_contract -- --test-threads=1",
+      "executed_as_part_of_initial_four_target_command": true,
+      "availability_passed": 10,
+      "http_passed": 17,
+      "failed": 0
+    },
+    {
+      "command": "cargo test -p linewise-providers --features http --test http_schedule_contract --test http_seam_contract -- --test-threads=1 --nocapture",
+      "schedule_passed": 5,
+      "seam_passed": 1,
+      "failed": 0,
+      "after": "new synthetic server fixture correction"
+    },
+    {
+      "command": "cargo clippy -p linewise-providers --features http --lib --test http_contract --test http_schedule_contract --test http_seam_contract --test availability_contract -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "rustfmt --edition 2021 [modified production and new/expanded HTTP tests]",
+      "exit_code": 0
+    }
+  ],
+  "unique_targeted_tests_passed": 40,
+  "controlled_evidence": [
+    "Same endpoint and credential, different operations/models and separate HttpRegistry instances: six requests succeed with peak one when profiles conflict at four and one.",
+    "Different credentials on the same endpoint: two simultaneous network requests succeed.",
+    "Legacy None: six requests succeed, peak four, extra requests queue instead of receiving a local concurrency rejection.",
+    "HTTP 429 with Retry-After one second and without Retry-After: later distinct task waits at least 950ms; exactly two HTTP requests total, never a resend of the failed task.",
+    "Queued context cancellation: server remains at one active request; cancelled call returns NotSent, later request succeeds and no account slot leaks.",
+    "Private scheduler checks: same-account FIFO, minimum pending/running limit, release of a prior limit one, all four global slots available to other accounts during cooldown, cancellation removal, no shortening of longer Retry-After including overflow-safe u64::MAX duration.",
+    "Old serialized ChatProfile bytes remain identical; optional Some modifies identity and round-trips; invalid zero or greater-than-four rejected; max_concurrency absent from vendor payload."
+  ],
+  "retained_failed_attempts": [
+    {
+      "command": "initial four-target test command, --test-threads=1",
+      "already_passed": {
+        "availability": 10,
+        "http": 17
+      },
+      "failure": "http_schedule_contract first case passed; process exited during second case",
+      "process_exit": "0xc0000409 STATUS_STACK_BUFFER_OVERRUN",
+      "not_counted_as_pass": true
+    },
+    {
+      "command": "isolated second case --exact --nocapture",
+      "result": "one passed",
+      "interpretation": "did not establish whole-file safety"
+    },
+    {
+      "command": "whole new five-case file --test-threads=1 --nocapture",
+      "process_exit": "0xc0000409 STATUS_STACK_BUFFER_OVERRUN",
+      "reproduced_trace": [
+        "synthetic read_request socket.read returned Windows 10035 WouldBlock",
+        "main test waited for request event and timed out",
+        "Server::drop unwrapped failed worker join while already unwinding, causing second panic"
+      ],
+      "cause": "The new nonblocking synthetic listener produced accepted sockets retaining nonblocking mode on Windows. Depending on arrival timing the first read preceded bytes. This was a test fixture race, followed by a destructor panic.",
+      "fix": "Explicit socket.set_nonblocking(false) on accept; Drop joins without a second panic while unwinding. Serialize this file because it measures a process-wide cap. No production retry or timing boundary was loosened."
+    }
+  ],
+  "not_claimed": [
+    "No packaged GUI or real-account quota acceptance.",
+    "No API/model request, real B/A database write, GUI control, or resumption of stopped probes.",
+    "Dart setting controls and its tests are owned and committed separately by root.",
+    "RateLimited structured audit details persistence remains a separate unimplemented small batch; this change preserves existing details/fallback paths.",
+    "No ability to identify that two different credential_ref values belong to the same external organization."
+  ]
+}

@@ -1,5 +1,6 @@
 //! OpenAI-compatible 非流式 HTTP adapter；wire bytes 交给 app 保存后才解包。
 //! 无隐式重试、无重定向、无启动探测。blocking runtime 只在独立线程创建/释放。
+mod schedule;
 use crate::{
     config::{
         invalid, ChatProfile, ChatRequestOptions, Operation, ProviderConfig, Secret, SecretResolver,
@@ -13,7 +14,7 @@ use serde_json::{json, Value};
 use std::{
     io::Read,
     sync::{
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, Ordering},
         Arc,
     },
     time::Duration,
@@ -27,7 +28,6 @@ pub struct HttpRegistry {
     config: ProviderConfig,
     secrets: Arc<dyn SecretResolver>,
     identity: String,
-    in_flight: Arc<AtomicUsize>,
 }
 impl HttpRegistry {
     /// 空配置有效；只做结构/URL校验，不读取密钥、不派发网络请求。
@@ -46,7 +46,6 @@ impl HttpRegistry {
             config,
             secrets,
             identity,
-            in_flight: Arc::new(AtomicUsize::new(0)),
         })
     }
     pub fn config(&self) -> &ProviderConfig {
@@ -113,6 +112,15 @@ impl RawProvider for HttpRegistry {
         task_id: &str,
         request: &[u8],
     ) -> Result<Vec<u8>, ProviderFailure> {
+        self.send_detailed_with_cancel(task_id, request, Arc::new(AtomicBool::new(false)))
+            .await
+    }
+    async fn send_detailed_with_cancel(
+        &self,
+        task_id: &str,
+        request: &[u8],
+        cancelled: Arc<AtomicBool>,
+    ) -> Result<Vec<u8>, ProviderFailure> {
         if request.len() > MAX_REQUEST_BYTES {
             return Err(invalid("provider request is too large").into());
         }
@@ -158,7 +166,16 @@ impl RawProvider for HttpRegistry {
             return Err(invalid("semantic wire payload exceeds bounded request limit").into());
         }
         let secret = self.secrets.resolve(&profile.credential_ref)?;
-        let permit = Permit::acquire(self.in_flight.clone())?;
+        let limit = self
+            .config
+            .profiles
+            .iter()
+            .filter(|other| {
+                other.endpoint == profile.endpoint && other.credential_ref == profile.credential_ref
+            })
+            .map(|other| other.max_concurrency.unwrap_or(4))
+            .min()
+            .unwrap_or(4);
         let task_id = task_id.to_string();
         let interrupted_task_id = task_id.clone();
         let (tx, rx) = futures_channel::oneshot::channel();
@@ -166,14 +183,8 @@ impl RawProvider for HttpRegistry {
         std::thread::Builder::new()
             .name("linewise-provider".into())
             .spawn(move || {
-                let _permit = permit;
-                let result = send_blocking(
-                    &profile.endpoint,
-                    profile.timeout_ms,
-                    secret,
-                    &payload,
-                    &task_id,
-                );
+                let result =
+                    send_scheduled(&profile, limit, secret, &payload, &task_id, &cancelled);
                 let _ = tx.send(result);
             })
             .map_err(|_| ProviderError::NotSent {
@@ -195,25 +206,37 @@ impl RawProvider for HttpRegistry {
     }
 }
 
-struct Permit(Arc<AtomicUsize>);
-impl Permit {
-    fn acquire(count: Arc<AtomicUsize>) -> Result<Self, ProviderError> {
-        count
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
-                (n < 4).then_some(n + 1)
-            })
-            .map_err(|_| ProviderError::NotSent {
-                cause: NotSentCause::TransportBeforeSend {
-                    detail: "provider concurrency limit reached; request was not sent".into(),
-                },
-            })?;
-        Ok(Self(count))
+/// Shared account admission for production and explicit save-time checks.
+/// Call only from the existing blocking worker, never an async/UI thread.
+pub(crate) fn send_scheduled(
+    profile: &ChatProfile,
+    limit: u16,
+    secret: Secret,
+    payload: &Value,
+    task_id: &str,
+    cancelled: &AtomicBool,
+) -> Result<Vec<u8>, ProviderFailure> {
+    let permit = schedule::shared().acquire(
+        (profile.endpoint.clone(), profile.credential_ref.clone()),
+        limit,
+        cancelled,
+    )?;
+    let result = send_blocking(
+        &profile.endpoint,
+        profile.timeout_ms,
+        secret,
+        payload,
+        task_id,
+        cancelled,
+    );
+    if let Err(ProviderFailure {
+        error: ProviderError::RateLimited { retry_after },
+        ..
+    }) = &result
+    {
+        permit.rate_limited(*retry_after);
     }
-}
-impl Drop for Permit {
-    fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::AcqRel);
-    }
+    result
 }
 
 // Public diagnostics use fixed local descriptions, never reqwest Display,
@@ -239,12 +262,13 @@ fn unknown_transport_failure(
     }
 }
 
-pub(crate) fn send_blocking(
+fn send_blocking(
     endpoint: &str,
     timeout_ms: u64,
     secret: Secret,
     payload: &Value,
     task_id: &str,
+    cancelled: &AtomicBool,
 ) -> Result<Vec<u8>, ProviderFailure> {
     let client = Client::builder()
         .redirect(Policy::none())
@@ -259,6 +283,14 @@ pub(crate) fn send_blocking(
         .json(payload)
         .build()
         .map_err(|_| invalid("cannot encode provider HTTP request"))?;
+    if cancelled.load(Ordering::Acquire) {
+        return Err(ProviderError::NotSent {
+            cause: NotSentCause::TransportBeforeSend {
+                detail: "provider request cancelled before sending".into(),
+            },
+        }
+        .into());
+    }
     let response = client.execute(request).map_err(|error| {
         if error.is_connect() {
             ProviderFailure::from(ProviderError::NotSent {
@@ -440,22 +472,6 @@ mod tests {
         ] {
             assert!(translation_context_prompt(&input).is_err());
         }
-    }
-    #[test]
-    fn worker_limit_releases_permits_after_completion_and_failure() {
-        let count = Arc::new(AtomicUsize::new(0));
-        let mut permits = Vec::new();
-        for _ in 0..4 {
-            permits.push(Permit::acquire(count.clone()).unwrap());
-        }
-        assert!(matches!(
-            Permit::acquire(count.clone()),
-            Err(ProviderError::NotSent { .. })
-        ));
-        permits.pop();
-        assert!(Permit::acquire(count.clone()).is_ok());
-        drop(permits);
-        assert_eq!(count.load(Ordering::Acquire), 0);
     }
     #[test]
     fn retry_after_supports_seconds_and_http_date_without_early_retry() {

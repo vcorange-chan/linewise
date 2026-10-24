@@ -77,6 +77,7 @@ fn config(endpoint: String) -> ProviderConfig {
                 credential_ref: "test-ref".into(),
                 timeout_ms: 2000,
                 request_options: None,
+                max_concurrency: None,
             },
             ChatProfile {
                 id: "independent".into(),
@@ -85,6 +86,7 @@ fn config(endpoint: String) -> ProviderConfig {
                 credential_ref: "test-ref".into(),
                 timeout_ms: 2000,
                 request_options: None,
+                max_concurrency: None,
             },
         ],
         routes: OperationRoutes {
@@ -593,6 +595,7 @@ fn optional_chat_options_preserve_old_bytes_and_identity_and_reject_untyped_fiel
     let old = r#"{"id":"old","endpoint":"https://example.invalid/chat","model":"deepseek-model-name","credential_ref":"ref","timeout_ms":2000}"#;
     let profile: ChatProfile = serde_json::from_str(old).unwrap();
     assert!(profile.request_options.is_none());
+    assert!(profile.max_concurrency.is_none());
     assert_eq!(serde_json::to_string(&profile).unwrap(), old);
     let cfg = config("https://example.invalid/chat".into());
     let old_identity = registry(cfg.clone()).identity().to_string();
@@ -703,4 +706,35 @@ fn batch_review_reuses_optional_route_with_versioned_thinking_on_without_changin
     assert!(cfg
         .profile(linewise_providers::config::Operation::ReviewBatch)
         .is_err());
+}
+
+#[test]
+fn optional_concurrency_changes_identity_only_when_present_and_is_bounded() {
+    let original = config("https://example.invalid/chat".into());
+    let old_bytes = serde_json::to_vec(&original).unwrap();
+    let old_identity = registry(original.clone()).identity().to_string();
+    assert!(!String::from_utf8(old_bytes.clone())
+        .unwrap()
+        .contains("max_concurrency"));
+    assert_eq!(
+        serde_json::to_vec(&serde_json::from_slice::<ProviderConfig>(&old_bytes).unwrap()).unwrap(),
+        old_bytes
+    );
+    for limit in [1, 2, 4] {
+        let mut configured = original.clone();
+        configured.profiles[0].max_concurrency = Some(limit);
+        assert!(configured.validate().is_ok());
+        assert_ne!(registry(configured.clone()).identity(), old_identity);
+        assert_eq!(
+            serde_json::from_slice::<ProviderConfig>(&serde_json::to_vec(&configured).unwrap())
+                .unwrap(),
+            configured
+        );
+    }
+    for limit in [0, 5, u16::MAX] {
+        let mut invalid = original.clone();
+        invalid.profiles[0].max_concurrency = Some(limit);
+        assert_eq!(invalid.validate().unwrap_err(), "settings.invalid_profile");
+    }
+    assert_eq!(registry(original).identity(), old_identity);
 }

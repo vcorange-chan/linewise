@@ -37,6 +37,9 @@ pub struct ChatProfile {
     /// Explicit wire dialect; absent preserves the historical request and identity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request_options: Option<ChatRequestOptions>,
+    /// Account transport limit. Absent retains the historical limit of four.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_concurrency: Option<u16>,
 }
 
 impl ChatProfile {
@@ -102,6 +105,9 @@ impl ProviderConfig {
                 || profile.credential_ref.trim().is_empty()
                 || profile.timeout_ms == 0
                 || profile.timeout_ms > 3_600_000
+                || profile
+                    .max_concurrency
+                    .is_some_and(|limit| !(1..=4).contains(&limit))
             {
                 return Err("settings.invalid_profile".into());
             }

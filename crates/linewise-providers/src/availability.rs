@@ -172,12 +172,13 @@ fn check_chat(
         "Return one JSON object only: {\"ok\":true}.",
         "Settings connection check. Return JSON.",
     );
-    let raw = match crate::http::send_blocking(
-        &profile.endpoint,
-        profile.timeout_ms,
+    let raw = match crate::http::send_scheduled(
+        &profile,
+        profile.max_concurrency.unwrap_or(4),
         secret,
         &payload,
         &uuid::Uuid::new_v4().to_string(),
+        &std::sync::atomic::AtomicBool::new(false),
     ) {
         Ok(raw) => raw,
         Err(failure) => return from_provider_failure(failure, CHAT_SCOPE),

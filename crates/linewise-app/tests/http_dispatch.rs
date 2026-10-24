@@ -80,6 +80,7 @@ fn fixture(
                 credential_ref: "test".into(),
                 timeout_ms: 5000,
                 request_options: None,
+                max_concurrency: None,
             }],
             routes: OperationRoutes {
                 group_fragments: Some("p".into()),

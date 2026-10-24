@@ -41,6 +41,7 @@ fn actual_installed_llm_and_ctc_keep_txt_through_sqlite_and_restart() {
                     credential_ref: "local-only".into(),
                     timeout_ms: 600_000,
                     request_options: None,
+                    max_concurrency: None,
                 }],
                 routes: OperationRoutes {
                     group_fragments: Some("installed-local".into()),
