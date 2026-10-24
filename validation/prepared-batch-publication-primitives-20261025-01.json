@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-25",
+  "scope": "Prepared suffix text/media atomic course-batch publication primitives; no audio preparation gate yet",
+  "unique_tests_passed": 42,
+  "new_tests_passed": 7,
+  "checks": [
+    {"command": "cargo test -p linewise-storage --test course_batches", "passed":36},
+    {"command": "cargo test -p linewise-app --lib prepared_", "passed":6},
+    {"command": "cargo clippy -p linewise-core -p linewise-storage -p linewise-app --lib -- -D warnings", "exit_code":0},
+    {"command": "cargo clippy -p linewise-storage --test course_batches -- -D warnings", "exit_code":0}
+  ],
+  "extra_check": {"command":"cargo clippy -p linewise-app --lib --tests -- -D warnings", "exit_code":1, "unrelated_existing_failure":"grouping.rs items_after_test_module: text_failure/text_failure_version below tests; no changed-code error reported"},
+  "fix_during_test": "New playback fixture media is Option; unwrapped known Some before exercising publication. Product rules unchanged.",
+  "proved": ["new batch analyses and processed media share one SQLite transaction", "prior prefix snapshot/media CAS and frozen target respected", "old choices and learning preserved", "old receipt replay cannot rewind newer media/prefix/cache", "translation/timeline mismatch rejected before writes", "late receipt SQL failure rolls back all rows", "source change preserves state and schedules exactly one same-position native seek", "text-only adoption leaves sounding cache intact"],
+  "not_proved": ["audio run()/run_recorded Some review gate not yet wired", "real model/API/GUI/device/audio acceptance not run", "current fixed GUI remains older source"],
+  "identity": "prepared_media None omits field and preserves old fingerprint branches; Some uses course-batch-prepared-append-v1"
+}

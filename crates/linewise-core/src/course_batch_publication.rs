@@ -2,7 +2,9 @@
 use crate::{
     cachekey::content_hash,
     course_batches::CourseBatchPlan,
-    execution::{valid_request_id, Material, MediaAssets, SentenceAnalysis},
+    execution::{
+        valid_request_id, Material, MaterialReviewSnapshot, MediaAssets, SentenceAnalysis,
+    },
     processing_queue::WorkerLease,
 };
 use serde::{Deserialize, Serialize};
@@ -24,6 +26,15 @@ pub struct CourseBatchLocalChunkEvidence {
     pub next_index: u64,
     pub next_frame: u64,
     pub chain_hash: String,
+}
+/// A reviewed suffix and its full-source audio become visible together. The
+/// prior published prefix is compared, never rewritten by this append.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseBatchPreparedMedia {
+    pub expected_prefix: Option<MaterialReviewSnapshot>,
+    pub expected_media: MediaAssets,
+    pub next_media: MediaAssets,
 }
 /// Trusted shared-engine input. Lease/generation are repository-checked facts,
 /// never accepted as an unverified public UI assertion.
@@ -47,6 +58,8 @@ pub struct CourseBatchAppendMutation {
     pub raw_evidence: Vec<CourseBatchRawEvidence>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub local_chunk_evidence: Option<CourseBatchLocalChunkEvidence>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prepared_media: Option<CourseBatchPreparedMedia>,
 }
 impl CourseBatchAppendMutation {
     pub fn validate(&self) -> Result<(), &'static str> {
@@ -119,6 +132,14 @@ impl CourseBatchAppendMutation {
                 return Err("invalid course batch accepted-chunk reference");
             }
         }
+        if let Some(prepared) = &self.prepared_media {
+            if prepared.expected_prefix.is_none() != (self.batch_index == 0)
+                || prepared.expected_media.material_id != self.next_material.material_id
+                || prepared.next_media.material_id != self.next_material.material_id
+            {
+                return Err("invalid prepared batch media binding");
+            }
+        }
         Ok(())
     }
     /// Business identity excludes ephemeral CAS position and worker ownership.
@@ -126,6 +147,22 @@ impl CourseBatchAppendMutation {
     /// today's larger prefix. Changed content under one batch remains conflict.
     pub fn fingerprint(&self) -> Result<String, &'static str> {
         self.validate()?;
+        if let Some(prepared) = &self.prepared_media {
+            return serde_json::to_vec(&(
+                "course-batch-prepared-append-v1",
+                &self.parent_request_id,
+                self.plan.id()?,
+                self.batch_index,
+                &self.next_material,
+                &self.new_analyses,
+                &self.initial_media,
+                &self.raw_evidence,
+                &self.local_chunk_evidence,
+                prepared,
+            ))
+            .map(|bytes| content_hash(&bytes))
+            .map_err(|_| "invalid prepared batch publication encoding");
+        }
         if let Some(local) = &self.local_chunk_evidence {
             return serde_json::to_vec(&(
                 "course-batch-append-local-prefix-v1",

@@ -158,6 +158,7 @@ fn seed_with_payload(stores: &StoreBundle, n: u64, payload: Vec<u8>) -> CourseBa
         initial_media: Some(initial_media),
         raw_evidence: vec![evidence(stores)],
         local_chunk_evidence: None,
+        prepared_media: None,
     }
 }
 fn next(first: &CourseBatchAppendMutation) -> CourseBatchAppendMutation {
@@ -1615,5 +1616,194 @@ fn absent_local_evidence_preserves_historical_publication_fingerprint() {
     assert!(serde_json::to_value(&m)
         .unwrap()
         .get("local_chunk_evidence")
+        .is_none());
+}
+
+fn prepared_batch(stores: &StoreBundle, n: u64) -> CourseBatchAppendMutation {
+    let mut m = seed(stores, n);
+    bind_prepared_suffix(&mut m);
+    let expected_media = m.initial_media.clone().unwrap();
+    let mut next_media = expected_media.clone();
+    next_media.clean_audio_path = "prepared-first.wav".into();
+    next_media.rendered_sha256 = content_hash(b"prepared-first-pcm");
+    m.prepared_media = Some(CourseBatchPreparedMedia {
+        expected_prefix: None,
+        expected_media,
+        next_media,
+    });
+    m
+}
+fn bind_prepared_suffix(m: &mut CourseBatchAppendMutation) {
+    for analysis in &mut m.new_analyses {
+        let ids = m.next_material.sentence_ids();
+        let index = ids
+            .iter()
+            .position(|id| id == &analysis.sentence_id)
+            .unwrap();
+        analysis.translation_source_hash = Some(content_hash(
+            m.next_material.sentences[index].raw_text.as_bytes(),
+        ));
+    }
+}
+fn next_prepared_batch(
+    stores: &StoreBundle,
+    first: &CourseBatchAppendMutation,
+) -> CourseBatchAppendMutation {
+    let mut m = next(first);
+    bind_prepared_suffix(&mut m);
+    let id = &m.next_material.material_id;
+    let expected_prefix = stores.materials.review_snapshot(id).unwrap();
+    let expected_media = stores.materials.media_assets(id).unwrap().unwrap();
+    let mut next_media = expected_media.clone();
+    next_media.clean_audio_path = "prepared-second.wav".into();
+    next_media.rendered_sha256 = content_hash(b"prepared-second-pcm");
+    m.prepared_media = Some(CourseBatchPreparedMedia {
+        expected_prefix,
+        expected_media,
+        next_media,
+    });
+    m
+}
+#[test]
+fn prepared_batch_append_adopts_text_and_media_together_preserving_old_choices_and_learning() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let first = prepared_batch(&s, 9601);
+    let receipt = s.materials.append_course_batch(&first).unwrap();
+    let id = &first.next_material.material_id;
+    assert_eq!(
+        s.materials.media_assets(id).unwrap().as_ref(),
+        Some(&first.prepared_media.as_ref().unwrap().next_media)
+    );
+    assert_eq!(
+        s.materials.review_snapshot(id).unwrap().unwrap().analyses,
+        first
+            .new_analyses
+            .iter()
+            .cloned()
+            .map(Some)
+            .collect::<Vec<_>>()
+    );
+    let sid = first.next_material.sentence_ids()[0].clone();
+    s.materials
+        .save_sentence_choice(&SentenceChoice {
+            sentence_id: sid.clone(),
+            restored: true,
+            adopted_ungrounded: false,
+        })
+        .unwrap();
+    let sql = Connection::open(&p).unwrap();
+    sql.execute(
+        "INSERT INTO srs_records VALUES(?1,1,1,0,1,100,1000,100)",
+        [&sid],
+    )
+    .unwrap();
+    let old_learning = rows(&sql, "srs_records");
+    let old_choices = rows(&sql, "sentence_choices");
+    let second = next_prepared_batch(&s, &first);
+    s.materials.append_course_batch(&second).unwrap();
+    assert_eq!(rows(&sql, "srs_records"), old_learning);
+    assert!(rows(&sql, "sentence_choices").contains(&old_choices[0]));
+    let before = s.materials.review_snapshot(id).unwrap().unwrap();
+    assert_eq!(before.analyses[0], Some(first.new_analyses[0].clone()));
+    assert_eq!(before.analyses[1], Some(second.new_analyses[0].clone()));
+    let replay = s.materials.append_course_batch(&first).unwrap();
+    assert!(replay.replayed);
+    assert_eq!(replay.receipt, receipt.receipt);
+    assert_eq!(s.materials.review_snapshot(id).unwrap().unwrap(), before);
+    assert_eq!(
+        s.materials.media_assets(id).unwrap().as_ref(),
+        Some(&second.prepared_media.as_ref().unwrap().next_media)
+    );
+}
+#[test]
+fn prepared_batch_rejects_changed_prefix_choice_or_media_without_partial_append() {
+    for media_changed in [false, true] {
+        let s = SqliteStores::memory().unwrap();
+        let first = prepared_batch(&s, 9602);
+        s.materials.append_course_batch(&first).unwrap();
+        let second = next_prepared_batch(&s, &first);
+        let id = &first.next_material.material_id;
+        if media_changed {
+            let mut media = s.materials.media_assets(id).unwrap().unwrap();
+            media.clean_audio_path = "user-selected-version.wav".into();
+            s.materials.save_media_assets(&media).unwrap();
+        } else {
+            s.materials
+                .save_sentence_choice(&SentenceChoice {
+                    sentence_id: first.next_material.sentence_ids()[0].clone(),
+                    restored: true,
+                    adopted_ungrounded: false,
+                })
+                .unwrap();
+        }
+        let before = s.materials.review_snapshot(id).unwrap();
+        let media = s.materials.media_assets(id).unwrap();
+        assert!(matches!(
+            s.materials.append_course_batch(&second),
+            Err(StorageError::Conflict(_))
+        ));
+        assert_eq!(s.materials.review_snapshot(id).unwrap(), before);
+        assert_eq!(s.materials.media_assets(id).unwrap(), media);
+        assert_eq!(
+            s.materials
+                .course_batch_cursor(id)
+                .unwrap()
+                .unwrap()
+                .next_index,
+            1
+        );
+    }
+}
+#[test]
+fn prepared_batch_rejects_mismatched_translation_and_timeline_before_any_publication() {
+    for variant in 0..3 {
+        let s = SqliteStores::memory().unwrap();
+        let mut m = prepared_batch(&s, 9603);
+        match variant {
+            0 => m.new_analyses[0].translation_source_hash = Some(content_hash(b"another body")),
+            1 => {
+                m.prepared_media.as_mut().unwrap().next_media.raw_audio_path =
+                    "another-source.wav".into()
+            }
+            _ => {
+                m.prepared_media
+                    .as_mut()
+                    .unwrap()
+                    .next_media
+                    .contract
+                    .rendered_pcm_samples -= 1
+            }
+        }
+        assert!(s.materials.append_course_batch(&m).is_err());
+        assert!(s.materials.list().unwrap().is_empty());
+        assert!(s
+            .materials
+            .media_assets(&m.next_material.material_id)
+            .unwrap()
+            .is_none());
+    }
+}
+#[test]
+fn prepared_batch_late_receipt_failure_rolls_back_media_text_and_course() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let m = prepared_batch(&s, 9604);
+    let sql = Connection::open(&p).unwrap();
+    sql.execute_batch("CREATE TRIGGER reject_prepared_batch BEFORE INSERT ON course_batch_publications BEGIN SELECT RAISE(ABORT,'fixture publication failure'); END;").unwrap();
+    assert!(s.materials.append_course_batch(&m).is_err());
+    for table in [
+        "materials",
+        "sentences",
+        "sentence_analysis",
+        "material_media",
+        "course_batch_publications",
+    ] {
+        assert!(rows(&sql, table).is_empty(), "{table}");
+    }
+    assert!(s
+        .materials
+        .course_batch_cursor(&m.next_material.material_id)
+        .unwrap()
         .is_none());
 }

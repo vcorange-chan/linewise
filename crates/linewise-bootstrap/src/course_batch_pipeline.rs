@@ -816,6 +816,7 @@ pub(crate) async fn run(
                 },
                 raw_evidence: vec![input.recorded.evidence],
                 local_chunk_evidence: None,
+                prepared_media: None,
             })?;
             let done = counters.text_done.fetch_add(added, Ordering::AcqRel) + added;
             report_committed(
@@ -1211,6 +1212,7 @@ async fn run_recorded_inner(
             },
             raw_evidence: recorded.evidence.clone(),
             local_chunk_evidence: recorded.local_chunk_evidence.clone(),
+            prepared_media: None,
         })?;
         prefix = next_prefix;
         consumed = next;

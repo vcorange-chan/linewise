@@ -21,6 +21,55 @@ fn next_generation() -> u64 {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
+fn prepared_course_compatible(
+    session: &PlaybackSession,
+    course: &crate::workspace::CourseView,
+    bounds: &[(u64, u64)],
+) -> bool {
+    course.language == session.course.language
+        && course.sentences.len() >= session.course.sentences.len()
+        && bounds.starts_with(&session.bounds)
+        && course
+            .sentences
+            .iter()
+            .zip(&session.course.sentences)
+            .all(|(next, old)| {
+                next.sentence_id == old.sentence_id
+                    && next.raw_text == old.raw_text
+                    && next.start_ms == old.start_ms
+                    && next.end_ms == old.end_ms
+            })
+}
+fn replace_prepared_session(
+    session: &mut PlaybackSession,
+    mut course: crate::workspace::CourseView,
+    assets: MediaAssets,
+    bounds: Vec<(u64, u64)>,
+) {
+    let index = session.state.sentence_index;
+    let text_changed = session.course.sentences[index].clean_text
+        != course.sentences[index].clean_text
+        || session.course.sentences[index].clean_text_spans
+            != course.sentences[index].clean_text_spans;
+    let source_changed = !session.clean_ready
+        || session.assets.as_ref().is_none_or(|old| {
+            old.clean_audio_path != assets.clean_audio_path
+                || old.rendered_sha256 != assets.rendered_sha256
+                || old.source_media_path != assets.source_media_path
+        });
+    course.display_name = session.course.display_name.clone();
+    course.source_coverage = session.course.source_coverage.clone();
+    session.state.extend_sentence_evidence(&bounds);
+    session.course = course;
+    session.assets = Some(assets);
+    session.bounds = bounds;
+    session.clean_ready = true;
+    session.invalidated = false;
+    if source_changed || text_changed {
+        session.generation = next_generation();
+        session.pending_seek_ms = Some(session.state.position_ms);
+    }
+}
 /// Cached playback commands remain available while a long-running import owns App.
 /// All intents use the same state transition function as the regular workspace entry.
 #[derive(Clone)]
@@ -28,9 +77,44 @@ pub struct PlaybackReader {
     sessions: std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<String, PlaybackSession>>>,
 }
 impl PlaybackReader {
-    pub(crate) fn commit_prepared_course(
+    /// Text-only adoption has no native media command. A stale sounding cache
+    /// is left alone; only an already media-less projection may be refreshed.
+    pub(crate) fn commit_prepared_text(
         &self,
         mut course: crate::workspace::CourseView,
+        commit: impl FnOnce() -> Result<(), AppError>,
+    ) -> Result<(), AppError> {
+        let mut sessions = self
+            .sessions
+            .lock()
+            .map_err(|_| AppError::Invalid("playback state unavailable".into()))?;
+        commit()?;
+        if let Some(session) = sessions.get_mut(&course.material_id) {
+            if session.assets.is_none()
+                && session.course.language == course.language
+                && session.course.sentences.len() == course.sentences.len()
+                && session
+                    .course
+                    .sentences
+                    .iter()
+                    .zip(&course.sentences)
+                    .all(|(old, next)| {
+                        old.sentence_id == next.sentence_id
+                            && old.raw_text == next.raw_text
+                            && old.start_ms == next.start_ms
+                            && old.end_ms == next.end_ms
+                    })
+            {
+                course.display_name = session.course.display_name.clone();
+                course.source_coverage = session.course.source_coverage.clone();
+                session.course = course;
+            }
+        }
+        Ok(())
+    }
+    pub(crate) fn commit_prepared_course(
+        &self,
+        course: crate::workspace::CourseView,
         assets: MediaAssets,
         commit: impl FnOnce() -> Result<(), AppError>,
     ) -> Result<(), AppError> {
@@ -40,19 +124,7 @@ impl PlaybackReader {
             .lock()
             .map_err(|_| AppError::Invalid("playback state unavailable".into()))?;
         if let Some(session) = sessions.get(&course.material_id) {
-            let compatible = course.language == session.course.language
-                && course.sentences.len() >= session.course.sentences.len()
-                && bounds.starts_with(&session.bounds)
-                && course
-                    .sentences
-                    .iter()
-                    .zip(&session.course.sentences)
-                    .all(|(next, old)| {
-                        next.sentence_id == old.sentence_id
-                            && next.raw_text == old.raw_text
-                            && next.start_ms == old.start_ms
-                            && next.end_ms == old.end_ms
-                    });
+            let compatible = prepared_course_compatible(session, &course, &bounds);
             if !compatible {
                 return Err(AppError::Storage(
                     linewise_core::ports::StorageError::Conflict(
@@ -65,31 +137,35 @@ impl PlaybackReader {
         // opening/rendering belongs to the platform and never occurs here.
         commit()?;
         if let Some(session) = sessions.get_mut(&course.material_id) {
-            let index = session.state.sentence_index;
-            let text_changed = session.course.sentences[index].clean_text
-                != course.sentences[index].clean_text
-                || session.course.sentences[index].clean_text_spans
-                    != course.sentences[index].clean_text_spans;
-            let source_changed = !session.clean_ready
-                || session.assets.as_ref().is_none_or(|old| {
-                    old.clean_audio_path != assets.clean_audio_path
-                        || old.rendered_sha256 != assets.rendered_sha256
-                        || old.source_media_path != assets.source_media_path
-                });
-            course.display_name = session.course.display_name.clone();
-            course.source_coverage = session.course.source_coverage.clone();
-            session.state.extend_sentence_evidence(&bounds);
-            session.course = course;
-            session.assets = Some(assets);
-            session.bounds = bounds;
-            session.clean_ready = true;
-            session.invalidated = false;
-            if source_changed || text_changed {
-                session.generation = next_generation();
-                session.pending_seek_ms = Some(session.state.position_ms);
-            }
+            replace_prepared_session(session, course, assets, bounds);
         }
         Ok(())
+    }
+    /// The append receipt decides whether this is a new publication. An old
+    /// batch replay never rewinds the newer persisted or cached prefix.
+    pub(crate) fn commit_prepared_batch(
+        &self,
+        course: crate::workspace::CourseView,
+        assets: MediaAssets,
+        commit: impl FnOnce() -> Result<
+            linewise_core::course_batch_publication::CourseBatchAppendOutcome,
+            AppError,
+        >,
+    ) -> Result<linewise_core::course_batch_publication::CourseBatchAppendOutcome, AppError> {
+        let bounds = course_bounds(&course, &Some(assets.clone()))?;
+        let mut sessions = self
+            .sessions
+            .lock()
+            .map_err(|_| AppError::Invalid("playback state unavailable".into()))?;
+        let outcome = commit()?;
+        if !outcome.replayed {
+            if let Some(session) = sessions.get_mut(&course.material_id) {
+                if prepared_course_compatible(session, &course, &bounds) {
+                    replace_prepared_session(session, course, assets, bounds);
+                }
+            }
+        }
+        Ok(outcome)
     }
     /// Extend a live course after an authoritative append. A projection miss is
     /// harmless: it must never roll back publication or restart native media.
@@ -1580,5 +1656,125 @@ mod mode_contract_tests {
         assert!(!view.playing);
         assert_eq!(view.position_ms, 1789);
         assert_eq!(view.seek_ms, Some(1789));
+    }
+    fn prepared_batch_outcome(
+        replayed: bool,
+    ) -> linewise_core::course_batch_publication::CourseBatchAppendOutcome {
+        linewise_core::course_batch_publication::CourseBatchAppendOutcome {
+            replayed,
+            receipt: linewise_core::course_batch_publication::CourseBatchAppendReceipt {
+                parent_request_id: "019a0000-0000-7000-8000-000000009601".into(),
+                plan_id: "plan".into(),
+                batch_id: "batch".into(),
+                batch_index: 1,
+                material_id: "c".into(),
+                published_batches: 2,
+                total_batches: 2,
+                sentence_count: 3,
+                published_until_ms: 3000,
+                source_duration_ms: 4000,
+                prefix_hash: "prefix".into(),
+            },
+        }
+    }
+    #[test]
+    fn prepared_batch_cache_append_retains_state_and_issues_one_native_seek_for_new_source() {
+        let (reader, next, media) = append_fixture();
+        let mut media = media.unwrap();
+        let (before, generation) = {
+            let sessions = reader.sessions.lock().unwrap();
+            (
+                format!("{:?}", sessions["c"].state),
+                sessions["c"].generation,
+            )
+        };
+        media.clean_audio_path = "prepared-batch-next.wav".into();
+        media.rendered_sha256 = "c".repeat(64);
+        reader
+            .commit_prepared_batch(next, media.clone(), || Ok(prepared_batch_outcome(false)))
+            .unwrap();
+        let sessions = reader.sessions.lock().unwrap();
+        let s = &sessions["c"];
+        assert_eq!(format!("{:?}", s.state), before);
+        assert_ne!(s.generation, generation);
+        assert_eq!(s.pending_seek_ms, Some(s.state.position_ms));
+        assert_eq!(s.course.sentences.len(), 3);
+        assert_eq!(s.assets.as_ref(), Some(&media));
+        drop(sessions);
+        let projected = reader
+            .command_if_cached("c", PlaybackIntent::Snapshot {})
+            .unwrap()
+            .unwrap();
+        assert!(projected.seek_ms.is_some());
+        assert!(reader
+            .command_if_cached("c", PlaybackIntent::Snapshot {})
+            .unwrap()
+            .unwrap()
+            .seek_ms
+            .is_none());
+    }
+    #[test]
+    fn prepared_batch_cache_receipt_replay_or_storage_failure_never_rewinds_live_version() {
+        let (reader, next, media) = prepared_cache_fixture();
+        let before = {
+            let sessions = reader.sessions.lock().unwrap();
+            let s = &sessions["c"];
+            (
+                format!("{:?}", s.state),
+                s.generation,
+                s.assets.clone(),
+                s.course.sentences[1].clean_text.clone(),
+            )
+        };
+        reader
+            .commit_prepared_batch(next.clone(), media.clone(), || {
+                Ok(prepared_batch_outcome(true))
+            })
+            .unwrap();
+        assert!(reader
+            .commit_prepared_batch(next, media, || Err(AppError::Invalid(
+                "fixture append rejected".into()
+            )))
+            .is_err());
+        let sessions = reader.sessions.lock().unwrap();
+        let s = &sessions["c"];
+        assert_eq!(
+            (
+                format!("{:?}", s.state),
+                s.generation,
+                s.assets.clone(),
+                s.course.sentences[1].clean_text.clone()
+            ),
+            before
+        );
+        assert_eq!(s.pending_seek_ms, None);
+    }
+    #[test]
+    fn prepared_text_cache_refreshes_only_medialess_session_without_native_reset() {
+        for sounding in [true, false] {
+            let (reader, mut next, _) = prepared_cache_fixture();
+            let (before, generation) = {
+                let mut sessions = reader.sessions.lock().unwrap();
+                let s = sessions.get_mut("c").unwrap();
+                if !sounding {
+                    s.assets = None;
+                }
+                (s.course.sentences[1].clean_text.clone(), s.generation)
+            };
+            next.sentences[1].translation = Some("new display translation".into());
+            reader.commit_prepared_text(next, || Ok(())).unwrap();
+            let sessions = reader.sessions.lock().unwrap();
+            let s = &sessions["c"];
+            assert_eq!(s.generation, generation);
+            assert_eq!(s.pending_seek_ms, None);
+            if sounding {
+                assert_eq!(s.course.sentences[1].clean_text, before);
+            } else {
+                assert_eq!(
+                    s.course.sentences[1].translation.as_deref(),
+                    Some("new display translation")
+                );
+            }
+        }
     }
 }

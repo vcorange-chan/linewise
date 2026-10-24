@@ -185,6 +185,97 @@ fn original_media(m: &MediaAssets, plan: &CourseBatchPlan) -> Result<(), Storage
     }
     Ok(())
 }
+fn prepared_batch_snapshot(
+    connection: &Connection,
+    m: &CourseBatchAppendMutation,
+    old_media: Option<&MediaAssets>,
+) -> Result<MediaAssets, StorageError> {
+    use linewise_core::execution::{
+        MaterialReviewSnapshot, PreparedCourseMutation, SentenceAnalysis, SentenceChoice,
+    };
+    let prepared = m
+        .prepared_media
+        .as_ref()
+        .ok_or_else(|| corrupt("prepared batch missing"))?;
+    let current = super::review::snapshot(connection, &m.next_material.material_id)?;
+    if current.as_ref() != prepared.expected_prefix.as_ref() {
+        return Err(conflict("course_batch.prepared_snapshot_changed"));
+    }
+    match (&current, old_media, &m.initial_media) {
+        (None, None, Some(initial)) if initial == &prepared.expected_media => {
+            original_media(initial, &m.plan)?
+        }
+        (Some(_), Some(old), None) if old == &prepared.expected_media => {
+            validate_media_assets(old)?;
+            if old.contract.source_duration_ms() != m.plan.duration_ms {
+                return Err(conflict("course_batch.prepared_media_changed"));
+            }
+        }
+        (Some(_), Some(old), Some(initial))
+            if old == initial && old == &prepared.expected_media =>
+        {
+            validate_media_assets(old)?
+        }
+        _ => return Err(conflict("course_batch.prepared_media_changed")),
+    }
+    if prepared.expected_media.contract.source_duration_ms() != m.plan.duration_ms {
+        return Err(conflict("course_batch.prepared_media_changed"));
+    }
+    let old_count = current.as_ref().map_or(0, |s| s.material.sentences.len());
+    let ids = m.next_material.sentence_ids();
+    let mut analyses = current
+        .as_ref()
+        .map(|s| s.analyses.clone())
+        .unwrap_or_default();
+    let mut choices = current
+        .as_ref()
+        .map(|s| s.choices.clone())
+        .unwrap_or_default();
+    analyses.extend(m.new_analyses.iter().cloned().map(Some));
+    choices.extend(ids.iter().skip(old_count).map(|id| SentenceChoice {
+        sentence_id: id.clone(),
+        ..Default::default()
+    }));
+    if let Some(spec) = &m.plan.preparation {
+        if m.new_analyses
+            .iter()
+            .any(|a| a.target_language != spec.target_language)
+        {
+            return Err(conflict("course batch preparation target changed"));
+        }
+    }
+    let next_analyses = analyses
+        .iter()
+        .zip(&ids)
+        .map(|(a, id)| {
+            a.clone().unwrap_or(SentenceAnalysis {
+                sentence_id: id.clone(),
+                script: None,
+                target_language: String::new(),
+                translation: String::new(),
+                translation_source_hash: None,
+                fallback_reason: None,
+            })
+        })
+        .collect();
+    let expected = MaterialReviewSnapshot {
+        material: m.next_material.clone(),
+        analyses,
+        choices,
+    };
+    // Reuse the existing pure text/script/translation/mute/timeline validator.
+    // This does not invoke its whole-course parent/final-batch publication path.
+    super::prepared_course::candidate_snapshot(&PreparedCourseMutation {
+        parent_request_id: m.parent_request_id.clone(),
+        worker: m.worker.clone(),
+        generation: m.generation,
+        expected,
+        expected_media: Some(prepared.expected_media.clone()),
+        analyses: next_analyses,
+        next_media: Some(prepared.next_media.clone()),
+    })?;
+    Ok(prepared.next_media.clone())
+}
 pub(super) fn append(
     stores: &SqliteStores,
     m: &CourseBatchAppendMutation,
@@ -281,14 +372,23 @@ pub(super) fn append(
     }
     evidence(&tx, m)?;
     let old_media = media(&tx, &next.material_id)?;
-    match (&previous, &old_media, &m.initial_media) {
-        (None, None, Some(value)) => original_media(value, &m.plan)?,
-        (Some(_), Some(old), None) => original_media(old, &m.plan)?,
-        (Some(_), Some(old), Some(supplied)) if old == supplied => original_media(old, &m.plan)?,
-        _ => {
-            return Err(conflict(
-                "course batch cannot replace active media references",
-            ))
+    let prepared_media = if m.prepared_media.is_some() {
+        Some(prepared_batch_snapshot(&tx, m, old_media.as_ref())?)
+    } else {
+        None
+    };
+    if prepared_media.is_none() {
+        match (&previous, &old_media, &m.initial_media) {
+            (None, None, Some(value)) => original_media(value, &m.plan)?,
+            (Some(_), Some(old), None) => original_media(old, &m.plan)?,
+            (Some(_), Some(old), Some(supplied)) if old == supplied => {
+                original_media(old, &m.plan)?
+            }
+            _ => {
+                return Err(conflict(
+                    "course batch cannot replace active media references",
+                ))
+            }
         }
     }
     if previous.is_none() {
@@ -325,9 +425,9 @@ pub(super) fn append(
         .map_err(io)?;
     }
     if previous.is_none() {
-        let initial = m
-            .initial_media
+        let initial = prepared_media
             .as_ref()
+            .or(m.initial_media.as_ref())
             .ok_or_else(|| conflict("initial course media missing"))?;
         tx.execute(
             "INSERT INTO material_media(material_id,json) VALUES(?1,?2)",
@@ -340,6 +440,16 @@ pub(super) fn append(
         tx.execute("INSERT INTO course_batch_production(material_id,parent_request_id,plan_id,plan_json,next_index,published_until_ms,sentence_count,prefix_hash) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",params![next.material_id,m.parent_request_id,plan_id,serde_json::to_string(&m.plan).map_err(corrupt)?,m.batch_index+1,window.end_ms,next.sentences.len() as u64,next_hash]).map_err(io)?;
         super::display_metadata::link(&tx, &m.parent_request_id, &next.material_id)?;
     } else {
+        if let Some(value) = &prepared_media {
+            tx.execute(
+                "UPDATE material_media SET json=?2 WHERE material_id=?1",
+                params![
+                    next.material_id,
+                    serde_json::to_string(value).map_err(corrupt)?
+                ],
+            )
+            .map_err(io)?;
+        }
         let changed=tx.execute("UPDATE course_batch_production SET next_index=?2,published_until_ms=?3,sentence_count=?4,prefix_hash=?5 WHERE material_id=?1 AND next_index=?6 AND parent_request_id=?7",params![next.material_id,m.batch_index+1,window.end_ms,next.sentences.len() as u64,next_hash,m.expected_next_index,m.parent_request_id]).map_err(io)?;
         if changed != 1 {
             return Err(conflict("course batch publication CAS changed"));
