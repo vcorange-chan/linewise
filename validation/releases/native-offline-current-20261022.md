@@ -1,5 +1,7 @@
 # 2026-10-24 当前增量状态
 
+- **2026-10-24 本期六阶段收口：65/65（100%，仅指用户确认的本期范围）。** 用户已逐项试听自然TXT四单元并确认首尾完整、不串句、不自行重播，最后合并两原句的粗块整段正常；窗口正常收尾、原件和基础表不变。用户随后明确“本期以句级收口，逐词留后续”，登记ADR-CODEX-14，关闭#33本期句级部分；精确词时间/逐词高亮未通过、仍关闭且留后续，不作无证100%能力承诺。a7d2c85f已在GitHub预发布，包代码及摘要不变，不重建、不覆盖安装；master仍f236f34f。实际验收限已测素材/设备与后端；Android开发证书、正常新包未覆盖正式资料、历史工具失败及依赖源码对应限制继续公开。见validation/natural-txt-human-listening-20261024-01.json和validation/geek-six-phase-completion-audit-20261024-01.json。
+
 - **2026-10-24 用户授权的新候选已公开到GitHub预发布，仍64/65。** 发布geek-preview-20261024-a7d2c85f，固定构建源码a7d2c85f；Windows安装包/便携ZIP、Android APK及SHA256SUMS四文件均已上传，GitHub服务器SHA-256与本地已验包摘要一致。说明明确自然TXT人工试听待完成、逐词时间未核定，不以发布冒充验收通过。旧78c4d861预发布保留，master仍f236f34f，未合并或执行安装。见validation/github-prerelease-a7d2c85f-20261024-01.json及validation/releases/geek-preview-20261024-a7d2c85f.md；下载：https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261024-a7d2c85f 。
 
 - **2026-10-24 a7d2c85f正常两端候选已更新，自动工作收口，仍64/65（98.5%）。** 固定源码含09009aea播放错误分类修复及已通过的两端实际回归。Windows标准ZIP/setup构建210秒，实际68文件、15原生清单组件及FFI/AOT检查通过，FFI仍b8e、GPU worker仍e820、无用户Python依赖；Android标准双ABI APK增量64秒，签名/16KiB门通过，实际原生组件与b619逐字节不变，两ABI正常AOT均已更新。正常包没有安装或发布，master f236f34f及b619旧包不变，平板已恢复原78普通Main。无新增模型或供应商请求，最后人工试听私例仍未打开；句级/粗块试听留到用户方便时，未核定的词时间保持关闭，不冒充逐词通过。见validation/native-v2-client-packages-a7d2c85f-20261024-01.json；下一任务仅validation/tasks/HANDOFF-TXT-V2-LISTEN.md，不重跑模型/SDK/全量回归。

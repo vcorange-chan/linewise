@@ -1,0 +1,801 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-24",
+  "status": "current_user_approved_geek_scope_complete",
+  "audited_production_package_commit": "a7d2c85f91173690ed44e6c1ea183062352a9d40",
+  "published_release": "https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261024-a7d2c85f",
+  "user_scope_decision": {
+    "id": "ADR-CODEX-14",
+    "question_id": "call_e74bfe67b9484cb39a9bfba9fe7841c9",
+    "verbatim_answer": "本期以句级收口，逐词留后续",
+    "word_timing_verified": false
+  },
+  "checkpoints": {
+    "total": 65,
+    "accepted": 65,
+    "pending": 0,
+    "stage_totals": [
+      11,
+      12,
+      10,
+      11,
+      11,
+      10
+    ]
+  },
+  "matrix": [
+    {
+      "id": 1,
+      "stage": 1,
+      "original_checkpoint": "产品、架构、变更边界和暂不实现项核对",
+      "current_checkpoint": "产品、架构、变更边界和暂不实现项核对",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 2,
+      "stage": 1,
+      "original_checkpoint": "UUID 请求重放与内容业务去重分层",
+      "current_checkpoint": "UUID 请求重放与内容业务去重分层",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 3,
+      "stage": 1,
+      "original_checkpoint": "app/bootstrap 共用装配路径",
+      "current_checkpoint": "app/bootstrap 共用装配路径",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 4,
+      "stage": 1,
+      "original_checkpoint": "SQLite 只增迁移与版本拒绝",
+      "current_checkpoint": "SQLite 只增迁移与版本拒绝",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 5,
+      "stage": 1,
+      "original_checkpoint": "FFI/headless 共用命令及结果来源",
+      "current_checkpoint": "FFI/headless 共用命令及结果来源",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 6,
+      "stage": 1,
+      "original_checkpoint": "无配置启动零外部请求",
+      "current_checkpoint": "无配置启动零外部请求",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 7,
+      "stage": 1,
+      "original_checkpoint": "Windows 实际 DLL 桥接与 Unicode 往返",
+      "current_checkpoint": "Windows 实际 DLL 桥接与 Unicode 往返",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 8,
+      "stage": 1,
+      "original_checkpoint": "Android 交叉编译、ABI/16 KiB 检查及失败码传播",
+      "current_checkpoint": "Android 交叉编译、ABI/16 KiB 检查及失败码传播",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 9,
+      "stage": 1,
+      "original_checkpoint": "最新完整 GUI 与所有桥接接口在两端启动（d98两端默认六页Ready；Windows已装DLL/Android同字节ARM64 FFI的27入口注册、类型传输、流及原始错误逐项验；媒体/模型预期拒绝不等于成功推理，见validation/gui-bridge-startup-d98-20261020-01.json）",
+      "current_checkpoint": "最新完整 GUI 与所有桥接接口在两端启动（d98两端默认六页Ready；Windows已装DLL/Android同字节ARM64 FFI的27入口注册、类型传输、流及原始错误逐项验；媒体/模型预期拒绝不等于成功推理，见validation/gui-bridge-startup-d98-20261020-01.json）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/gui-bridge-startup-d98-20261020-01.json"
+      ]
+    },
+    {
+      "id": 10,
+      "stage": 1,
+      "original_checkpoint": "最新版本多入口契约一致性完整验收",
+      "current_checkpoint": "最新版本多入口契约一致性完整验收",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 11,
+      "stage": 1,
+      "original_checkpoint": "第三方识别失败展示状态、业务错误码与原因，不做上传前提示或费用检查（新增；共享适配/持久化及21项错误展示widget验收通过，见validation/vendor-error-module-acceptance-20261018-01.json；最终两端安装流程另验）",
+      "current_checkpoint": "第三方识别失败展示状态、业务错误码与原因，不做上传前提示或费用检查（新增；共享适配/持久化及21项错误展示widget验收通过，见validation/vendor-error-module-acceptance-20261018-01.json；最终两端安装流程另验）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/vendor-error-module-acceptance-20261018-01.json"
+      ]
+    },
+    {
+      "id": 12,
+      "stage": 2,
+      "original_checkpoint": "文字服务配置、凭据引用和四类文字用途集中路由的实际 HTTP 协议验证",
+      "current_checkpoint": "文字服务配置、凭据引用和四类文字用途集中路由的实际 HTTP 协议验证",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 13,
+      "stage": 2,
+      "original_checkpoint": "成功响应原件先保存再解包、错误按证据分类",
+      "current_checkpoint": "成功响应原件先保存再解包、错误按证据分类",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 14,
+      "stage": 2,
+      "original_checkpoint": "Windows 实际本机 Whisper → 词戳 → app → SQLite",
+      "current_checkpoint": "Windows 实际本机 Whisper → 词戳 → app → SQLite",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 15,
+      "stage": 2,
+      "original_checkpoint": "字幕/ASR 复用无损分组、二切与持久化",
+      "current_checkpoint": "字幕/ASR 复用无损分组、二切与持久化",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 16,
+      "stage": 2,
+      "original_checkpoint": "重写格式/规则锁/语义回退业务回归",
+      "current_checkpoint": "重写格式/规则锁/语义回退业务回归",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 17,
+      "stage": 2,
+      "original_checkpoint": "翻译与内容请求缓存、重放不再次派发",
+      "current_checkpoint": "翻译与内容请求缓存、重放不再次派发",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 18,
+      "stage": 2,
+      "original_checkpoint": "真实进程断点恢复与有证据的用户重试",
+      "current_checkpoint": "真实进程断点恢复与有证据的用户重试",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 19,
+      "stage": 2,
+      "original_checkpoint": "配置真实外部服务后的全链调用验收（云ASR主链及Windows本地离线制课；Android本地能力不支持则移除选项）（本轮Windows原生GPU离线短课已验，见validation/windows-gpu-offline-gui-import-20261022-01.json；云基线保留。）",
+      "current_checkpoint": "配置真实外部服务后的全链调用验收（云ASR主链及Windows本地离线制课；Android本地能力不支持则移除选项）（本轮Windows原生GPU离线短课已验，见validation/windows-gpu-offline-gui-import-20261022-01.json；云基线保留。）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Explicit native follow-up acceptance with current user scope decision for33",
+      "evidence": [
+        "validation/windows-gpu-offline-gui-import-20261022-01.json"
+      ]
+    },
+    {
+      "id": 20,
+      "stage": 2,
+      "original_checkpoint": "取消、恢复及失败重试在实际界面形成闭环（本地30秒chunk前缀续推；云请求按实际证据恢复，不自动重发结果未知请求）（本轮75秒真实GPU前缀续推补验，见validation/windows-gpu-cancel-recovery-20261023-01.json。）",
+      "current_checkpoint": "取消、恢复及失败重试在实际界面形成闭环（本地30秒chunk前缀续推；云请求按实际证据恢复，不自动重发结果未知请求）（本轮75秒真实GPU前缀续推补验，见validation/windows-gpu-cancel-recovery-20261023-01.json。）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Explicit native follow-up acceptance with current user scope decision for33",
+      "evidence": [
+        "validation/windows-gpu-cancel-recovery-20261023-01.json"
+      ]
+    },
+    {
+      "id": 21,
+      "stage": 2,
+      "original_checkpoint": "TXT 强制对齐完整链与降级阅读稿（自然课堂TXT真实CTC/Silero、全文保留、四单元GUI/原生播放及冷重开自动通过；逐词未核定、人工试听仍留#33，见validation/natural-txt-v2-gui-runtime-20261024-01.json）",
+      "current_checkpoint": "TXT 强制对齐完整链与降级阅读稿（自然课堂TXT真实CTC/Silero、全文保留、四单元GUI/原生播放及冷重开自动通过；人工试听4/4已签收；精确逐词按ADR-CODEX-14留后续，见validation/natural-txt-human-listening-20261024-01.json）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Explicit native follow-up acceptance with current user scope decision for33",
+      "evidence": [
+        "validation/natural-txt-v2-runtime-20261024-01.json",
+        "validation/natural-txt-native-failure-regression-20261024-01.json",
+        "validation/natural-txt-human-listening-20261024-01.json"
+      ]
+    },
+    {
+      "id": 22,
+      "stage": 2,
+      "original_checkpoint": "文件ASR与实时听写独立配置、凭据保存与重启可用（新增；用户配置保存确认、711覆盖更新后两用途和实时模型仍保留，见validation/speech-config-persistence-acceptance-20261018-01.json；服务商新增适配与实际录音另验）",
+      "current_checkpoint": "文件ASR与实时听写独立配置、凭据保存与重启可用（新增；用户配置保存确认、711覆盖更新后两用途和实时模型仍保留，见validation/speech-config-persistence-acceptance-20261018-01.json；服务商新增适配与实际录音另验）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/speech-config-persistence-acceptance-20261018-01.json"
+      ]
+    },
+    {
+      "id": 23,
+      "stage": 2,
+      "original_checkpoint": "OpenAI／ElevenLabs／豆包文件ASR共用模块接入与API可用性：统一输出后复用Whisper制课流程，不逐家重跑全客户端或构建（新增，原建议62–64合并；模块11项合同+共享队列/SQLite及重放3项通过，API可用性由用户确认；不是OMP真实账号整课或最终包验收）",
+      "current_checkpoint": "OpenAI／ElevenLabs／豆包文件ASR共用模块接入与API可用性：统一输出后复用Whisper制课流程，不逐家重跑全客户端或构建（新增，原建议62–64合并；模块11项合同+共享队列/SQLite及重放3项通过，API可用性由用户确认；不是OMP真实账号整课或最终包验收）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 24,
+      "stage": 3,
+      "original_checkpoint": "Windows 实际音视频抽轨",
+      "current_checkpoint": "Windows 实际音视频抽轨",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 25,
+      "stage": 3,
+      "original_checkpoint": "Android 系统实际解码",
+      "current_checkpoint": "Android 系统实际解码",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 26,
+      "stage": 3,
+      "original_checkpoint": "有据词戳→保护带静音计划与无据降级",
+      "current_checkpoint": "有据词戳→保护带静音计划与无据降级",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 27,
+      "stage": 3,
+      "original_checkpoint": "PCM 流式渲染、同样本数、静音全零、文件校验",
+      "current_checkpoint": "PCM 流式渲染、同样本数、静音全零、文件校验",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 28,
+      "stage": 3,
+      "original_checkpoint": "Windows/Android 同输入处理文件字节一致",
+      "current_checkpoint": "Windows/Android 同输入处理文件字节一致",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 29,
+      "stage": 3,
+      "original_checkpoint": "音轨偏移、间隙、尾部和编码 padding 时间轴验证",
+      "current_checkpoint": "音轨偏移、间隙、尾部和编码 padding 时间轴验证",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 30,
+      "stage": 3,
+      "original_checkpoint": "两端实际播放器加载原视频和处理音轨（Windows实际视频+外接clean轨长测及Android已装8d真实视频课程/用户画面声音与模式往返验收；见validation/android-video-device-20261020-01.json，不代签逐词TXT或停止精度）",
+      "current_checkpoint": "两端实际播放器加载原视频和处理音轨（Windows实际视频+外接clean轨长测及Android已装8d真实视频课程/用户画面声音与模式往返验收；见validation/android-video-device-20261020-01.json，不代签逐词TXT或停止精度）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/android-video-device-20261020-01.json"
+      ]
+    },
+    {
+      "id": 31,
+      "stage": 3,
+      "original_checkpoint": "句末暂停功能与状态一致性验收（ADR-CODEX-05 功能级：不截词不串句+状态无竞态+人工试听；五份用户试听5/5，模式往返/循环临界暂停及原生/入口状态检查见validation/playback-functional-v3-signoff-20261019-01.json；原 engine_boundary_v2 毫秒级口径仅基线，不作为本次证明）",
+      "current_checkpoint": "句末暂停功能与状态一致性验收（ADR-CODEX-05 功能级：不截词不串句+状态无竞态+人工试听；五份用户试听5/5，模式往返/循环临界暂停及原生/入口状态检查见validation/playback-functional-v3-signoff-20261019-01.json；原 engine_boundary_v2 毫秒级口径仅基线，不作为本次证明）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/playback-functional-v3-signoff-20261019-01.json"
+      ]
+    },
+    {
+      "id": 32,
+      "stage": 3,
+      "original_checkpoint": "实际 AB 循环和速度切换验收",
+      "current_checkpoint": "实际 AB 循环和速度切换验收",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 33,
+      "stage": 3,
+      "original_checkpoint": "TXT 对齐后逐词/逐句播放验收",
+      "current_checkpoint": "TXT 对齐后句级／粗块播放验收（原项“逐词／逐句”；用户2026-10-24以ADR-CODEX-14明确本期句级收口、精确逐词延期。自然课堂四单元人工4/4确认完整、不串句、不重播，正常关闭完成；见validation/natural-txt-human-listening-20261024-01.json。不冒称词级可靠。）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Explicit native follow-up acceptance with current user scope decision for33",
+      "evidence": [
+        "validation/natural-txt-human-listening-20261024-01.json",
+        "Productmanager/docs/02-用户决策记录.md"
+      ]
+    },
+    {
+      "id": 34,
+      "stage": 4,
+      "original_checkpoint": "真实本地课程查询和学习数据导出业务",
+      "current_checkpoint": "真实本地课程查询和学习数据导出业务",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 35,
+      "stage": 4,
+      "original_checkpoint": "听写判分/IME 闸门/免责词/错词原子保存",
+      "current_checkpoint": "听写判分/IME 闸门/免责词/错词原子保存",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 36,
+      "stage": 4,
+      "original_checkpoint": "句级 FSRS 四档、到期查询、重放与重启",
+      "current_checkpoint": "句级 FSRS 四档、到期查询、重放与重启",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 37,
+      "stage": 4,
+      "original_checkpoint": "导入页实际文件→制课（8509安装版真实GUI选择20.16秒WAV、识别/整理翻译任务完成、打开课程及用户确认音频可听；现有手动音频准备步骤仍需自动衔接，不据此勾选完整Windows流程。见validation/windows-8509-install-and-gui-20261019-01.json）",
+      "current_checkpoint": "导入页实际文件→制课（8509安装版真实GUI选择20.16秒WAV、识别/整理翻译任务完成、打开课程及用户确认音频可听；现有手动音频准备步骤仍需自动衔接，不据此勾选完整Windows流程。见validation/windows-8509-install-and-gui-20261019-01.json）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/windows-8509-install-and-gui-20261019-01.json"
+      ]
+    },
+    {
+      "id": 38,
+      "stage": 4,
+      "original_checkpoint": "进度页真实事件、取消与恢复（b114实际GUI的Unknown继续/重开不重发、打开结果及8d220142用户错误详情重放/冷重开/取消等待退出/FIFO实测通过；见validation/windows-visible-queue-8d220142-user-session-20261019-01.json。私有完整壳复用发布DLL；正式安装包更新另验）",
+      "current_checkpoint": "进度页真实事件、取消与恢复（b114实际GUI的Unknown继续/重开不重发、打开结果及8d220142用户错误详情重放/冷重开/取消等待退出/FIFO实测通过；见validation/windows-visible-queue-8d220142-user-session-20261019-01.json。私有完整壳复用发布DLL；正式安装包更新另验）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/windows-visible-queue-8d220142-user-session-20261019-01.json"
+      ]
+    },
+    {
+      "id": 39,
+      "stage": 4,
+      "original_checkpoint": "复查页 diff/还原/采纳流程",
+      "current_checkpoint": "复查页 diff/还原/采纳流程",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 40,
+      "stage": 4,
+      "original_checkpoint": "学习页实际播放与键盘听写（不含新增麦克风识别）",
+      "current_checkpoint": "学习页实际播放与键盘听写（不含新增麦克风识别）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 41,
+      "stage": 4,
+      "original_checkpoint": "复习页实际四档动作与持久记录",
+      "current_checkpoint": "复习页实际四档动作与持久记录",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 42,
+      "stage": 4,
+      "original_checkpoint": "设置页文字／文件ASR／实时听写凭据与模型配置重启可用（7720 Windows实际GUI保存、正常退出及新进程冷启动，文字四用途/文件与实时用途/掩码密钥保留、设置文件hash一致；见validation/windows-settings-cold-start-20261019-01.json，不代替实际录音或整课）",
+      "current_checkpoint": "设置页文字／文件ASR／实时听写凭据与模型配置重启可用（7720 Windows实际GUI保存、正常退出及新进程冷启动，文字四用途/文件与实时用途/掩码密钥保留、设置文件hash一致；见validation/windows-settings-cold-start-20261019-01.json，不代替实际录音或整课）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/windows-settings-cold-start-20261019-01.json"
+      ]
+    },
+    {
+      "id": 43,
+      "stage": 4,
+      "original_checkpoint": "Windows 完整流程人工/自动操作验收（本轮云主链：实际短音频/视频制课、翻译及自动媒体、设置重启、进度取消/错误恢复，结合本轮真实GUI键盘判分→错句→良好→正常冷重开/今日数保留；隔离壳产品lib与d98无差异、同已装DLL，正式版视频另验。见validation/windows-cloud-full-gui-signoff-20261020-01.json。本机/TXT下一版复合项仍开放；旧会话卡死根因未定，不冒称已修）",
+      "current_checkpoint": "Windows 完整流程人工/自动操作验收（本轮云主链：实际短音频/视频制课、翻译及自动媒体、设置重启、进度取消/错误恢复，结合本轮真实GUI键盘判分→错句→良好→正常冷重开/今日数保留；隔离壳产品lib与d98无差异、同已装DLL，正式版视频另验。见validation/windows-cloud-full-gui-signoff-20261020-01.json。本机/TXT下一版复合项仍开放；旧会话卡死根因未定，不冒称已修）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/windows-cloud-full-gui-signoff-20261020-01.json"
+      ]
+    },
+    {
+      "id": 44,
+      "stage": 4,
+      "original_checkpoint": "Windows麦克风听写：输入框、波形、录音／停止、60秒结束、文字可编辑；验证界面及共用服务模块接线，后续业务复用既有流程（用户更正Windows ElevenLabs Key后明确确认四项都通过；结合实际FFI凭据链2项/48输入同，见validation/windows-elevenlabs-user-auth-failure-20261019-01.json及elevenlabs-live-credential-replacement-20261019-01.json；不外推豆包解析、五素材试听或全部厂商）",
+      "current_checkpoint": "Windows麦克风听写：输入框、波形、录音／停止、60秒结束、文字可编辑；验证界面及共用服务模块接线，后续业务复用既有流程（用户更正Windows ElevenLabs Key后明确确认四项都通过；结合实际FFI凭据链2项/48输入同，见validation/windows-elevenlabs-user-auth-failure-20261019-01.json及elevenlabs-live-credential-replacement-20261019-01.json；不外推豆包解析、五素材试听或全部厂商）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/windows-elevenlabs-user-auth-failure-20261019-01.json"
+      ]
+    },
+    {
+      "id": 45,
+      "stage": 5,
+      "original_checkpoint": "SDK/NDK/Rust 跨架构构建",
+      "current_checkpoint": "SDK/NDK/Rust 跨架构构建",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 46,
+      "stage": 5,
+      "original_checkpoint": "ABI 一致、16 KiB 对齐与假成功打包守门",
+      "current_checkpoint": "ABI 一致、16 KiB 对齐与假成功打包守门",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 47,
+      "stage": 5,
+      "original_checkpoint": "系统 MediaExtractor/Codec、取消、源文件保护专项实测",
+      "current_checkpoint": "系统 MediaExtractor/Codec、取消、源文件保护专项实测",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 48,
+      "stage": 5,
+      "original_checkpoint": "完整 APK 安装启动（固定调试包首帧、Rust 映射与 JNI 同进程；后续新增功能须另行重验）",
+      "current_checkpoint": "完整 APK 安装启动（固定调试包首帧、Rust 映射与 JNI 同进程；后续新增功能须另行重验）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 49,
+      "stage": 5,
+      "original_checkpoint": "SAF 文件导入与授权回收",
+      "current_checkpoint": "SAF 文件导入与授权回收",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 50,
+      "stage": 5,
+      "original_checkpoint": "系统安全凭据存储实际读写（05f 实际 Android 插件读写、设置重启及普通文件不含密钥；模拟器，不外推所有设备）",
+      "current_checkpoint": "系统安全凭据存储实际读写（05f 实际 Android 插件读写、设置重启及普通文件不含密钥；模拟器，不外推所有设备）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 51,
+      "stage": 5,
+      "original_checkpoint": "Android 本机 ASR 实际运行（历史模拟器JNI：small和base-q5_1跑通15词；保留证据，不要求不支持的目标设备离线兼容）",
+      "current_checkpoint": "Android 本机 ASR 实际运行（历史模拟器JNI：small和base-q5_1跑通15词；保留证据，不要求不支持的目标设备离线兼容）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 52,
+      "stage": 5,
+      "original_checkpoint": "Android 学习/键盘听写/复习/播放完整流程（03真机公开诊断路由；语义夹具、预置模型，未代替模型设置/范围试听或新增麦克风验收）",
+      "current_checkpoint": "Android 学习/键盘听写/复习/播放完整流程（03真机公开诊断路由；语义夹具、预置模型，未代替模型设置/范围试听或新增麦克风验收）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 53,
+      "stage": 5,
+      "original_checkpoint": "生命周期、前后台与返回恢复",
+      "current_checkpoint": "生命周期、前后台与返回恢复",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 54,
+      "stage": 5,
+      "original_checkpoint": "小屏布局和设备性能验收（继承主仓库f236f34f的59/65云基线，不新增Android本机推理承诺。）",
+      "current_checkpoint": "小屏布局和设备性能验收（继承主仓库f236f34f的59/65云基线，不新增Android本机推理承诺。）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 55,
+      "stage": 5,
+      "original_checkpoint": "Android同等录音界面、权限/生命周期、60秒结束及共用服务模块接线；后续业务复用既有流程（用户确认四项录音交互及后台停止/返回文字保留可编辑，权限拒绝组件分支通过；见validation/android-microphone-functional-signoff-20261019-01.json，不要求三家分别全链验收）",
+      "current_checkpoint": "Android同等录音界面、权限/生命周期、60秒结束及共用服务模块接线；后续业务复用既有流程（用户确认四项录音交互及后台停止/返回文字保留可编辑，权限拒绝组件分支通过；见validation/android-microphone-functional-signoff-20261019-01.json，不要求三家分别全链验收）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/android-microphone-functional-signoff-20261019-01.json"
+      ]
+    },
+    {
+      "id": 56,
+      "stage": 6,
+      "original_checkpoint": "最新 Rust workspace 全功能回归与严格 Clippy",
+      "current_checkpoint": "最新 Rust workspace 全功能回归与严格 Clippy",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 57,
+      "stage": 6,
+      "original_checkpoint": "进程 kill、半事务、未知结果与安全重试恢复",
+      "current_checkpoint": "进程 kill、半事务、未知结果与安全重试恢复",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 58,
+      "stage": 6,
+      "original_checkpoint": "四小时 PCM 流式压力与样本验证",
+      "current_checkpoint": "四小时 PCM 流式压力与样本验证",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 59,
+      "stage": 6,
+      "original_checkpoint": "旧 SQLite 升级、学习失败原子回滚和未来版本拒绝",
+      "current_checkpoint": "旧 SQLite 升级、学习失败原子回滚和未来版本拒绝",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 60,
+      "stage": 6,
+      "original_checkpoint": "完整业务多入口结果一致性（继承59/65云版范围签收；本轮TXT对齐仍由#21/#33单列，见D:/Projects/Linewise/validation/cloud-client-current-scope-signoff-20261021-01.json。）",
+      "current_checkpoint": "完整业务多入口结果一致性（继承59/65云版范围签收；本轮TXT对齐仍由#21/#33单列，见D:/Projects/Linewise/validation/cloud-client-current-scope-signoff-20261021-01.json。）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json"
+      ]
+    },
+    {
+      "id": 61,
+      "stage": 6,
+      "original_checkpoint": "最新 Flutter/原生桥/端到端回归（继承59/65云版范围签收；本轮FFI修改另经会话回归/strict及真实新DLL关闭重开，见validation/windows-gpu-close-reopen-20261023-01.json。）",
+      "current_checkpoint": "最新 Flutter/原生桥/端到端回归（继承59/65云版范围签收；本轮FFI修改另经会话回归/strict及真实新DLL关闭重开，见validation/windows-gpu-close-reopen-20261023-01.json。）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/windows-gpu-close-reopen-20261023-01.json"
+      ]
+    },
+    {
+      "id": 62,
+      "stage": 6,
+      "original_checkpoint": "长媒体真实推理与设备内存性能（Windows本地及云主链；Android不支持本地则以云主链验收，不强求手机4h本地推理；400MB仅优化目标）（本轮真实4小时自然组合480块/播放并行/取消资源，见validation/windows-gpu-four-hour-and-cancel-20261023-01.json。）",
+      "current_checkpoint": "长媒体真实推理与设备内存性能（Windows本地及云主链；Android不支持本地则以云主链验收，不强求手机4h本地推理；400MB仅优化目标）（本轮真实4小时自然组合480块/播放并行/取消资源，见validation/windows-gpu-four-hour-and-cancel-20261023-01.json。）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Explicit native follow-up acceptance with current user scope decision for33",
+      "evidence": [
+        "validation/windows-gpu-four-hour-and-cancel-20261023-01.json"
+      ]
+    },
+    {
+      "id": 63,
+      "stage": 6,
+      "original_checkpoint": "完整App取消、异常和重启验收；Windows本地离线可用、Android无可用本地能力时明确离线不可用（真实GPU取消/中断续推及本轮WM_CLOSE/冷重开通过，见validation/windows-gpu-close-reopen-20261023-01.json；不宣称所有旧卡死已根治。）",
+      "current_checkpoint": "完整App取消、异常和重启验收；Windows本地离线可用、Android无可用本地能力时明确离线不可用（真实GPU取消/中断续推及本轮WM_CLOSE/冷重开通过，见validation/windows-gpu-close-reopen-20261023-01.json；不宣称所有旧卡死已根治。）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Explicit native follow-up acceptance with current user scope decision for33",
+      "evidence": [
+        "validation/windows-gpu-close-reopen-20261023-01.json"
+      ]
+    },
+    {
+      "id": 64,
+      "stage": 6,
+      "original_checkpoint": "Windows 最终发布包及启动验证（同源2c5安装程序/ZIP、标准目录安装、Explorer可见启动与正常关闭后冷启动通过；本机交付包，人工试听/完整GUI另列，不声称商店公开发布。见validation/windows-2c5e7a2e-install-and-gui-20261019-01.json及新包接口/EOF收条）",
+      "current_checkpoint": "Windows 最终发布包及启动验证（同源2c5安装程序/ZIP、标准目录安装、Explorer可见启动与正常关闭后冷启动通过；本机交付包，人工试听/完整GUI另列，不声称商店公开发布。见validation/windows-2c5e7a2e-install-and-gui-20261019-01.json及新包接口/EOF收条）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/windows-2c5e7a2e-install-and-gui-20261019-01.json"
+      ]
+    },
+    {
+      "id": 65,
+      "stage": 6,
+      "original_checkpoint": "Android 最终 APK 及安装验证（同源2c5实际构建、原生/签名守门、保数据更新、已装SHA和默认就绪/前后台返回通过；开发签名，实际录音/试听另列。见validation/android-final-integration-2c5e7a2e-20261019-01.json）",
+      "current_checkpoint": "Android 最终 APK 及安装验证（同源2c5实际构建、原生/签名守门、保数据更新、已装SHA和默认就绪/前后台返回通过；开发签名，实际录音/试听另列。见validation/android-final-integration-2c5e7a2e-20261019-01.json）",
+      "current_scope_accepted": true,
+      "acceptance_basis": "Existing published cloud-client accepted scope plus relevant impact regressions, not a fresh all-platform installation",
+      "evidence": [
+        "validation/cloud-client-current-scope-baseline-20261021-01.json",
+        "validation/android-final-integration-2c5e7a2e-20261019-01.json"
+      ]
+    }
+  ],
+  "baseline_provenance": {
+    "source": "D:/Projects/Linewise/validation/cloud-client-current-scope-signoff-20261021-01.json",
+    "copied_to": "validation/cloud-client-current-scope-baseline-20261021-01.json",
+    "sha256": "b5bd7dbf156ffa81be0b7e287e24b1abc93f610aee858f4139c4ef4f73cb2ff7",
+    "historical_count": "59/65",
+    "case_union": 306,
+    "initial_failures_and_local_skips_retained": true
+  },
+  "targeted_final_review": {
+    "stages_1_to_3": "Independent read-only review: real startup27 interfaces, DLL/RPC replay, CTC/Silero/source coverage, actual GUI/ranges and user4/4, no current-scope blocker",
+    "stages_4_to_6": "Independent read-only review: real cloud GUI and persistent learning, 480-block CUDA long run, cancel/close/reopen, integrated regression failure+repair union, actual package bytes and published server digests, no current-scope blocker",
+    "new_tests_or_models_this_closeout": false
+  },
+  "current_evidence": [
+    "validation/native-playback-failure-classification-20261024-01.json",
+    "validation/android-playback-failure-classification-20261024-01.json",
+    "validation/integrated-v2-regression-20261024-01.json",
+    "validation/native-v2-client-packages-a7d2c85f-20261024-01.json",
+    "validation/github-prerelease-a7d2c85f-20261024-01.json",
+    "validation/natural-txt-human-listening-20261024-01.json"
+  ],
+  "limits": [
+    "Completion is the user-approved current geek scope; precise word timing/highlighting deferred, not passed.",
+    "Natural TXT human evidence is one 25-second English Windows sample:5 source sentences/4 units/one merged coarse unit.",
+    "Normal new packages were not installed over formal user data; prior actual-main/device acceptance and impact-based source/runtime/component evidence are distinguished.",
+    "Android uses existing developer certificate; target-device/local ASR support is not universal.",
+    "No maximum audible stop latency, universal codec, general no-leak,400MB ceiling or all historical hangs fixed claim.",
+    "First failing tools/tests and corrected follow-ups are retained; integrated Rust coverage is a union of full run plus corrected49, not first-run all-zero.",
+    "Historical corresponding-source/license completeness questions remain recorded; byte/notice checks are not legal approval."
+  ],
+  "deferred": [
+    "Precise word timing and highlighting",
+    "Additional languages/platform native offline support and local-text/Ollama enhancements outside the accepted raw-English scope",
+    "Commercial server, accounts, payment, sync and training governance"
+  ],
+  "closeout_document_gate": {
+    "actual_exit": 0,
+    "paired_documents": 23,
+    "full_content_equivalence_claimed": false,
+    "evidence": "target/final-listening-closeout-20261024-01/document-drift.log"
+  }
+}

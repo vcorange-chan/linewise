@@ -1,25 +1,13 @@
-# 唯一剩余模块：自然 TXT 人工试听（最后进行）
+# 自然 TXT 人工试听已完成（4/4）
 
-当前64/65（98.5%）。本卡是具体任务，不需要读全项目、历史会话或运行模型。未经用户实际回答，不得勾选通过。
+2026-10-24：本期六阶段65/65按用户确认范围收口。本卡已完成，不再启动原试听会话、不重跑模型或SDK。
 
-## 已完成，直接复用
+- 用户四条原始反馈及正常关闭：`validation/natural-txt-human-listening-20261024-01.json`。25秒、5原句、4播放单元，最后1粗块合并两原句；逐个确认首尾完整、不串句、不重播。
+- 用户明确回复“本期以句级收口，逐词留后续”，登记`Productmanager/docs/02-用户决策记录.md`第87条ADR-CODEX-14。精确词时间/高亮仍未核定、保持关闭，不把本期完成称为词级成功。
+- 全部当前检查点及证据边界：`validation/geek-six-phase-completion-audit-20261024-01.json`。历史云基线的原件已镜像为`validation/cloud-client-current-scope-baseline-20261021-01.json`，接手者不需读取另一个工作树。
+- 正常发布包源码a7d2c85f；GitHub预发布`geek-preview-20261024-a7d2c85f`三个安装包与校验文件均已验证服务器SHA-256。人工使用的09009aea生产lib/crates与发布源码无差异，无需重建或重传安装包。master仍f236f34f未合并。
+- 人工私例`target/natural-txt-listen-20261024-02`已正常关闭（native/workspace完成，进程消失；交互启动器未保留OS退出码，不记为0）。自动开闭及两进程真实播放的退出0仍是独立证据。
+- 冻结开发目录`C:/Users/1/Documents/OMP/working/windows-offline-20261022/listening-runtime-09009aea`、私例及其引用的原始音频暂保留；不要重复执行旧open脚本或清理证据。
+- 新包没有覆盖安装正式用户资料；Android开发证书、目标设备/已测后端、历史工具失败及依赖源码对应问题继续保留。不声称所有设备离线、全部编码、通用无泄漏或所有旧卡死根治。
 
-- Windows英文、原文原声、无翻译。25秒真实课堂TXT已通过CTC→Silero→句界→保存→冷重开；5原句形成4播放单元，最后单元合并两句。
-- 09009aea播放器修复通过57关联控制、Android同MPEG4实机、Windows四单元和模式往返/冷重开、正常关窗；本轮未重跑模型或云请求。
-- 正常两端候选固定a7d2c85f；实际包摘要见 `D:/Projects/Linewise-integration-20261020/validation/native-v2-client-packages-a7d2c85f-20261024-01.json`。用户授权的新预发布geek-preview-20261024-a7d2c85f已公开，四个下载文件的服务器SHA-256均已核对。master仍f236f34f；接手者不合并、不再次发布、不覆盖安装。
-
-## 用户方便后做什么
-
-1. 只读本卡；如需查证，再读 `D:/Projects/Linewise-integration-20261020/validation/natural-txt-listening-opening-close-20261024-01.json`。不用构建或重新制课。
-2. 执行 `C:/Users/1/Documents/OMP/working/windows-offline-20261022/open-natural-txt-listening-20261024.ps1`。这是独立开发试听入口，打开私有复制库，初始暂停、正文隐藏，无自动播放/验收。
-3. 引导用户逐个播放4单元，确认句首、尾词完整、不混入邻句、自然停且不自启。第1单元结尾today；第2单元开头Um、结尾strong；第3单元开头Anyways、结尾surfaces；第4单元包含最后两原句是预期的粗范围回退。
-4. 只按用户真实听感记录逐条通过或问题；不把自动时钟当听感。正常关闭窗口后再保存用户答复与证据。若有失败，交回主代理定位，不自行调毫秒阈值、重跑模型或补造词时间。
-
-## 精确边界
-
-- 工作树 `D:/Projects/Linewise-integration-20261020`，分支 `codex/native-integration-20261020`。接手者不合并、不发布。
-- 冻结开发运行目录 `C:/Users/1/Documents/OMP/working/windows-offline-20261022/listening-runtime-09009aea`。正常包构建不会覆盖它；启动脚本会核对exe/FFI/AOT摘要。
-- 未打开的人类私例 `target/natural-txt-listen-20261024-02`；若已有listening-session.json，不覆盖旧证据，由主代理准备新复制件。
-- 私库引用 `D:/Projects/Linewise-ctc-boundary-20261024/target/natural-txt-v2-20261024-01` 原始音频，试听结束前不清理该目录。
-- 词时间未核定，逐词高亮/精确声音清洗仍关闭；句级试听通过不能冒称逐词通过。#33仍开放。
-- 不操作正式用户数据库/服务设置。类似短样本低内存已获批准，但本任务无需任何推理。周剩余<20%停止新开发，留此小卡交接。
+以后仅凭新的具体模块任务卡开展逐词、其他语种、Ollama增强等后续工作；不要因自动目标续跑重新开始已完成批次。

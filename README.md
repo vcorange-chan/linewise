@@ -1,5 +1,7 @@
 # Linewise
 
+2026-10-24：[a7d2c85f极客预发布](https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261024-a7d2c85f)已提供Windows安装包／便携ZIP与Android APK。当前用户确认范围六阶段65/65完成，自然TXT句级／粗块人工试听4/4；精确逐词高亮按ADR-CODEX-14留后续，未核定能力仍关闭。配置教学见[使用指南](docs/geek-configuration-guide.md)，实际范围与保留限制见[收口审计](validation/geek-six-phase-completion-audit-20261024-01.json)。
+
 产品与架构位于 `Productmanager/docs`；当前进度、已确认边界和下一步见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
 Windows/Android 极客测试版 78c4d861 已发布，安装附件统一使用 Linewise 名称；当前以用户配置的第三方云识别制课为主，共用 Rust app、SQLite、学习记录与持久任务队列。下载见 [GitHub Releases](https://github.com/vcorange-chan/linewise/releases)。完整流程仍按 [PROGRESS.md](PROGRESS.md) 分项验收，不能由接线或模块回归推断全部完成。客户端结构与平台验证入口见 [客户端说明](apps/linewise_app/README.md)。

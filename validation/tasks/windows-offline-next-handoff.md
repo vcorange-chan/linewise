@@ -1,5 +1,7 @@
 # Windows 原生离线接续 — 2026-10-23
 
+2026-10-24最新收口：用户自然TXT四单元人工试听4/4通过，并明确“本期以句级收口，逐词留后续”（ADR-CODEX-14、第87条）。当前65/65仅指该明确范围，词级可靠性未提升。本文件下文为旧批次历史，旧“未试听／仅句级不能关闭原逐词项”不再作为本期排期要求；勿重跑。见validation/natural-txt-human-listening-20261024-01.json与validation/geek-six-phase-completion-audit-20261024-01.json。
+
 - **2026-10-24 e80f5295两端正常管理补丁包已构建并验包，仍63/65。** Windows ZIP/setup实际18组件与清单一致，FFI同b51真实删除验收，正常AOT区别开发工具、GPU worker复用；Android双ABI/16KiB/原生字节及既定开发证书签名通过。未安装/发布，不代签Android删除/真人/新TXT。Windows22相关回归与真实两进程清理证据保留，TXT V2仍在独立分支698fb75待真实运行。另落实用户周剩余<20%停止及模块卡交接规则。见validation/client-management-packages-e80f5295-20261024-01.json和validation/tasks/LOW_TOKEN_HANDOFF.md。
 
 - **2026-10-24 Windows课程真删除实际原生复验通过，仍63/65。** 固定b51dd08私库/真实FFI与MediaKit：视频320×240、音频时钟推进；经课程列表删除后课程/学习消失，受管raw/clean/视频副本三文件均不存在，课程本地pending/completed为0；原文件及另一课不变。两OS进程均正常Shell收尾并退出0，冷重开无复活、0新增合成请求。此前残留书签的原始记录保留；本轮只用本机合成文字服务，不代签模型/试听/Android删除或正常main安装包。见validation/course-removal-windows-native-20261024-02.json。

@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "status": "four_sentence_or_coarse_units_passed_by_user",
+  "recorded_utc": "2026-10-24T15:37:17.0678302+10:00",
+  "client_date": "2026-10-24",
+  "source_commit": "09009aea9fc38a54ef54e151b048460e3471f587",
+  "published_package_source": "a7d2c85f91173690ed44e6c1ea183062352a9d40",
+  "production_source_equal_between_listened_and_published": true,
+  "course_id": "fcb628fd7f20e115b6eec2088752130714fd012cac1d1917da23e2ee3d3ac348",
+  "session_pid": 31992,
+  "human_confirmed_units": 4,
+  "total_playable_units": 4,
+  "source_sentences": 5,
+  "coarse_units": 1,
+  "human_observations": [
+    {
+      "unit_index": 0,
+      "start_ms": 22,
+      "end_ms": 2242,
+      "question_id": "call_50d1db9c39a5427c877e719b0d13d0ad",
+      "question": "First unit: Definitely and today complete, no following sentence, no self-restart after natural pause",
+      "user_answer": "首尾完整，不串句，停后安静",
+      "result": "passed_by_user"
+    },
+    {
+      "unit_index": 1,
+      "start_ms": 2742,
+      "end_ms": 4582,
+      "question_id": "call_1d9f05f4f10241fdbb0658b5b37df1a4",
+      "question": "Second unit: Um and strong complete; no today or Anyways; no self-restart after natural pause",
+      "user_answer": "首尾完整，不串句，停后安静",
+      "result": "passed_by_user"
+    },
+    {
+      "unit_index": 2,
+      "start_ms": 4722,
+      "end_ms": 9542,
+      "question_id": "call_936b201b568c4e8ea127633fe7439364",
+      "question": "Third unit: Anyways and surfaces complete, no adjacent sentence or self-restart after natural pause",
+      "user_answer": "首尾完整，不串句，停后安静",
+      "result": "passed_by_user"
+    },
+    {
+      "unit_index": 3,
+      "start_ms": 9662,
+      "end_ms": 24662,
+      "source_sentences": 2,
+      "question_id": "call_edf28a4c2c5f47f7a8baab965ca08703",
+      "question": "Final coarse unit: We have seen and opposite edges complete; no obvious missing/repeated audio; natural stop without self-restart",
+      "user_answer": "整段完整，末尾正常停住，不重播",
+      "result": "passed_by_user"
+    }
+  ],
+  "full_source_characters": 316,
+  "word_timing_verified": false,
+  "word_level_highlight_acceptance_performed": false,
+  "human_mode_loop_acceptance_this_session": false,
+  "normal_close": {
+    "state": "closed",
+    "native_close_completed": true,
+    "workspace_close": "completed",
+    "actual_process_absent": true,
+    "exit_code": null,
+    "exit_code_not_captured_by_interactive_launcher": true
+  },
+  "errors": [],
+  "database_integrity_and_unchanged_foundation_counts": {
+    "listening": {
+      "counts": {
+        "native_stages": 1,
+        "native_execution_processes": 1,
+        "raw_responses": 1,
+        "reading_drafts": 1,
+        "sentences": 4,
+        "materials": 1,
+        "course_provenance": 1
+      },
+      "quick_check": "ok",
+      "foreign_key_errors": []
+    },
+    "original": {
+      "counts": {
+        "native_stages": 1,
+        "native_execution_processes": 1,
+        "raw_responses": 1,
+        "reading_drafts": 1,
+        "sentences": 4,
+        "materials": 1,
+        "course_provenance": 1
+      },
+      "quick_check": "ok",
+      "foreign_key_errors": []
+    }
+  },
+  "original_model_artifacts_unchanged": true,
+  "new_model_inference": false,
+  "external_requests_basis": "Empty registry/credentials and audited allowed queries/playback bookmark writes; not network capture",
+  "private_session_evidence": {
+    "path": "D:\\Projects\\Linewise-integration-20261020\\target\\natural-txt-listen-20261024-02\\listening-session.json",
+    "bytes": 4905,
+    "sha256": "64a825907125da0d78cf0fe23900928876169db318a3b78a6951cfbc40db2be7"
+  },
+  "human_source_evidence": {
+    "path": "D:\\Projects\\Linewise-integration-20261020\\target\\natural-txt-listen-20261024-02\\human-observations.json",
+    "bytes": 2136,
+    "sha256": "b46111843e1f151398ce8b8f00182d283478694966542052557d0e8ab5c74c3e"
+  },
+  "audit_evidence": {
+    "path": "D:\\Projects\\Linewise-integration-20261020\\target\\natural-txt-listen-20261024-02\\listening-requests.jsonl",
+    "bytes": 1382026,
+    "sha256": "d972ee6c4261fbf51763b9576b8102eac36e803e3929560da5591b04b3a46e68"
+  },
+  "close_driver_history": "First text-only UI close returned coordinate geometry unavailable; refreshed screenshot/accessibility and one normal Close retry completed. No forced termination.",
+  "scope": "One real 25-second English classroom TXT course, sentence/coarse-range listening only. No new inference, physical pause precision or word timing certification.",
+  "remaining": "Precise word timing and word highlighting deferred by explicit user decision; not part of this release acceptance",
+  "release_scope_decision": {
+    "question_id": "call_e74bfe67b9484cb39a9bfba9fe7841c9",
+    "user_answer": "本期以句级收口，逐词留后续",
+    "decision": "ADR-CODEX-14",
+    "client_date": "2026-10-24",
+    "word_timing_claimed": false
+  }
+}

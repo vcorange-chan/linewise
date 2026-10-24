@@ -1,5 +1,7 @@
 # 六阶段进度
 
+- **2026-10-24 本期六阶段收口：65/65（100%，仅指用户确认的本期范围）。** 用户已逐项试听自然TXT四单元并确认首尾完整、不串句、不自行重播，最后合并两原句的粗块整段正常；窗口正常收尾、原件和基础表不变。用户随后明确“本期以句级收口，逐词留后续”，登记ADR-CODEX-14，关闭#33本期句级部分；精确词时间/逐词高亮未通过、仍关闭且留后续，不作无证100%能力承诺。a7d2c85f已在GitHub预发布，包代码及摘要不变，不重建、不覆盖安装；master仍f236f34f。实际验收限已测素材/设备与后端；Android开发证书、正常新包未覆盖正式资料、历史工具失败及依赖源码对应限制继续公开。见validation/natural-txt-human-listening-20261024-01.json和validation/geek-six-phase-completion-audit-20261024-01.json。
+
 - **2026-10-24 用户授权的新候选已公开到GitHub预发布，仍64/65。** 发布geek-preview-20261024-a7d2c85f，固定构建源码a7d2c85f；Windows安装包/便携ZIP、Android APK及SHA256SUMS四文件均已上传，GitHub服务器SHA-256与本地已验包摘要一致。说明明确自然TXT人工试听待完成、逐词时间未核定，不以发布冒充验收通过。旧78c4d861预发布保留，master仍f236f34f，未合并或执行安装。见validation/github-prerelease-a7d2c85f-20261024-01.json及validation/releases/geek-preview-20261024-a7d2c85f.md；下载：https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261024-a7d2c85f 。
 
 - **2026-10-24 a7d2c85f正常两端候选已更新，自动工作收口，仍64/65（98.5%）。** 固定源码含09009aea播放错误分类修复及已通过的两端实际回归。Windows标准ZIP/setup构建210秒，实际68文件、15原生清单组件及FFI/AOT检查通过，FFI仍b8e、GPU worker仍e820、无用户Python依赖；Android标准双ABI APK增量64秒，签名/16KiB门通过，实际原生组件与b619逐字节不变，两ABI正常AOT均已更新。正常包没有安装或发布，master f236f34f及b619旧包不变，平板已恢复原78普通Main。无新增模型或供应商请求，最后人工试听私例仍未打开；句级/粗块试听留到用户方便时，未核定的词时间保持关闭，不冒充逐词通过。见validation/native-v2-client-packages-a7d2c85f-20261024-01.json；下一任务仅validation/tasks/HANDOFF-TXT-V2-LISTEN.md，不重跑模型/SDK/全量回归。
@@ -79,7 +81,7 @@
 |---|---:|---:|---|
 | 1 契约与平台风险 | 11/11 | 100% | ██████████ |
 | 2 真实制课链 | 12/12 | 100% | ██████████ |
-| 3 媒体与播放 | 9/10 | 90% | █████████░ |
+| 3 媒体与播放 | 10/10 | 100% | ██████████ |
 | 4 Windows 学习闭环 | 11/11 | 100% | ██████████ |
 | 5 Android 产品化 | 11/11 | 100% | ██████████ |
 | 6 稳定与发布 | 10/10 | 100% | ██████████ |
@@ -109,7 +111,7 @@
 - [x] 真实进程断点恢复与有证据的用户重试
 - [x] 配置真实外部服务后的全链调用验收（云ASR主链及Windows本地离线制课；Android本地能力不支持则移除选项）（本轮Windows原生GPU离线短课已验，见validation/windows-gpu-offline-gui-import-20261022-01.json；云基线保留。）
 - [x] 取消、恢复及失败重试在实际界面形成闭环（本地30秒chunk前缀续推；云请求按实际证据恢复，不自动重发结果未知请求）（本轮75秒真实GPU前缀续推补验，见validation/windows-gpu-cancel-recovery-20261023-01.json。）
-- [x] TXT 强制对齐完整链与降级阅读稿（自然课堂TXT真实CTC/Silero、全文保留、四单元GUI/原生播放及冷重开自动通过；逐词未核定、人工试听仍留#33，见validation/natural-txt-v2-gui-runtime-20261024-01.json）
+- [x] TXT 强制对齐完整链与降级阅读稿（自然课堂TXT真实CTC/Silero、全文保留、四单元GUI/原生播放及冷重开自动通过；人工试听4/4已签收；精确逐词按ADR-CODEX-14留后续，见validation/natural-txt-human-listening-20261024-01.json）
 - [x] 文件ASR与实时听写独立配置、凭据保存与重启可用（新增；用户配置保存确认、711覆盖更新后两用途和实时模型仍保留，见validation/speech-config-persistence-acceptance-20261018-01.json；服务商新增适配与实际录音另验）
 - [x] OpenAI／ElevenLabs／豆包文件ASR共用模块接入与API可用性：统一输出后复用Whisper制课流程，不逐家重跑全客户端或构建（新增，原建议62–64合并；模块11项合同+共享队列/SQLite及重放3项通过，API可用性由用户确认；不是OMP真实账号整课或最终包验收）
 
@@ -124,7 +126,7 @@
 - [x] 两端实际播放器加载原视频和处理音轨（Windows实际视频+外接clean轨长测及Android已装8d真实视频课程/用户画面声音与模式往返验收；见validation/android-video-device-20261020-01.json，不代签逐词TXT或停止精度）
 - [x] 句末暂停功能与状态一致性验收（ADR-CODEX-05 功能级：不截词不串句+状态无竞态+人工试听；五份用户试听5/5，模式往返/循环临界暂停及原生/入口状态检查见validation/playback-functional-v3-signoff-20261019-01.json；原 engine_boundary_v2 毫秒级口径仅基线，不作为本次证明）
 - [x] 实际 AB 循环和速度切换验收
-- [ ] TXT 对齐后逐词/逐句播放验收
+- [x] TXT 对齐后句级／粗块播放验收（原项“逐词／逐句”；用户2026-10-24以ADR-CODEX-14明确本期句级收口、精确逐词延期。自然课堂四单元人工4/4确认完整、不串句、不重播，正常关闭完成；见validation/natural-txt-human-listening-20261024-01.json。不冒称词级可靠。）
 
 ## 4 Windows 学习闭环
 
