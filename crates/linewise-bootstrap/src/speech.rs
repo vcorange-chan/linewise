@@ -939,9 +939,12 @@ async fn process_audio_with_context(
         }
     }
     if let Some(job) = app.active_processing_job()? {
-        if crate::processing_queue::audio_sentence_policy_for_job(&job)
+        if (crate::processing_queue::audio_sentence_policy_for_job(&job)
             .map_err(AppError::Invalid)?
             .is_some()
+            || crate::processing_queue::course_preparation_for_job(&job)
+                .map_err(AppError::Invalid)?
+                .is_some_and(|s| s.text_batch_recipe.is_some()))
             && !matches!(execution, AudioExecution::Offline(_))
         {
             app.enable_course_batch_stages(

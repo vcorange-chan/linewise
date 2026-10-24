@@ -164,6 +164,7 @@ impl Fixture {
     }
     fn request(&self) -> PrepareCourseRequest {
         PrepareCourseRequest {
+            text_batch_recipe: None,
             batch_review: None,
             request_id: "019a0000-0000-7000-8000-000000008811".into(),
             material_id: "course".into(),
@@ -501,6 +502,7 @@ fn candidate_render_failure_preserves_stable_processed_baseline_not_whole_course
         let selected = fixture.app.media_assets("course").unwrap().unwrap();
         let original_course = serde_json::to_value(fixture.app.course("course").unwrap()).unwrap();
         let spec = linewise_app::preparation::CoursePreparationSpec {
+            text_batch_recipe: None,
             target_language: "zh".into(),
             translation_recipe:
                 linewise_app::preparation::PreparationTranslationRecipe::NeighborContextV1,
@@ -550,6 +552,7 @@ fn candidate_media_checks_unpublished_snapshot_without_live_course_and_cancel_st
     futures::executor::block_on(async {
         let mut fixture = Fixture::new();
         let spec = linewise_app::preparation::CoursePreparationSpec {
+            text_batch_recipe: None,
             target_language: "zh".into(),
             translation_recipe:
                 linewise_app::preparation::PreparationTranslationRecipe::NeighborContextV1,

@@ -261,6 +261,7 @@ fn prepare_media_failure_preserves_text_then_cold_resume_rebuilds_clean_from_raw
         ProcessingCommand::Prepare {
             translation_recipe: None,
             request: linewise_app::preparation::PrepareCourseRequest {
+                text_batch_recipe: None,
                 batch_review: None,
                 request_id: id.into(),
                 material_id: material.clone(),
@@ -346,6 +347,7 @@ fn subtitle_only_prepare_does_not_manufacture_media_and_play_is_specific() {
         ProcessingCommand::Prepare {
             translation_recipe: None,
             request: linewise_app::preparation::PrepareCourseRequest {
+                text_batch_recipe: None,
                 batch_review: None,
                 request_id: "019a0000-0000-7000-8000-000000000965".into(),
                 material_id: material.clone(),
@@ -377,6 +379,7 @@ fn optional_audio_preparation_finishes_text_translation_and_media_in_one_parent(
     let mut command = audio(&files, pcm.clone(), id);
     if let ProcessingCommand::AudioSource { request, .. } = &mut command {
         request.preparation = Some(CoursePreparationSpec {
+            text_batch_recipe: None,
             batch_review: None,
             target_language: "zh".into(),
             translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
@@ -483,6 +486,7 @@ fn background_preparation_replaces_text_audio_together_without_losing_live_playb
     let mut command = audio(&files, pcm, id);
     if let ProcessingCommand::AudioSource { request, .. } = &mut command {
         request.preparation = Some(CoursePreparationSpec {
+            text_batch_recipe: None,
             batch_review: None,
             target_language: "zh".into(),
             translation_recipe: PreparationTranslationRecipe::NeighborContextV1,

@@ -264,6 +264,7 @@ fn one_text_model_can_group_and_translate_with_unconfigured_cleanup_preserving_o
     .unwrap();
     let course = futures::executor::block_on(app.prepare_course(
         PrepareCourseRequest {
+            text_batch_recipe: None,
             request_id: "019a0000-0000-7000-8000-000000000065".into(),
             material_id: result.material_id,
             target_language: "zh".into(),
@@ -550,6 +551,7 @@ fn optional_preparation_unknown_keeps_the_explicitly_preserved_original_course()
     .unwrap();
     let _ = futures::executor::block_on(app.prepare_course(
         PrepareCourseRequest {
+            text_batch_recipe: None,
             request_id: "019a0000-0000-7000-8000-000000000066".into(),
             material_id: result.material_id.clone(),
             target_language: "zh".into(),

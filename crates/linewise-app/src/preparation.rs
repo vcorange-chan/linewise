@@ -21,6 +21,8 @@ pub struct PrepareCourseRequest {
     pub target_language: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batch_review: Option<BatchReviewSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_batch_recipe: Option<linewise_core::text_batch::BatchTextRecipe>,
 }
 use linewise_core::course_batch_publication::CourseBatchAnalysisUpdate;
 pub use linewise_core::course_batches::{
@@ -263,6 +265,49 @@ fn candidate_mute_plan(
     Ok(linewise_core::mute::MuteSpans { spans })
 }
 impl PreparedCourseCandidate {
+    /// Trusted batch orchestration uses the same selected-text/mute projection
+    /// as the historical single-sentence preparation, without publishing first.
+    pub(crate) fn from_batch_analyses(
+        expected: linewise_core::execution::MaterialReviewSnapshot,
+        analyses: Vec<SentenceAnalysis>,
+        original_analyses: Vec<SentenceAnalysis>,
+    ) -> Result<Self, AppError> {
+        let ids = expected.material.sentence_ids();
+        if expected.analyses.len() != ids.len()
+            || expected.choices.len() != ids.len()
+            || analyses.len() != ids.len()
+            || original_analyses.len() != ids.len()
+            || expected.analyses.iter().zip(&ids).any(|(a,id)|a.as_ref().is_some_and(|a|&a.sentence_id!=id))
+            || expected
+                .choices
+                .iter()
+                .zip(&ids)
+                .any(|(a, id)| &a.sentence_id != id)
+            || analyses
+                .iter()
+                .zip(&ids)
+                .any(|(a, id)| &a.sentence_id != id)
+            || original_analyses
+                .iter()
+                .zip(&ids)
+                .any(|(a, id)| &a.sentence_id != id)
+        {
+            return Err(AppError::Invalid(
+                "batch candidate snapshot identity changed".into(),
+            ));
+        }
+        let mut snapshot = expected.clone();
+        snapshot.analyses = analyses.iter().cloned().map(Some).collect();
+        let course = crate::workspace::course_from_snapshot(&snapshot)?;
+        let mute_spans = candidate_mute_plan(&snapshot)?;
+        Ok(Self {
+            expected,
+            analyses,
+            course,
+            mute_spans,
+            original_analyses,
+        })
+    }
     fn snapshot_fallback(&self, reason: &str) -> Result<Self, AppError> {
         let ids = self.expected.material.sentence_ids();
         let analyses = self
@@ -513,6 +558,27 @@ pub(crate) fn optional_failure_detail(error: &AppError) -> String {
         ProviderError::Cancelled => "cancelled".into(),
     }
 }
+/// Dispatch-independent adoption checks reused by single and batched replies.
+/// A failed item keeps the original; this never repairs malformed operations.
+pub(crate) fn validate_cleanup_script(
+    language: &str,
+    sentence: &linewise_core::Sentence,
+    script: &EditScript,
+) -> Result<(), String> {
+    if let Err(errors) = linewise_core::validate::validate_edit_script(&sentence.raw_text, script) {
+        let details = errors
+            .iter()
+            .take(4)
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("；");
+        return Err(format!("编辑格式未通过，已保留原句；{details}"));
+    }
+    if enforce_rule_lock(&sentence.raw_text, script, &NoProperNouns).is_err() {
+        return Err("修改超出允许范围，已保留原句".into());
+    }
+    linewise_core::basic_cleanup::check_candidate(language, sentence, script).map_err(str::to_owned)
+}
 pub(crate) fn optional_cleanup_failure(error: &AppError, verification: bool) -> Option<String> {
     let base = match error {
         AppError::Provider(linewise_providers::ProviderError::Cancelled) => return None,
@@ -583,6 +649,10 @@ fn prepare_fingerprint(
     if let Some(review) = &request.batch_review {
         input["version"] = serde_json::json!(3);
         input["batch_review"] = serde_json::json!(review);
+    }
+    if let Some(batch) = request.text_batch_recipe {
+        input["version"] = serde_json::json!(4);
+        input["text_batch_recipe"] = serde_json::json!(batch);
     }
     content_hash(input.to_string().as_bytes())
 }
@@ -740,7 +810,7 @@ impl App {
     pub fn prepare_provider_identity(&self) -> &str {
         self.processing_identity_for(linewise_core::processing_queue::ProcessingOperation::Prepare)
     }
-    async fn recorded<T: serde::de::DeserializeOwned>(
+    pub(crate) async fn recorded<T: serde::de::DeserializeOwned>(
         &self,
         request: serde_json::Value,
     ) -> Result<T, AppError> {
@@ -809,24 +879,8 @@ impl App {
                 };
             }
         };
-        if let Err(errors) =
-            linewise_core::validate::validate_edit_script(&sentence.raw_text, &script)
-        {
-            let details = errors
-                .iter()
-                .take(4)
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join("；");
-            return reject(&format!("编辑格式未通过，已保留原句；{details}"));
-        }
-        if enforce_rule_lock(&sentence.raw_text, &script, &NoProperNouns).is_err() {
-            return reject("修改超出允许范围，已保留原句");
-        }
-        if let Err(reason) =
-            linewise_core::basic_cleanup::check_candidate(language, sentence, &script)
-        {
-            return reject(reason);
+        if let Err(reason) = validate_cleanup_script(language, sentence, &script) {
+            return reject(&reason);
         }
         let edited = apply_edit_script(&sentence.raw_text, &script);
         if edited == sentence.raw_text || !progress.individual_verification {
@@ -926,6 +980,25 @@ impl App {
             sentence_hash: linewise_core::cachekey::sentence_hash(text),
             context: Some(context),
         })
+    }
+    pub(crate) fn batch_translation_cache_key(
+        &self,
+        source: &str,
+        target: &str,
+        text: &str,
+        before: &str,
+        after: &str,
+    ) -> Result<linewise_core::cache::TranslationCacheKey, AppError> {
+        self.preparation_translation_key(
+            source,
+            target,
+            text,
+            Some(&TranslationContext {
+                version: 1,
+                before: bounded_context(before, true),
+                after: bounded_context(after, false),
+            }),
+        )
     }
     async fn preparation_translate(
         &self,
@@ -1091,7 +1164,7 @@ impl App {
         F: FnMut(CourseBatchAnalysisUpdate) -> Result<bool, AppError>,
     {
         spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
-        if spec.batch_review.is_some() {
+        if spec.batch_review.is_some() || spec.text_batch_recipe.is_some() {
             return Err(AppError::Invalid(
                 "batch review requires unpublished candidate publication".into(),
             ));
@@ -1312,6 +1385,9 @@ impl App {
         spec: &CoursePreparationSpec,
     ) -> Result<PreparedCourseCandidate, AppError> {
         spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
+        if spec.text_batch_recipe.is_some() {
+            return self.prepare_existing_text_batch(expected, spec).await;
+        }
         self.check_cancelled()?;
         let material_id = expected.material.material_id.clone();
         let ids = expected.material.sentence_ids();
@@ -1482,7 +1558,7 @@ impl App {
         F: FnOnce(&App, &crate::workspace::CourseView) -> Result<(), AppError>,
     {
         self.check_cancelled()?;
-        if request.batch_review.is_some() {
+        if request.batch_review.is_some() || request.text_batch_recipe.is_some() {
             return Err(AppError::Invalid(
                 "batch review requires candidate completion".into(),
             ));
@@ -1537,13 +1613,16 @@ impl App {
         if !valid_request_id(&request.request_id) {
             return Err(AppError::Invalid("request UUID v7 required".into()));
         }
-        let review = request.batch_review.clone().ok_or_else(|| {
-            AppError::Invalid("new candidate completion requires an explicit review mode".into())
-        })?;
+        if request.batch_review.is_none() && request.text_batch_recipe.is_none() {
+            return Err(AppError::Invalid(
+                "new candidate completion requires an explicit candidate recipe".into(),
+            ));
+        }
         let spec = CoursePreparationSpec {
             target_language: request.target_language.clone(),
             translation_recipe: recipe.unwrap_or(PreparationTranslationRecipe::NeighborContextV1),
-            batch_review: Some(review),
+            batch_review: request.batch_review.clone(),
+            text_batch_recipe: request.text_batch_recipe,
         };
         spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
         let fingerprint = prepare_fingerprint(&request, recipe, self.provider.identity());

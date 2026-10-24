@@ -910,6 +910,7 @@ fn prefix_analysis_cas_keeps_frozen_translation_target_and_rolls_back_mixed_targ
     let s = SqliteStores::open(&p).unwrap();
     let mut a = seed(&s, 9209);
     a.plan.preparation = Some(linewise_core::course_batches::CoursePreparationSpec {
+        text_batch_recipe: None,
         batch_review: None,
         target_language: "zh".into(),
         translation_recipe:

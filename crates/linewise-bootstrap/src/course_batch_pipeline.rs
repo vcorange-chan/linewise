@@ -478,32 +478,8 @@ fn original_media(
         },
     })
 }
-fn append_prefix(mut prefix: Material, mut next: Material, coarse_tail: bool) -> Material {
-    let raw_id = prefix.raw.cues.last().map_or(0, |cue| cue.id + 1);
-    let linear_id = prefix.linear.cues.last().map_or(0, |cue| cue.id + 1);
-    let cue_offset = prefix.linear.cues.len() as u32;
-    let sentence_offset = prefix.sentences.len() as u64;
-    for cue in &mut next.raw.cues {
-        cue.id += raw_id;
-    }
-    for cue in &mut next.linear.cues {
-        cue.id += linear_id;
-    }
-    for sentence in &mut next.sentences {
-        sentence.id += sentence_offset;
-        sentence.first_cue_index += cue_offset;
-        sentence.last_cue_index += cue_offset;
-    }
-    if coarse_tail {
-        if let Some(last) = next.sentences.last_mut() {
-            last.fidelity = SplitFidelity::Degraded;
-            last.words.clear();
-        }
-    }
-    prefix.raw.cues.extend(next.raw.cues);
-    prefix.linear.cues.extend(next.linear.cues);
-    prefix.sentences.extend(next.sentences);
-    prefix
+fn append_prefix(prefix: Material, next: Material, coarse_tail: bool) -> Material {
+    linewise_core::text_batch::compose_prefix(prefix, next, coarse_tail)
 }
 fn window_notice(
     issues: &[AudioBatchWindowIssue],
@@ -550,7 +526,10 @@ async fn prepare_prefix(
     let Some(spec) = &plan.preparation else {
         return Ok(());
     };
-    if spec.batch_review.is_some() || prefix.sentences.is_empty() {
+    if spec.batch_review.is_some()
+        || spec.text_batch_recipe.is_some()
+        || prefix.sentences.is_empty()
+    {
         return Ok(());
     }
     let prefix_hash = content_hash(
@@ -590,7 +569,7 @@ async fn prepare_batch_append(
         .plan
         .preparation
         .as_ref()
-        .filter(|s| s.batch_review.is_some())
+        .filter(|s| s.batch_review.is_some() || s.text_batch_recipe.is_some())
     else {
         return Ok(());
     };
@@ -668,6 +647,82 @@ async fn prepare_batch_append(
     Ok(())
 }
 
+struct PreparedPrimaryBatch {
+    next_material: Material,
+    analyses: Vec<SentenceAnalysis>,
+    prepared_media: CourseBatchPreparedMedia,
+}
+fn has_primary_batch(plan: &CourseBatchPlan) -> bool {
+    plan.preparation
+        .as_ref()
+        .is_some_and(|s| s.text_batch_recipe.is_some())
+}
+#[allow(clippy::too_many_arguments)]
+async fn prepare_primary_text_batch(
+    app: &mut App,
+    prefix: &Material,
+    raw: Subtitle,
+    degraded_ranges: Vec<std::ops::Range<u64>>,
+    plan: &CourseBatchPlan,
+    coarse_tail: bool,
+    initial_media: Option<&MediaAssets>,
+) -> Result<PreparedPrimaryBatch, AppError> {
+    let spec = plan
+        .preparation
+        .as_ref()
+        .ok_or_else(|| AppError::Invalid("text batch preparation missing".into()))?;
+    let expected_prefix = app.course_batch_snapshot(&prefix.material_id)?;
+    let expected_media = app
+        .media_assets(&prefix.material_id)?
+        .or_else(|| initial_media.cloned())
+        .ok_or_else(|| AppError::Invalid("text batch retained media missing".into()))?;
+    let mut result = app
+        .prepare_transcript_batch(linewise_app::TranscriptBatchInput {
+            prefix,
+            raw,
+            degraded_ranges,
+            spec,
+            sentence_policy: plan.sentence_policy,
+            coarse_tail,
+        })
+        .await?;
+    for (analysis, sentence) in result
+        .candidate
+        .analyses
+        .iter_mut()
+        .zip(&result.candidate.expected.material.sentences)
+    {
+        analysis.fallback_reason = window_notice(
+            &result.window_issues,
+            sentence.start_ms,
+            sentence.end_ms,
+            analysis.fallback_reason.take(),
+        );
+    }
+    note_sentence_policy(
+        &mut result.candidate.analyses,
+        &result.candidate.expected.material.sentences,
+        plan.sentence_policy,
+    );
+    let prepared = crate::media::prepare_candidate_media(
+        app,
+        result.candidate,
+        &expected_media,
+        crate::media::CandidateMediaScope::AppendOnlyPrefix,
+        &spec.target_language,
+    )
+    .await?;
+    app.check_cancelled()?;
+    Ok(PreparedPrimaryBatch {
+        next_material: result.next_material,
+        analyses: prepared.candidate.analyses,
+        prepared_media: CourseBatchPreparedMedia {
+            expected_prefix,
+            expected_media,
+            next_media: prepared.media,
+        },
+    })
+}
 fn publish_recorded_batch(
     app: &App,
     mutation: &CourseBatchAppendMutation,
@@ -914,6 +969,51 @@ pub(crate) async fn run(
             // Its complete raw response is journaled even if current work fails.
             if index + 1 < count {
                 pending = Some(start_input(index + 1, input.next_start_ms)?);
+            }
+            if has_primary_batch(&plan) && !input.recorded.subtitle.cues.is_empty() {
+                let added = input.recorded.subtitle.cues.len() as u64;
+                let ready = prepare_primary_text_batch(
+                    app,
+                    &prefix,
+                    input.recorded.subtitle,
+                    input.recorded.degraded_ranges,
+                    &plan,
+                    input.coarse_tail,
+                    initial_media.as_ref(),
+                )
+                .await?;
+                let mutation = CourseBatchAppendMutation {
+                    parent_request_id: request.idempotency_key.clone(),
+                    worker: job
+                        .worker
+                        .clone()
+                        .ok_or_else(|| AppError::Invalid("batch job has no owner".into()))?,
+                    generation: job.generation,
+                    plan: plan.clone(),
+                    batch_index: index,
+                    expected_next_index: index,
+                    next_material: ready.next_material.clone(),
+                    new_analyses: ready.analyses,
+                    initial_media: if index == 0 {
+                        initial_media.clone()
+                    } else {
+                        None
+                    },
+                    raw_evidence: vec![input.recorded.evidence],
+                    local_chunk_evidence: None,
+                    prepared_media: Some(ready.prepared_media),
+                };
+                let done = counters.text_done.load(Ordering::Acquire) + added;
+                publish_recorded_batch(
+                    app,
+                    &mutation,
+                    &progress,
+                    done,
+                    counters.received.load(Ordering::Acquire),
+                )?;
+                counters.text_done.store(done, Ordering::Release);
+                prefix = ready.next_material;
+                continue;
             }
             let added = input.recorded.subtitle.cues.len() as u64;
             let built = if input.recorded.subtitle.cues.is_empty() {
@@ -1195,10 +1295,13 @@ async fn run_recorded_inner(
     }
     let sentence_policy =
         crate::processing_queue::audio_sentence_policy_for_job(job).map_err(AppError::Invalid)?;
-    let (fingerprint, replay) = app.begin_configured_recorded_audio_recovery_with_sentence_policy(
+    let frozen_preparation =
+        crate::processing_queue::course_preparation_for_job(job).map_err(AppError::Invalid)?;
+    let (fingerprint, replay) = app.begin_configured_recorded_audio_recovery_with_preparation(
         &request,
         asr.identity(),
         sentence_policy,
+        frozen_preparation.as_ref(),
         now_ms,
     )?;
     if let Some(result) = replay {
@@ -1365,6 +1468,51 @@ async fn run_recorded_inner(
             index,
             count,
         );
+        if has_primary_batch(&plan) && !keep_original && !raw.cues.is_empty() {
+            // Current text work owns the primary account until publication;
+            // the independent native/ASR producer is still free to continue.
+            let ready = prepare_primary_text_batch(
+                app,
+                &prefix,
+                raw,
+                recorded.degraded_ranges.clone(),
+                &plan,
+                coarse_tail,
+                initial_media.as_ref(),
+            )
+            .await?;
+            let mutation = CourseBatchAppendMutation {
+                parent_request_id: request.idempotency_key.clone(),
+                worker: job
+                    .worker
+                    .clone()
+                    .ok_or_else(|| AppError::Invalid("batch job has no owner".into()))?,
+                generation: job.generation,
+                plan: plan.clone(),
+                batch_index: index,
+                expected_next_index: index,
+                next_material: ready.next_material.clone(),
+                new_analyses: ready.analyses,
+                initial_media: if index == 0 {
+                    initial_media.clone()
+                } else {
+                    None
+                },
+                raw_evidence: recorded.evidence.clone(),
+                local_chunk_evidence: recorded.local_chunk_evidence.clone(),
+                prepared_media: Some(ready.prepared_media),
+            };
+            publish_recorded_batch(
+                app,
+                &mutation,
+                &progress,
+                next as u64,
+                recorded.subtitle.cues.len() as u64,
+            )?;
+            prefix = ready.next_material;
+            consumed = next;
+            continue;
+        }
         let built = match prefetched_batch.take() {
             Some(result) => result?,
             None => {
@@ -1432,9 +1580,9 @@ async fn run_recorded_inner(
         let prepare_before_publish = plan
             .preparation
             .as_ref()
-            .is_some_and(|s| s.batch_review.is_some());
+            .is_some_and(|s| s.batch_review.is_some() || s.text_batch_recipe.is_some());
         let received_cues = recorded.subtitle.cues.len() as u64;
-        if prepare_before_publish && index + 1 < count {
+        if prepare_before_publish && !has_primary_batch(&plan) && index + 1 < count {
             let following_window = plan
                 .window(index + 1)
                 .map_err(|error| AppError::Invalid(error.into()))?;

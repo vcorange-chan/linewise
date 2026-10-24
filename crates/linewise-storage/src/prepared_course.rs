@@ -128,6 +128,7 @@ fn authorizes_prepare(command: &NewProcessingJob, material_id: &str) -> Result<(
             "material_id",
             "target_language",
             "batch_review",
+            "text_batch_recipe",
         ]
         .contains(&key.as_str())
     }) || request
@@ -138,9 +139,12 @@ fn authorizes_prepare(command: &NewProcessingJob, material_id: &str) -> Result<(
             .get("material_id")
             .and_then(serde_json::Value::as_str)
             != Some(material_id)
-        || request
+        || (request
             .get("batch_review")
             .is_none_or(serde_json::Value::is_null)
+            && request
+                .get("text_batch_recipe")
+                .is_none_or(serde_json::Value::is_null))
     {
         return Err(bad());
     }
@@ -148,6 +152,7 @@ fn authorizes_prepare(command: &NewProcessingJob, material_id: &str) -> Result<(
         "target_language":request.get("target_language"),
         "translation_recipe":prepare.get("translation_recipe").filter(|v| !v.is_null()).cloned().unwrap_or_else(|| serde_json::json!("neighbor_context_v1")),
         "batch_review":request.get("batch_review"),
+        "text_batch_recipe":request.get("text_batch_recipe"),
     })).map_err(|_| bad())?;
     spec.validate().map_err(|_| bad())
 }

@@ -110,6 +110,7 @@ fn fixture(fail_review: bool) -> (App, Arc<ContextProvider>, PrepareCourseReques
         app,
         provider,
         PrepareCourseRequest {
+            text_batch_recipe: None,
             batch_review: None,
             request_id: "019a0000-0000-7000-8000-000000009960".into(),
             material_id: "context-course".into(),

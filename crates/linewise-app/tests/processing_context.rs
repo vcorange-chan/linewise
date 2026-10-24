@@ -254,6 +254,7 @@ fn preparation_uses_the_same_context_guard_without_changing_its_existing_fingerp
         let mut app = App::new(SqliteStores::memory().unwrap(), first.clone());
         let material = app.process_subtitle(request(), 100).await.unwrap();
         let input = PrepareCourseRequest {
+            text_batch_recipe: None,
             request_id: "019a0000-0000-7000-8000-000000000153".into(),
             material_id: material.material_id,
             target_language: "zh".into(),
@@ -284,6 +285,7 @@ fn optional_unknown_rewrite_completes_original_and_cold_replay_never_resends_it(
         let mut app = App::new(SqliteStores::open(&path).unwrap(), first.clone());
         let material = app.process_subtitle(request(), 100).await.unwrap();
         let input = PrepareCourseRequest {
+            text_batch_recipe: None,
             request_id: "019a0000-0000-7000-8000-000000000154".into(),
             material_id: material.material_id,
             target_language: "zh".into(),

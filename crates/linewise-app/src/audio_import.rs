@@ -158,6 +158,22 @@ impl App {
         sentence_policy: Option<linewise_core::offline_sentences::SentenceUnitPolicy>,
         now_ms: i64,
     ) -> Result<(String, Option<CommandResult>), AppError> {
+        self.begin_configured_recorded_audio_recovery_with_preparation(
+            request,
+            asr_identity,
+            sentence_policy,
+            None,
+            now_ms,
+        )
+    }
+    pub fn begin_configured_recorded_audio_recovery_with_preparation(
+        &mut self,
+        request: &ProcessAudioRequest,
+        asr_identity: &str,
+        sentence_policy: Option<linewise_core::offline_sentences::SentenceUnitPolicy>,
+        preparation: Option<&linewise_core::course_batches::CoursePreparationSpec>,
+        now_ms: i64,
+    ) -> Result<(String, Option<CommandResult>), AppError> {
         self.check_cancelled()?;
         let configured = self.active_processing_job()?.is_none_or(|job| {
             job.command
@@ -175,6 +191,15 @@ impl App {
                 &serde_json::to_vec(&("recorded-audio-sentence-policy-v1", policy, &fingerprint))
                     .map_err(|error| AppError::Invalid(error.to_string()))?,
             ),
+        };
+        let fingerprint = if let Some(spec) = preparation.filter(|s| s.text_batch_recipe.is_some())
+        {
+            content_hash(
+                &serde_json::to_vec(&("recorded-audio-batched-preparation-v1", spec, &fingerprint))
+                    .map_err(|error| AppError::Invalid(error.to_string()))?,
+            )
+        } else {
+            fingerprint
         };
         let result = if configured {
             self.begin_import_command_with_service_identity(

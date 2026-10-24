@@ -173,6 +173,7 @@ fn fixture(reply: Reply) -> Fixture {
 }
 fn spec(mode: Option<BatchReviewMode>, target: &str) -> CoursePreparationSpec {
     CoursePreparationSpec {
+        text_batch_recipe: None,
         target_language: target.into(),
         translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
         batch_review: mode.map(|mode| BatchReviewSpec {

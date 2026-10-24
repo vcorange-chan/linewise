@@ -91,6 +91,7 @@ fn data() -> Value {
 }
 fn spec() -> CoursePreparationSpec {
     CoursePreparationSpec {
+        text_batch_recipe: None,
         target_language: "zh".into(),
         translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
         batch_review: Some(BatchReviewSpec {

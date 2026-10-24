@@ -497,6 +497,7 @@ fn recorded_parallel_fixture(outcome: ParallelOutcome) {
             pcm_path: source,
             language: "en".into(),
             preparation: Some(CoursePreparationSpec {
+                text_batch_recipe: None,
                 batch_review: None,
                 target_language: "zh".into(),
                 translation_recipe: PreparationTranslationRecipe::NeighborContextV1,

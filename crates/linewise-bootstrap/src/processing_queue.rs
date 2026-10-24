@@ -121,6 +121,36 @@ impl ProcessingCommand {
             _ => None,
         }
     }
+    fn text_batch_selection(
+        &self,
+    ) -> Option<(bool, Option<linewise_core::text_batch::BatchTextRecipe>)> {
+        match self {
+            Self::AudioSource { request, .. }
+            | Self::AudioPcm { request, .. }
+            | Self::NativeAudioSource { request, .. } => request
+                .preparation
+                .as_ref()
+                .map(|s| (!s.target_language.is_empty(), s.text_batch_recipe)),
+            Self::Prepare { request, .. } => Some((
+                !request.target_language.is_empty(),
+                request.text_batch_recipe,
+            )),
+            _ => None,
+        }
+    }
+    fn set_text_batch_recipe(&mut self, value: Option<linewise_core::text_batch::BatchTextRecipe>) {
+        match self {
+            Self::AudioSource { request, .. }
+            | Self::AudioPcm { request, .. }
+            | Self::NativeAudioSource { request, .. } => {
+                if let Some(spec) = request.preparation.as_mut() {
+                    spec.text_batch_recipe = value;
+                }
+            }
+            Self::Prepare { request, .. } => request.text_batch_recipe = value,
+            _ => {}
+        }
+    }
     fn validate_audio_preparation(&self) -> Result<(), String> {
         if let Some(spec) = self.audio_preparation() {
             spec.validate().map_err(str::to_owned)?;
@@ -239,9 +269,25 @@ impl ProcessingCommand {
         {
             return Err("invalid course batch binding".into());
         }
-        if payload.recorded_text_batch_recipe.as_deref().is_some_and(|recipe|
-            recipe!=linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
-                || (!matches!(&payload.command,Self::AudioSource{config,..}|Self::AudioPcm{config,..} if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices) && payload.command.audio_sentence_policy().is_none())) {
+        let configured_recorded = matches!(
+            &payload.command,
+            Self::AudioSource { config, .. } | Self::AudioPcm { config, .. }
+                if config.audio_text_policy() == crate::speech::AudioTextPolicy::ConfiguredTextServices
+        );
+        let has_text_recipe = payload
+            .command
+            .audio_preparation()
+            .is_some_and(|spec| spec.text_batch_recipe.is_some());
+        if payload
+            .recorded_text_batch_recipe
+            .as_deref()
+            .is_some_and(|recipe| {
+                recipe != linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
+                    || (!configured_recorded
+                        && payload.command.audio_sentence_policy().is_none()
+                        && !has_text_recipe)
+            })
+        {
             return Err("invalid recorded text batch recipe".into());
         }
         if payload.version != 1
@@ -264,6 +310,8 @@ pub struct QueueIngress {
     service_identity: String,
     text_service_identity: String,
     cue_grouping_version: u32,
+    text_batch_without_translation: bool,
+    text_batch_with_translation: bool,
     file_speech_identity: Option<String>,
     course_batch_policy: Option<linewise_core::course_batches::CourseBatchPolicy>,
     file_speech_versions: std::collections::BTreeMap<String, String>,
@@ -289,6 +337,8 @@ impl QueueIngress {
             files: app.file_command_reader(),
             service_identity: app.processing_provider_identity().to_owned(),
             cue_grouping_version: app.cue_grouping_version(),
+            text_batch_without_translation: app.text_batch_capability(false).is_some(),
+            text_batch_with_translation: app.text_batch_capability(true).is_some(),
             text_service_identity: app
                 .processing_identity_for(ProcessingOperation::TextMemory)
                 .to_owned(),
@@ -301,6 +351,49 @@ impl QueueIngress {
             file_speech_versions: app.file_speech_service_versions(),
             native_platform: None,
         }
+    }
+    fn freeze_text_batch_recipe(
+        &self,
+        command: &mut ProcessingCommand,
+        previous: Option<&ProcessingCommand>,
+    ) -> Result<(), String> {
+        let Some((translation, requested)) = command.text_batch_selection() else {
+            return Ok(());
+        };
+        if matches!(command, ProcessingCommand::AudioSource {config,..}|ProcessingCommand::AudioPcm {config,..}
+            if config.audio_text_policy()==crate::speech::AudioTextPolicy::PreserveEnglishSentencesV1)
+        {
+            return Ok(());
+        }
+        let selected = if let Some(previous) = previous {
+            let frozen = previous
+                .text_batch_selection()
+                .and_then(|(_, recipe)| recipe);
+            if requested.is_some() && requested != frozen {
+                return Err(
+                    "queue request UUID conflicts with its original text batch recipe".into(),
+                );
+            }
+            // Replaying an old None never upgrades. An outbox created before
+            // server-side admission may omit the auto-frozen Some on retry.
+            frozen
+        } else {
+            let supported = if translation {
+                self.text_batch_with_translation
+            } else {
+                self.text_batch_without_translation
+            };
+            if requested.is_some() && !supported {
+                return Err(
+                    "configured text service does not support the requested batch recipe".into(),
+                );
+            }
+            requested.or_else(|| {
+                supported.then_some(linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV1)
+            })
+        };
+        command.set_text_batch_recipe(selected);
+        Ok(())
     }
     pub fn with_native_platform(
         mut self,
@@ -347,11 +440,10 @@ impl QueueIngress {
     }
     pub(crate) fn prepare_admission(
         &self,
-        command: ProcessingCommand,
+        mut command: ProcessingCommand,
         now_ms: i64,
         control: &ProcessControl,
     ) -> Result<PreparedAdmission, String> {
-        command.validate_audio_preparation()?;
         if !linewise_core::execution::valid_request_id(command.request_id()) {
             return Err("request UUID v7 required".into());
         }
@@ -359,6 +451,8 @@ impl QueueIngress {
         let previous_payload = existing
             .as_ref()
             .and_then(|job| ProcessingCommand::decode(job).ok());
+        self.freeze_text_batch_recipe(&mut command, previous_payload.as_ref().map(|p| &p.command))?;
+        command.validate_audio_preparation()?;
         let explicit_audio_identity = command.explicit_identity(&self.text_service_identity)?;
         let previous_cloud = previous_payload
             .as_ref()
@@ -414,7 +508,7 @@ impl QueueIngress {
             file_speech: file_speech.clone(),
             recorded_text_batch_recipe: if let Some(previous) = &previous_payload {
                 previous.recorded_text_batch_recipe.clone()
-            } else if command.audio_sentence_policy().is_some() || matches!(&command, ProcessingCommand::AudioSource { config, .. } | ProcessingCommand::AudioPcm { config, .. } if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices) {
+            } else if command.audio_sentence_policy().is_some() || command.audio_preparation().is_some_and(|s|s.text_batch_recipe.is_some()) || matches!(&command, ProcessingCommand::AudioSource { config, .. } | ProcessingCommand::AudioPcm { config, .. } if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices) {
                 Some(linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE.into())
             } else { None },            course_batch_policy: if let Some(previous) = &previous_payload {
                 previous.course_batch_policy
@@ -1359,7 +1453,7 @@ async fn execute_command(
             request,
             translation_recipe,
         } => {
-            let course = if request.batch_review.is_some() {
+            let course = if request.batch_review.is_some() || request.text_batch_recipe.is_some() {
                 let target_language = request.target_language.clone();
                 let parent = job.clone();
                 app.prepare_course_candidate_with_completion(
@@ -1520,7 +1614,7 @@ fn reviewed_batches_adopted(
     result: &linewise_app::contract::CommandResult,
     spec: &linewise_core::course_batches::CoursePreparationSpec,
 ) -> Result<bool, AppError> {
-    if spec.batch_review.is_none() {
+    if spec.batch_review.is_none() && spec.text_batch_recipe.is_none() {
         return Ok(false);
     }
     let Some(cursor) = app.course_batch_cursor(&result.material_id)? else {
@@ -2104,6 +2198,7 @@ mod reviewed_batch_completion_tests {
         );
         let (result, _, _) = fixture();
         let mut spec = linewise_core::course_batches::CoursePreparationSpec {
+            text_batch_recipe: None,
             target_language: "zh".into(),
             translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
             batch_review: None,

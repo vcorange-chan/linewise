@@ -118,6 +118,7 @@ fn fixture(fault: Fault) -> (App, Arc<Provider>, Arc<dyn CheckpointRepo>, Materi
 }
 fn spec() -> CoursePreparationSpec {
     CoursePreparationSpec {
+        text_batch_recipe: None,
         target_language: "zh".into(),
         translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
         batch_review: None,

@@ -97,6 +97,7 @@ fn fixture(
     };
     stores.materials.put(&material).unwrap();
     let request = PrepareCourseRequest {
+        text_batch_recipe: None,
         batch_review: None,
         request_id: "019a0000-0000-7000-8000-000000009955".into(),
         material_id: material.material_id.clone(),

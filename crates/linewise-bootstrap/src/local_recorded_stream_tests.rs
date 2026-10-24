@@ -46,6 +46,7 @@ struct Text {
     degrade: bool,
     review_failure: Option<bool>,
     reviews: AtomicUsize,
+    batching: bool,
 }
 #[async_trait]
 impl RawProvider for Text {
@@ -59,9 +60,46 @@ impl RawProvider for Text {
             1
         }
     }
+    fn text_batch_capability(
+        &self,
+        mt: bool,
+    ) -> Option<linewise_core::text_batch::TextBatchCapability> {
+        self.batching
+            .then_some(linewise_core::text_batch::TextBatchCapability {
+                joint: true,
+                rewrite: true,
+                translate: mt,
+            })
+    }
     async fn send(&self, _: &str, b: &[u8]) -> Result<Vec<u8>, ProviderError> {
         let v: serde_json::Value = serde_json::from_slice(b).unwrap();
-        let reply = match v["operation"].as_str().unwrap() {
+        let operation = v["operation"].as_str().unwrap();
+        assert!(
+            !self.batching
+                || !matches!(
+                    operation,
+                    "group_fragments" | "rewrite_sentence" | "translate" | "verify_equivalence"
+                ),
+            "joint native path must not call legacy per-item operation {operation}"
+        );
+        let reply = match operation {
+            "process_transcript_batch_v1" => {
+                let cues = v["cues"].as_array().unwrap();
+                let indices = if cues
+                    .first()
+                    .is_some_and(|c| c["text"] == "Unfinished clause")
+                {
+                    vec![(0..cues.len()).collect::<Vec<_>>()]
+                } else {
+                    (0..cues.len()).map(|i| vec![i]).collect::<Vec<_>>()
+                };
+                self.translations.fetch_add(indices.len(), Ordering::AcqRel);
+                let groups=indices.into_iter().map(|indices| {
+                    let text=indices.iter().map(|&i|cues[i]["text"].as_str().unwrap()).collect::<Vec<_>>().join(" ");
+                    serde_json::json!({"cue_indices":indices,"script":{"schema_version":2,"ops":[{"op":"keep","src_span":{"start":0,"end":text.chars().count()},"new_text":null,"ts":null,"grounded":null,"reason":null}]},"translation":format!("联合译文:{text}")})
+                }).collect::<Vec<_>>();
+                serde_json::json!({"schema_version":1,"groups":groups})
+            }
             "group_fragments" => {
                 let cues = v["cues"].as_array().unwrap();
                 let groups = if self.degrade {
@@ -214,7 +252,13 @@ impl Drop for Root {
         let _ = std::fs::remove_dir_all(&self.0);
     }
 }
-fn fixture(cancel: bool, resume: bool, degrade: bool, review_failure: Option<bool>) {
+fn fixture(
+    cancel: bool,
+    resume: bool,
+    degrade: bool,
+    review_failure: Option<bool>,
+    batching: bool,
+) {
     let mut root = Root(std::env::temp_dir().join(format!(
             "linewise-local-stream-{}-{}",
             std::process::id(),
@@ -251,10 +295,13 @@ fn fixture(cancel: bool, resume: bool, degrade: bool, review_failure: Option<boo
         degrade,
         review_failure,
         reviews: AtomicUsize::new(0),
+        batching,
     });
     let mut app = App::new(clone_stores(&stores), text.clone());
     let key = "019a0000-0000-7000-8000-000000007821";
     let prep = CoursePreparationSpec {
+        text_batch_recipe: batching
+            .then_some(linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV1),
         batch_review: review_failure.map(|_| linewise_core::course_batches::BatchReviewSpec {
             mode: linewise_core::course_batches::BatchReviewMode::Configured,
             thinking_recipe: Some(
@@ -634,32 +681,41 @@ fn fixture(cancel: bool, resume: bool, degrade: bool, review_failure: Option<boo
 }
 #[test]
 fn native_prefix_is_learnable_and_translated_before_model_finishes() {
-    fixture(false, false, false, None)
+    fixture(false, false, false, None, false)
 }
 #[test]
 fn cancelling_native_producer_keeps_prefix_and_waits_actual_exit() {
-    fixture(true, false, false, None)
+    fixture(true, false, false, None, false)
 }
 
 #[test]
 fn native_resume_reuses_accepted_chunks_and_preserves_published_course_prefix() {
-    fixture(true, true, false, None)
+    fixture(true, true, false, None, false)
 }
 
 #[test]
 fn native_window_failure_publishes_original_with_atomic_per_sentence_diagnostics() {
-    fixture(false, false, true, None)
+    fixture(false, false, true, None, false)
 }
 
 #[test]
 fn reviewed_native_prefix_is_published_while_next_native_chunk_is_held() {
-    fixture(false, false, false, Some(false));
+    fixture(false, false, false, Some(false), false);
 }
 #[test]
 fn failed_review_keeps_native_processor_translation_and_producer_continues() {
-    fixture(false, false, false, Some(true));
+    fixture(false, false, false, Some(true), false);
 }
 #[test]
 fn reviewed_native_cancel_still_waits_real_exit_and_keeps_published_prefix() {
-    fixture(true, false, false, Some(false));
+    fixture(true, false, false, Some(false), false);
+}
+
+#[test]
+fn joint_primary_native_batches_publish_before_model_exit_without_individual_text_operations() {
+    fixture(false, false, false, Some(false), true);
+}
+#[test]
+fn joint_primary_native_cancel_keeps_prefix_and_joins_real_producer_exit() {
+    fixture(true, false, false, Some(false), true);
 }

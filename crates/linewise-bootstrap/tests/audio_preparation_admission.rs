@@ -45,6 +45,7 @@ fn command(root: &Path, target: Option<&str>) -> ProcessingCommand {
         request: AudioFileRequest {
             sentence_policy: None,
             preparation: target.map(|target| CoursePreparationSpec {
+                text_batch_recipe: None,
                 batch_review: None,
                 target_language: target.into(),
                 translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
@@ -267,4 +268,161 @@ fn explicit_sentence_policy_direct_entry_cannot_silently_use_legacy_resegmentati
         matches!(error,linewise_app::AppError::Invalid(message) if message.contains("queue_submit"))
     );
     assert!(!root.join("jobs").exists());
+}
+
+struct BatchCapable(std::sync::atomic::AtomicBool);
+#[async_trait]
+impl RawProvider for BatchCapable {
+    fn identity(&self) -> &str {
+        "batch-text-admission-capability-v1"
+    }
+    fn text_batch_capability(
+        &self,
+        include_translation: bool,
+    ) -> Option<linewise_core::text_batch::TextBatchCapability> {
+        self.0.load(std::sync::atomic::Ordering::Acquire).then_some(
+            linewise_core::text_batch::TextBatchCapability {
+                joint: true,
+                rewrite: true,
+                translate: include_translation,
+            },
+        )
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        panic!("admission must not dispatch")
+    }
+}
+fn batch_app(root: &Path, enabled: bool) -> (linewise_app::App, Arc<BatchCapable>) {
+    let provider = Arc::new(BatchCapable(std::sync::atomic::AtomicBool::new(enabled)));
+    let mut app = assemble(defaults::sqlite(root.join("state.sqlite"), provider.clone()).unwrap());
+    app.replace_services(provider.clone(), Some(Arc::new(WholeFileOnly)));
+    (app, provider)
+}
+#[test]
+fn batch_text_freezes_all_audio_shells_and_explicit_prepare_without_required_review() {
+    use linewise_app::preparation::PrepareCourseRequest;
+    for kind in 0..4 {
+        let root = root();
+        let (app, _) = batch_app(&root, true);
+        let (request, mut config) = match command(&root, Some("zh")) {
+            ProcessingCommand::AudioPcm { request, config } => (request, config),
+            _ => unreachable!(),
+        };
+        // Admission only checks configured tools here; no process is executed.
+        config.ffmpeg = root.join("ffmpeg-test.exe");
+        config.ffprobe_path = Some(root.join("ffprobe-test.exe"));
+        let input = match kind {
+            0 => ProcessingCommand::AudioPcm { request, config },
+            1 => ProcessingCommand::AudioSource { request, config },
+            2 => ProcessingCommand::NativeAudioSource {
+                request,
+                config: linewise_bootstrap::native_audio::NativeAudioConfig {
+                    model_path: PathBuf::new(),
+                    job_root: root.join("native"),
+                },
+            },
+            _ => ProcessingCommand::Prepare {
+                request: PrepareCourseRequest {
+                    request_id: request.idempotency_key,
+                    material_id: "existing-course".into(),
+                    target_language: "zh".into(),
+                    batch_review: None,
+                    text_batch_recipe: None,
+                },
+                translation_recipe: None,
+            },
+        };
+        let ingress = QueueIngress::from_app(&app);
+        let accepted = ingress
+            .enqueue(input.clone(), 1, &ProcessControl::default())
+            .unwrap();
+        let payload: serde_json::Value = serde_json::from_slice(&accepted.command.payload).unwrap();
+        let variants = payload["command"].as_object().unwrap();
+        let body = variants.values().next().unwrap();
+        let selection = if kind == 3 {
+            &body["request"]
+        } else {
+            &body["request"]["preparation"]
+        };
+        assert_eq!(selection["text_batch_recipe"], "cue_groups_and_text_v1");
+        assert!(selection["batch_review"].is_null());
+        if kind != 3 {
+            assert_eq!(
+                payload["recorded_text_batch_recipe"],
+                linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
+            );
+        }
+        assert_eq!(
+            ingress
+                .enqueue(input, 2, &ProcessControl::default())
+                .unwrap()
+                .command,
+            accepted.command,
+            "outbox None replays the recipe frozen on first admission"
+        );
+    }
+}
+#[test]
+fn batch_text_old_none_never_upgrades_after_capability_update_and_uuid_change_is_rejected() {
+    let root = root();
+    let (app, provider) = batch_app(&root, false);
+    let input = command(&root, Some("zh"));
+    let old = QueueIngress::from_app(&app)
+        .enqueue(input.clone(), 1, &ProcessControl::default())
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&old.command.payload).unwrap();
+    assert!(payload["command"]["audio_pcm"]["request"]["preparation"]
+        .get("text_batch_recipe")
+        .is_none());
+    provider.0.store(true, std::sync::atomic::Ordering::Release);
+    let ingress = QueueIngress::from_app(&app);
+    assert_eq!(
+        ingress
+            .enqueue(input.clone(), 2, &ProcessControl::default())
+            .unwrap()
+            .command,
+        old.command
+    );
+    let mut changed = input;
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut changed {
+        request.preparation.as_mut().unwrap().text_batch_recipe =
+            Some(linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV1);
+    }
+    assert!(ingress
+        .enqueue(changed, 3, &ProcessControl::default())
+        .unwrap_err()
+        .contains("conflict"));
+}
+#[test]
+fn batch_text_source_only_is_explicit_but_no_spec_and_pure_offline_do_not_enable_it() {
+    let root = root();
+    let (app, _) = batch_app(&root, true);
+    let ingress = QueueIngress::from_app(&app);
+    let accepted = ingress
+        .enqueue(command(&root, Some("")), 1, &ProcessControl::default())
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&accepted.command.payload).unwrap();
+    assert_eq!(
+        payload["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
+        "cue_groups_and_text_v1"
+    );
+    let root2 = self::root();
+    let (app2, _) = batch_app(&root2, true);
+    let ingress2 = QueueIngress::from_app(&app2);
+    let no_spec = ingress2
+        .enqueue(command(&root2, None), 1, &ProcessControl::default())
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&no_spec.command.payload).unwrap();
+    assert!(payload["command"]["audio_pcm"]["request"]
+        .get("preparation")
+        .is_none());
+    let mut offline = command(&root2, Some("zh"));
+    if let ProcessingCommand::AudioPcm { request, config } = &mut offline {
+        request.idempotency_key = "019a0000-0000-7000-8000-000000008302".into();
+        config.runtime = Some(WhisperRuntime::WhisperCppCudaOfflineV1);
+    }
+    assert!(ingress2
+        .enqueue(offline, 2, &ProcessControl::default())
+        .unwrap_err()
+        .contains("offline original audio"));
 }

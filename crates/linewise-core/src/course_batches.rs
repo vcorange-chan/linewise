@@ -74,13 +74,17 @@ pub struct CoursePreparationSpec {
     pub translation_recipe: PreparationTranslationRecipe,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batch_review: Option<BatchReviewSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_batch_recipe: Option<crate::text_batch::BatchTextRecipe>,
 }
 impl CoursePreparationSpec {
     pub fn validate(&self) -> Result<(), &'static str> {
         if let Some(review) = &self.batch_review {
             review.validate()?;
         }
-        if (self.target_language.is_empty() && self.batch_review.is_none())
+        if (self.target_language.is_empty()
+            && self.batch_review.is_none()
+            && self.text_batch_recipe.is_none())
             || self.target_language != self.target_language.trim()
             || self.target_language.len() > 64
             || self.target_language.chars().any(char::is_control)
@@ -836,6 +840,7 @@ mod preparation_contract_tests {
     use super::*;
     fn spec(target: &str) -> CoursePreparationSpec {
         CoursePreparationSpec {
+            text_batch_recipe: None,
             target_language: target.into(),
             translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
             batch_review: None,

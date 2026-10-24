@@ -126,6 +126,7 @@ async fn prepare_input(app: &mut App) -> PrepareCourseRequest {
         .await
         .unwrap();
     PrepareCourseRequest {
+        text_batch_recipe: None,
         request_id: "019a0000-0000-7000-8000-000000000192".into(),
         material_id: result.material_id,
         target_language: "zh".into(),

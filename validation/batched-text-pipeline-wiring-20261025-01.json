@@ -1,0 +1,101 @@
+{
+  "date": "2026-10-25",
+  "scope": "batched text admission, frozen identity, atomic publication and ASR/text consumer wiring",
+  "branch": "codex/batched-text-throughput-20261025",
+  "status": "24 targeted tests passed; Bootstrap and Storage specified strict checks passed. App internal batch suite and strict results recorded separately.",
+  "checks": [
+    {
+      "command": "cargo check -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-app --test batched_text_identity",
+      "passed": 2,
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test audio_preparation_admission batch_text_",
+      "passed": 3,
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-storage --test prepared_course batched_text_",
+      "passed": 2,
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test course_batch_pipeline joint_primary_",
+      "passed": 1,
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib joint_primary_native_",
+      "passed": 2,
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test preparation_review_adoption",
+      "passed": 5,
+      "new_tests": 2,
+      "existing_tests": 3,
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test preparation_pipeline",
+      "passed": 5,
+      "existing_tests": 5,
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test recorded_course_batches",
+      "passed": 4,
+      "existing_tests": 4,
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib --test audio_preparation_admission --test course_batch_pipeline --test preparation_review_adoption -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-storage --lib --test prepared_course -- -D warnings",
+      "exit_code": 0
+    }
+  ],
+  "unique_new_tests_passed": 12,
+  "first_failure": {
+    "test": "batch_text_freezes_all_audio_shells_and_explicit_prepare_without_required_review",
+    "reason": "AudioSource admission fixture used non-WAV placeholder bytes and omitted FFmpeg tool configuration.",
+    "fix": "Configured fixture-only FFmpeg/ffprobe paths; no external process executes in admission and production checks were unchanged.",
+    "rerun": "All three admission tests passed."
+  },
+  "established": [
+    "Old None wire/fingerprints remain unchanged; existing UUID cannot silently upgrade the text recipe.",
+    "New explicit preparation freezes full specification; legacy whole-course success does not bypass new recipe while persisted ASR is reused across new parents/path changes.",
+    "AudioPcm, AudioSource, NativeAudioSource and explicit Prepare admit the recipe without requiring an optional reviewer.",
+    "Source-only explicit preparation is accepted; absent preparation does not add implicit text work; pure offline does not dispatch.",
+    "Prepared publication accepts exact validated new recipe while preserving existing storage fences.",
+    "Cloud two-batch fixture has next ASR running while current combined request is held; translated first prefix is saved before next ASR completes.",
+    "Joint fixtures forbid legacy per-sentence group/rewrite/translate/verify operations and show cold replay dispatches no new requests.",
+    "Native fixture persists first twenty 30-second ASR chunks and publishes nineteen complete cues with translation while chunk twenty-one remains running; cancelled producer actually closes and leaves published prefix intact.",
+    "Public explicit Prepare joint path succeeds without reviewer for an audio course with matched cleaned media and for a text-only source-only course; sentence IDs remain stable, no fake media or empty-target translation, cold replay makes no additional request."
+  ],
+  "entry_points": {
+    "audio_pcm_audio_source_native_audio": "New explicitly supplied preparation spec + capable frozen provider uses joint bounded transcript processing; no next-text prefetch before current batch publication. ASR producer retains existing concurrency.",
+    "explicit_prepare": "Existing sentence IDs and boundaries retained through fixed_groups; public queue audio + text-only/source-only cases passed, candidate media and atomic adoption shared; no reviewer required.",
+    "subtitle_txt_import": "No preparation input means no forced text model or translation. Existing course later enters explicit Prepare.",
+    "pure_offline": "No text recipe/network; original offline route preserved.",
+    "historical_none": "Original pipeline, request identity and replay semantics preserved."
+  },
+  "limits": [
+    "Synthetic providers/private SQLite only; no actual API/model requests, no SDK/package build, no GUI/manual acceptance.",
+    "No measured real-service throughput or timing claim.",
+    "App internal batch/cache/fallback tests and strict checks belong to the peer App agent; its overlapping identity2 rerun is not double counted here."
+  ],
+  "unique_existing_tests_passed": 12,
+  "unique_tests_passed": 24,
+  "additional_first_failure": {
+    "check": "Bootstrap strict",
+    "reason": "clippy nonminimal_bool in the new recorded recipe admission condition.",
+    "fix": "Named existing booleans without changing admission semantics; Bootstrap strict rerun passed."
+  }
+}

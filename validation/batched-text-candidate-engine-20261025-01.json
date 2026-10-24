@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-25",
+  "branch": "codex/batched-text-throughput-20261025",
+  "scope": "Versioned shared batched text candidate engine; synthetic providers and private SQLite only",
+  "status": "8 behavioral App tests, 2 frozen-identity tests and selected strict checks passed",
+  "foundation_commit": "83dc2aa",
+  "checks": [
+    {"command":"cargo test -p linewise-core --lib text_batch::tests", "passed":5, "exit_code":0},
+    {"command":"cargo test -p linewise-app --test batched_text_pipeline --test batched_text_identity", "passed":10, "unique_batch_behavior_tests":8, "exit_code":0},
+    {"command":"cargo clippy -p linewise-app --lib --test batched_text_pipeline --test batched_text_identity -- -D warnings", "exit_code":0}
+  ],
+  "observed": [
+    "Five complete sentence units use one joint primary request, with one separate optional batch reviewer request when configured.",
+    "Legacy split-route compatibility uses one grouping request plus RewriteBatch and TranslateBatch arrays, never per-sentence rewrite/translation.",
+    "An illegal negation deletion rejects that sentence script and associated translation only; its intact original receives one bounded TranslateBatch subset, other joint translations remain.",
+    "Incomplete or discontinuous cue ownership rejects the entire window, preserves original/coarse coverage and does not silently dispatch legacy translation.",
+    "Thirty cues cross two micro-windows with explicit pending tail reincluded and no missing or duplicate final sentence identities.",
+    "Existing sentence IDs, times and fixed groups remain unchanged; invalid regrouping preserves the baseline.",
+    "No selected target means no translation request; an oversized complete unit remains intact/coarse without forced length splitting.",
+    "Unknown joint result reopens with zero additional dispatches and no supplemental translation; cancellation still retains received raw response."
+  ],
+  "integration_receipt": "validation/batched-text-pipeline-wiring-20261025-01.json",
+  "bounds": {"max_cues":24,"max_items":16,"max_text_characters":2400,"max_input_bytes":24576,"max_response_bytes":65536,"max_context_characters_combined":512},
+  "non_claims": [
+    "No actual API, model, GUI, device, SDK, release-package or timing/throughput acceptance is established here.",
+    "Ten-minute media windows may contain multiple bounded text requests; no fixed one-call claim.",
+    "Pure offline and no-preparation imports do not implicitly enable online text processing; old None identity and raw request behavior remain separate legacy paths.",
+    "Source-only subtitle/TXT imports receive no automatic recipe; their existing course can use explicit Prepare with frozen new recipe."
+  ],
+  "first_check_note": "Initial Core literal compatibility edit briefly inserted a field initializer inside an impl; removed before provider/App checks. No production validation was relaxed."
+}

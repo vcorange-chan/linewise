@@ -144,6 +144,7 @@ fn fixture(fail_clean_translation: bool) -> Fixture {
         observer: Mutex::new(None),
     });
     let spec = CoursePreparationSpec {
+        text_batch_recipe: None,
         target_language: "zh-CN".into(),
         translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
         batch_review: None,

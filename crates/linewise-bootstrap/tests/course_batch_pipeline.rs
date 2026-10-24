@@ -551,6 +551,7 @@ fn chosen_preparation_publishes_translations_before_next_asr_and_replays_without
     let mut original = command(&source, 8305);
     if let ProcessingCommand::AudioPcm { request, .. } = &mut original {
         request.preparation = Some(CoursePreparationSpec {
+            text_batch_recipe: None,
             batch_review: None,
             target_language: "zh".into(),
             translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
@@ -781,6 +782,7 @@ fn reviewed_audio_batch_fixture(fail_review: bool) {
     let mut original = command(&source, 8401);
     if let ProcessingCommand::AudioPcm { request, .. } = &mut original {
         request.preparation = Some(CoursePreparationSpec {
+            text_batch_recipe: None,
             target_language: "zh".into(),
             translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
             batch_review: Some(BatchReviewSpec {
@@ -891,4 +893,123 @@ fn reviewed_audio_batches_publish_only_after_legal_review_with_global_ids_and_no
 #[test]
 fn failed_optional_batch_review_still_publishes_processor_translation_and_reopens_without_calls() {
     reviewed_audio_batch_fixture(true);
+}
+
+struct JointPrimaryText {
+    seen: Mutex<Vec<serde_json::Value>>,
+    first: Mutex<Option<(mpsc::Sender<()>, futures::channel::oneshot::Receiver<()>)>>,
+}
+#[async_trait]
+impl RawProvider for JointPrimaryText {
+    fn identity(&self) -> &str {
+        "joint-primary-course-fixture"
+    }
+    fn text_batch_capability(
+        &self,
+        mt: bool,
+    ) -> Option<linewise_core::text_batch::TextBatchCapability> {
+        Some(linewise_core::text_batch::TextBatchCapability {
+            joint: true,
+            rewrite: true,
+            translate: mt,
+        })
+    }
+    async fn send(&self, _: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let v: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        self.seen.lock().unwrap().push(v.clone());
+        match v["operation"].as_str().unwrap() {
+            "process_transcript_batch_v1" => {
+                let gate = self.first.lock().unwrap().take();
+                if let Some((entered, release)) = gate {
+                    let _ = entered.send(());
+                    let _ = release.await;
+                }
+                let cues = v["cues"].as_array().unwrap();
+                let groups=(0..cues.len()).map(|i|{
+                    let n=cues[i]["text"].as_str().unwrap().chars().count();
+                    serde_json::json!({"cue_indices":[i],"script":{"schema_version":2,"ops":[{"op":"keep","src_span":{"start":0,"end":n},"new_text":null,"ts":null,"grounded":null,"reason":null}]},"translation":if v["target_language"]=="" {serde_json::Value::Null}else{serde_json::json!("联合批译文")}})
+                }).collect::<Vec<_>>();
+                Ok(
+                    serde_json::to_vec(&serde_json::json!({"schema_version":1,"groups":groups}))
+                        .unwrap(),
+                )
+            }
+            op => panic!("new joint primary must not dispatch legacy/per-item operation {op}"),
+        }
+    }
+}
+#[test]
+fn joint_primary_queue_batches_reuse_asr_overlap_and_do_not_repeat_individual_text_calls() {
+    use linewise_core::course_batches::{CoursePreparationSpec, PreparationTranslationRecipe};
+    let root = root();
+    let source = root.join("joint.wav");
+    write_audio(&source);
+    let (asr_signal, asr_read) = mpsc::channel();
+    let (asr_release, asr_wait) = futures::channel::oneshot::channel();
+    let speech = speech(Some(asr_signal), Some(asr_wait), false);
+    let (text_signal, text_read) = mpsc::channel();
+    let (text_release, text_wait) = futures::channel::oneshot::channel();
+    let text = Arc::new(JointPrimaryText {
+        seen: Mutex::new(vec![]),
+        first: Mutex::new(Some((text_signal, text_wait))),
+    });
+    let make_app = || {
+        let mut app = assemble(defaults::sqlite(root.join("state.sqlite"), text.clone()).unwrap());
+        app.replace_services(text.clone(), Some(speech.clone()));
+        app
+    };
+    let mut runtime = ProcessingRuntime::start(make_app(), "joint-primary-fixture".into()).unwrap();
+    let handle = runtime.handle();
+    let mut original = command(&source, 8601);
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut original {
+        request.preparation = Some(CoursePreparationSpec {
+            target_language: "zh".into(),
+            translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+            batch_review: None,
+            text_batch_recipe: None,
+        });
+    }
+    let job = handle
+        .enqueue(original.clone(), 1, &ProcessControl::default())
+        .unwrap();
+    text_read.recv_timeout(Duration::from_secs(15)).unwrap();
+    asr_read.recv_timeout(Duration::from_secs(15)).unwrap();
+    assert!(handle
+        .display(&job.command.request_id)
+        .unwrap()
+        .material_id
+        .is_none());
+    let payload: serde_json::Value = serde_json::from_slice(&job.command.payload).unwrap();
+    assert_eq!(
+        payload["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
+        "cue_groups_and_text_v1"
+    );
+    text_release.send(()).unwrap();
+    let id = published(&handle, &job.command.request_id);
+    let first = futures::executor::block_on(async {
+        handle.lock_app().await.unwrap().course(&id).unwrap()
+    });
+    assert_eq!(first.sentences.len(), 2);
+    assert!(first
+        .sentences
+        .iter()
+        .all(|s| s.translation.as_deref() == Some("联合批译文")));
+    assert_eq!(text.seen.lock().unwrap().len(), 1);
+    asr_release.send(()).unwrap();
+    let done = wait(&handle, &job.command.request_id);
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    assert_eq!(text.seen.lock().unwrap().len(),2,"one combined request per small transcript fixture batch, not per sentence and no final rerun");
+    assert_eq!(speech.calls.load(Ordering::SeqCst), 2);
+    runtime.shutdown().unwrap();
+    let mut cold = ProcessingRuntime::start(make_app(), "joint-primary-cold".into()).unwrap();
+    assert_eq!(
+        cold.handle()
+            .enqueue(original, 2, &ProcessControl::default())
+            .unwrap()
+            .state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(text.seen.lock().unwrap().len(), 2);
+    assert_eq!(speech.calls.load(Ordering::SeqCst), 2);
+    cold.shutdown().unwrap();
 }

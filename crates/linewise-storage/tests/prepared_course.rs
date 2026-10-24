@@ -435,3 +435,41 @@ fn paired_some_media_preserves_legacy_json_bytes_and_content_hash() {
     assert_eq!(bytes, old.as_bytes());
     assert_eq!(content_hash(&bytes), content_hash(old.as_bytes()));
 }
+
+#[test]
+fn batched_text_recipe_alone_authorizes_exact_prepare_with_existing_protections() {
+    for media in [true, false] {
+        let (_, s, m) = fixture(media, ProcessingOperation::Prepare, |payload| {
+            let request = payload["command"]["prepare"]["request"]
+                .as_object_mut()
+                .unwrap();
+            request.remove("batch_review");
+            request.insert("text_batch_recipe".into(), json!("cue_groups_and_text_v1"));
+        });
+        s.materials.publish_prepared_course(&m).unwrap();
+        assert_eq!(
+            s.materials.analysis(&m.analyses[0].sentence_id).unwrap(),
+            Some(m.analyses[0].clone())
+        );
+    }
+}
+#[test]
+fn invalid_batched_text_recipe_cannot_authorize_prepared_publication() {
+    let (_, s, m) = fixture(false, ProcessingOperation::Prepare, |payload| {
+        let request = payload["command"]["prepare"]["request"]
+            .as_object_mut()
+            .unwrap();
+        request.remove("batch_review");
+        request.insert(
+            "text_batch_recipe".into(),
+            json!("future_unsupported_recipe"),
+        );
+    });
+    assert!(s.materials.publish_prepared_course(&m).is_err());
+    assert_eq!(
+        s.materials
+            .review_snapshot(&m.expected.material.material_id)
+            .unwrap(),
+        Some(m.expected)
+    );
+}

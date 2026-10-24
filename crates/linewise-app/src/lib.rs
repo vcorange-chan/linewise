@@ -17,6 +17,8 @@ pub mod processing_progress;
 pub mod review;
 mod sentence_boundary_course;
 pub mod study;
+mod text_batch;
+pub use text_batch::{PreparedTranscriptBatch, TranscriptBatchInput};
 pub mod text_import;
 pub mod text_recovery;
 pub mod timing_confirmation;
@@ -90,6 +92,9 @@ pub struct App {
         Arc<std::sync::Mutex<std::collections::BTreeMap<String, crate::playback::PlaybackSession>>>,
 }
 impl App {
+    pub fn text_batch_capability(&self, include_translation: bool) -> Option<linewise_core::text_batch::TextBatchCapability> {
+        self.provider.text_batch_capability(include_translation)
+    }
     /// 唯一构造调用点在共享 bootstrap；初始化零请求、零预检。
     pub fn new(stores: StoreBundle, provider: Arc<dyn RawProvider>) -> Self {
         let cancellation = cancellation::CancellationToken::default();
@@ -553,6 +558,18 @@ impl App {
         .await?;
         // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
         self.check_cancelled()?;
+        self.build_audio_grouped_material(source_hash, fingerprint, (raw, linear), grouping, degraded_ranges, sentence_policy)
+    }
+    fn build_audio_grouped_material(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        tracks: (Subtitle, Subtitle),
+        grouping: grouping::CueGrouping,
+        degraded_ranges: Vec<std::ops::Range<u64>>,
+        sentence_policy: Option<linewise_core::offline_sentences::SentenceUnitPolicy>,
+    ) -> Result<BuiltAudioBatchMaterial, AppError> {
+        let (raw, linear) = tracks;
         let window_issues = grouping.window_issues.clone();
         let (linear, grouping, policy) = match sentence_policy {
             Some(linewise_core::offline_sentences::SentenceUnitPolicy::SentenceFirstV1) => {
