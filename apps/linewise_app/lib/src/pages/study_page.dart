@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../workspace/ui.dart';
+import '../workspace/review_flags.dart';
+import '../shell/nav_model.dart';
 import '../workspace/source_coverage_view.dart';
 import '../workspace/realtime_dictation.dart';
 import '../widgets/voice_answer_input.dart';
@@ -8,7 +10,8 @@ import '../widgets/playback_timeline.dart';
 import '../theme.dart';
 
 class StudyPage extends StatefulWidget {
-  const StudyPage({super.key});
+  const StudyPage({super.key, this.nav});
+  final ShellNav? nav;
   @override
   State<StudyPage> createState() => _StudyPageState();
 }
@@ -62,6 +65,28 @@ class _StudyPageState extends State<StudyPage> {
             course: workspace!.course!,
             enabled: available,
             onOpenSource: (id) => workspace.openCourse(id),
+          ),
+        if (workspace?.materialId != null &&
+            sentence != null &&
+            widget.nav != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              key: const ValueKey('review-current-sentence'),
+              onPressed: !available
+                  ? null
+                  : () => widget.nav!.openSentenceReview(
+                      materialId: workspace!.materialId!,
+                      sentenceId: sentence['sentence_id'] as String,
+                    ),
+              icon: Icon(
+                Icons.fact_check_outlined,
+                color: sentenceReviewReason(sentence) == null
+                    ? null
+                    : ShellColors.err,
+              ),
+              label: const Text('审查当前句（可选）'),
+            ),
           ),
         if (workspace?.readingOnly != true)
           Text(

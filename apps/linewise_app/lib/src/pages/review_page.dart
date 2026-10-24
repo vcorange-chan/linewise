@@ -7,19 +7,47 @@ import '../workspace/ui.dart';
 import '../theme.dart';
 
 class ReviewPage extends StatefulWidget {
-  const ReviewPage({super.key, required this.nav});
+  const ReviewPage({
+    super.key,
+    required this.nav,
+    this.focusMaterialId,
+    this.focusSentenceId,
+  });
   final ShellNav nav;
+  final String? focusMaterialId;
+  final String? focusSentenceId;
   @override
   State<ReviewPage> createState() => _ReviewPageState();
 }
 
 class _ReviewPageState extends State<ReviewPage> {
   String _target = 'zh';
+  bool _showWholeCourse = false;
+
+  @override
+  void didUpdateWidget(covariant ReviewPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusMaterialId != widget.focusMaterialId ||
+        oldWidget.focusSentenceId != widget.focusSentenceId) {
+      _showWholeCourse = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final workspace = WorkspaceScope.of(context);
     final available = workspace?.ready == true && workspace?.busy == false;
     final material = workspace?.materialId;
+    final focusIndex = widget.focusMaterialId == material
+        ? workspace?.sentences.indexWhere(
+                (sentence) => sentence['sentence_id'] == widget.focusSentenceId,
+              ) ??
+              -1
+        : -1;
+    final focusOnly = !_showWholeCourse && focusIndex >= 0;
+    final visibleSentences = (workspace?.sentences ?? <Map<String, dynamic>>[])
+        .indexed
+        .where((entry) => !focusOnly || entry.$1 == focusIndex);
     return WorkspacePage(
       title: '文稿审查',
       children: [
@@ -31,26 +59,39 @@ class _ReviewPageState extends State<ReviewPage> {
               workspace.course?['reading_notice'] as String? ??
                   '当前为阅读稿，尚无音频时间轴。',
             ),
-          SentenceReviewFlags(
-            sentences: workspace.sentences,
-            canListen: available && !workspace.readingOnly,
-            onLocate: (sentence) async {
-              if (!workspace.ready ||
-                  workspace.busy ||
-                  workspace.closing ||
-                  material != workspace.materialId) {
-                return;
-              }
-              await workspace.run(() async {
-                await workspace.playbackIntent({
-                  'select': {'sentence_id': sentence['sentence_id']},
-                });
-                if (mounted && material == workspace.materialId) {
-                  widget.nav.push(ShellPageId.study);
+          if (focusOnly) ...[
+            Text(
+              '正在审查第 ${focusIndex + 1} 句',
+              key: const ValueKey('review-focused-sentence'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            TextButton(
+              key: const ValueKey('review-show-whole-course'),
+              onPressed: () => setState(() => _showWholeCourse = true),
+              child: const Text('查看整课文稿'),
+            ),
+          ],
+          if (!focusOnly)
+            SentenceReviewFlags(
+              sentences: workspace.sentences,
+              canListen: available && !workspace.readingOnly,
+              onLocate: (sentence) async {
+                if (!workspace.ready ||
+                    workspace.busy ||
+                    workspace.closing ||
+                    material != workspace.materialId) {
+                  return;
                 }
-              });
-            },
-          ),
+                await workspace.run(() async {
+                  await workspace.playbackIntent({
+                    'select': {'sentence_id': sentence['sentence_id']},
+                  });
+                  if (mounted && material == workspace.materialId) {
+                    widget.nav.push(ShellPageId.study);
+                  }
+                });
+              },
+            ),
           const Text('原始文稿始终保留。只有通过核对的修改会进入学习文稿和音频。'),
           const SizedBox(height: 12),
           FilledButton.icon(
@@ -128,7 +169,7 @@ class _ReviewPageState extends State<ReviewPage> {
             ],
           ),
           const SizedBox(height: 16),
-          for (final (index, sentence) in workspace.sentences.indexed) ...[
+          for (final (index, sentence) in visibleSentences) ...[
             Text(
               '第 ${index + 1} 句',
               style: TextStyle(
@@ -179,7 +220,10 @@ class _ReviewPageState extends State<ReviewPage> {
                 style: const TextStyle(color: ShellColors.err),
               ),
             if (sentence['has_ungrounded'] == true)
-              const Text('这句含尚未核对到原音的文字建议；采纳不会改变音频证据。'),
+              const Text(
+                '这句含尚未核对到原音的文字建议；采纳不会改变音频证据。',
+                style: TextStyle(color: ShellColors.err),
+              ),
             Wrap(
               spacing: 8,
               runSpacing: 8,

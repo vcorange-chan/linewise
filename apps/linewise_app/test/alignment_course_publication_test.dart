@@ -289,7 +289,7 @@ void main() {
       expect(api.writes.last.id, first.id);
       expect(jsonEncode(api.writes.last.payload), jsonEncode(first.payload));
       expect(workspace.materialId, 'derived-course');
-      expect(nav.current, ShellPageId.review);
+      expect(nav.current, ShellPageId.study);
       expect(
         find.byKey(const ValueKey('alignment-review-dialog')),
         findsNothing,

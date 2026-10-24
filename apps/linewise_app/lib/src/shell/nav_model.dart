@@ -46,6 +46,10 @@ extension ShellPageIdX on ShellPageId {
 class ShellNav extends ChangeNotifier {
   ShellPageId _root = ShellPageId.import;
   ShellPageId? _pushed;
+  String? _reviewMaterialId;
+  String? _reviewSentenceId;
+  String? get reviewMaterialId => _reviewMaterialId;
+  String? get reviewSentenceId => _reviewSentenceId;
 
   ShellPageId get root => _root;
 
@@ -59,7 +63,9 @@ class ShellNav extends ChangeNotifier {
 
   /// 左轨 / 快捷键 / 命令面板：切换一级页并清空跳转层。
   void selectRoot(ShellPageId page) {
-    if (_root == page && _pushed == null) return;
+    if (_root == page && _pushed == null && _reviewSentenceId == null) return;
+    _reviewMaterialId = null;
+    _reviewSentenceId = null;
     _root = page;
     _pushed = null;
     notifyListeners();
@@ -67,8 +73,22 @@ class ShellNav extends ChangeNotifier {
 
   /// 跨页跳转：只允许一层（重复 push 视为换目标，不加深）。
   void push(ShellPageId page) {
-    if (_pushed == page) return;
+    if (_pushed == page && _reviewSentenceId == null) return;
+    _reviewMaterialId = null;
+    _reviewSentenceId = null;
     _pushed = page;
+    notifyListeners();
+  }
+
+  /// An explicit learning-page action only. This is a navigation target,
+  /// never a review verdict or permission to use a course.
+  void openSentenceReview({
+    required String materialId,
+    required String sentenceId,
+  }) {
+    _reviewMaterialId = materialId;
+    _reviewSentenceId = sentenceId;
+    _pushed = ShellPageId.review;
     notifyListeners();
   }
 
@@ -76,6 +96,8 @@ class ShellNav extends ChangeNotifier {
   void pop() {
     if (_pushed == null) return;
     _pushed = null;
+    _reviewMaterialId = null;
+    _reviewSentenceId = null;
     notifyListeners();
   }
 }

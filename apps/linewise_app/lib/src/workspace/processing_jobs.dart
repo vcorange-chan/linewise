@@ -243,7 +243,7 @@ class ProcessingJobsPanel extends StatelessWidget {
                                 workspace,
                                 job['request_id'] as String,
                                 onCourseOpened: () =>
-                                    nav?.push(ShellPageId.review),
+                                    nav?.push(ShellPageId.study),
                               )
                             : null,
                         child: const Text('查看对齐候选'),
@@ -324,7 +324,7 @@ class ProcessingJobsPanel extends StatelessWidget {
                                 );
                                 if (context.mounted &&
                                     workspace.notice == '已打开任务保存的课程结果。') {
-                                  nav?.push(ShellPageId.review);
+                                  nav?.push(ShellPageId.study);
                                 }
                               },
                         child: const Text('打开结果'),

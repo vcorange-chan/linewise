@@ -406,8 +406,12 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
     ShellPageId.import => ImportPage(nav: _nav),
     ShellPageId.courses => CoursesPage(nav: _nav),
     ShellPageId.progress => ProgressPage(bridge: _bridge, nav: _nav),
-    ShellPageId.review => ReviewPage(nav: _nav),
-    ShellPageId.study => const StudyPage(),
+    ShellPageId.review => ReviewPage(
+      nav: _nav,
+      focusMaterialId: _nav.reviewMaterialId,
+      focusSentenceId: _nav.reviewSentenceId,
+    ),
+    ShellPageId.study => StudyPage(nav: _nav),
     ShellPageId.recall => RecallPage(nav: _nav),
     ShellPageId.settings => const SettingsPage(),
   };

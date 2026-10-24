@@ -141,12 +141,14 @@ class ProgressPage extends StatelessWidget {
             runSpacing: 10,
             children: [
               FilledButton(
-                onPressed: () => nav!.push(ShellPageId.review),
-                child: const Text('审查文稿'),
+                key: const ValueKey('progress-open-current-course'),
+                onPressed: () => nav!.push(ShellPageId.study),
+                child: Text(workspace!.readingOnly ? '打开阅读稿' : '去学习'),
               ),
               OutlinedButton(
-                onPressed: () => nav!.push(ShellPageId.study),
-                child: const Text('去学习'),
+                key: const ValueKey('progress-review-current-course'),
+                onPressed: () => nav!.push(ShellPageId.review),
+                child: const Text('审查文稿（可选）'),
               ),
             ],
           ),
