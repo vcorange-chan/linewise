@@ -35,6 +35,7 @@ class _Workspace extends WorkspaceController {
           'clean_text': 'Original words.',
           'translation': '原始文稿译文。',
           'fallback_reason': '保留原版，尚需复查。',
+          'review_reason': '保留原版，尚需复查。',
           'has_ungrounded': true,
           'start_ms': 0,
           'end_ms': 1000,

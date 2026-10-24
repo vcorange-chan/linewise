@@ -214,16 +214,11 @@ class _ReviewPageState extends State<ReviewPage> {
                   ),
               ],
             ),
-            if (sentence['fallback_reason'] != null)
-              Text(
-                sentence['fallback_reason'] as String,
-                style: const TextStyle(color: ShellColors.err),
-              ),
-            if (sentence['has_ungrounded'] == true)
-              const Text(
-                '这句含尚未核对到原音的文字建议；采纳不会改变音频证据。',
-                style: TextStyle(color: ShellColors.err),
-              ),
+            if (sentenceReviewReason(sentence) case final reason?)
+              Text(reason, style: const TextStyle(color: ShellColors.err)),
+            if (sentence['information'] case final String information
+                when information.trim().isNotEmpty)
+              Text(information, style: const TextStyle(color: ShellColors.fg1)),
             Wrap(
               spacing: 8,
               runSpacing: 8,

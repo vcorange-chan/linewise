@@ -40,8 +40,16 @@ class _Workspace extends WorkspaceController {
       'sentences': [
         _sentence('first'),
         _sentence('second'),
-        {..._sentence('third'), 'fallback_reason': '本句清洗未完成，已保留原文原声。'},
-        {..._sentence('fourth'), 'has_ungrounded': true},
+        {
+          ..._sentence('third'),
+          'fallback_reason': '本句清洗未完成，已保留原文原声。',
+          'review_reason': '本句清洗未完成，已保留原文原声。',
+        },
+        {
+          ..._sentence('fourth'),
+          'has_ungrounded': true,
+          'review_reason': '文字建议尚未核对到原音；采纳不会改变音频证据。',
+        },
       ],
     };
   }
@@ -189,7 +197,11 @@ void main() {
   ) async {
     final workspace = _Workspace();
     workspace.course!['sentences'] = [
-      {..._sentence('long'), 'fallback_reason': '本句保留原文原声，需复查。' * 12},
+      {
+        ..._sentence('long'),
+        'fallback_reason': '本句保留原文原声，需复查。' * 12,
+        'review_reason': '本句保留原文原声，需复查。' * 12,
+      },
     ];
     await _show(tester, workspace, size: const Size(320, 700), scale: 1.4);
     await _open(tester, 'long');
@@ -199,4 +211,33 @@ void main() {
     expect(listen.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'ordinary Rust information remains visible without inventing a red finding',
+    (tester) async {
+      const note = '内部词时间不足，当前句范围仍可播放。';
+      final workspace = _Workspace();
+      workspace.course!['sentences'] = [
+        {
+          ..._sentence('info'),
+          'fallback_reason': note,
+          'review_reason': null,
+          'information': note,
+          'has_ungrounded': false,
+        },
+        {
+          ..._sentence('real'),
+          'fallback_reason': '普通说明\n本句模型候选被拒绝。',
+          'review_reason': '本句模型候选被拒绝。',
+          'information': '普通说明',
+        },
+      ];
+      await _show(tester, workspace);
+      expect(find.text('需复查 · 1 句'), findsOneWidget);
+      expect(find.byKey(const ValueKey('review-flag-info')), findsNothing);
+      expect(find.byKey(const ValueKey('review-flag-real')), findsOneWidget);
+      final information = tester.widget<Text>(find.text(note));
+      expect(information.style?.color, ShellColors.fg1);
+      expect(workspace.intents, isEmpty);
+    },
+  );
 }

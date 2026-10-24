@@ -62,6 +62,11 @@ pub struct SentenceView {
     pub adopted_ungrounded: bool,
     pub has_ungrounded: bool,
     pub fallback_reason: Option<String>,
+    /// Shared risk projection; diagnostic presence alone is not a warning.
+    #[serde(default)]
+    pub review_reason: Option<String>,
+    #[serde(default)]
+    pub information: Option<String>,
     pub diff: Vec<linewise_core::guard::TokenDiff>,
     pub sentence_id: String,
     pub start_ms: Option<u64>,
@@ -156,6 +161,62 @@ pub(crate) fn valid_command(id: &str, now: i64) -> Result<(), AppError> {
     }
     Ok(())
 }
+const COARSE_INFORMATION: &str =
+    "本段按原始范围保留为粗块，句界或逐词定位待确认；仍可播放原始范围。";
+const HISTORICAL_INFORMATION: [&str; 4] = [
+    COARSE_INFORMATION,
+    "完整原文与粗句范围保留；内部词时间或完整句界待核对，未按长度强拆。",
+    "句级原文原声范围已保留供学习；内部安全切点或完整句界证据待核对，未按长度强拆。",
+    "程序保留完整句切点；组级脚本/译文未拆贴，按新句单元批量补处理。",
+];
+fn sentence_diagnostics(
+    sentence: &linewise_core::Sentence,
+    analysis: Option<&linewise_core::execution::SentenceAnalysis>,
+    selected_text: &str,
+    has_ungrounded: bool,
+) -> (Option<String>, Option<String>, Option<String>) {
+    let existing = analysis.and_then(|a| a.fallback_reason.clone());
+    // Retain the original diagnostic projection for compatibility/audit details.
+    let saved = if sentence.fidelity == linewise_core::SplitFidelity::Degraded {
+        Some(existing.map_or_else(
+            || COARSE_INFORMATION.into(),
+            |r| format!("{COARSE_INFORMATION}\n{r}"),
+        ))
+    } else {
+        existing
+    };
+    let mut review = Vec::<String>::new();
+    let mut information = Vec::<String>::new();
+    for line in saved
+        .as_deref()
+        .unwrap_or_default()
+        .lines()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let target = if HISTORICAL_INFORMATION.contains(&line) {
+            &mut information
+        } else {
+            &mut review
+        };
+        if !target.iter().any(|old| old == line) {
+            target.push(line.into());
+        }
+    }
+    if has_ungrounded {
+        review.push("文字建议尚未核对到原音；采纳不会改变音频证据。".into());
+    }
+    if analysis.is_some_and(|a| {
+        !a.target_language.is_empty()
+            && (a.translation.trim().is_empty()
+                || a.translation_source_hash.as_deref()
+                    != Some(content_hash(selected_text.as_bytes()).as_str()))
+    }) {
+        review.push("本句译文未完成或与当前正文版本不符；原文原声仍可使用。".into());
+    }
+    let join = |parts: Vec<String>| (!parts.is_empty()).then(|| parts.join("\n"));
+    (saved, join(review), join(information))
+}
 pub(crate) fn course_from_snapshot(
     snapshot: &linewise_core::execution::MaterialReviewSnapshot,
 ) -> Result<CourseView, AppError> {
@@ -178,25 +239,19 @@ pub(crate) fn course_from_snapshot(
                 analysis.and_then(|a| a.script.as_ref()),
                 choice,
             );
+            let has_ungrounded = analysis
+                .and_then(|a| a.script.as_ref())
+                .is_some_and(|script| script.ops.iter().any(|op| op.grounded == Some(false)));
+            let diagnostics = sentence_diagnostics(sentence, analysis, &clean_text, has_ungrounded);
             SentenceView {
                 restored: choice.restored,
                 adopted_ungrounded: choice.adopted_ungrounded,
                 has_ungrounded: analysis
                     .and_then(|a| a.script.as_ref())
                     .is_some_and(|script| script.ops.iter().any(|op| op.grounded == Some(false))),
-                fallback_reason: {
-                    let existing = analysis.and_then(|a| a.fallback_reason.clone());
-                    if sentence.fidelity == linewise_core::SplitFidelity::Degraded {
-                        let notice =
-                            "本段按原始范围保留为粗块，句界或逐词定位待确认；仍可播放原始范围。";
-                        Some(match existing {
-                            Some(reason) => format!("{notice}\n{reason}"),
-                            None => notice.to_owned(),
-                        })
-                    } else {
-                        existing
-                    }
-                },
+                fallback_reason: diagnostics.0,
+                review_reason: diagnostics.1,
+                information: diagnostics.2,
                 diff: analysis
                     .and_then(|a| a.script.as_ref())
                     .map(|script| linewise_core::guard::token_diff(&sentence.raw_text, script))
@@ -358,6 +413,8 @@ impl App {
                             adopted_ungrounded: false,
                             has_ungrounded: false,
                             fallback_reason: None,
+                            review_reason: None,
+                            information: None,
                             diff: vec![],
                             sentence_id: format!("reading:{}:{index}", draft.material_id),
                             start_ms: None,
@@ -652,5 +709,80 @@ impl App {
         }
         .map_err(|e| AppError::Invalid(e.to_string()))?;
         serde_json::to_string(&value).map_err(|e| AppError::Invalid(e.to_string()))
+    }
+}
+
+#[cfg(test)]
+mod review_projection_tests {
+    use super::*;
+    use linewise_core::{execution::SentenceAnalysis, SplitFidelity, SubtitleCue};
+    fn sentence() -> linewise_core::Sentence {
+        linewise_core::segment_cues(
+            &[SubtitleCue {
+                id: 0,
+                start_ms: 100,
+                end_ms: 2100,
+                text: "A complete sentence.".into(),
+                words: vec![],
+                end_estimated: false,
+            }],
+            &[vec![0]],
+        )
+        .unwrap()
+        .remove(0)
+    }
+    fn analysis(reason: &str) -> SentenceAnalysis {
+        SentenceAnalysis {
+            sentence_id: "fixture".into(),
+            script: None,
+            target_language: "zh".into(),
+            translation: "完整译文".into(),
+            translation_source_hash: Some(content_hash(b"A complete sentence.")),
+            fallback_reason: Some(reason.into()),
+        }
+    }
+    #[test]
+    fn ordinary_coarse_and_successful_processing_information_is_not_a_review_failure() {
+        let mut sentence = sentence();
+        sentence.fidelity = SplitFidelity::Degraded;
+        for reason in HISTORICAL_INFORMATION {
+            let a = analysis(reason);
+            let before = serde_json::to_vec(&(&sentence, &a)).unwrap();
+            let (saved, review, information) =
+                sentence_diagnostics(&sentence, Some(&a), &sentence.raw_text, false);
+            assert!(
+                review.is_none(),
+                "normal information must not be a red finding: {reason}"
+            );
+            assert!(information.unwrap().contains(reason));
+            assert!(saved.unwrap().contains(reason));
+            assert_eq!(serde_json::to_vec(&(&sentence, &a)).unwrap(), before);
+        }
+    }
+    #[test]
+    fn actual_model_rejection_or_missing_translation_remains_reviewable_separately() {
+        let mut sentence = sentence();
+        sentence.fidelity = SplitFidelity::Degraded;
+        let mut a = analysis(&format!(
+            "{}\n本句联合清洗与关联译文未采用：编辑格式未通过。",
+            HISTORICAL_INFORMATION[3]
+        ));
+        a.translation.clear();
+        a.translation_source_hash = None;
+        let (_, review, information) =
+            sentence_diagnostics(&sentence, Some(&a), &sentence.raw_text, true);
+        let review = review.unwrap();
+        assert!(review.contains("编辑格式未通过"));
+        assert!(review.contains("译文未完成或与当前正文版本不符"));
+        assert!(review.contains("文字建议尚未核对到原音"));
+        assert!(!review.contains(HISTORICAL_INFORMATION[3]));
+        assert!(information.unwrap().contains(HISTORICAL_INFORMATION[3]));
+        // Similar-looking unrecognized diagnostics are never silently downgraded.
+        let a = analysis("跨窗尾部尚未确认，保留完整粗范围，不强拆或漏掉尾cue");
+        assert!(
+            sentence_diagnostics(&sentence, Some(&a), &sentence.raw_text, false)
+                .1
+                .is_some()
+        );
     }
 }

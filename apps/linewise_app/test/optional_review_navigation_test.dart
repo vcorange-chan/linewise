@@ -45,6 +45,7 @@ class _Workspace extends WorkspaceController {
             'start_ms': i * 1000,
             'end_ms': i * 1000 + 900,
             if (i == 1) 'fallback_reason': '本句保留原版，需复查。',
+            if (i == 1) 'review_reason': '本句保留原版，需复查。',
           },
       ],
     };

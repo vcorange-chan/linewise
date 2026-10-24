@@ -855,6 +855,8 @@ mod mode_contract_tests {
                     adopted_ungrounded: false,
                     has_ungrounded: false,
                     fallback_reason: None,
+                    review_reason: None,
+                    information: None,
                     diff: vec![],
                     sentence_id: format!("sentence-{index}"),
                     start_ms: Some(start),

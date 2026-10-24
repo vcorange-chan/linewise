@@ -405,10 +405,7 @@ impl App {
                 if known {
                     rewrite[index] = cap.rewrite;
                     translate[index] = !input.spec.target_language.is_empty();
-                    notice(
-                        &mut work[index],
-                        "程序保留完整句切点；组级脚本/译文未拆贴，按新句单元批量补处理。",
-                    );
+                    // Successful sentence-preserving processing is not a fault.
                 }
             }
         }

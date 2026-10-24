@@ -6,12 +6,10 @@ import 'ui.dart';
 /// Displays existing Rust findings. It does not infer quality from a course
 /// total, missing translations, text, confidence values or playback times.
 String? sentenceReviewReason(Map<String, dynamic> sentence) {
-  final saved = sentence['fallback_reason'];
-  final parts = <String>[
-    if (saved is String && saved.trim().isNotEmpty) saved.trim(),
-    if (sentence['has_ungrounded'] == true) '文字建议尚未核对到原音；采纳不会改变音频证据。',
-  ];
-  return parts.isEmpty ? null : parts.join('\n');
+  // Rust classifies persisted findings; the shell never infers risk from
+  // fallback text, fidelity, absent words, or a course-wide count.
+  final reason = sentence['review_reason'];
+  return reason is String && reason.trim().isNotEmpty ? reason.trim() : null;
 }
 
 class SentenceReviewFlags extends StatelessWidget {

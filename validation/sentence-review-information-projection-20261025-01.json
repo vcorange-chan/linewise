@@ -1,0 +1,22 @@
+{
+ "date":"2026-10-25",
+ "scope":"Shared sentence review projection and two-platform Flutter rendering",
+ "status":"2 Rust projection + 8 batch regression + 18 widget cases passed; selected strict/static checks passed",
+ "behavior":[
+  "SentenceView.review_reason is the only Flutter red-flag/count source; information is neutral text. UI does not classify diagnostic strings, missing words or fidelity.",
+  "Rust precisely reclassifies three known generic coarse/word-evidence messages and the known successful sentence-preserving supplement log as information; historical fallback_reason remains intact.",
+  "New successful sentence-preserving batch processing no longer writes that normal processing log to fallback_reason. Actual supplementary failures still retain their own reasons.",
+  "Other diagnostics remain reviewable. Requested translation missing or not matching selected-body hash and ungrounded changes have explicit Rust review reasons.",
+  "Sentence time, words, original text, stored analyses, model responses, playback algorithms and learning records are not changed."
+ ],
+ "checks":[
+  {"command":"cargo test -p linewise-app --lib review_projection_tests","passed":2,"exit_code":0},
+  {"command":"cargo test -p linewise-app --test batched_text_pipeline","passed":8,"exit_code":0},
+  {"command":"cargo clippy -p linewise-app --lib --test batched_text_pipeline -- -D warnings","exit_code":0},
+  {"command":"flutter test test/review_risk_flags_test.dart test/review_confirmation_test.dart test/optional_review_navigation_test.dart","passed":18,"exit_code":0},
+  {"command":"flutter analyze --no-pub lib/src/workspace/review_flags.dart lib/src/pages/review_page.dart test/review_risk_flags_test.dart test/review_confirmation_test.dart test/optional_review_navigation_test.dart","exit_code":0,"result":"No issues found; 9.8 seconds"}
+ ],
+ "tool_note":"Direct dart analyze made no further progress after several minutes. Only its verified client PID and matching analysis-server child were ended; standard Flutter analyze on the same five files then passed. No IDE/shared analyzer was touched.",
+ "manual_boundary":"User feedback that current-course units 3,10,11,12 sounded acceptable is retained separately by the root real-GUI receipt; it does not certify the entire course or precise word timing. Generic information remains visible and is not a sentence-boundary accuracy claim.",
+ "non_claims":["No live course/database mutation, model/API call, whole-course manual signoff or new package/device acceptance.","Root/pipeline long-sentence V2 changes are a separate batch and are excluded here."]
+}

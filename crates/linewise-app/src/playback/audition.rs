@@ -165,6 +165,8 @@ fn audition_session(
             restored: false,
             adopted_ungrounded: false,
             has_ungrounded: false,
+            review_reason: None,
+            information: Some("alignment listening preview; word timing remains unverified".into()),
             fallback_reason: Some(
                 "alignment listening candidate; word timing remains unverified".into(),
             ),
