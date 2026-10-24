@@ -1,36 +1,33 @@
 # Linewise 极客版配置教程
 
-> 2026-10-24：本轮正常候选 b61994be 已构建并验包，尚未安装／发布；以下旧候选说明保留原批次边界。见[候选收条](../validation/native-v2-client-packages-b61994be-20261024-01.json)。
+> 当前版本：**v1.0.0**。Windows安装/便携包与Android APK统一品牌图标。仓库暂保持私有，下载需仓库权限；旧测试Release不再作为下载入口。
 
-核对日期：2026-10-22。语音识别（ASR，把声音转成文字）与文字处理分别配置，可以选择不同服务。
+语音识别（ASR，把声音转成文字）与文字处理分别配置，可以选择不同服务。
 
-## 先选路线与版本
+## 先选路线
 
-| 路线 | 识别 | 文字处理 | 本轮状态 |
+| 路线 | 识别 | 文字处理 | 当前范围 |
 | --- | --- | --- | --- |
-| 最简单的云配置 | 豆包、ElevenLabs 或 OpenAI | 云文字服务 | 已实现，有特定组合实际课程证据；不代表所有型号均验过 |
-| 英文原文原声 | Windows GPU Whisper | 本地英文划句规则 | 独立候选短课及包内 GUI 已验；GPU 仅 RTX 4060 Laptop 有本轮实证 |
-| 本地识别与本地文字 | Windows GPU Whisper | Ollama | 文字 HTTP 配置已有基础；新独立搭配接线、整包与实课待验证 |
-| 本地识别与云文字 | Windows GPU Whisper | 云文字服务 | 新搭配接线、整包与实课待验证 |
-| 云识别与本地文字 | 云 ASR | Ollama | 现有配置能表达；本机完整组合仍需实课验证 |
+| 推荐云配置 | 豆包录音文件极速、ElevenLabs 或 OpenAI | 云文字服务 | 主要使用路线；听写语音输入另选实时模型 |
+| 英文原文原声 | Windows GPU Whisper | 本地英文划句规则 | 可配置模型使用；纯离线不翻译，不要求用户安装Python |
+| 本地识别与文字服务 | Windows GPU Whisper | Ollama或云API | 语音和文字独立配置；组合质量/性能依所选模型和设备，未逐一完成全部实课验收 |
+| 云识别与本地文字 | 云ASR | Ollama | 使用兼容文字服务地址配置；本机完整组合仍需实际素材反馈 |
 
-正式发布云版 78c4d861 与独立 GPU 候选是不同版本。固定候选 0e27205e 尚未正式发布；能保存配置、列出模型或生成安装包，都不等于某组合已通过制课验收。
+自然TXT原生句级/粗块路线已有真实样本试听证据；逐词时间未核定的能力保持关闭。GPU实证限已测硬件，不能据此保证所有GPU或模型组合。
 
-## 1. 安装 Windows 包，检查程序
+## 1. 安装
 
-从 [Linewise 正式发布页](https://github.com/vcorange-chan/linewise/releases) 获取安装包。2026-10-22 核对的正式预发布标签为 `geek-preview-20261021-78c4d861`，其资产已使用新名称：
+从 [v1.0.0版本页](https://github.com/vcorange-chan/linewise/releases/tag/v1.0.0) 获取：
 
-- Windows 安装版：`Linewise-geek-windows-x64-78c4d861-setup.exe`。
-- Windows 便携版：`Linewise-geek-windows-x64-78c4d861.zip`，必须完整解压。
-- Android：`Linewise-geek-android-78c4d861.apk`；本页本机 GPU 教程仅针对 Windows。
+- Windows安装版：`Linewise-v1.0.0-windows-x64-setup.exe`。
+- Windows便携版：`Linewise-v1.0.0-windows-x64-portable.zip`，必须完整解压。
+- Android：`Linewise-v1.0.0-android-universal.apk`，支持arm64-v8a/x86_64；本机GPU教程仅适用于Windows。
 
-这个正式云包不等于下一版 GPU 包。选择本机路线前，确认所取 Release 明确包含 GPU 能力；若还没有正式 GPU 包，先用云路线。独立候选不要覆盖正式资料目录。
-
-带本机能力的 Windows 包附带 `linewise-whisper-worker.exe`、相邻运行 DLL，以及 FFmpeg/FFprobe；安装器可复用已发现的可用 FFmpeg/FFprobe。普通云用户无需 Whisper 权重、Python、PyTorch 或开发工具。某些历史内部目录和清单仍含 OMP，不要求手动改名。
+Windows包附带原生Whisper worker、所需运行库及FFmpeg/FFprobe；安装器可复用已发现的可用工具。模型权重需用户配置。普通云用户无需Whisper、Python、PyTorch或开发工具。历史内部目录/清单名称仍可能含OMP，不要手工改动已有资料路径。
 
 ### 自选安装位置与卸载
 
-下述显式目录页与开始菜单卸载入口已完成安装器编译，尚未执行新安装包或发布，目录页与卸载流程仍待实机验证；仅改资产名称的 78c4d861 旧包不会因此自动增加新入口。旧安装仍可从 Windows“已安装的应用”卸载。本轮已为当前电脑旧安装补建开始菜单“卸载 Linewise 极客版”快捷方式，只打开正常卸载向导，不会静默卸载。
+v1.0.0安装器已包含目录选择、开始菜单卸载入口及统一品牌图标。实际卸载会移除程序文件，默认保留学习资料；本次发布没有替用户执行卸载。
 
 **选择程序位置：** 运行新版安装包，在“选择安装位置（Select Destination Location）”页点击“浏览（Browse）”，选择自己的程序目录后继续。首次安装默认仍为 `%LOCALAPPDATA%\Programs\OMP-geek`；升级默认沿用原安装位置，也会显示目录页供修改。程序安装位置与学习资料位置分开，改程序目录不会自动搬迁学习资料。
 
