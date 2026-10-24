@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-25 AstroTutorial真实整课已完成，保留局部降级；冷重播定位另有开放缺陷。** 普通GUI从空库导入76:47原MP4，GPU Whisper154块/1372原始cue，原件与全文校验通过；同一父任务经实际错误修复/明确恢复后发布8/8批、717学习单元、716译文，1句JSON截断保原文且未重发，199单元有局部质量标记。601脚本仅Keep，未采用删词音轨；旧逐句核对未触发Kimi，不冒充新批核对。首/中/末视频可播，中段连续暂停→逐句直接续播并句末停通过自动状态观察；人工听感未代签。正常关闭/冷重开课程、分析、媒体哈希不变，1466原件/154ASR块及派发计数不增，integrity ok；但直接重播已保存末句时进度回0且选句仍717，已暂停并专项排查，不记该项通过。固定4646bb5隔离GUI，非安装包/新发布验收。见validation/astro-whisper-full-course-gui-20261025-01.json。
+
 - **2026-10-24 v1.0.0首个正式编号极客版已上传发布，仓库按用户新决定仍私有。** GitHub Release v1.0.0为非草稿/非预发布/latest，含规范Windows安装/便携、Android universal及SHA256SUMS共4附件，远端digest逐项与本地带Logo0a8包一致，未重建；应用内部1.0.0+1，标签e87f0a0产品文件与0a8构建源码相同。最新全部代码已快进推至master，当前本地工作也回到master。用户明确要求清理后，已删2旧测试Release/8附件、6已合入远程分支及2测试标签；远端仅master/v1.0.0，提交历史不改写，本地旧包/refs及完整source bundle保留。README/配置教程/CHANGELOG与下载名已更新；真实长课/新音轨听感未代签。见validation/github-release-v1.0.0-20261024-01.json；下载https://github.com/vcorange-chan/linewise/releases/tag/v1.0.0 。
 
 - **2026-10-24 品牌图标版0a8fbd36两端安装包已更新并验包。** Windows标准应用编译49秒、ZIP/setup全程223秒，实际EXE/安装器7尺寸图标逐资源字节匹配brand ICO；SetupIconFile对Setup/Uninstall共用，应用/卸载快捷方式及卸载列表明确引用应用图标。Android标准双ABI包125秒，实际五密度PNG/三层adaptive像素匹配、编译v26/v33资源绑定正确、显示名Linewise、签名连续及zipalign16KiB通过；两包Flutter壳Logo已在实际archive内。24项既有UI/小屏及定向分析通过，Windows FFI和Android16份非UI原生库与f34逐字节不变，不重跑业务/模型。已生成独立SHA256SUMS；新包未安装/卸载或发布到GitHub，旧包/包ID/AppId/资料路径保留。见validation/brand-icons-packages-20261024-01.json；文件Linewise-geek-*-0a8fbd36，原f34为业务验收基线。

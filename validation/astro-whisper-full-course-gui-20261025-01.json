@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "status": "real_course_completed_with_local_fallbacks_cold_replay_position_bug_open",
+  "source": {
+    "path": "C:/Users/1/Downloads/AstroTutorial.mp4",
+    "bytes": 234202158,
+    "sha256": "4fa0efdf4dba6ba3278849e7c05de8f632eb54dce24bb020283f493b3d90ed9b",
+    "duration_ms": 4607675
+  },
+  "runtime": {
+    "fixed_source": "4646bb5585c05b4cbf4f27c52dd41e3ab7e7148c",
+    "entry": "tool/cloud_course_acceptance.dart normal Import/Course/Study pages with isolated initially empty SQLite; not an installed-package acceptance",
+    "root": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-visible-queue-astro-whisper-real-20261025-02",
+    "request_id": "01a16ece-7098-76e6-89c7-3ae8d75f64c4",
+    "asr": "whisper_cpp_cuda_v1",
+    "model": "ggml-base-q5_1.bin",
+    "processor": "deepseek-flash",
+    "legacy_optional_equivalence_model": "kimi-k2.6",
+    "actual_kimi_chat_responses": 0,
+    "review_mode": "Historical frozen None; new optional batch reviewer not exercised"
+  },
+  "provenance": [
+    "Fresh normal GUI file import; no preseeded ASR/course and no subtitle workaround.",
+    "Initial v2 JSON prompt HTTP400 corrected in 10f9372; explicit text retry reused this same parent and all accepted GPU chunks.",
+    "Batch2 and batch6 invalid grouping were retained/recovered without re-running ASR; 4646bb5 applied bounded local fallback to subsequent optional grouping errors.",
+    "This is a repaired and resumed real task, not a claim that its initial build completed without failures."
+  ],
+  "completed": {
+    "job_state": "completed",
+    "published_batches": 8,
+    "total_batches": 8,
+    "accepted_asr_chunks": 154,
+    "raw_cues": 1372,
+    "linear_cues": 1272,
+    "learning_units": 717,
+    "translated_units": 716,
+    "missing_translation_sentence_ids": [
+      "8519951ac218cb33eb8e247c91261e75b68808b16f4adcfc2864e8df8a57a24a:978-980:0"
+    ],
+    "missing_translation_reason": "Recorded provider JSON content ended at line1 column192; original retained and task completed without automatically resending.",
+    "keep_only_scripts": 601,
+    "adopted_content_edits": 0,
+    "flagged_units": 199
+  },
+  "read_only_integrity": {
+    "source_hash": "4fa0efdf4dba6ba3278849e7c05de8f632eb54dce24bb020283f493b3d90ed9b",
+    "sentence_coverage_contiguous": true,
+    "sentence_text_mismatch_ids": [],
+    "chunk_indices_contiguous": true,
+    "chunk_hash_issues": [],
+    "chunk_windows_contiguous": true,
+    "full_asr_text_matches_course_raw": true,
+    "translation_source_hash_mismatch_ids": [],
+    "scripted_translation_hash_not_checked": []
+  },
+  "gui_observed": [
+    "Prefix1/8 with97 learning units was visible/openable while background text processing continued; video frame, original text and Chinese translation were present.",
+    "Actual video playback observed at beginning, middle and last unit. Midpoint progress seek selected corresponding unit and naturally paused at2296720ms.",
+    "At unit386, paused continuous playback at about40:37, switched to intensive without selecting another sentence, directly resumed, and naturally paused at2445600ms in the same unit.",
+    "Last unit naturally paused at4607440ms before media duration4607675ms.",
+    "Normal window close completed; cold reopen PID33344 read717 units and all saved results."
+  ],
+  "cold_reopen": {
+    "database_integrity": "ok",
+    "material_analysis_media_hashes_unchanged": true,
+    "raw_before": 1466,
+    "raw_after": 1466,
+    "dispatch_before": 1467,
+    "dispatch_after": 1467,
+    "asr_chunks_before": 154,
+    "asr_chunks_after": 154
+  },
+  "open_issue": {
+    "scope": "Cold reopen then directly replay saved final unit",
+    "observed": "ViewState selected unit717 at4607440ms; direct Play then displayed0:00 while selection remained717; paused at14182ms. No claim of correct cold-replay positioning.",
+    "action": "Paused; delegated focused transport/restore investigation; original task remains completed and API/raw counters unchanged."
+  },
+  "model_response_totals": {
+    "deepseek-flash": 1465
+  },
+  "limits": [
+    "Human listening not performed; no acoustic quality pass claimed.",
+    "199 units retain specific local grouping/cleanup/translation diagnostic flags; completed means usable preserved course, not every enhancement passed.",
+    "No cleaned audio content edits were adopted; keep scripts and original track do not prove successful filler removal.",
+    "Current new batch review and fresh swapped-role experiment B remain separate pending integration.",
+    "No new installation package or GitHub release was produced by this acceptance."
+  ]
+}
