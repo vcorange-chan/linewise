@@ -271,7 +271,9 @@ impl App {
     {
         self.check_cancelled()?;
         let asr = crate::cancellation::guard_provider_with_progress(
-            asr,self.cancellation_token(),self.processing_progress_sink(),
+            asr,
+            self.cancellation_token(),
+            self.processing_progress_sink(),
         );
         if !valid_request_id(&request.idempotency_key) {
             return Err(AppError::Invalid("request UUID v7 required".into()));
@@ -446,6 +448,18 @@ impl App {
             ));
         }
         raw.lang = request.language.clone();
+        if let Some(sink) = self.processing_progress_sink() {
+            use linewise_core::course_batches::*;
+            sink.report(MeasuredStageProgress {
+                stage: CourseBatchStage::Asr,
+                status: StageActivity::Completed,
+                basis: ProgressBasis::WholeSource,
+                unit: ProgressUnit::AudioMs,
+                completed: request.media_duration_ms,
+                total: Some(request.media_duration_ms),
+                batch: None,
+            });
+        }
         self.emit(Event::TaskStageChanged {
             stage: Stage::Asr,
             percent: 100,
@@ -476,5 +490,137 @@ impl App {
         complete(self, &result)?;
         self.finish(&request.idempotency_key, &fingerprint, &result)?;
         Ok(result)
+    }
+}
+
+/// A trusted executor handle, detached from mutable UI/App state. Every call
+/// still goes through the same durable raw-response/checkpoint protocol.
+#[derive(Clone)]
+pub struct AudioBatchTranscriber {
+    journal: Arc<dyn linewise_core::ports::CheckpointRepo>,
+    provider: Arc<dyn RawProvider>,
+    cancellation: crate::cancellation::CancellationToken,
+}
+pub struct RecordedAudioBatch {
+    pub subtitle: Subtitle,
+    pub degraded_ranges: Vec<Range<u64>>,
+    pub evidence: linewise_core::course_batch_publication::CourseBatchRawEvidence,
+}
+impl AudioBatchTranscriber {
+    pub fn with_progress(
+        &self,
+        progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
+    ) -> Self {
+        Self {
+            journal: self.journal.clone(),
+            provider: crate::cancellation::guard_provider_with_progress(
+                self.provider.clone(),
+                self.cancellation.clone(),
+                progress,
+            ),
+            cancellation: self.cancellation.clone(),
+        }
+    }
+    pub async fn transcribe(
+        &self,
+        request: LocalAsrRequest,
+        duration_ms: u64,
+    ) -> Result<RecordedAudioBatch, AppError> {
+        let bytes =
+            serde_json::to_vec(&request).map_err(|error| AppError::Invalid(error.to_string()))?;
+        let projection: LocalAsrProjection = crate::local_provider::execute_local(
+            self.journal.as_ref(),
+            self.provider.as_ref(),
+            &bytes,
+        )
+        .await?;
+        let degraded_ranges = projection.degraded_ranges()?;
+        let mut subtitle = projection.subtitle;
+        if subtitle.lang.split('-').next() != request.language.split('-').next()
+            || subtitle.cues.is_empty()
+            || subtitle.cues.iter().any(|cue| cue.end_ms > duration_ms)
+        {
+            return Err(AppError::Invalid(
+                "batch speech response is empty or outside its recorded source".into(),
+            ));
+        }
+        linewise_core::validate_subtitle(&subtitle)
+            .map_err(|_| AppError::Invalid("invalid batch speech timeline".into()))?;
+        subtitle.lang = request.language;
+        let candidates = crate::local_provider::local_request_identity_candidates(
+            self.provider.identity(),
+            &bytes,
+        )?;
+        for (task_id, request_hash) in candidates {
+            if let Some(checkpoint) = self.journal.latest(&task_id)? {
+                if checkpoint.request_hash == request_hash {
+                    if let Some(response_hash) = checkpoint.response_hash {
+                        return Ok(RecordedAudioBatch {
+                            subtitle,
+                            degraded_ranges,
+                            evidence:
+                                linewise_core::course_batch_publication::CourseBatchRawEvidence {
+                                    task_id,
+                                    request_hash,
+                                    response_hash,
+                                },
+                        });
+                    }
+                }
+            }
+        }
+        Err(AppError::Invalid(
+            "batch speech original-response evidence missing".into(),
+        ))
+    }
+}
+impl App {
+    pub fn audio_batch_transcriber(
+        &self,
+        asr: Arc<dyn RawProvider>,
+        progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
+    ) -> AudioBatchTranscriber {
+        AudioBatchTranscriber {
+            journal: self.stores.checkpoints.clone(),
+            provider: crate::cancellation::guard_provider_with_progress(
+                asr,
+                self.cancellation_token(),
+                progress,
+            ),
+            cancellation: self.cancellation_token(),
+        }
+    }
+    pub fn begin_audio_batch_import(
+        &mut self,
+        key: &str,
+        fingerprint: &str,
+        now_ms: i64,
+    ) -> Result<Option<CommandResult>, AppError> {
+        match self.begin_import_command(
+            key,
+            fingerprint,
+            linewise_core::processing_queue::ProcessingOperation::AudioSource,
+            now_ms,
+        )? {
+            IdemBegin::Replayed(bytes) => serde_json::from_slice(&bytes)
+                .map(Some)
+                .map_err(|error| AppError::Invalid(error.to_string())),
+            IdemBegin::Fresh | IdemBegin::InProgress => {
+                self.emit(Event::ImportStarted)?;
+                self.emit(Event::TaskStageChanged {
+                    stage: Stage::Asr,
+                    percent: 0,
+                })?;
+                Ok(None)
+            }
+        }
+    }
+    pub fn finish_audio_batch_import(
+        &mut self,
+        key: &str,
+        fingerprint: &str,
+        result: &CommandResult,
+    ) -> Result<(), AppError> {
+        self.finish(key, fingerprint, result)
     }
 }

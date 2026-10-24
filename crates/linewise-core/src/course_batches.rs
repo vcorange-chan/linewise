@@ -477,3 +477,165 @@ mod tests {
         );
     }
 }
+
+/// Publish through an observed complete cue boundary; the remaining sound is
+/// read again by the next request, rather than cutting a sentence at ten minutes.
+/// If no terminal punctuation exists, keep the observed range explicitly coarse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CourseBatchPrefix {
+    pub cue_count: usize,
+    pub next_start_ms: u64,
+    pub coarse_tail: bool,
+}
+pub fn course_batch_prefix(
+    track: &crate::Subtitle,
+    last_batch: bool,
+    read_end_ms: u64,
+) -> Result<CourseBatchPrefix, &'static str> {
+    crate::validate_subtitle(track).map_err(|_| "invalid batch subtitle")?;
+    if read_end_ms == 0 || track.cues.iter().any(|cue| cue.end_ms > read_end_ms) {
+        return Err("batch cue exceeds its observed audio");
+    }
+    let terminal = |text: &str| {
+        text.trim_end()
+            .trim_end_matches(['"', '\'', '”', '’', ')', ']', '）'])
+            .ends_with(['.', '?', '!', '。', '？', '！'])
+    };
+    if last_batch {
+        return Ok(CourseBatchPrefix {
+            cue_count: track.cues.len(),
+            next_start_ms: read_end_ms,
+            coarse_tail: track
+                .cues
+                .last()
+                .is_some_and(|cue| cue.end_estimated || !terminal(&cue.text)),
+        });
+    }
+    // Reuse the existing English abbreviation/decimal/quote rules on a text
+    // projection. No original text or word timestamp is rewritten by this test.
+    let mut joined = String::new();
+    let mut ends = Vec::with_capacity(track.cues.len());
+    for cue in &track.cues {
+        if !joined.is_empty() {
+            joined.push(' ');
+        }
+        joined.push_str(&cue.text);
+        ends.push(joined.trim_end().len());
+    }
+    let english_boundaries = if track.lang.split('-').next() == Some("en") {
+        Some(
+            crate::offline_sentences::english_sentence_spans(&joined)
+                .into_iter()
+                .filter(|span| {
+                    span.ending == crate::offline_sentences::SentenceEnding::TerminalPunctuation
+                })
+                .map(|span| joined[..span.end].trim_end().len())
+                .collect::<std::collections::BTreeSet<_>>(),
+        )
+    } else {
+        None
+    };
+    // Always carry the final provider cue into the next read when possible:
+    // a chunk's final punctuation alone cannot prove its acoustic/semantic seam.
+    if let Some((index, cue)) = track.cues.iter().enumerate().rev().find(|(index, cue)| {
+        *index + 1 < track.cues.len()
+            && !cue.end_estimated
+            && terminal(&cue.text)
+            && english_boundaries
+                .as_ref()
+                .is_none_or(|boundaries| boundaries.contains(&ends[*index]))
+    }) {
+        return Ok(CourseBatchPrefix {
+            cue_count: index + 1,
+            next_start_ms: cue.end_ms,
+            coarse_tail: false,
+        });
+    }
+    // No evidence for a complete final sentence is an optional enhancement
+    // failure, not permission to drop content or stop the whole course.
+    Ok(CourseBatchPrefix {
+        cue_count: track.cues.len(),
+        next_start_ms: track.cues.last().map_or(read_end_ms, |cue| cue.end_ms),
+        coarse_tail: !track.cues.is_empty(),
+    })
+}
+#[cfg(test)]
+mod batch_seam_tests {
+    use super::*;
+    fn track(texts: &[&str]) -> crate::Subtitle {
+        crate::Subtitle {
+            lang: "en".into(),
+            cues: texts
+                .iter()
+                .enumerate()
+                .map(|(i, text)| crate::SubtitleCue {
+                    id: i as u64,
+                    start_ms: i as u64 * 1000,
+                    end_ms: (i as u64 + 1) * 1000,
+                    end_estimated: false,
+                    text: (*text).into(),
+                    words: vec![],
+                })
+                .collect(),
+        }
+    }
+    #[test]
+    fn unfinished_tail_is_re_read_from_last_complete_cue_boundary() {
+        let source = track(&[
+            "One complete sentence.",
+            "Another complete sentence.",
+            "And an unfinished",
+        ]);
+        let before = source.clone();
+        let prefix = course_batch_prefix(&source, false, 3000).unwrap();
+        assert_eq!(
+            prefix,
+            CourseBatchPrefix {
+                cue_count: 2,
+                next_start_ms: 2000,
+                coarse_tail: false
+            }
+        );
+        assert_eq!(source, before);
+    }
+    #[test]
+    fn abbreviation_context_reuses_existing_english_rules() {
+        let prefix = course_batch_prefix(
+            &track(&["Dr.", "Smith explains the proof.", "Then he"]),
+            false,
+            3000,
+        )
+        .unwrap();
+        assert_eq!(prefix.cue_count, 2);
+        assert_eq!(prefix.next_start_ms, 2000);
+    }
+    #[test]
+    fn last_cue_is_carried_even_when_it_has_a_period() {
+        let prefix =
+            course_batch_prefix(&track(&["First sentence.", "Last sentence."]), false, 2000)
+                .unwrap();
+        assert_eq!(prefix.cue_count, 1);
+        assert_eq!(prefix.next_start_ms, 1000);
+    }
+    #[test]
+    fn absent_sentence_boundary_retains_coarse_content_instead_of_failing() {
+        let prefix = course_batch_prefix(
+            &track(&["continuous speech without punctuation"]),
+            false,
+            1000,
+        )
+        .unwrap();
+        assert!(prefix.coarse_tail);
+        assert_eq!(prefix.cue_count, 1);
+    }
+    #[test]
+    fn final_unpunctuated_tail_is_not_claimed_as_a_complete_sentence() {
+        let prefix = course_batch_prefix(&track(&["A final fragment"]), true, 1000).unwrap();
+        assert!(prefix.coarse_tail);
+        assert_eq!(prefix.next_start_ms, 1000);
+    }
+    #[test]
+    fn cue_beyond_observed_audio_is_a_base_integrity_failure() {
+        assert!(course_batch_prefix(&track(&["Hello."]), false, 999).is_err());
+    }
+}

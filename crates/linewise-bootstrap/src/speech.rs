@@ -829,6 +829,24 @@ async fn process_audio_with_context(
         language: request.language,
         media_duration_ms,
     };
+    if let Some(job) = app.active_processing_job()? {
+        if let Some(policy) =
+            crate::processing_queue::course_batch_policy_for_job(&job).map_err(AppError::Invalid)?
+        {
+            app.enable_course_batch_stages(policy)?;
+            return crate::course_batch_pipeline::run(
+                app,
+                request,
+                asr,
+                &job,
+                policy,
+                &media_root,
+                &source_media,
+                now_ms,
+            )
+            .await;
+        }
+    }
     let complete = |app: &App, result: &CommandResult| {
         crate::media::complete_audio_media(app, result, &path, &source_media, &media_root)
     };

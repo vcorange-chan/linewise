@@ -420,9 +420,24 @@ impl App {
         source_hash: &str,
         fingerprint: &str,
         raw: Subtitle,
-        mut derived: Subtitle,
+        derived: Subtitle,
         degraded_ranges: Vec<std::ops::Range<u64>>,
     ) -> Result<CommandResult, AppError> {
+        let material = self
+            .build_audio_batch_material(source_hash, fingerprint, raw, derived, degraded_ranges)
+            .await?;
+        self.store_built_material(material)
+    }
+    /// Existing semantic grouping and evidence-based resegmentation without
+    /// publishing an intermediate course. Batch append performs the one commit.
+    pub async fn build_audio_batch_material(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        mut derived: Subtitle,
+        degraded_ranges: Vec<std::ops::Range<u64>>,
+    ) -> Result<Material, AppError> {
         self.check_cancelled()?;
         if raw.cues.is_empty() {
             return Err(AppError::Invalid("no subtitle cues".into()));
@@ -457,26 +472,7 @@ impl App {
         .await?;
         // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
         self.check_cancelled()?;
-        self.store_grouped(
-            source_hash,
-            fingerprint,
-            raw,
-            linear,
-            grouping,
-            degraded_ranges,
-        )
-    }
-    /// 已确认分组的共用落地路径；TXT对齐后不再次付费分组。
-    fn store_grouped(
-        &mut self,
-        source_hash: &str,
-        fingerprint: &str,
-        raw: Subtitle,
-        linear: Subtitle,
-        grouping: grouping::CueGrouping,
-        degraded_ranges: Vec<std::ops::Range<u64>>,
-    ) -> Result<CommandResult, AppError> {
-        self.store_grouping_with_quality(
+        self.build_grouping_with_quality(
             source_hash,
             fingerprint,
             raw,
@@ -540,6 +536,25 @@ impl App {
         grouping: grouping::CueGrouping,
         policy: offline_audio::SentenceStoragePolicy,
     ) -> Result<CommandResult, AppError> {
+        let material = self.build_grouping_with_quality(
+            source_hash,
+            fingerprint,
+            raw,
+            linear,
+            grouping,
+            policy,
+        )?;
+        self.store_built_material(material)
+    }
+    fn build_grouping_with_quality(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        linear: Subtitle,
+        grouping: grouping::CueGrouping,
+        policy: offline_audio::SentenceStoragePolicy,
+    ) -> Result<Material, AppError> {
         linewise_core::validate::validate_subtitle(&linear)
             .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
         let sentences = segment_cues(&linear.cues, &grouping.groups)
@@ -618,20 +633,22 @@ impl App {
             stage: Stage::Resegment,
             percent: 100,
         })?;
-        let count = sentences.len();
-        self.check_cancelled()?;
-        self.stores.materials.put(&Material {
+        Ok(Material {
             material_id: source_hash.into(),
             source_hash: source_hash.into(),
             processing_fingerprint: fingerprint.into(),
             raw,
             linear,
             sentences,
-        })?;
+        })
+    }
+    fn store_built_material(&self, material: Material) -> Result<CommandResult, AppError> {
+        self.check_cancelled()?;
         let result = CommandResult {
-            material_id: source_hash.into(),
-            sentence_count: count,
+            material_id: material.material_id.clone(),
+            sentence_count: material.sentences.len(),
         };
+        self.stores.materials.put(&material)?;
         Ok(result)
     }
     fn finish(&mut self, key: &str, hash: &str, result: &CommandResult) -> Result<(), AppError> {

@@ -9,6 +9,7 @@ pub mod ctc_evaluation;
 #[cfg(feature = "ctc-onnx")]
 pub mod ctc_onnx;
 pub mod ctc_pcm;
+pub mod frame_slice;
 pub mod process;
 pub mod runtime;
 pub mod speech;

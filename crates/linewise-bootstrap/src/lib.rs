@@ -13,6 +13,8 @@ pub mod asr_chunks;
 #[cfg(feature = "factory-media")]
 pub mod chunked_asr_provider;
 #[cfg(feature = "factory-media")]
+mod course_batch_pipeline;
+#[cfg(feature = "factory-media")]
 pub mod course_deletion;
 #[cfg(feature = "factory-media")]
 pub mod environment;

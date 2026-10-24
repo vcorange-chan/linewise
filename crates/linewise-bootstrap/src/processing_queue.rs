@@ -87,6 +87,8 @@ struct Payload {
     command: ProcessingCommand,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     file_speech: Option<FileSpeechBinding>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    course_batch_policy: Option<linewise_core::course_batches::CourseBatchPolicy>,
 }
 /// Non-secret execution identity captured before admission. Historical payloads
 /// without this field keep their explicitly persisted local configuration.
@@ -194,6 +196,15 @@ impl ProcessingCommand {
         job.command.validate().map_err(str::to_owned)?;
         let payload: Payload =
             serde_json::from_slice(&job.command.payload).map_err(|_| "invalid queue payload")?;
+        if payload.course_batch_policy.is_some()
+            && (!matches!(payload.file_speech, Some(FileSpeechBinding::Cloud { .. }))
+                || !matches!(
+                    payload.command.operation(),
+                    ProcessingOperation::AudioSource | ProcessingOperation::AudioPcm
+                ))
+        {
+            return Err("invalid course batch binding".into());
+        }
         if payload.version != 1
             || payload.command.request_id() != job.command.request_id
             || payload.command.operation() != job.command.operation
@@ -214,6 +225,7 @@ pub struct QueueIngress {
     service_identity: String,
     text_service_identity: String,
     file_speech_identity: Option<String>,
+    course_batch_policy: Option<linewise_core::course_batches::CourseBatchPolicy>,
     file_speech_versions: std::collections::BTreeMap<String, String>,
     native_platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
 }
@@ -236,6 +248,9 @@ impl QueueIngress {
             file_speech_identity: app
                 .configured_file_speech()
                 .map(|provider| provider.identity().to_owned()),
+            course_batch_policy: app
+                .configured_file_speech()
+                .and_then(|provider| provider.course_batch_policy()),
             file_speech_versions: app.file_speech_service_versions(),
             native_platform: None,
         }
@@ -349,6 +364,13 @@ impl QueueIngress {
             version: 1,
             command: command.clone(),
             file_speech: file_speech.clone(),
+            course_batch_policy: if let Some(previous) = &previous_payload {
+                previous.course_batch_policy
+            } else if matches!(&file_speech, Some(FileSpeechBinding::Cloud { .. })) {
+                self.course_batch_policy
+            } else {
+                None
+            },
         })
         .map_err(|_| "invalid processing command")?;
         let payload_hash = content_hash(&payload);
@@ -1675,4 +1697,12 @@ mod default_name_tests {
             Some("Original.mp3")
         );
     }
+}
+
+/// Only the persisted admitted recipe selects a pipeline. An old payload with
+/// no field continues its original whole-file path even with a newer adapter.
+pub(crate) fn course_batch_policy_for_job(
+    job: &ProcessingJob,
+) -> Result<Option<linewise_core::course_batches::CourseBatchPolicy>, String> {
+    Ok(ProcessingCommand::decode(job)?.course_batch_policy)
 }

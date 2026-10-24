@@ -1,0 +1,66 @@
+{
+  "id": "course-batch-pipeline-20261024-01",
+  "scope": "Versioned queued file-ASR plus shared sentence grouping and same-course original-media publication; controlled providers, actual WAV/SQLite/worker",
+  "policy": "ten_minute_original_v1",
+  "default_window_ms": 600000,
+  "tests": [
+    {
+      "package": "linewise-core",
+      "target": "batch_seam_tests",
+      "passed": 6
+    },
+    {
+      "package": "linewise-app",
+      "targets": {
+        "audio_import": 3,
+        "bounded_import": 3,
+        "configured_audio": 4,
+        "grouping_seams": 10,
+        "local_request_identity": 3,
+        "offline_audio": 31
+      },
+      "passed": 54
+    },
+    {
+      "package": "linewise-bootstrap",
+      "targets": {
+        "course_batch_pipeline": 4,
+        "processing_queue": 7,
+        "processing_runtime": 19
+      },
+      "passed": 30
+    }
+  ],
+  "unique_tests_passed": 90,
+  "strict": "App/Bootstrap production libraries plus course_batch_pipeline test: clippy -D warnings passed",
+  "proven": [
+    "New admissions persist adapter-declared batch recipe in payload/hash; old missing recipes keep exact original bytes and whole-file behavior",
+    "Only one next ASR overlaps current shared grouping; first publication is readable while the next ASR is still blocked",
+    "Provider raw response persists before decoding/cancellation/publication; unknown prefetched dispatch is not reissued after runtime close/reopen",
+    "Same course grows by exact prefix without rewriting old sentences, media or learning; existing publication ownership and cancellation fences remain authoritative",
+    "Shared English abbreviation rules choose observed cue boundaries; final cue is carried into next read when possible, unresolved tail is explicitly coarse",
+    "ASR completion is reported after raw persistence and valid decoding, not after upload consumption",
+    "Upload/ASR count source audio time; text counts received cue inputs independently, publish counts committed batches",
+    "Cancel waits actual prefetched worker exit and retains the committed prefix; UI cancellation scope remains usable",
+    "Completed identical course can be reused under a new UUID without additional ASR; original UUID replays after restart and deleting only the fixture source without extra ASR",
+    "Whole original WAV remains immutable and playable; batch slices are upload inputs, not playback tracks"
+  ],
+  "not_claimed": [
+    "Real 76-minute Doubao end-to-end or packaged Windows/Android GUI acceptance",
+    "Human listening of newly generated long-course seams",
+    "Automatic cleanup/translation during file import; existing Prepare remains explicit and target-language-bound",
+    "Restarting a cancelled partial production under a different UUID; continue/recovery uses the original job identity",
+    "Word-perfect ASR or complete-sentence proof from punctuation alone"
+  ],
+  "notes": [
+    "Initial strict check found one too_many_arguments diagnostic in a fixed measurement helper; corrected and repeated successfully",
+    "No new real supplier request or model inference performed in these tests",
+    "Initial analysis target_language is empty to mark not-yet-prepared; Prepare integration separately verifies cleanup is not skipped"
+  ],
+  "related": [
+    "validation/doubao-flash-live-api-20261024-01.json",
+    "validation/doubao-recording-file-adapter-20261024-01.json",
+    "validation/course-batch-append-storage-20261024-01.json",
+    "validation/processing-execution-context-20261024-01.json"
+  ]
+}

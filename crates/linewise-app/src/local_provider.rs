@@ -81,6 +81,9 @@ struct LocalPathProvider<'a> {
 }
 #[async_trait]
 impl RawProvider for LocalPathProvider<'_> {
+    fn course_batch_policy(&self) -> Option<linewise_core::course_batches::CourseBatchPolicy> {
+        self.provider.course_batch_policy()
+    }
     fn identity(&self) -> &str {
         self.provider.identity()
     }

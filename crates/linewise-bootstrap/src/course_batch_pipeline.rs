@@ -1,0 +1,704 @@
+//! Bounded file-ASR/current-text overlap inside the existing owned queue job.
+//! Leaves, raw journals, file envelope, business receipt and cancellation all
+//! reuse their existing protocols. Active playback always keeps whole media.
+use linewise_app::{
+    audio_import::{
+        AudioBatchTranscriber, LocalAsrRequest, ProcessAudioRequest, RecordedAudioBatch,
+    },
+    cancellation::CancellationToken,
+    contract::CommandResult,
+    App, AppError,
+};
+use linewise_core::{
+    cachekey::content_hash,
+    course_batch_publication::CourseBatchAppendMutation,
+    course_batches::{
+        course_batch_prefix, BatchPosition, CourseBatchPlan, CourseBatchPolicy, CourseBatchStage,
+        MeasuredStageProgress, ProgressBasis, ProgressUnit, StageActivity, StageProgressSink,
+    },
+    execution::{Material, MediaAssets, SentenceAnalysis},
+    mute::{MuteSpans, ProcessedAudioContract},
+    processing_queue::ProcessingJob,
+    SplitFidelity, Subtitle,
+};
+use linewise_media::{
+    checksum::file_sha256,
+    frame_slice::{self, AudioLayer, FrameRange, FrameSliceReport},
+    process::ProcessControl,
+    wav,
+};
+use std::{
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc,
+    },
+    thread::JoinHandle,
+};
+
+#[derive(Default)]
+struct Counters {
+    recognized: AtomicU64,
+    uploaded: AtomicU64,
+    received: AtomicU64,
+    text_done: AtomicU64,
+}
+struct BatchSink {
+    target: Arc<dyn StageProgressSink>,
+    counters: Arc<Counters>,
+    start_ms: u64,
+    end_ms: u64,
+    source_ms: u64,
+    batch: BatchPosition,
+}
+impl StageProgressSink for BatchSink {
+    fn report(&self, mut m: MeasuredStageProgress) {
+        m.batch = Some(self.batch.clone());
+        if m.stage == CourseBatchStage::Upload {
+            let local = m.total.filter(|total| *total > 0).map_or(0, |total| {
+                self.end_ms
+                    .saturating_sub(self.start_ms)
+                    .saturating_mul(m.completed)
+                    .checked_div(total)
+                    .unwrap_or(0)
+            });
+            let uploaded = self.start_ms.saturating_add(local).min(self.end_ms);
+            self.counters.uploaded.fetch_max(uploaded, Ordering::AcqRel);
+            m.completed = self.counters.uploaded.load(Ordering::Acquire);
+            m.total = Some(self.source_ms);
+            m.unit = ProgressUnit::AudioMs;
+            m.basis = ProgressBasis::WholeSource;
+            if m.status == StageActivity::Completed && m.completed < self.source_ms {
+                m.status = StageActivity::Running;
+            }
+        } else if m.stage == CourseBatchStage::Asr {
+            m.completed = self.counters.recognized.load(Ordering::Acquire);
+            m.total = Some(self.source_ms);
+            m.unit = ProgressUnit::AudioMs;
+            m.basis = ProgressBasis::WholeSource;
+        }
+        self.target.report(m);
+    }
+}
+#[allow(clippy::too_many_arguments)]
+fn report(
+    sink: &Option<Arc<dyn StageProgressSink>>,
+    stage: CourseBatchStage,
+    status: StageActivity,
+    completed: u64,
+    total: u64,
+    basis: ProgressBasis,
+    unit: ProgressUnit,
+    index: u64,
+    count: u64,
+) {
+    if let Some(sink) = sink {
+        sink.report(MeasuredStageProgress {
+            stage,
+            status,
+            basis,
+            unit,
+            completed,
+            total: Some(total),
+            batch: Some(BatchPosition {
+                index,
+                total: count,
+            }),
+        });
+    }
+}
+struct BatchInput {
+    recorded: RecordedAudioBatch,
+    next_start_ms: u64,
+    coarse_tail: bool,
+}
+struct Prefetch {
+    receiver: Option<futures_channel::oneshot::Receiver<Result<BatchInput, AppError>>>,
+    thread: Option<JoinHandle<()>>,
+    cancel: CancellationToken,
+}
+impl Prefetch {
+    async fn receive(mut self) -> Result<BatchInput, AppError> {
+        let result = self
+            .receiver
+            .take()
+            .expect("prefetch receiver")
+            .await
+            .map_err(|_| AppError::Invalid("batch ASR worker interrupted".into()));
+        let joined = self.thread.take().expect("prefetch thread").join();
+        if joined.is_err() {
+            return Err(AppError::Invalid(
+                "batch ASR worker exited unexpectedly".into(),
+            ));
+        }
+        result?
+    }
+}
+impl Drop for Prefetch {
+    fn drop(&mut self) {
+        if let Some(thread) = self.thread.take() {
+            self.cancel.cancel();
+            let _ = thread.join();
+        }
+    }
+}
+struct InputSpec {
+    pcm: PathBuf,
+    pcm_hash: String,
+    folder: PathBuf,
+    language: String,
+    start_ms: u64,
+    end_ms: u64,
+    index: u64,
+    count: u64,
+    source_ms: u64,
+    transcriber: AudioBatchTranscriber,
+    cancel: CancellationToken,
+    progress: Option<Arc<dyn StageProgressSink>>,
+    counters: Arc<Counters>,
+}
+fn start(spec: InputSpec) -> Result<Prefetch, AppError> {
+    let (send, receiver) = futures_channel::oneshot::channel();
+    let cancel = spec.cancel.clone();
+    let thread = std::thread::Builder::new()
+        .name("linewise-course-batch-asr".into())
+        .spawn(move || {
+            let result = futures::executor::block_on(async {
+                let control = ProcessControl::from_shared_cancel(spec.cancel.shared_flag());
+                let (path, hash) = slice_input(&spec, &control)?;
+                let mut recorded = spec
+                    .transcriber
+                    .transcribe(
+                        LocalAsrRequest {
+                            operation: "transcribe_audio".into(),
+                            audio_path: path.to_string_lossy().into_owned(),
+                            source_hash: hash,
+                            language: spec.language.clone(),
+                        },
+                        spec.end_ms - spec.start_ms,
+                    )
+                    .await?;
+                // Complete original bytes are durable before any cancellation gate
+                // or projection. Mapping never edits the saved vendor response.
+                for cue in &mut recorded.subtitle.cues {
+                    cue.start_ms += spec.start_ms;
+                    cue.end_ms += spec.start_ms;
+                    for word in &mut cue.words {
+                        word.start_ms += spec.start_ms;
+                        word.end_ms += spec.start_ms;
+                    }
+                }
+                for range in &mut recorded.degraded_ranges {
+                    range.start += spec.start_ms;
+                    range.end += spec.start_ms;
+                }
+                let prefix = course_batch_prefix(
+                    &recorded.subtitle,
+                    spec.index + 1 == spec.count,
+                    spec.end_ms,
+                )
+                .map_err(|error| AppError::Invalid(error.into()))?;
+                recorded.subtitle.cues.truncate(prefix.cue_count);
+                spec.counters
+                    .recognized
+                    .fetch_max(spec.end_ms, Ordering::AcqRel);
+                let received = spec
+                    .counters
+                    .received
+                    .fetch_add(recorded.subtitle.cues.len() as u64, Ordering::AcqRel)
+                    + recorded.subtitle.cues.len() as u64;
+                report(
+                    &spec.progress,
+                    CourseBatchStage::Asr,
+                    if spec.index + 1 == spec.count {
+                        StageActivity::Completed
+                    } else {
+                        StageActivity::Running
+                    },
+                    spec.counters.recognized.load(Ordering::Acquire),
+                    spec.source_ms,
+                    ProgressBasis::WholeSource,
+                    ProgressUnit::AudioMs,
+                    spec.index,
+                    spec.count,
+                );
+                report(
+                    &spec.progress,
+                    CourseBatchStage::Text,
+                    StageActivity::Running,
+                    spec.counters.text_done.load(Ordering::Acquire),
+                    received,
+                    ProgressBasis::ReceivedInput,
+                    ProgressUnit::Items,
+                    spec.index,
+                    spec.count,
+                );
+                Ok(BatchInput {
+                    recorded,
+                    next_start_ms: prefix.next_start_ms,
+                    coarse_tail: prefix.coarse_tail,
+                })
+            });
+            let _ = send.send(result);
+        })
+        .map_err(|_| AppError::Invalid("cannot start batch ASR worker".into()))?;
+    Ok(Prefetch {
+        receiver: Some(receiver),
+        thread: Some(thread),
+        cancel,
+    })
+}
+fn slice_input(spec: &InputSpec, control: &ProcessControl) -> Result<(PathBuf, String), AppError> {
+    let invalid = |error: linewise_media::MediaError| {
+        if control.is_cancelled() {
+            AppError::Cancelled
+        } else {
+            AppError::Invalid(error.to_string())
+        }
+    };
+    std::fs::create_dir_all(&spec.folder).map_err(|error| AppError::Invalid(error.to_string()))?;
+    let info = wav::inspect(&spec.pcm).map_err(invalid)?;
+    let range =
+        FrameRange::from_ms(spec.start_ms, spec.end_ms, info.sample_rate_hz).map_err(invalid)?;
+    let path = spec.folder.join(format!(
+        "{}-{}-{}.wav",
+        spec.index, spec.start_ms, spec.end_ms
+    ));
+    let manifest = path.with_extension("json");
+    if manifest.is_file() && path.is_file() {
+        let bytes =
+            std::fs::read(&manifest).map_err(|error| AppError::Invalid(error.to_string()))?;
+        let saved: FrameSliceReport = serde_json::from_slice(&bytes)
+            .map_err(|_| AppError::Invalid("batch audio manifest invalid".into()))?;
+        if saved.range != range || saved.source_sha256 != spec.pcm_hash {
+            return Err(AppError::Invalid("batch audio identity changed".into()));
+        }
+        frame_slice::verify(&spec.pcm, &path, &saved, control).map_err(invalid)?;
+        return Ok((path, saved.clip_sha256));
+    }
+    // A crash before the manifest never makes the partial file a completed
+    // input. Retain it separately; create_new never overwrites an active file.
+    if path.exists() {
+        std::fs::rename(
+            &path,
+            path.with_extension(format!("interrupted-{}.wav", unique_stamp())),
+        )
+        .map_err(|error| AppError::Invalid(error.to_string()))?;
+    }
+    let saved = frame_slice::slice(
+        &spec.pcm,
+        &path,
+        range,
+        AudioLayer::Raw,
+        &spec.pcm_hash,
+        control,
+    )
+    .map_err(invalid)?;
+    let mut output = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&manifest)
+        .map_err(|error| AppError::Invalid(error.to_string()))?;
+    output
+        .write_all(
+            &serde_json::to_vec(&saved).map_err(|error| AppError::Invalid(error.to_string()))?,
+        )
+        .map_err(|error| AppError::Invalid(error.to_string()))?;
+    output
+        .sync_all()
+        .map_err(|error| AppError::Invalid(error.to_string()))?;
+    Ok((path, saved.clip_sha256))
+}
+fn unique_stamp() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos()
+}
+fn seal_copy(source: &Path, target: &Path, control: &ProcessControl) -> Result<String, AppError> {
+    let err = |error: std::io::Error| AppError::Invalid(error.to_string());
+    let hash =
+        file_sha256(source, control).map_err(|error| AppError::Invalid(error.to_string()))?;
+    if target.is_file() {
+        if file_sha256(target, control).map_err(|error| AppError::Invalid(error.to_string()))?
+            == hash
+        {
+            return Ok(hash);
+        }
+        return Err(AppError::Invalid("sealed original media changed".into()));
+    }
+    let temporary = target.with_extension(format!("{}.partial", unique_stamp()));
+    let mut input = std::fs::File::open(source).map_err(err)?;
+    let mut output = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary)
+        .map_err(err)?;
+    let result = (|| {
+        let mut buffer = [0u8; 65536];
+        loop {
+            if control.is_cancelled() {
+                return Err(AppError::Cancelled);
+            }
+            let n = input.read(&mut buffer).map_err(err)?;
+            if n == 0 {
+                break;
+            }
+            output.write_all(&buffer[..n]).map_err(err)?;
+        }
+        output.sync_all().map_err(err)?;
+        Ok(())
+    })();
+    drop(output);
+    if result.is_err() {
+        let _ = std::fs::remove_file(&temporary);
+        return result.map(|_| hash);
+    }
+    if file_sha256(&temporary, control).map_err(|error| AppError::Invalid(error.to_string()))?
+        != hash
+    {
+        return Err(AppError::Invalid("copied original media differs".into()));
+    }
+    std::fs::rename(&temporary, target).map_err(err)?;
+    Ok(hash)
+}
+fn original_media(
+    pcm: &Path,
+    source: &Path,
+    root: &Path,
+    plan: &CourseBatchPlan,
+    cancel: &CancellationToken,
+) -> Result<MediaAssets, AppError> {
+    let folder = root.join("batch-original").join(
+        plan.course_id()
+            .map_err(|error| AppError::Invalid(error.into()))?,
+    );
+    std::fs::create_dir_all(&folder).map_err(|error| AppError::Invalid(error.to_string()))?;
+    let control = ProcessControl::from_shared_cancel(cancel.shared_flag());
+    let raw = folder.join("raw.wav");
+    let rendered_sha256 = seal_copy(pcm, &raw, &control)?;
+    let info = wav::inspect(&raw).map_err(|error| AppError::Invalid(error.to_string()))?;
+    let extension = source
+        .extension()
+        .and_then(|v| v.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let source_media_path =
+        if ["mp4", "mkv", "webm", "mov", "avi", "m4v"].contains(&extension.as_str()) {
+            let video = folder.join(format!("source.{extension}"));
+            seal_copy(source, &video, &control)?;
+            Some(video.to_string_lossy().into_owned())
+        } else {
+            None
+        };
+    Ok(MediaAssets {
+        acoustic_media_identity: None,
+        acoustic_boundaries: None,
+        source_media_path,
+        material_id: plan
+            .course_id()
+            .map_err(|error| AppError::Invalid(error.into()))?,
+        raw_audio_path: raw.to_string_lossy().into_owned(),
+        clean_audio_path: raw.to_string_lossy().into_owned(),
+        rendered_sha256,
+        contract: ProcessedAudioContract {
+            source_pcm_samples: info.frames,
+            rendered_pcm_samples: info.frames,
+            sample_rate_hz: info.sample_rate_hz,
+            mute_spans: MuteSpans::default(),
+        },
+    })
+}
+fn append_prefix(mut prefix: Material, mut next: Material, coarse_tail: bool) -> Material {
+    let raw_id = prefix.raw.cues.last().map_or(0, |cue| cue.id + 1);
+    let linear_id = prefix.linear.cues.last().map_or(0, |cue| cue.id + 1);
+    let cue_offset = prefix.linear.cues.len() as u32;
+    let sentence_offset = prefix.sentences.len() as u64;
+    for cue in &mut next.raw.cues {
+        cue.id += raw_id;
+    }
+    for cue in &mut next.linear.cues {
+        cue.id += linear_id;
+    }
+    for sentence in &mut next.sentences {
+        sentence.id += sentence_offset;
+        sentence.first_cue_index += cue_offset;
+        sentence.last_cue_index += cue_offset;
+    }
+    if coarse_tail {
+        if let Some(last) = next.sentences.last_mut() {
+            last.fidelity = SplitFidelity::Degraded;
+            last.words.clear();
+        }
+    }
+    prefix.raw.cues.extend(next.raw.cues);
+    prefix.linear.cues.extend(next.linear.cues);
+    prefix.sentences.extend(next.sentences);
+    prefix
+}
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn run(
+    app: &mut App,
+    request: ProcessAudioRequest,
+    asr: Arc<dyn linewise_providers::transport::RawProvider>,
+    job: &ProcessingJob,
+    policy: CourseBatchPolicy,
+    media_root: &Path,
+    source: &Path,
+    now_ms: i64,
+) -> Result<CommandResult, AppError> {
+    app.check_cancelled()?;
+    let mut plan = CourseBatchPlan::new(
+        request
+            .origin_hash
+            .clone()
+            .unwrap_or_else(|| request.source_hash.clone()),
+        job.command.service_identity.clone(),
+        request.media_duration_ms,
+    )
+    .map_err(|error| AppError::Invalid(error.into()))?;
+    let info = wav::inspect(Path::new(&request.audio_path))
+        .map_err(|error| AppError::Invalid(error.to_string()))?;
+    // Leave room below the provider's 100 MB ceiling even for stereo/high-rate
+    // WAV. Typical decoded 16 kHz mono uses the requested ten-minute windows.
+    let bytes_per_second = u64::from(info.sample_rate_hz) * u64::from(info.channels) * 2;
+    plan.target_window_ms = plan
+        .target_window_ms
+        .min(60_000_000u64.saturating_mul(1000) / bytes_per_second.max(1))
+        .max(1);
+    let count = plan
+        .batch_count()
+        .map_err(|error| AppError::Invalid(error.into()))?;
+    let id = plan
+        .course_id()
+        .map_err(|error| AppError::Invalid(error.into()))?;
+    let plan_id = plan.id().map_err(|error| AppError::Invalid(error.into()))?;
+    let fingerprint = content_hash(
+        &serde_json::to_vec(&(
+            "audio-course-batches-v1",
+            policy,
+            &plan,
+            &request.source_hash,
+            &request.language,
+        ))
+        .map_err(|error| AppError::Invalid(error.to_string()))?,
+    );
+    if let Some(result) =
+        app.begin_audio_batch_import(&request.idempotency_key, &fingerprint, now_ms)?
+    {
+        return Ok(result);
+    }
+    let mut prefix = app.material(&id)?.unwrap_or(Material {
+        material_id: id.clone(),
+        source_hash: plan.source_hash.clone(),
+        processing_fingerprint: plan_id.clone(),
+        raw: Subtitle {
+            cues: vec![],
+            lang: request.language.clone(),
+        },
+        linear: Subtitle {
+            cues: vec![],
+            lang: request.language.clone(),
+        },
+        sentences: vec![],
+    });
+    let cursor = app.course_batch_cursor(&id)?;
+    if let Some(cursor) = &cursor {
+        if cursor.plan_id != plan_id {
+            return Err(AppError::Invalid(
+                "batch course processing identity changed".into(),
+            ));
+        }
+        if cursor.parent_request_id != request.idempotency_key {
+            if cursor.next_index == count {
+                // A new explicitly admitted request can reuse the completed
+                // identical course without replacing learned rows or media.
+                let result = CommandResult {
+                    material_id: id,
+                    sentence_count: prefix.sentences.len(),
+                };
+                app.finish_audio_batch_import(&request.idempotency_key, &fingerprint, &result)?;
+                return Ok(result);
+            }
+            return Err(AppError::Invalid(
+                "unfinished batch course belongs to its original task; continue that task".into(),
+            ));
+        }
+    }
+    let first_index = cursor.as_ref().map_or(0, |cursor| cursor.next_index);
+    let cancel = app.cancellation_token();
+    let progress = app.processing_progress_sink();
+    let counters = Arc::new(Counters::default());
+    let old_cues = prefix.raw.cues.len() as u64;
+    counters.received.store(old_cues, Ordering::Release);
+    counters.text_done.store(old_cues, Ordering::Release);
+    counters.recognized.store(
+        cursor
+            .as_ref()
+            .map_or(0, |cursor| cursor.published_until_ms),
+        Ordering::Release,
+    );
+    let initial_media = if cursor.is_none() {
+        Some(original_media(
+            Path::new(&request.audio_path),
+            source,
+            media_root,
+            &plan,
+            &cancel,
+        )?)
+    } else {
+        None
+    };
+    let base_transcriber = app.audio_batch_transcriber(asr, None);
+    let start_input = |index: u64, start_ms: u64| -> Result<Prefetch, AppError> {
+        let window = plan
+            .window(index)
+            .map_err(|error| AppError::Invalid(error.into()))?;
+        let sink: Option<Arc<dyn StageProgressSink>> = progress.as_ref().map(|target| {
+            Arc::new(BatchSink {
+                target: target.clone(),
+                counters: counters.clone(),
+                start_ms,
+                end_ms: window.end_ms,
+                source_ms: plan.duration_ms,
+                batch: BatchPosition {
+                    index,
+                    total: count,
+                },
+            }) as Arc<dyn StageProgressSink>
+        });
+        start(InputSpec {
+            pcm: request.audio_path.clone().into(),
+            pcm_hash: request.source_hash.clone(),
+            folder: media_root.join("batch-inputs").join(&plan_id),
+            language: request.language.clone(),
+            start_ms,
+            end_ms: window.end_ms,
+            index,
+            count,
+            source_ms: plan.duration_ms,
+            transcriber: base_transcriber.with_progress(sink),
+            cancel: cancel.clone(),
+            progress: progress.clone(),
+            counters: counters.clone(),
+        })
+    };
+    if first_index < count {
+        let start_ms = prefix.raw.cues.last().map_or(0, |cue| cue.end_ms);
+        let mut pending = Some(start_input(first_index, start_ms)?);
+        for index in first_index..count {
+            let input = pending
+                .take()
+                .expect("one bounded prefetch")
+                .receive()
+                .await?;
+            app.check_cancelled()?;
+            // At most one next ASR request overlaps the current shared grouping.
+            // Its complete raw response is journaled even if current work fails.
+            if index + 1 < count {
+                pending = Some(start_input(index + 1, input.next_start_ms)?);
+            }
+            let added = input.recorded.subtitle.cues.len() as u64;
+            let mut batch = if input.recorded.subtitle.cues.is_empty() {
+                Material {
+                    material_id: id.clone(),
+                    source_hash: plan.source_hash.clone(),
+                    processing_fingerprint: plan_id.clone(),
+                    raw: input.recorded.subtitle.clone(),
+                    linear: input.recorded.subtitle,
+                    sentences: vec![],
+                }
+            } else {
+                app.build_audio_batch_material(
+                    &id,
+                    &plan_id,
+                    input.recorded.subtitle.clone(),
+                    input.recorded.subtitle,
+                    input.recorded.degraded_ranges,
+                )
+                .await?
+            };
+            batch.source_hash = plan.source_hash.clone();
+            let old_count = prefix.sentences.len();
+            prefix = append_prefix(prefix, batch, input.coarse_tail);
+            let ids = prefix.sentence_ids();
+            let analyses = ids[old_count..]
+                .iter()
+                .enumerate()
+                .map(|(offset, id)| SentenceAnalysis {
+                    translation_source_hash: None,
+                    sentence_id: id.clone(),
+                    script: None,
+                    // Empty target is an explicit not-yet-prepared placeholder;
+                    // a later Prepare must still execute optional cleanup.
+                    target_language: String::new(),
+                    translation: String::new(),
+                    fallback_reason: (input.coarse_tail
+                        && old_count + offset + 1 == prefix.sentences.len())
+                    .then(|| "本批末尾保留原文原声粗范围，整句接缝尚未确认".into()),
+                })
+                .collect();
+            app.check_cancelled()?;
+            app.append_course_batch(&CourseBatchAppendMutation {
+                parent_request_id: request.idempotency_key.clone(),
+                worker: job
+                    .worker
+                    .clone()
+                    .ok_or_else(|| AppError::Invalid("batch job has no owner".into()))?,
+                generation: job.generation,
+                plan: plan.clone(),
+                batch_index: index,
+                expected_next_index: index,
+                next_material: prefix.clone(),
+                new_analyses: analyses,
+                initial_media: if index == 0 {
+                    initial_media.clone()
+                } else {
+                    None
+                },
+                raw_evidence: vec![input.recorded.evidence],
+            })?;
+            let done = counters.text_done.fetch_add(added, Ordering::AcqRel) + added;
+            report(
+                &progress,
+                CourseBatchStage::Text,
+                if index + 1 == count {
+                    StageActivity::Completed
+                } else {
+                    StageActivity::Running
+                },
+                done,
+                counters.received.load(Ordering::Acquire),
+                ProgressBasis::ReceivedInput,
+                ProgressUnit::Items,
+                index,
+                count,
+            );
+            report(
+                &progress,
+                CourseBatchStage::Publish,
+                if index + 1 == count {
+                    StageActivity::Completed
+                } else {
+                    StageActivity::Running
+                },
+                index + 1,
+                count,
+                ProgressBasis::WholeSource,
+                ProgressUnit::Batches,
+                index,
+                count,
+            );
+        }
+    }
+    if prefix.sentences.is_empty() {
+        return Err(AppError::Invalid("asr.no_transcript".into()));
+    }
+    let result = CommandResult {
+        material_id: id,
+        sentence_count: prefix.sentences.len(),
+    };
+    app.finish_audio_batch_import(&request.idempotency_key, &fingerprint, &result)?;
+    Ok(result)
+}

@@ -1,5 +1,6 @@
-//! Isolated PCM16 frame-slice spike. Full-track mute rendering is unchanged.
-//! Included explicitly by the spike driver/tests; not exported by production lib.
+//! Verified PCM16 frame slices for bounded ASR uploads.
+//! Full-track playback and mute rendering remain unchanged; derivatives are
+//! transport inputs, never replacements for active course media.
 use crate::{checksum::file_sha256, process::ProcessControl, wav, MediaError, Result};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};

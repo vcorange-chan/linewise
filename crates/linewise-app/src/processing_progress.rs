@@ -20,6 +20,7 @@ pub(crate) struct ActiveProgress {
     identity: Arc<()>,
     closed: Arc<AtomicBool>,
     failures: Arc<AtomicU64>,
+    batch_stage_revisits: Arc<AtomicBool>,
     key: String,
     generation: u64,
     worker: WorkerLease,
@@ -83,6 +84,7 @@ impl App {
             identity: identity.clone(),
             closed: closed.clone(),
             failures: Arc::new(AtomicU64::new(0)),
+            batch_stage_revisits: Arc::new(AtomicBool::new(false)),
             key: job.command.request_id.clone(),
             generation: job.generation,
             worker,
@@ -108,6 +110,55 @@ impl App {
             last: Mutex::new(Vec::new()),
         }))
     }
+    pub fn active_processing_job(&self) -> Result<Option<ProcessingJob>, AppError> {
+        let active = self
+            .processing_progress
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let Some(active) = active else {
+            return Ok(None);
+        };
+        let current = active
+            .repo
+            .get(&active.key)?
+            .ok_or_else(|| AppError::Invalid("processing job missing".into()))?;
+        if current.generation != active.generation
+            || current.worker.as_ref() != Some(&active.worker)
+        {
+            return Err(AppError::Cancelled);
+        }
+        Ok(Some(current))
+    }
+    /// Only a recipe explicitly frozen in this claimed job can revisit stages.
+    /// This does not relax repository transition rules for historical tasks.
+    pub fn enable_course_batch_stages(
+        &self,
+        policy: linewise_core::course_batches::CourseBatchPolicy,
+    ) -> Result<(), AppError> {
+        let job = self
+            .active_processing_job()?
+            .ok_or_else(|| AppError::Invalid("batch execution requires a claimed job".into()))?;
+        let payload: serde_json::Value = serde_json::from_slice(&job.command.payload)
+            .map_err(|_| AppError::Invalid("invalid batch job payload".into()))?;
+        if payload.get("course_batch_policy")
+            != Some(
+                &serde_json::to_value(policy)
+                    .map_err(|_| AppError::Invalid("invalid batch recipe".into()))?,
+            )
+        {
+            return Err(AppError::Invalid("batch recipe was not admitted".into()));
+        }
+        if let Some(active) = self
+            .processing_progress
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .as_ref()
+        {
+            active.batch_stage_revisits.store(true, Ordering::Release);
+        }
+        Ok(())
+    }
     pub(crate) fn persist_processing_stage(&self, stage: Stage) -> Result<(), AppError> {
         let active = self
             .processing_progress
@@ -131,6 +182,16 @@ impl App {
                 )
             {
                 return Err(AppError::Cancelled);
+            }
+            if active.batch_stage_revisits.load(Ordering::Acquire)
+                && current.stage.is_some_and(|old| {
+                    linewise_core::processing_queue::stage_rank(old)
+                        > linewise_core::processing_queue::stage_rank(stage)
+                })
+            {
+                // Historical single-stage metadata stays at its high-water
+                // mark. Independent measured rows describe concurrent batches.
+                return Ok(());
             }
             if current.stage == Some(stage) {
                 return Ok(());
