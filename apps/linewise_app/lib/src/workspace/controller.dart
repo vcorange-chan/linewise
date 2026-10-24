@@ -560,8 +560,8 @@ class WorkspaceController extends ChangeNotifier {
 
   /// Publication observations are supplied by Rust after atomic append. This
   /// only invalidates read projections; it never starts work or drives media.
-  Map<String, String> _publicationTokens() {
-    final values = <String, Map<String, int>>{};
+  Map<String, String> _publicationTokens({bool includePreparation = true}) {
+    final values = <String, Map<String, Map<String, dynamic>>>{};
     for (final job in processingJobs) {
       final material = job['material_id'];
       final request = job['request_id'];
@@ -572,18 +572,42 @@ class WorkspaceController extends ChangeNotifier {
           rows is! List) {
         continue;
       }
-      for (final row in rows) {
-        if (row is! Map ||
-            row['stage'] != 'publish' ||
-            row['unit'] != 'batches' ||
-            row['measurement_issue'] != null) {
-          continue;
-        }
-        final completed = row['completed'];
-        if (completed is int && completed > 0) {
-          (values[material] ??= {})[request] = completed;
+      final published = rows
+          .whereType<Map>()
+          .where(
+            (row) =>
+                row['stage'] == 'publish' &&
+                row['unit'] == 'batches' &&
+                row['measurement_issue'] == null,
+          )
+          .firstOrNull;
+      final completed = published?['completed'];
+      if (completed is! int || completed <= 0) continue;
+      final token = <String, dynamic>{'publish': completed};
+      if (includePreparation) {
+        // These are engine measurements after a saved prefix exists, not a
+        // client prediction that processing succeeded. Stable failures refresh
+        // once; unrelated revisions/percentages do not cause repeated reads.
+        for (final stage in ['cleanup', 'verification', 'translation']) {
+          final measured = rows
+              .whereType<Map>()
+              .where(
+                (row) =>
+                    row['stage'] == stage && row['measurement_issue'] == null,
+              )
+              .firstOrNull;
+          if (measured != null) {
+            token[stage] = [
+              measured['completed'],
+              measured['total'],
+              measured['status'],
+              measured['unit'],
+              measured['basis'],
+            ];
+          }
         }
       }
+      (values[material] ??= {})[request] = token;
     }
     return {
       for (final entry in values.entries)
@@ -603,8 +627,11 @@ class WorkspaceController extends ChangeNotifier {
       return;
     }
     final observed = _publicationTokens();
+    // Sentence preparation changes course details, never the library's saved
+    // sentence count. Keep full-list reads limited to published batch changes.
+    final published = _publicationTokens(includePreparation: false);
     final libraryChanged = {
-      for (final entry in observed.entries)
+      for (final entry in published.entries)
         if (_publishedLibraryTokens[entry.key] != entry.value)
           entry.key: entry.value,
     };
@@ -634,11 +661,12 @@ class WorkspaceController extends ChangeNotifier {
             );
       if (_disposed || closing || epoch != _libraryEpoch || busy) return;
       final latest = _publicationTokens();
+      final latestPublished = _publicationTokens(includePreparation: false);
       // A later publication or local list read supersedes an older response.
       if (nextLibrary != null &&
           libraryRead == _libraryReadEpoch &&
           libraryChanged.entries.every(
-            (entry) => latest[entry.key] == entry.value,
+            (entry) => latestPublished[entry.key] == entry.value,
           )) {
         library = nextLibrary;
         _publishedLibraryTokens.addAll(libraryChanged);

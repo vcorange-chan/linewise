@@ -43,6 +43,28 @@ Map<String, dynamic> _job(int batches, {String id = 'course'}) => {
   ],
 };
 
+Map<String, dynamic> _withPreparation(
+  Map<String, dynamic> job, {
+  String stage = 'translation',
+  int completed = 0,
+  int total = 2,
+  String status = 'running',
+}) => {
+  ...job,
+  'stage_progress': [
+    ...job['stage_progress'] as List,
+    {
+      'stage': stage,
+      'unit': 'items',
+      'basis': 'received_input',
+      'completed': completed,
+      'total': total,
+      'status': status,
+      'measurement_issue': null,
+    },
+  ],
+};
+
 class _Api implements WorkspaceApi {
   List<Map<String, dynamic>> jobs = [_job(1)];
   List<Map<String, dynamic>> library = [
@@ -291,6 +313,97 @@ void main() {
       expect(workspace.sentences.length, 2);
     },
   );
+  for (final stage in ['cleanup', 'verification', 'translation']) {
+    test(
+      '$stage completed count refreshes saved details without reading the library again',
+      () async {
+        api.jobs = [_withPreparation(_job(1), stage: stage)];
+        await workspace.refreshProcessing();
+        final playback = workspace.playback;
+        final score = workspace.score;
+        api.current = _course(2);
+        (api.current['sentences'] as List).first['translation'] = '新保存的译文';
+        api.jobs = [_withPreparation(_job(1), stage: stage, completed: 1)];
+        await workspace.refreshProcessing();
+        expect(workspace.sentences.first['translation'], '新保存的译文');
+        expect(workspace.playback, same(playback));
+        expect(workspace.score, same(score));
+        expect(api.calls('library'), 1);
+        expect(api.calls('course'), 2);
+        expect(api.calls('playback'), 0);
+        expect(applied, isEmpty);
+      },
+    );
+  }
+  test('a received-input denominator change refreshes once even when completed is unchanged', () async {
+    api.jobs = [_withPreparation(_job(1), completed: 1, total: 2)];
+    await workspace.refreshProcessing();
+    api.jobs = [_withPreparation(_job(1), completed: 1, total: 4)];
+    await workspace.refreshProcessing();
+    await workspace.refreshProcessing();
+    expect(api.calls('library'), 1);
+    expect(api.calls('course'), 2);
+  });
+  test('a settled status change refreshes once without inventing new completion counts', () async {
+    api.jobs = [_withPreparation(_job(1), completed: 2)];
+    await workspace.refreshProcessing();
+    api.jobs = [_withPreparation(_job(1), completed: 2, status: 'completed')];
+    await workspace.refreshProcessing();
+    await workspace.refreshProcessing();
+    expect(api.calls('library'), 1);
+    expect(api.calls('course'), 2);
+  });
+  test('stable failed preparation with unrelated revisions never loops course refresh', () async {
+    api.jobs = [_withPreparation(_job(1))];
+    await workspace.refreshProcessing();
+    for (var i = 0; i < 4; i++) {
+      api.jobs = [
+        {..._withPreparation(_job(1), status: 'failed'), 'revision': i},
+      ];
+      await workspace.refreshProcessing();
+    }
+    expect(api.calls('library'), 1);
+    expect(api.calls('course'), 2);
+    expect(api.writes, isEmpty);
+  });
+  test('preparation measurements without a published prefix cannot open or fetch a course', () async {
+    api.jobs = [_withPreparation(_job(0), completed: 1)];
+    await workspace.refreshProcessing();
+    api.jobs = [
+      _withPreparation({
+        ..._job(0),
+        'stage_progress': <dynamic>[],
+      }, completed: 1),
+    ];
+    await workspace.refreshProcessing();
+    expect(api.calls('library'), 0);
+    expect(api.calls('course'), 0);
+    expect(api.writes, isEmpty);
+  });
+  test('a newer translation measurement fences a held old response', () async {
+    api.jobs = [_withPreparation(_job(1))];
+    await workspace.refreshProcessing();
+    api.enteredCourse = Completer<void>();
+    final held = Completer<Map<String, dynamic>>();
+    api.courseGate = held;
+    api.jobs = [_withPreparation(_job(1), completed: 1)];
+    final old = workspace.refreshProcessing();
+    await api.enteredCourse!.future;
+    api.jobs = [_withPreparation(_job(1), completed: 2, status: 'completed')];
+    await workspace.refreshProcessing();
+    final stale = _course(2);
+    (stale['sentences'] as List).first['translation'] = '旧译文';
+    held.complete(stale);
+    await old;
+    expect(workspace.sentences.first['translation'], isNull);
+    api.current = _course(2);
+    (api.current['sentences'] as List).first['translation'] = '最终译文';
+    await workspace.refreshProcessing();
+    expect(workspace.sentences.first['translation'], '最终译文');
+    expect(api.calls('library'), 1);
+    expect(api.calls('playback'), 0);
+  });
+
   test('busy user operations defer append reads without losing the publication token', () async {
     workspace.busy = true;
     await workspace.refreshProcessing();
@@ -334,6 +447,17 @@ void main() {
         'My unfinished answer',
       );
       expect(workspace.playback, same(binding));
+      api.current = _course(2);
+      (api.current['sentences'] as List).first['translation'] = '自动补入的译文';
+      api.jobs = [_withPreparation(_job(1), completed: 1)];
+      await workspace.refreshProcessing();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(input).controller!.text,
+        'My unfinished answer',
+      );
+      expect(workspace.playback, same(binding));
+      expect(workspace.sentences.first['translation'], '自动补入的译文');
       expect(workspace.sentences.length, 2);
       expect(applied, isEmpty);
       await tester.pumpWidget(const SizedBox());
