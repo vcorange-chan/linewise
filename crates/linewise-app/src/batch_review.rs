@@ -89,75 +89,142 @@ fn apply_optional(raw: &str, script: Option<&EditScript>) -> String {
         .map(|s| apply_edit_script(raw, s))
         .unwrap_or_else(|| raw.into())
 }
+struct CorrectionApplication {
+    analyses: Vec<SentenceAnalysis>,
+    rejected: usize,
+}
+fn clear_review_notice(analysis: &mut SentenceAnalysis) {
+    let retained = analysis
+        .fallback_reason
+        .take()
+        .unwrap_or_default()
+        .lines()
+        .filter(|line| !line.starts_with("批次核对未完成："))
+        .map(str::to_owned)
+        .collect::<Vec<_>>()
+        .join("\n");
+    analysis.fallback_reason = (!retained.is_empty()).then_some(retained);
+}
+fn apply_correction(
+    draft: &PreparedCourseCandidate,
+    index: usize,
+    target: &str,
+    correction: Correction,
+) -> Result<SentenceAnalysis, String> {
+    let mut next = draft.analyses[index].clone();
+    let sentence = &draft.expected.material.sentences[index];
+    let choice = &draft.expected.choices[index];
+    if choice.restored || choice.adopted_ungrounded {
+        return Err("核对修正不能覆盖用户已确认的版本".into());
+    }
+    let previous_text = apply_optional(&sentence.raw_text, next.script.as_ref());
+    if let Some(script) = correction.script {
+        linewise_core::validate::validate_edit_script(&sentence.raw_text, &script).map_err(
+            |errors| {
+                errors
+                    .iter()
+                    .take(4)
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("；")
+            },
+        )?;
+        enforce_rule_lock(&sentence.raw_text, &script, &NoProperNouns)
+            .map_err(|_| "核对修改超出受保护规则")?;
+        linewise_core::basic_cleanup::check_candidate(
+            &draft.expected.material.raw.lang,
+            sentence,
+            &script,
+        )
+        .map_err(str::to_owned)?;
+        next.script = Some(script);
+    }
+    let text = apply_optional(&sentence.raw_text, next.script.as_ref());
+    if text != previous_text && !next.translation.is_empty() && correction.translation.is_none() {
+        return Err("核对改动正文时缺少对应版本译文".into());
+    }
+    if let Some(translation) = correction.translation {
+        if target.is_empty() {
+            return Err("未选择译文语言，不能采用核对服务新增的译文".into());
+        }
+        if translation.trim().is_empty() || translation.len() > 64 * 1024 {
+            return Err("核对译文为空或超过大小上限".into());
+        }
+        next.translation = translation;
+        next.translation_source_hash = Some(content_hash(text.as_bytes()));
+        next.target_language = target.into();
+        // This sentence now has a validated MT for the actual selected text.
+        // Only its obsolete unfinished-MT projection is superseded; dispatch
+        // audit/raw evidence and unrelated acoustic/cleanup warnings remain.
+        let retained = next
+            .fallback_reason
+            .take()
+            .unwrap_or_default()
+            .lines()
+            .filter(|line| !line.starts_with("本句翻译未完成："))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+            .join("\n");
+        next.fallback_reason = (!retained.is_empty()).then_some(retained);
+    } else if text != previous_text {
+        next.translation_source_hash = None;
+    }
+    Ok(next)
+}
 fn corrections(
     draft: &PreparedCourseCandidate,
     range: std::ops::Range<usize>,
     target: &str,
     response: Response,
-) -> Result<Vec<SentenceAnalysis>, String> {
+) -> Result<CorrectionApplication, String> {
     if response.schema_version != 1 {
         return Err("不支持的核对响应版本".into());
     }
-    let mut next = draft.analyses[range.clone()].to_vec();
+    // Validate the complete response scope before adopting ANY local result.
+    // Duplicate/unknown identities are never repaired by dropping a row.
+    let baseline = &draft.analyses[range.clone()];
     let mut seen = std::collections::BTreeSet::new();
+    let mut located = Vec::with_capacity(response.corrections.len());
     for correction in response.corrections {
         if !seen.insert(correction.sentence_id.clone()) {
             return Err("核对修正包含重复句子编号".into());
         }
-        let local = next
+        let local = baseline
             .iter()
             .position(|a| a.sentence_id == correction.sentence_id)
             .ok_or("核对修正引用范围外或未知句子")?;
-        let index = range.start + local;
-        let sentence = &draft.expected.material.sentences[index];
-        let choice = &draft.expected.choices[index];
-        if choice.restored || choice.adopted_ungrounded {
-            return Err("核对修正不能覆盖用户已确认的版本".into());
-        }
-        let previous_text = apply_optional(&sentence.raw_text, next[local].script.as_ref());
-        if let Some(script) = correction.script {
-            linewise_core::validate::validate_edit_script(&sentence.raw_text, &script).map_err(
-                |errors| {
-                    errors
-                        .iter()
-                        .take(4)
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>()
-                        .join("；")
-                },
-            )?;
-            enforce_rule_lock(&sentence.raw_text, &script, &NoProperNouns)
-                .map_err(|_| "核对修改超出受保护规则")?;
-            linewise_core::basic_cleanup::check_candidate(
-                &draft.expected.material.raw.lang,
-                sentence,
-                &script,
-            )
-            .map_err(str::to_owned)?;
-            next[local].script = Some(script);
-        }
-        let text = apply_optional(&sentence.raw_text, next[local].script.as_ref());
-        if text != previous_text
-            && !next[local].translation.is_empty()
-            && correction.translation.is_none()
-        {
-            return Err("核对改动正文时缺少对应版本译文".into());
-        }
-        if let Some(translation) = correction.translation {
-            if target.is_empty() {
-                return Err("未选择译文语言，不能采用核对服务新增的译文".into());
+        located.push((local, correction));
+    }
+    let mut next = baseline.to_vec();
+    for analysis in &mut next {
+        clear_review_notice(analysis);
+    }
+    let mut rejected = 0;
+    for (local, correction) in located {
+        match apply_correction(draft, range.start + local, target, correction) {
+            Ok(mut analysis) => {
+                clear_review_notice(&mut analysis);
+                next[local] = analysis;
             }
-            if translation.trim().is_empty() || translation.len() > 64 * 1024 {
-                return Err("核对译文为空或超过大小上限".into());
+            Err(reason) => {
+                // Script and its corresponding translation are one candidate.
+                // Never take the MT from a rejected text/audio modification.
+                next[local] = baseline[local].clone();
+                let detail = format!(
+                    "句子 {} 的本句核对候选未采用：{reason}",
+                    next[local].sentence_id
+                );
+                notice(&mut next[local..local + 1], &detail);
+                rejected += 1;
             }
-            next[local].translation = translation;
-            next[local].translation_source_hash = Some(content_hash(text.as_bytes()));
-        } else if text != previous_text {
-            next[local].translation_source_hash = None;
         }
     }
-    Ok(next)
+    Ok(CorrectionApplication {
+        analyses: next,
+        rejected,
+    })
 }
+
 async fn recorded(app: &App, input: &serde_json::Value) -> Result<Response, AppError> {
     use linewise_core::dispatch_audit::DispatchAuditEvent;
     use linewise_providers::ProviderError;
@@ -291,23 +358,10 @@ pub(crate) async fn review(
         app.check_cancelled()?;
         match response {
             Ok(response) => match corrections(&draft, start..end, target, response) {
-                Ok(mut next) => {
-                    // A new successful review supersedes this phase's old
-                    // failure notice, never acoustic/coarse/cleanup evidence.
-                    for analysis in &mut next {
-                        let retained = analysis
-                            .fallback_reason
-                            .take()
-                            .unwrap_or_default()
-                            .lines()
-                            .filter(|line| !line.starts_with("批次核对未完成："))
-                            .map(str::to_owned)
-                            .collect::<Vec<_>>()
-                            .join("\n");
-                        analysis.fallback_reason = (!retained.is_empty()).then_some(retained);
-                    }
-                    analyses[start..end].clone_from_slice(&next);
-                    reviewed += (end - start) as u64;
+                Ok(next) => {
+                    analyses[start..end].clone_from_slice(&next.analyses);
+                    reviewed += (end - start - next.rejected) as u64;
+                    failed |= next.rejected != 0;
                 }
                 Err(reason) => {
                     failed = true;

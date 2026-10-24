@@ -1,0 +1,186 @@
+{
+  "provenance": {
+    "response_sha256": "72418176ad7cff0532337994d251ea25e8ceb80653833cd889fc45aa82148ed5",
+    "correction_indices": [
+      0,
+      4
+    ],
+    "note": "Two saved first-window corrections. Sentence identities/cue coordinates are projected to a private fixture; original text, word times and reviewer script/translation are unchanged. No HTTP envelope, reasoning or account metadata is included."
+  },
+  "snapshot": {
+    "material": {
+      "material_id": "review-real-subset",
+      "source_hash": "1c1adb4816af9971be59fd0796873d5674b73b16f47bc7a55fa27a629f325313",
+      "processing_fingerprint": "recorded-review-subset-v1",
+      "raw": {
+        "lang": "en",
+        "cues": [
+          {
+            "id": 0,
+            "start_ms": 0,
+            "end_ms": 10240,
+            "end_estimated": false,
+            "text": " Astro is an all-in-one web framework for building fast content-focused websites, like landing pages, blogs, technical documentation, and more.",
+            "words": []
+          },
+          {
+            "id": 1,
+            "start_ms": 28560,
+            "end_ms": 32000,
+            "end_estimated": false,
+            "text": " My name is James T quick and I I absolutely love Astro.",
+            "words": []
+          }
+        ]
+      },
+      "linear": {
+        "lang": "en",
+        "cues": [
+          {
+            "id": 0,
+            "start_ms": 0,
+            "end_ms": 10240,
+            "end_estimated": false,
+            "text": " Astro is an all-in-one web framework for building fast content-focused websites, like landing pages, blogs, technical documentation, and more.",
+            "words": []
+          },
+          {
+            "id": 1,
+            "start_ms": 28560,
+            "end_ms": 32000,
+            "end_estimated": false,
+            "text": " My name is James T quick and I I absolutely love Astro.",
+            "words": []
+          }
+        ]
+      },
+      "sentences": [
+        {
+          "id": 0,
+          "first_cue_index": 0,
+          "last_cue_index": 0,
+          "start_ms": 0,
+          "end_ms": 10240,
+          "raw_text": " Astro is an all-in-one web framework for building fast content-focused websites, like landing pages, blogs, technical documentation, and more.",
+          "words": [],
+          "fidelity": "degraded"
+        },
+        {
+          "id": 1,
+          "first_cue_index": 1,
+          "last_cue_index": 1,
+          "start_ms": 28560,
+          "end_ms": 32000,
+          "raw_text": " My name is James T quick and I I absolutely love Astro.",
+          "words": [],
+          "fidelity": "degraded"
+        }
+      ]
+    },
+    "analyses": [
+      {
+        "translation_source_hash": null,
+        "sentence_id": "review-real-subset:0-0:0",
+        "script": null,
+        "target_language": "zh",
+        "translation": "",
+        "fallback_reason": "保留原句声音范围提示"
+      },
+      {
+        "translation_source_hash": null,
+        "sentence_id": "review-real-subset:1-1:0",
+        "script": null,
+        "target_language": "zh",
+        "translation": "",
+        "fallback_reason": "保留原句声音范围提示"
+      }
+    ],
+    "choices": [
+      {
+        "sentence_id": "review-real-subset:0-0:0",
+        "restored": false,
+        "adopted_ungrounded": false
+      },
+      {
+        "sentence_id": "review-real-subset:1-1:0",
+        "restored": false,
+        "adopted_ungrounded": false
+      }
+    ]
+  },
+  "response": {
+    "schema_version": 1,
+    "corrections": [
+      {
+        "sentence_id": "review-real-subset:0-0:0",
+        "translation": "Astro 是一个一体化 Web 框架，用于构建快速、以内容为中心的网站，例如落地页、博客、技术文档等。"
+      },
+      {
+        "sentence_id": "review-real-subset:1-1:0",
+        "script": {
+          "schema_version": 2,
+          "ops": [
+            {
+              "op": "keep",
+              "src_span": {
+                "start": 0,
+                "end": 17
+              },
+              "new_text": null,
+              "ts": null,
+              "grounded": null,
+              "reason": null
+            },
+            {
+              "op": "substitute",
+              "src_span": {
+                "start": 17,
+                "end": 24
+              },
+              "new_text": "Q Quick",
+              "ts": null,
+              "grounded": null,
+              "reason": "asr_error"
+            },
+            {
+              "op": "keep",
+              "src_span": {
+                "start": 24,
+                "end": 31
+              },
+              "new_text": null,
+              "ts": null,
+              "grounded": null,
+              "reason": null
+            },
+            {
+              "op": "delete",
+              "src_span": {
+                "start": 31,
+                "end": 33
+              },
+              "new_text": null,
+              "ts": null,
+              "grounded": null,
+              "reason": "stutter_repeat"
+            },
+            {
+              "op": "keep",
+              "src_span": {
+                "start": 33,
+                "end": 55
+              },
+              "new_text": null,
+              "ts": null,
+              "grounded": null,
+              "reason": null
+            }
+          ]
+        },
+        "translation": "我叫 James Q Quick，我非常喜欢 Astro。"
+      }
+    ]
+  },
+  "good_sentence_id": "review-real-subset:0-0:0",
+  "rejected_sentence_id": "review-real-subset:1-1:0"
+}
