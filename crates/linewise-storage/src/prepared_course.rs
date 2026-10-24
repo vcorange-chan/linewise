@@ -3,34 +3,45 @@ use super::*;
 use linewise_core::{
     execution::{MaterialReviewSnapshot, PreparedCourseMutation},
     mute::{plan_mute, MuteSpans},
-    processing_queue::NewProcessingJob,
+    processing_queue::{NewProcessingJob, ProcessingOperation},
 };
 fn conflict(code: &str) -> StorageError {
     StorageError::Conflict(code.into())
 }
-fn candidate_snapshot(m: &PreparedCourseMutation) -> Result<MaterialReviewSnapshot, StorageError> {
-    validate_media_assets(&m.expected_media)?;
-    validate_media_assets(&m.next_media)?;
+pub(super) fn candidate_snapshot(
+    m: &PreparedCourseMutation,
+) -> Result<MaterialReviewSnapshot, StorageError> {
+    let media_pair = match (&m.expected_media, &m.next_media) {
+        (Some(expected), Some(next)) => {
+            validate_media_assets(expected)?;
+            validate_media_assets(next)?;
+            if expected.material_id != m.expected.material.material_id
+                || next.material_id != m.expected.material.material_id
+            {
+                return Err(corrupt("prepared_course.invalid_candidate"));
+            }
+            let mut same = next.clone();
+            same.clean_audio_path = expected.clean_audio_path.clone();
+            same.rendered_sha256 = expected.rendered_sha256.clone();
+            same.contract.mute_spans = expected.contract.mute_spans.clone();
+            if &same != expected
+                || next.clean_audio_path.is_empty()
+                || (next.clean_audio_path == expected.clean_audio_path && next != expected)
+            {
+                return Err(corrupt("prepared_course.incompatible_timeline"));
+            }
+            Some(next)
+        }
+        (None, None) => None,
+        _ => return Err(corrupt("prepared_course.media_pair_required")),
+    };
     let ids = m.expected.material.sentence_ids();
     if !linewise_core::execution::valid_request_id(&m.parent_request_id)
         || m.expected.analyses.len() != ids.len()
         || m.expected.choices.len() != ids.len()
         || m.analyses.len() != ids.len()
-        || m.expected_media.material_id != m.expected.material.material_id
-        || m.next_media.material_id != m.expected.material.material_id
     {
         return Err(corrupt("prepared_course.invalid_candidate"));
-    }
-    let mut same = m.next_media.clone();
-    same.clean_audio_path = m.expected_media.clean_audio_path.clone();
-    same.rendered_sha256 = m.expected_media.rendered_sha256.clone();
-    same.contract.mute_spans = m.expected_media.contract.mute_spans.clone();
-    if same != m.expected_media
-        || m.next_media.clean_audio_path.is_empty()
-        || (m.next_media.clean_audio_path == m.expected_media.clean_audio_path
-            && m.next_media != m.expected_media)
-    {
-        return Err(corrupt("prepared_course.incompatible_timeline"));
     }
     let mut spans = vec![];
     for (((analysis, id), sentence), choice) in m
@@ -78,13 +89,69 @@ fn candidate_snapshot(m: &PreparedCourseMutation) -> Result<MaterialReviewSnapsh
         }
     }
     spans.sort_by_key(|span| span.start_ms);
-    if m.next_media.contract.mute_spans != (MuteSpans { spans }) {
+    if media_pair.is_some_and(|media| media.contract.mute_spans != (MuteSpans { spans })) {
         return Err(corrupt("prepared_course.audio_text_mismatch"));
     }
     let mut next = m.expected.clone();
     next.analyses = m.analyses.iter().cloned().map(Some).collect();
     Ok(next)
 }
+/// Parse only the admitted Prepare wire shape, never a generic nested ID hint.
+/// This storage layer cannot depend on bootstrap; reuse the core typed recipe
+/// and reject any command variant or request field outside the frozen contract.
+fn authorizes_prepare(command: &NewProcessingJob, material_id: &str) -> Result<(), StorageError> {
+    let bad = || conflict("prepared_course.parent_course_mismatch");
+    let value: serde_json::Value = serde_json::from_slice(&command.payload).map_err(corrupt)?;
+    let envelope = value.as_object().ok_or_else(bad)?;
+    if envelope.len() != 2 || value["version"] != 1 {
+        return Err(bad());
+    }
+    let variants = value["command"].as_object().ok_or_else(bad)?;
+    if variants.len() != 1 {
+        return Err(bad());
+    }
+    let prepare = variants
+        .get("prepare")
+        .and_then(serde_json::Value::as_object)
+        .ok_or_else(bad)?;
+    if !prepare.contains_key("request")
+        || prepare
+            .keys()
+            .any(|key| !["request", "translation_recipe"].contains(&key.as_str()))
+    {
+        return Err(bad());
+    }
+    let request = prepare["request"].as_object().ok_or_else(bad)?;
+    if request.keys().any(|key| {
+        ![
+            "request_id",
+            "material_id",
+            "target_language",
+            "batch_review",
+        ]
+        .contains(&key.as_str())
+    }) || request
+        .get("request_id")
+        .and_then(serde_json::Value::as_str)
+        != Some(command.request_id.as_str())
+        || request
+            .get("material_id")
+            .and_then(serde_json::Value::as_str)
+            != Some(material_id)
+        || request
+            .get("batch_review")
+            .is_none_or(serde_json::Value::is_null)
+    {
+        return Err(bad());
+    }
+    let spec: linewise_core::course_batches::CoursePreparationSpec = serde_json::from_value(serde_json::json!({
+        "target_language":request.get("target_language"),
+        "translation_recipe":prepare.get("translation_recipe").filter(|v| !v.is_null()).cloned().unwrap_or_else(|| serde_json::json!("neighbor_context_v1")),
+        "batch_review":request.get("batch_review"),
+    })).map_err(|_| bad())?;
+    spec.validate().map_err(|_| bad())
+}
+
 pub(super) fn publish(
     stores: &SqliteStores,
     m: &PreparedCourseMutation,
@@ -107,6 +174,10 @@ pub(super) fn publish(
     let command: NewProcessingJob =
         serde_json::from_slice(&command.ok_or_else(|| conflict("prepared_course.parent_missing"))?)
             .map_err(corrupt)?;
+    command.validate().map_err(corrupt)?;
+    if command.request_id != m.parent_request_id {
+        return Err(conflict("prepared_course.parent_course_mismatch"));
+    }
     super::course_batches::assert_parent_scope(
         &tx,
         &m.parent_request_id,
@@ -114,7 +185,9 @@ pub(super) fn publish(
         m.generation,
         &command.service_identity,
     )?;
-    if let Some(cursor) = super::course_batches::cursor(&tx, id)? {
+    if command.operation == ProcessingOperation::Prepare {
+        authorizes_prepare(&command, id)?;
+    } else if let Some(cursor) = super::course_batches::cursor(&tx, id)? {
         if cursor.parent_request_id != m.parent_request_id
             || cursor.next_index != cursor.total_batches
             || cursor.prefix_hash
@@ -160,14 +233,14 @@ pub(super) fn publish(
     let media: Option<linewise_core::execution::MediaAssets> = media_json
         .map(|json| serde_json::from_str(&json).map_err(corrupt))
         .transpose()?;
-    if current.as_ref() == Some(&next) && media.as_ref() == Some(&m.next_media) {
+    if current.as_ref() == Some(&next) && media == m.next_media {
         tx.commit().map_err(io)?;
         return Ok(());
     }
     if current.as_ref() != Some(&m.expected) {
         return Err(conflict("prepared_course.snapshot_changed"));
     }
-    if media.as_ref() != Some(&m.expected_media) {
+    if media != m.expected_media {
         return Err(conflict("prepared_course.media_changed"));
     }
     for (((analysis, previous), sentence), choice) in m
@@ -186,14 +259,16 @@ pub(super) fn publish(
         }
         tx.execute("INSERT INTO sentence_analysis(sentence_id,json) VALUES(?1,?2) ON CONFLICT(sentence_id) DO UPDATE SET json=excluded.json",params![analysis.sentence_id,serde_json::to_string(analysis).map_err(corrupt)?]).map_err(io)?;
     }
-    let changed = tx
-        .execute(
-            "UPDATE material_media SET json=?2 WHERE material_id=?1",
-            params![id, serde_json::to_string(&m.next_media).map_err(corrupt)?],
-        )
-        .map_err(io)?;
-    if changed != 1 {
-        return Err(conflict("prepared_course.media_changed"));
+    if let Some(next_media) = &m.next_media {
+        let changed = tx
+            .execute(
+                "UPDATE material_media SET json=?2 WHERE material_id=?1",
+                params![id, serde_json::to_string(next_media).map_err(corrupt)?],
+            )
+            .map_err(io)?;
+        if changed != 1 {
+            return Err(conflict("prepared_course.media_changed"));
+        }
     }
     tx.commit().map_err(io)
 }

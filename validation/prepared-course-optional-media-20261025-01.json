@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-25",
+  "scope": "Atomic prepared-course publication with optional actual media and a newly admitted Prepare parent",
+  "status": "source_and_targeted_storage_verified_no_native_or_vendor_acceptance",
+  "boundaries": [
+    "PreparedCourseMutation.expected_media and next_media are paired Option<MediaAssets>. Both Some preserve old serialized object bytes and content hash; both None represent an actually media-free course; mixed pairs are rejected.",
+    "Some media retains existing immutable timeline/source, mute-plan, text-version and expected-media CAS checks. None never fabricates, deletes or writes material_media and is rejected when the database has actual media.",
+    "An explicit Prepare must be an admitted active/restoring ProcessingOperation::Prepare with valid payload hash and exact frozen version-1 prepare command. Request UUID and material ID must match the mutation; typed batch review/translation recipe validation is required for the new Some mode.",
+    "The existing global worker term, job owner/generation/state/cancel/delete guards, full review snapshot and scoring-baseline protection remain. New Prepare authorization does not require the historical audio cursor to belong to the new UUID.",
+    "Original audio parent final-cursor/business-receipt authorization remains intact. App/Bootstrap adapters and new batch publication are owned and verified separately.",
+    "The shared candidate_snapshot pure validator is visible only to sibling storage modules so the batch publisher can reuse the same validation rather than duplicate it."
+  ],
+  "checks": [
+    {
+      "command": "cargo test -j 1 -p linewise-storage --test prepared_course",
+      "result": "passed",
+      "count": 6,
+      "coverage": [
+        "new Prepare UUID publishes a course with a different actual original audio cursor parent",
+        "practice and SRS tables are preserved",
+        "real media-free publication and cold reopen/replay",
+        "actual audio cannot be hidden by None; mixed pairs preserve all rows",
+        "9 invalid operation/command/ID/recipe/version cases reject without writes",
+        "7 generation/worker/cancel/snapshot/media/delete/command-hash fence cases reject without writes",
+        "Some serialization bytes and hash equal the old non-Option structure"
+      ]
+    },
+    {
+      "command": "cargo test -j 1 -p linewise-storage --test course_batches prepared_publish",
+      "result": "passed",
+      "count": 7,
+      "other_tests_filtered": 25
+    },
+    {
+      "command": "cargo clippy -j 1 -p linewise-storage --lib --test prepared_course --test course_batches -- -D warnings",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check (owned source/tests)",
+      "result": "passed"
+    }
+  ],
+  "initial_fixture_failures": [
+    "The new fixture initially omitted the existing enqueue capacity argument; corrected to None.",
+    "The new fixture initially tried to complete its original parent without an existing processing business result. Corrected with the real begin_processing/finish ports before queue.complete; no production authorization was relaxed."
+  ],
+  "limits": [
+    "No real vendor or model requests, no native audio IO, no real user database changes.",
+    "No package/install or GUI acceptance is established by this storage batch.",
+    "The user-approved optional-review failure policy remains in the shared preparation engine; these changes only govern atomic authorization and persistence."
+  ]
+}

@@ -38,7 +38,9 @@ pub struct MaterialReviewSnapshot {
     pub analyses: Vec<Option<SentenceAnalysis>>,
     pub choices: Vec<SentenceChoice>,
 }
-/// Final prepared text and its sealed same-timeline audio commit together.
+/// Final prepared text and optional sealed same-timeline audio commit together.
+/// Media must be paired: both Some preserves the original serialized shape;
+/// both None is a genuinely media-free course, never a request to remove audio.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PreparedCourseMutation {
@@ -46,9 +48,9 @@ pub struct PreparedCourseMutation {
     pub worker: crate::processing_queue::WorkerLease,
     pub generation: u64,
     pub expected: MaterialReviewSnapshot,
-    pub expected_media: MediaAssets,
+    pub expected_media: Option<MediaAssets>,
     pub analyses: Vec<SentenceAnalysis>,
-    pub next_media: MediaAssets,
+    pub next_media: Option<MediaAssets>,
 }
 /// Choice, optional revision fork and command response commit in one transaction.
 pub struct SentenceReviewMutation {
