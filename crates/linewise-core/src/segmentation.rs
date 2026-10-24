@@ -239,6 +239,38 @@ impl fmt::Display for SegmentationError {
     }
 }
 
+impl SegmentationError {
+    /// Safe public field diagnostics: only locations and numeric index evidence,
+    /// never source text, provider credentials or a fabricated JSON syntax line.
+    pub fn diagnostic(&self, grouping: &[Vec<usize>], cue_count: usize) -> String {
+        let location = |group: usize, index: usize| {
+            grouping
+                .get(group)
+                .and_then(|indices| indices.iter().position(|value| *value == index))
+                .map(|position| format!("groups[{group}][{position}]"))
+                .unwrap_or_else(|| format!("groups[{group}]"))
+        };
+        match *self {
+            Self::EmptyGroup{group}=>format!("groups[{group}]：应为非空索引数组，实际为空数组。"),
+            Self::IndexOutOfBounds{group,index,cue_count}=>format!("{}：索引越界，实际为 {index}，允许范围为 [0, {cue_count})。",location(group,index)),
+            Self::GroupNotIncreasing{group,position,index,prev_index}=>format!("groups[{group}][{position}]：索引应严格大于前值 {prev_index}，实际为 {index}（{}）。",if index==prev_index{"重复索引"}else{"组内乱序"}),
+            Self::GroupOutOfOrder{group,first_index,prev_last_index}=>format!("groups[{group}][0]：索引应大于前一组末值 {prev_last_index}，实际为 {first_index}（组间乱序）。"),
+            Self::DuplicateIndex{group,index}=>format!("{}：索引 {index} 重复；每个输入碎片只能出现一次。",location(group,index)),
+            Self::MissingIndex{index}=>{
+                for (group,indices) in grouping.iter().enumerate() {
+                    if let Some((position,actual))=indices.iter().enumerate().find(|(_,value)|**value>index) {
+                        let end=actual-1;
+                        let missing=if index==end {index.to_string()} else {format!("{index}..{end}")};
+                        return format!("groups[{group}][{position}]：预期索引 {index}，实际为 {actual}；缺少索引 {missing}。groups 必须逐个列出全部碎片索引，不能用起止索引代替中间内容。");
+                    }
+                }
+                let end=cue_count.saturating_sub(1);
+                let missing=if index>=end {index.to_string()} else {format!("{index}..{end}")};
+                format!("groups：数组已结束，仍缺少索引 {missing}；输入共有 {cue_count} 个碎片，必须每个恰好覆盖一次。")
+            }
+        }
+    }
+}
 impl std::error::Error for SegmentationError {}
 
 /// 无损切句：碎片序列 + LLM 索引分组 → 整句序列。
@@ -785,5 +817,68 @@ mod tests {
         let parsed: Sentence = serde_json::from_str(legacy).expect("legacy sentence");
         assert!(parsed.words.is_empty());
         assert_eq!(parsed.fidelity, SplitFidelity::Evidenced);
+    }
+}
+
+#[cfg(test)]
+mod diagnostic_tests {
+    use super::*;
+    fn cues(count: usize) -> Vec<SubtitleCue> {
+        (0..count)
+            .map(|i| SubtitleCue {
+                id: i as u64,
+                start_ms: i as u64 * 1000,
+                end_ms: i as u64 * 1000 + 900,
+                end_estimated: false,
+                text: format!("Fixture {i}."),
+                words: vec![],
+            })
+            .collect()
+    }
+    #[test]
+    fn range_shaped_arrays_are_rejected_with_the_first_exact_gap_location() {
+        let groups = vec![vec![0, 18], vec![19, 32], vec![33, 41], vec![42, 50]];
+        let error = segment_cues(&cues(51), &groups).unwrap_err();
+        assert_eq!(error, SegmentationError::MissingIndex { index: 1 });
+        let message = error.diagnostic(&groups, 51);
+        assert!(message.contains("groups[0][1]"));
+        assert!(message.contains("预期索引 1"));
+        assert!(message.contains("实际为 18"));
+        assert!(message.contains("1..17"));
+        assert!(!message.contains("line"));
+        assert!(!message.contains("Fixture"));
+    }
+    #[test]
+    fn duplicate_out_of_bounds_and_order_failures_have_numeric_field_locations() {
+        for (groups, expected) in [
+            (vec![vec![0], vec![0, 1]], "groups[1][0]：索引 0 重复"),
+            (vec![vec![0, 2]], "groups[0][1]：索引越界"),
+            (
+                vec![vec![1, 0]],
+                "groups[0][1]：索引应严格大于前值 1，实际为 0",
+            ),
+            (
+                vec![vec![1], vec![0]],
+                "groups[1][0]：索引应大于前一组末值 1，实际为 0",
+            ),
+        ] {
+            let error = segment_cues(&cues(2), &groups).unwrap_err();
+            assert!(error.diagnostic(&groups, 2).contains(expected));
+        }
+    }
+    #[test]
+    fn empty_group_and_missing_tail_do_not_invent_a_syntax_line_or_existing_element() {
+        let groups = vec![vec![], vec![0]];
+        assert!(segment_cues(&cues(1), &groups)
+            .unwrap_err()
+            .diagnostic(&groups, 1)
+            .contains("groups[0]"));
+        let groups = vec![vec![0, 1]];
+        let message = segment_cues(&cues(4), &groups)
+            .unwrap_err()
+            .diagnostic(&groups, 4);
+        assert!(message.contains("groups：数组已结束"));
+        assert!(message.contains("2..3"));
+        assert!(!message.contains("groups[0][2]"));
     }
 }

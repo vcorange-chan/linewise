@@ -499,3 +499,40 @@ fn explicit_group_source_marker_overrides_translate_high_water_without_resetting
     )
     .is_ok());
 }
+
+#[test]
+fn existing_control_receipt_never_upgrades_its_frozen_cue_recipe() {
+    let f = fixture();
+    let req = request(&f.job, 300, TextFailureAction::RetryOnce {});
+    let old = resolve(&f, &req, "text-A").unwrap();
+    assert_eq!(old.record.cue_grouping_version, None);
+    let replay = f
+        .stores
+        .queue
+        .resolve_text_failure_with_cue_recipe(&f.lease, &req, "text-A", "text-A", 2)
+        .unwrap();
+    assert_eq!(replay, old);
+}
+#[test]
+fn new_explicit_attempt_freezes_supported_cue_recipe_and_replays_it_after_reopen() {
+    let f = fixture();
+    let req = request(&f.job, 300, TextFailureAction::RetryOnce {});
+    assert!(f
+        .stores
+        .queue
+        .resolve_text_failure_with_cue_recipe(&f.lease, &req, "text-A", "text-A", 3)
+        .is_err());
+    let saved = f
+        .stores
+        .queue
+        .resolve_text_failure_with_cue_recipe(&f.lease, &req, "text-A", "text-A", 2)
+        .unwrap();
+    assert_eq!(saved.record.cue_grouping_version, Some(2));
+    assert_eq!(saved.job.command, f.job.command);
+    let reopened = SqliteStores::open(&f.path).unwrap();
+    let replay = reopened
+        .queue
+        .resolve_text_failure_with_cue_recipe(&f.lease, &req, "text-A", "text-A", 1)
+        .unwrap();
+    assert_eq!(replay, saved);
+}

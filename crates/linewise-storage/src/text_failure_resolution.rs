@@ -125,6 +125,40 @@ pub(super) fn resolve(
     original_text_identity: &str,
     current_text_identity: &str,
 ) -> Result<TextFailureResolution, StorageError> {
+    resolve_impl(
+        stores,
+        worker,
+        request,
+        original_text_identity,
+        current_text_identity,
+        None,
+    )
+}
+pub(super) fn resolve_with_cue_recipe(
+    stores: &SqliteStores,
+    worker: &WorkerLease,
+    request: &TextFailureResolutionRequest,
+    original_text_identity: &str,
+    current_text_identity: &str,
+    cue_grouping_version: u32,
+) -> Result<TextFailureResolution, StorageError> {
+    resolve_impl(
+        stores,
+        worker,
+        request,
+        original_text_identity,
+        current_text_identity,
+        Some(cue_grouping_version),
+    )
+}
+fn resolve_impl(
+    stores: &SqliteStores,
+    worker: &WorkerLease,
+    request: &TextFailureResolutionRequest,
+    original_text_identity: &str,
+    current_text_identity: &str,
+    cue_grouping_version: Option<u32>,
+) -> Result<TextFailureResolution, StorageError> {
     request.validate().map_err(conflict)?;
     let fingerprint = content_hash(&serde_json::to_vec(&(KIND, request)).map_err(corrupt)?);
     let mut connection = stores.lock()?;
@@ -167,6 +201,9 @@ pub(super) fn resolve(
             record: receipt.record,
             job: old,
         });
+    }
+    if cue_grouping_version.is_some_and(|v| !matches!(v, 1 | 2)) {
+        return Err(conflict("text_failure.unsupported_cue_recipe"));
     }
     validate_identity(original_text_identity).map_err(conflict)?;
     validate_identity(current_text_identity).map_err(conflict)?;
@@ -276,6 +313,7 @@ pub(super) fn resolve(
         ),
         retry_used: true,
         text_batch_recipe: TEXT_FAILURE_RECIPE.into(),
+        cue_grouping_version,
     };
     let next = super::processing_queue::claim(&tx, &old, worker, QueueTransition::Resume)?;
     let bytes = serde_json::to_vec(&Receipt {

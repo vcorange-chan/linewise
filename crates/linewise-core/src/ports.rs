@@ -556,6 +556,23 @@ pub trait ProcessingQueueRepo: Send + Sync {
     ) -> Result<crate::text_failure_resolution::TextFailureResolution, StorageError> {
         Err(StorageError::Unsupported)
     }
+    /// Freeze the trusted text recipe in the new decision only. Replaying an
+    /// existing control UUID always returns its original recipe unchanged.
+    fn resolve_text_failure_with_cue_recipe(
+        &self,
+        worker: &crate::processing_queue::WorkerLease,
+        request: &crate::text_failure_resolution::TextFailureResolutionRequest,
+        original_text_identity: &str,
+        current_text_identity: &str,
+        _cue_grouping_version: u32,
+    ) -> Result<crate::text_failure_resolution::TextFailureResolution, StorageError> {
+        self.resolve_text_failure(
+            worker,
+            request,
+            original_text_identity,
+            current_text_identity,
+        )
+    }
     fn text_failure_resolutions(
         &self,
         _request_id: &str,

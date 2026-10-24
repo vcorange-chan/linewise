@@ -47,6 +47,14 @@ String? _displayName(Map<String, dynamic> job) => switch (job['display_name']) {
   _ => null,
 };
 
+String _failureDetailLabel(Map<String, dynamic> job) =>
+    (job['failure']?['code'] as String?)?.endsWith(
+          'semantic_invalid_response',
+        ) ==
+        true
+    ? '响应校验详情'
+    : '服务返回';
+
 /// Each card reads only its own durable projection. Session events have no job
 /// identity, so their percentages/completion messages cannot describe this job.
 class _JobProgress extends StatelessWidget {
@@ -213,8 +221,8 @@ class ProcessingJobsPanel extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(switch (_displayName(job)) {
-                          final name? => '$name · 服务返回',
-                          _ => '服务返回',
+                          final name? => '$name · ${_failureDetailLabel(job)}',
+                          _ => _failureDetailLabel(job),
                         }),
                         Text(
                           [

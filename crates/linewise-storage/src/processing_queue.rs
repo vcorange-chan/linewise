@@ -462,6 +462,23 @@ impl ProcessingQueueRepo for SqliteStores {
             current_text_identity,
         )
     }
+    fn resolve_text_failure_with_cue_recipe(
+        &self,
+        worker: &WorkerLease,
+        request: &linewise_core::text_failure_resolution::TextFailureResolutionRequest,
+        original_text_identity: &str,
+        current_text_identity: &str,
+        cue_grouping_version: u32,
+    ) -> Result<linewise_core::text_failure_resolution::TextFailureResolution, StorageError> {
+        super::text_failure_resolution::resolve_with_cue_recipe(
+            self,
+            worker,
+            request,
+            original_text_identity,
+            current_text_identity,
+            cue_grouping_version,
+        )
+    }
     fn text_failure_resolutions(
         &self,
         key: &str,

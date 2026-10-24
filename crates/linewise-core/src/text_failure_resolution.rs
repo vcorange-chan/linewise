@@ -70,6 +70,8 @@ pub struct TextFailureResolutionRecord {
     pub attempt_task_id: Option<String>,
     pub retry_used: bool,
     pub text_batch_recipe: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cue_grouping_version: Option<u32>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TextFailureResolution {
