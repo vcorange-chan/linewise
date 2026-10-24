@@ -44,6 +44,8 @@ impl RawProvider for Legacy {
 struct Text {
     translations: AtomicUsize,
     degrade: bool,
+    review_failure: Option<bool>,
+    reviews: AtomicUsize,
 }
 #[async_trait]
 impl RawProvider for Text {
@@ -81,6 +83,16 @@ impl RawProvider for Text {
             "translate" => {
                 self.translations.fetch_add(1, Ordering::AcqRel);
                 serde_json::json!({"translation":format!("译文:{}",v["text"].as_str().unwrap())})
+            }
+            "review_batch" => {
+                self.reviews.fetch_add(1, Ordering::AcqRel);
+                if self.review_failure == Some(true) {
+                    return Err(ProviderError::RejectedPermanent {
+                        code: 400,
+                        detail: "synthetic optional review failure".into(),
+                    });
+                }
+                serde_json::json!({"schema_version":1,"corrections":[]})
             }
             op => panic!("unexpected {op}"),
         };
@@ -202,7 +214,7 @@ impl Drop for Root {
         let _ = std::fs::remove_dir_all(&self.0);
     }
 }
-fn fixture(cancel: bool, resume: bool, degrade: bool) {
+fn fixture(cancel: bool, resume: bool, degrade: bool, review_failure: Option<bool>) {
     let mut root = Root(std::env::temp_dir().join(format!(
             "linewise-local-stream-{}-{}",
             std::process::id(),
@@ -237,11 +249,18 @@ fn fixture(cancel: bool, resume: bool, degrade: bool) {
     let text = Arc::new(Text {
         translations: AtomicUsize::new(0),
         degrade,
+        review_failure,
+        reviews: AtomicUsize::new(0),
     });
     let mut app = App::new(clone_stores(&stores), text.clone());
     let key = "019a0000-0000-7000-8000-000000007821";
     let prep = CoursePreparationSpec {
-        batch_review: None,
+        batch_review: review_failure.map(|_| linewise_core::course_batches::BatchReviewSpec {
+            mode: linewise_core::course_batches::BatchReviewMode::Configured,
+            thinking_recipe: Some(
+                linewise_core::course_batches::BatchReviewThinkingRecipe::EnabledV1,
+            ),
+        }),
         target_language: "zh".into(),
         translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
     };
@@ -611,19 +630,32 @@ fn fixture(cancel: bool, resume: bool, degrade: bool) {
 }
 #[test]
 fn native_prefix_is_learnable_and_translated_before_model_finishes() {
-    fixture(false, false, false)
+    fixture(false, false, false, None)
 }
 #[test]
 fn cancelling_native_producer_keeps_prefix_and_waits_actual_exit() {
-    fixture(true, false, false)
+    fixture(true, false, false, None)
 }
 
 #[test]
 fn native_resume_reuses_accepted_chunks_and_preserves_published_course_prefix() {
-    fixture(true, true, false)
+    fixture(true, true, false, None)
 }
 
 #[test]
 fn native_window_failure_publishes_original_with_atomic_per_sentence_diagnostics() {
-    fixture(false, false, true)
+    fixture(false, false, true, None)
+}
+
+#[test]
+fn reviewed_native_prefix_is_published_while_next_native_chunk_is_held() {
+    fixture(false, false, false, Some(false));
+}
+#[test]
+fn failed_review_keeps_native_processor_translation_and_producer_continues() {
+    fixture(false, false, false, Some(true));
+}
+#[test]
+fn reviewed_native_cancel_still_waits_real_exit_and_keeps_published_prefix() {
+    fixture(true, false, false, Some(false));
 }

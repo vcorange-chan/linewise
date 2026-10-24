@@ -1,0 +1,26 @@
+{
+ "date":"2026-10-25",
+ "scope":"Opt-in audio batch preparation/review/media gate before ordered atomic append; cloud window and recorded/native stream reuse existing queue",
+ "unique_tests_passed":17,
+ "new_tests_passed":5,
+ "checks":[
+  {"command":"cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib local_stream::tests", "passed":7},
+  {"command":"cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test course_batch_pipeline", "passed":8},
+  {"command":"cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib reviewed_batch_completion_tests", "passed":2, "owner":"batch_contract_engine final-completion companion source"},
+  {"command":"cargo clippy -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib --test course_batch_pipeline -- -D warnings", "exit_code":0}
+ ],
+ "proved":[
+  "Some configured batch review occurs before material publication; next cloud ASR continues while review is held",
+  "legal reviewer translation correction is adopted; permanent optional review failure retains processor translation and diagnostics",
+  "second batch preserves global sentence IDs and reviews only its own new items; final companion avoids whole-course re-review",
+  "cold queue replay uses existing course with no new ASR/text/review calls",
+  "native prefix is readable and translated while next native chunk is held; accepted cursor is not whole-ASR completion",
+  "new reviewed native cancellation waits actual producer exit and preserves published prefix",
+  "legacy None preparation, unknown-prefetch replay and accepted-native-prefix resume remain passing",
+  "Media committed progress is emitted only after atomic text/media append"
+ ],
+ "implementation":"Candidate keeps full immutable raw/linear global cue coordinates but only new suffix sentences/analyses/choices. Its stable IDs must equal global suffix IDs. Shared candidate renderer merges old successful clean prefix with new media. Recorded join current branch includes prepare+append, so waiting next ASR does not delay current publication.",
+ "identity":"No new queue/schema/action/provider-selection protocol. batch_review None keeps historical path and fingerprint. Explicit KeepOriginal sends no text requests and retains old selected clean media.",
+ "limits":["Controlled synthetic providers/native session and private SQLite, no new actual API/model/GUI/device/audio acceptance", "Current fixed installed GUI is not this source", "Media render fallback and text-only/explicit preparation have companion module evidence, not re-executed as audio render failure in these integration cases"],
+ "dependencies":["f244e57 prepared batch publication primitives", "a723a0b shared candidate media and explicit review adapter", "companion processing_queue final-completion guard tested in shared working tree and submitted separately"]
+}

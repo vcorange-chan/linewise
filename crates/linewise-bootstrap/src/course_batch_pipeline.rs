@@ -15,12 +15,12 @@ use linewise_app::{
 };
 use linewise_core::{
     cachekey::content_hash,
-    course_batch_publication::CourseBatchAppendMutation,
+    course_batch_publication::{CourseBatchAppendMutation, CourseBatchPreparedMedia},
     course_batches::{
         course_batch_prefix, BatchPosition, CourseBatchPlan, CourseBatchPolicy, CourseBatchStage,
         MeasuredStageProgress, ProgressBasis, ProgressUnit, StageActivity, StageProgressSink,
     },
-    execution::{Material, MediaAssets, SentenceAnalysis},
+    execution::{Material, MaterialReviewSnapshot, MediaAssets, SentenceAnalysis, SentenceChoice},
     mute::{MuteSpans, ProcessedAudioContract},
     processing_queue::ProcessingJob,
     SplitFidelity, Subtitle,
@@ -531,7 +531,7 @@ async fn prepare_prefix(
     let Some(spec) = &plan.preparation else {
         return Ok(());
     };
-    if prefix.sentences.is_empty() {
+    if spec.batch_review.is_some() || prefix.sentences.is_empty() {
         return Ok(());
     }
     let prefix_hash = content_hash(
@@ -556,6 +556,153 @@ async fn prepare_prefix(
         Ok(!outcome.updated_sentence_ids.is_empty())
     })
     .await?;
+    Ok(())
+}
+
+/// New opt-in batches remain unpublished until their own processing/review and
+/// matching whole-source media are ready. Prior batches are CAS-only inputs;
+/// they are never passed back through text providers.
+async fn prepare_batch_append(
+    app: &mut App,
+    mutation: &mut CourseBatchAppendMutation,
+    keep_original: bool,
+) -> Result<(), AppError> {
+    let Some(spec) = mutation
+        .plan
+        .preparation
+        .as_ref()
+        .filter(|s| s.batch_review.is_some())
+    else {
+        return Ok(());
+    };
+    app.check_cancelled()?;
+    let expected_prefix = app.course_batch_snapshot(&mutation.next_material.material_id)?;
+    let old_sentences = expected_prefix
+        .as_ref()
+        .map_or(0, |s| s.material.sentences.len());
+    let old_raw = expected_prefix
+        .as_ref()
+        .map_or(0, |s| s.material.raw.cues.len());
+    let old_linear = expected_prefix
+        .as_ref()
+        .map_or(0, |s| s.material.linear.cues.len());
+    let expected_media = app
+        .media_assets(&mutation.next_material.material_id)?
+        .or_else(|| mutation.initial_media.clone())
+        .ok_or_else(|| AppError::Invalid("prepared batch has no retained media".into()))?;
+    if mutation.next_material.sentences.len() < old_sentences
+        || mutation.next_material.raw.cues.len() < old_raw
+        || mutation.next_material.linear.cues.len() < old_linear
+        || mutation.new_analyses.len() != mutation.next_material.sentences.len() - old_sentences
+    {
+        return Err(AppError::Invalid(
+            "prepared batch suffix identity changed".into(),
+        ));
+    }
+    let next_media = if keep_original || mutation.new_analyses.is_empty() {
+        // An explicit original-content decision authorizes no new text call.
+        // The old successful prefix still keeps its selected clean audio.
+        for analysis in &mut mutation.new_analyses {
+            analysis.target_language = spec.target_language.clone();
+        }
+        expected_media.clone()
+    } else {
+        let mut suffix = mutation.next_material.clone();
+        // Stable sentence IDs include GLOBAL cue coordinates. Keep the full
+        // immutable cue context but prepare only the new sentence list.
+        suffix.sentences = suffix.sentences.split_off(old_sentences);
+        if suffix.sentence_ids() != mutation.next_material.sentence_ids()[old_sentences..] {
+            return Err(AppError::Invalid(
+                "prepared batch global sentence identity changed".into(),
+            ));
+        }
+        let expected = MaterialReviewSnapshot {
+            choices: suffix
+                .sentence_ids()
+                .into_iter()
+                .map(|sentence_id| SentenceChoice {
+                    sentence_id,
+                    ..Default::default()
+                })
+                .collect(),
+            material: suffix,
+            analyses: mutation.new_analyses.iter().cloned().map(Some).collect(),
+        };
+        let candidate = app.prepare_unpublished_batch(expected, spec).await?;
+        let prepared = crate::media::prepare_candidate_media(
+            app,
+            candidate,
+            &expected_media,
+            crate::media::CandidateMediaScope::AppendOnlyPrefix,
+            &spec.target_language,
+        )
+        .await?;
+        app.check_cancelled()?;
+        mutation.new_analyses = prepared.candidate.analyses;
+        prepared.media
+    };
+    mutation.prepared_media = Some(CourseBatchPreparedMedia {
+        expected_prefix,
+        expected_media,
+        next_media,
+    });
+    Ok(())
+}
+
+fn publish_recorded_batch(
+    app: &App,
+    mutation: &CourseBatchAppendMutation,
+    progress: &Option<Arc<dyn StageProgressSink>>,
+    consumed_cues: u64,
+    received_cues: u64,
+) -> Result<(), AppError> {
+    app.check_cancelled()?;
+    app.append_course_batch(mutation)?;
+    let index = mutation.batch_index;
+    let count = mutation
+        .plan
+        .batch_count()
+        .map_err(|e| AppError::Invalid(e.into()))?;
+    let state = if index + 1 == count {
+        StageActivity::Completed
+    } else {
+        StageActivity::Running
+    };
+    report_committed(
+        progress,
+        CourseBatchStage::Text,
+        state,
+        consumed_cues,
+        received_cues,
+        ProgressBasis::ReceivedInput,
+        ProgressUnit::Items,
+        index,
+        count,
+    );
+    report_committed(
+        progress,
+        CourseBatchStage::Publish,
+        state,
+        index + 1,
+        count,
+        ProgressBasis::WholeSource,
+        ProgressUnit::Batches,
+        index,
+        count,
+    );
+    if mutation.prepared_media.is_some() {
+        report_committed(
+            progress,
+            CourseBatchStage::Media,
+            state,
+            index + 1,
+            count,
+            ProgressBasis::WholeSource,
+            ProgressUnit::Batches,
+            index,
+            count,
+        );
+    }
     Ok(())
 }
 
@@ -797,7 +944,7 @@ pub(crate) async fn run(
                 })
                 .collect();
             app.check_cancelled()?;
-            app.append_course_batch(&CourseBatchAppendMutation {
+            let mut mutation = CourseBatchAppendMutation {
                 parent_request_id: request.idempotency_key.clone(),
                 worker: job
                     .worker
@@ -817,7 +964,26 @@ pub(crate) async fn run(
                 raw_evidence: vec![input.recorded.evidence],
                 local_chunk_evidence: None,
                 prepared_media: None,
-            })?;
+            };
+            prepare_batch_append(app, &mut mutation, false).await?;
+            app.append_course_batch(&mutation)?;
+            if mutation.prepared_media.is_some() {
+                report_committed(
+                    &progress,
+                    CourseBatchStage::Media,
+                    if index + 1 == count {
+                        StageActivity::Completed
+                    } else {
+                        StageActivity::Running
+                    },
+                    index + 1,
+                    count,
+                    ProgressBasis::WholeSource,
+                    ProgressUnit::Batches,
+                    index,
+                    count,
+                );
+            }
             let done = counters.text_done.fetch_add(added, Ordering::AcqRel) + added;
             report_committed(
                 &progress,
@@ -1193,7 +1359,7 @@ async fn run_recorded_inner(
                 }),
         }).collect();
         app.check_cancelled()?;
-        app.append_course_batch(&CourseBatchAppendMutation {
+        let mut mutation = CourseBatchAppendMutation {
             parent_request_id: request.idempotency_key.clone(),
             worker: job
                 .worker
@@ -1213,40 +1379,57 @@ async fn run_recorded_inner(
             raw_evidence: recorded.evidence.clone(),
             local_chunk_evidence: recorded.local_chunk_evidence.clone(),
             prepared_media: None,
-        })?;
+        };
+        let prepare_before_publish = plan
+            .preparation
+            .as_ref()
+            .is_some_and(|s| s.batch_review.is_some());
+        let received_cues = recorded.subtitle.cues.len() as u64;
+        if prepare_before_publish && index + 1 < count {
+            let following_window = plan
+                .window(index + 1)
+                .map_err(|error| AppError::Invalid(error.into()))?;
+            let mut next_context = app.fork_current_text_execution_context();
+            let next_grouping = async {
+                recorded
+                    .ensure(following_window.end_ms, index + 2 == count)
+                    .await?;
+                let (following_end, _) = recorded_window_prefix(
+                    &recorded.subtitle,
+                    next,
+                    following_window.end_ms,
+                    index + 2 == count,
+                )?;
+                let following_raw = Subtitle {
+                    lang: recorded.subtitle.lang.clone(),
+                    cues: recorded.subtitle.cues[next..following_end].to_vec(),
+                };
+                build_recorded_batch(
+                    &mut next_context,
+                    &id,
+                    &plan_id,
+                    following_raw,
+                    recorded.degraded_ranges.clone(),
+                    fallback_batch == Some(index + 1),
+                )
+                .await
+            };
+            let prepare_and_publish = async {
+                prepare_batch_append(app, &mut mutation, keep_original).await?;
+                // The completed prefix becomes visible while next_grouping is
+                // still allowed to wait for the continuing native producer.
+                publish_recorded_batch(app, &mutation, &progress, next as u64, received_cues)
+            };
+            let (prepared, next_batch) = futures::join!(prepare_and_publish, next_grouping);
+            prepared?;
+            prefetched_batch = Some(next_batch);
+        } else {
+            prepare_batch_append(app, &mut mutation, keep_original).await?;
+            publish_recorded_batch(app, &mutation, &progress, next as u64, received_cues)?;
+        }
         prefix = next_prefix;
         consumed = next;
-        report_committed(
-            &progress,
-            CourseBatchStage::Text,
-            if index + 1 == count {
-                StageActivity::Completed
-            } else {
-                StageActivity::Running
-            },
-            consumed as u64,
-            recorded.subtitle.cues.len() as u64,
-            ProgressBasis::ReceivedInput,
-            ProgressUnit::Items,
-            index,
-            count,
-        );
-        report_committed(
-            &progress,
-            CourseBatchStage::Publish,
-            if index + 1 == count {
-                StageActivity::Completed
-            } else {
-                StageActivity::Running
-            },
-            index + 1,
-            count,
-            ProgressBasis::WholeSource,
-            ProgressUnit::Batches,
-            index,
-            count,
-        );
-        if !keep_original {
+        if !keep_original && !prepare_before_publish {
             if index + 1 < count {
                 let following_window = plan
                     .window(index + 1)

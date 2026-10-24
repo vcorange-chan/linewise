@@ -704,3 +704,190 @@ fn known_source_duration_is_visible_while_the_first_asr_request_is_waiting() {
     runtime.shutdown().unwrap();
     let _ = std::fs::remove_dir_all(root);
 }
+
+struct ReviewedBatchText {
+    fail_review: bool,
+    seen: Mutex<Vec<serde_json::Value>>,
+    first_review: Mutex<Option<(mpsc::Sender<()>, futures::channel::oneshot::Receiver<()>)>>,
+}
+#[async_trait]
+impl RawProvider for ReviewedBatchText {
+    fn identity(&self) -> &str {
+        "reviewed-audio-batch-fixture"
+    }
+    async fn send(&self, _: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let input: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        self.seen.lock().unwrap().push(input.clone());
+        let value = match input["operation"].as_str().unwrap() {
+            "group_fragments" => {
+                let count = input["cues"].as_array().unwrap().len();
+                serde_json::json!({"groups":(0..count).map(|i|vec![i]).collect::<Vec<_>>()})
+            }
+            "rewrite_sentence" => {
+                let n = input["sentence"]["raw_text"]
+                    .as_str()
+                    .unwrap()
+                    .chars()
+                    .count();
+                serde_json::json!({"schema_version":2,"ops":[{"op":"keep","src_span":{"start":0,"end":n},"new_text":null,"ts":null,"grounded":null,"reason":null}]})
+            }
+            "translate" => serde_json::json!({"translation":"processor translation"}),
+            "review_batch" => {
+                let gate = self.first_review.lock().unwrap().take();
+                if let Some((entered, release)) = gate {
+                    let _ = entered.send(());
+                    let _ = release.await;
+                }
+                if self.fail_review {
+                    return Err(ProviderError::RejectedPermanent {
+                        code: 400,
+                        detail: "synthetic optional review failure".into(),
+                    });
+                }
+                serde_json::json!({"schema_version":1,"corrections":input["items"].as_array().unwrap().iter().map(|item|serde_json::json!({"sentence_id":item["sentence_id"],"translation":"reviewer translation"})).collect::<Vec<_>>()})
+            }
+            op => panic!("unexpected {op}"),
+        };
+        Ok(serde_json::to_vec(&value).unwrap())
+    }
+}
+fn reviewed_audio_batch_fixture(fail_review: bool) {
+    use linewise_core::course_batches::{
+        BatchReviewMode, BatchReviewSpec, BatchReviewThinkingRecipe, CoursePreparationSpec,
+        PreparationTranslationRecipe,
+    };
+    let root = root();
+    let source = root.join("reviewed.wav");
+    write_audio(&source);
+    let (asr_signal, asr_read) = mpsc::channel();
+    let (asr_release, asr_wait) = futures::channel::oneshot::channel();
+    let speech = speech(Some(asr_signal), Some(asr_wait), false);
+    let (review_signal, review_read) = mpsc::channel();
+    let (review_release, review_wait) = futures::channel::oneshot::channel();
+    let text = Arc::new(ReviewedBatchText {
+        fail_review,
+        seen: Mutex::new(vec![]),
+        first_review: Mutex::new(Some((review_signal, review_wait))),
+    });
+    let make_app = || {
+        let mut app = assemble(defaults::sqlite(root.join("state.sqlite"), text.clone()).unwrap());
+        app.replace_services(text.clone(), Some(speech.clone()));
+        app
+    };
+    let mut runtime =
+        ProcessingRuntime::start(make_app(), "reviewed-batch-publication".into()).unwrap();
+    let handle = runtime.handle();
+    let mut original = command(&source, 8401);
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut original {
+        request.preparation = Some(CoursePreparationSpec {
+            target_language: "zh".into(),
+            translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+            batch_review: Some(BatchReviewSpec {
+                mode: BatchReviewMode::Configured,
+                thinking_recipe: Some(BatchReviewThinkingRecipe::EnabledV1),
+            }),
+        });
+    }
+    let job = handle
+        .enqueue(original.clone(), 100, &ProcessControl::default())
+        .unwrap();
+    review_read.recv_timeout(Duration::from_secs(15)).unwrap();
+    asr_read.recv_timeout(Duration::from_secs(15)).unwrap();
+    assert!(
+        handle
+            .display(&job.command.request_id)
+            .unwrap()
+            .material_id
+            .is_none(),
+        "a configured review is before publication"
+    );
+    review_release.send(()).unwrap();
+    let id = published(&handle, &job.command.request_id);
+    let first = futures::executor::block_on(async {
+        handle.lock_app().await.unwrap().course(&id).unwrap()
+    });
+    assert_eq!(first.sentences.len(), 2);
+    for s in &first.sentences {
+        assert_eq!(
+            s.translation.as_deref(),
+            Some(if fail_review {
+                "processor translation"
+            } else {
+                "reviewer translation"
+            })
+        );
+        if fail_review {
+            assert!(s
+                .fallback_reason
+                .as_deref()
+                .unwrap()
+                .contains("批次核对未完成"));
+        }
+    }
+    let first_ids = first
+        .sentences
+        .iter()
+        .map(|s| s.sentence_id.clone())
+        .collect::<Vec<_>>();
+    asr_release.send(()).unwrap();
+    let done = wait(&handle, &job.command.request_id);
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    let course = futures::executor::block_on(async {
+        handle.lock_app().await.unwrap().course(&id).unwrap()
+    });
+    assert_eq!(course.sentences.len(), 3);
+    assert_eq!(
+        course.sentences[..2]
+            .iter()
+            .map(|s| s.sentence_id.clone())
+            .collect::<Vec<_>>(),
+        first_ids
+    );
+    assert!(!first_ids.contains(&course.sentences[2].sentence_id));
+    let seen = text.seen.lock().unwrap().clone();
+    let reviews = seen
+        .iter()
+        .filter(|v| v["operation"] == "review_batch")
+        .collect::<Vec<_>>();
+    assert_eq!(
+        reviews.len(),
+        2,
+        "one review per unpublished batch; no final whole-course review"
+    );
+    assert_eq!(reviews[0]["items"].as_array().unwrap().len(), 2);
+    assert_eq!(reviews[1]["items"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        reviews[1]["items"][0]["sentence_id"],
+        course.sentences[2].sentence_id
+    );
+    let calls = seen.len();
+    runtime.shutdown().unwrap();
+    let mut reopened =
+        ProcessingRuntime::start(make_app(), "reviewed-batch-reopen".into()).unwrap();
+    let handle = reopened.handle();
+    assert_eq!(
+        handle
+            .enqueue(original, 200, &ProcessControl::default())
+            .unwrap()
+            .state,
+        TaskLifecycle::Completed
+    );
+    assert_eq!(text.seen.lock().unwrap().len(), calls);
+    assert_eq!(speech.calls.load(Ordering::SeqCst), 2);
+    let cold = futures::executor::block_on(async {
+        handle.lock_app().await.unwrap().course(&id).unwrap()
+    });
+    assert_eq!(
+        serde_json::to_value(cold).unwrap(),
+        serde_json::to_value(course).unwrap()
+    );
+    reopened.shutdown().unwrap();
+}
+#[test]
+fn reviewed_audio_batches_publish_only_after_legal_review_with_global_ids_and_no_final_rereview() {
+    reviewed_audio_batch_fixture(false);
+}
+#[test]
+fn failed_optional_batch_review_still_publishes_processor_translation_and_reopens_without_calls() {
+    reviewed_audio_batch_fixture(true);
+}
