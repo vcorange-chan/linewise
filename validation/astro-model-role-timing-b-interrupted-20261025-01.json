@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "experiment": "B: GPU Whisper, Kimi processing and optional thinking DeepSeek batch review",
+  "source_commit": "2e3f0d3bfc61a1574f4fb47971009057e8e68231",
+  "source": "AstroTutorial.mp4",
+  "source_duration_ms": 4607675,
+  "started_utc": "2026-10-24T20:05:00.470000+00:00",
+  "first_observed_asr_complete_utc": "2026-10-24T20:07:03.026222Z",
+  "first_observed_publication_utc": "2026-10-24T20:19:33.376561Z",
+  "first_observed_cancelling_utc": "2026-10-24T20:24:15.203114Z",
+  "first_observed_cancelled_utc": "2026-10-24T20:25:20.028016+00:00",
+  "elapsed_to_cancel_observed_seconds": 1219.558016,
+  "status": "cancelled_after_diagnosis_not_completed_benchmark",
+  "accepted_asr_chunks": 154,
+  "published_batches": 1,
+  "total_batches": 8,
+  "published_learning_units": 106,
+  "published_translations": 0,
+  "saved_raw_responses_after_actual_exit": 19,
+  "saved_model_responses": {
+    "kimi-k2.6": 14,
+    "deepseek-flash": 4
+  },
+  "rate_limit_evidence": {
+    "scope": "first published batch saved sentence fallback reasons",
+    "occurrences": 212,
+    "vendor_code": "rate_limit_reached_error",
+    "reported_organization_concurrency": 1,
+    "parsed_retry_after_ms": 1000,
+    "local_client_scheduling_gap": "New rewrite and translation tasks did not share account concurrency or cooldown."
+  },
+  "review_windows": [
+    {
+      "items": 32,
+      "nonempty_translation_candidates": 32
+    },
+    {
+      "items": 32,
+      "nonempty_translation_candidates": 31
+    },
+    {
+      "items": 32,
+      "nonempty_translation_candidates": 32
+    },
+    {
+      "items": 10,
+      "nonempty_translation_candidates": 10
+    }
+  ],
+  "review_adoption_gap": "A protected-content script violation in each response caused whole-window fallback, including otherwise independent translation candidates. Existing script guards must remain strict; isolate failures per attributable sentence.",
+  "actual_overlap": {
+    "observed_utc": "2026-10-24T20:06:19.951905Z",
+    "accepted_asr_chunks": 91,
+    "total_asr_chunks": 154,
+    "dispatched_operations": [
+      "asr",
+      "group_fragments"
+    ]
+  },
+  "database_quick_check": "ok",
+  "limits": [
+    "Stopped normally through the task UI; waited for actual provider exits and retained late responses.",
+    "This run did not complete and cannot rank Kimi versus DeepSeek end-to-end speed.",
+    "Saved response counts exclude failed requests with no saved response.",
+    "No account identifiers, credentials, raw reasoning or full transcript are included.",
+    "A used historical optional equivalence review and made zero Kimi calls; B enabled actual batch review and a new sentence policy."
+  ]
+}
