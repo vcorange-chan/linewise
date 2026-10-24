@@ -50,7 +50,7 @@ def main():
         (output / 'test.log').write_bytes(test.stdout + test.stderr)
     after = hashes()
     passed = (compiled.returncode == 0 and test is not None and test.returncode == 0
-              and b'LOCAL_CTC_COORDINATION_OK cases=7' in test.stdout and before == after)
+              and b'LOCAL_CTC_COORDINATION_OK cases=9' in test.stdout and before == after)
     report = {'scope': 'pure JVM real Kotlin transport with injected JNI only',
         'compile_argv': compile_argv, 'compile_exit': compiled.returncode,
         'test_exit': test.returncode if test else None, 'sources_before': before,

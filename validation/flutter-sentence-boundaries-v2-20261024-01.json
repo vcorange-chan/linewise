@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "batch": "flutter-explicit-sentence-boundary-v2",
+  "branch": "codex/ctc-sentence-boundary-20261024",
+  "base_commit": "3d17bab7947be83cfb4a691f38ca221593e15252",
+  "scope": "Flutter transport/presentation plus controlled tests only; no Rust, neural model, network, native app build or actual device session",
+  "import_contract": {
+    "new_text_processing": "offline_english_sentence_boundaries_v2",
+    "unchanged_v1_text_processing": "offline_english_sentences_v1",
+    "shared_command": "offline_native_text_file",
+    "new_evaluation": {
+      "sentence_boundaries_v2": {
+        "policy": {
+          "preferred_margin_ms": 100,
+          "minimum_quiet_ms": 32,
+          "speech_threshold_milli": 500
+        }
+      }
+    },
+    "configured_paths": [
+      "local_alignment_model_path -> config.model_path",
+      "local_acoustic_model_path -> config.acoustic.model_path"
+    ],
+    "missing_audio_or_models": "Forward explicit command to Rust for the existing full reading-draft decision; no invented client course",
+    "old_pending_and_outbox": "Original payload/evaluation/UUID unchanged on reopen and retry; no automatic V1 upgrade"
+  },
+  "coverage_contract": {
+    "optional_field": "source_coverage",
+    "fields": [
+      "source_reading_id",
+      "source_sentence_count",
+      "playable_source_sentence_count",
+      "playable_unit_count",
+      "coarse_unit_count",
+      "complete_source_coverage",
+      "word_timing_verified"
+    ],
+    "displayed_N": "Rust playable_source_sentence_count",
+    "displayed_M": "Rust source_sentence_count",
+    "coarse_and_unresolved": "Render saved coarse count and complete_source_coverage; use CourseView.reading_notice verbatim, no Dart timing/counter algorithm",
+    "word_timing": "Explicit not verified label, no new trusted word highlights",
+    "full_original": "Existing workspace.openCourse(source_reading_id); controlled study case confirms reading-only view and existing device audio detach"
+  },
+  "unique_tests": {
+    "initial_other_three_targets": 64,
+    "previously_unloaded_picker_target": 20,
+    "total": 84,
+    "new": 10,
+    "reused_initial_passes": 64
+  },
+  "checks": [
+    {
+      "receipt": "target/flutter-sentence-boundaries-v2-20261024-01/pub-get.execution.json",
+      "execution": {
+        "command": "flutter pub get --offline --enforce-lockfile",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:24:47.2388718+00:00",
+        "ended_utc": "2026-10-23T16:24:51.3067885+00:00",
+        "elapsed_ms": 4064,
+        "lockfile_before": "9233a7245d2513fafa9ad41daf9ff8686a3436b002e23fbfb134029fe9037286",
+        "lockfile_after": "9233a7245d2513fafa9ad41daf9ff8686a3436b002e23fbfb134029fe9037286",
+        "reason": "New isolated worktree has no ignored .dart_tool package index; cached packages only, no network or upgrades"
+      }
+    },
+    {
+      "receipt": "target/flutter-sentence-boundaries-v2-20261024-01/flutter-targeted.execution.json",
+      "execution": {
+        "command": "flutter test --no-pub --reporter expanded test/processing_queue_test.dart test/private_file_picker_test.dart test/course_library_test.dart test/source_coverage_view_test.dart",
+        "exit_code": 1,
+        "started_utc": "2026-10-23T16:26:27.6393626+00:00",
+        "ended_utc": "2026-10-23T16:26:52.8425899+00:00",
+        "elapsed_ms": 25199
+      }
+    },
+    {
+      "receipt": "target/flutter-sentence-boundaries-v2-20261024-02/private-picker.execution.json",
+      "execution": {
+        "command": "flutter test --no-pub --reporter expanded test/private_file_picker_test.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:27:53.6833756+00:00",
+        "ended_utc": "2026-10-23T16:28:06.5434186+00:00",
+        "elapsed_ms": 12854
+      }
+    },
+    {
+      "receipt": "target/flutter-sentence-boundaries-v2-20261024-02/flutter-strict.execution.json",
+      "execution": {
+        "command": "flutter analyze --no-pub --fatal-infos lib/src/workspace/controller.dart lib/src/workspace/queue_transport.dart lib/src/workspace/source_coverage_view.dart lib/src/workspace/course_library.dart lib/src/pages/import_page.dart lib/src/pages/study_page.dart test/processing_queue_test.dart test/private_file_picker_test.dart test/course_library_test.dart test/source_coverage_view_test.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:28:06.5832619+00:00",
+        "ended_utc": "2026-10-23T16:28:15.4574284+00:00",
+        "elapsed_ms": 8873
+      }
+    },
+    {
+      "receipt": "target/flutter-sentence-boundaries-v2-20261024-02/dart-format.execution.json",
+      "execution": {
+        "command": "dart format --output=none --set-exit-if-changed lib/src/workspace/controller.dart lib/src/workspace/queue_transport.dart lib/src/workspace/source_coverage_view.dart lib/src/workspace/course_library.dart lib/src/pages/import_page.dart lib/src/pages/study_page.dart test/processing_queue_test.dart test/private_file_picker_test.dart test/course_library_test.dart test/source_coverage_view_test.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T16:28:15.4870243+00:00",
+        "ended_utc": "2026-10-23T16:28:17.1359651+00:00",
+        "elapsed_ms": 1648
+      }
+    }
+  ],
+  "first_failures": [
+    {
+      "receipt": "target/flutter-sentence-boundaries-v2-20261024-01/flutter-targeted.execution.json",
+      "actual_exit": 1,
+      "passed": 64,
+      "failed_loads": 1,
+      "cause": "New import test loop variable mode shadowed the existing Finder variable mode, causing Finder to be passed to onChanged",
+      "fix": "Only rename the new test parameter to processingMode",
+      "production_code_changed_after_first_tests": false,
+      "previously_unloaded_target_rerun_only": true
+    }
+  ],
+  "preparation": "Fresh isolated worktree lacked ignored .dart_tool package index. flutter pub get --offline --enforce-lockfile used the existing local cache; pubspec.lock before/after hashes identical. No dependencies upgraded/downloaded.",
+  "sources": [
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "sha256": "ee600aa6c08b440d979ca94f1f7919606e993d701992cc016bb71733daaa157e"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/queue_transport.dart",
+      "sha256": "8ef71a8ff9cb6378737dbf3277f4bbc5265778b1a05921d678320abbceed6635"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/source_coverage_view.dart",
+      "sha256": "19b2612410af9c61c3d2fd9bb203a4f8721dd650c6cb5d0704e7ae3b97701ad7"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/course_library.dart",
+      "sha256": "c4f58642caef52c5dc6c01a7120e5e2431d49e67da512cbb54d760bb2cb178bd"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/import_page.dart",
+      "sha256": "e9c7d5f6c01f52969514d9dc86587d2dd3eb4c03aadebb4ca7b03ae5d205f124"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/study_page.dart",
+      "sha256": "4576258c6bfb97a9c17d0e2272b6ab81b2bf7685aa0029e1308214dad2a94730"
+    },
+    {
+      "path": "apps/linewise_app/test/processing_queue_test.dart",
+      "sha256": "9c4f7df2a12da64f46cf0c2192241bb1a8fe090af17e761cad6699136b2365c0"
+    },
+    {
+      "path": "apps/linewise_app/test/private_file_picker_test.dart",
+      "sha256": "cd056ee7d1bd5c5205f8c0354b695bdaa0f9826d1713b3a0b6cb1f2d7bbad6dd"
+    },
+    {
+      "path": "apps/linewise_app/test/course_library_test.dart",
+      "sha256": "3de4b6aeb6b7cf0a131adefe0a881e9f172edbc88be80718a697bc1bd197e4a8"
+    },
+    {
+      "path": "apps/linewise_app/test/source_coverage_view_test.dart",
+      "sha256": "eacb9f77aa7d7172355627ff1af5fbc4f9decb346ae47bfa1113984dd7940526"
+    }
+  ],
+  "source_hashes_unchanged_during_final_checks": true,
+  "reused_initial_passes_source_identity": "All nine other files match 01 exactly; only the unloaded picker test parameter was repaired",
+  "integration_boundary": {
+    "original_tree_controller_fix": "b51dd08",
+    "instruction": "Retain original main-tree detach/flush/epoch fixes when integrating. This controller diff modifies importSubtitle only; do not replace the original whole file.",
+    "merged": false
+  },
+  "raw_evidence": [
+    "target/flutter-sentence-boundaries-v2-20261024-01",
+    "target/flutter-sentence-boundaries-v2-20261024-02"
+  ],
+  "not_executed": [
+    "SDK or new app package build",
+    "real CTC/Silero inference",
+    "real API request",
+    "actual MediaKit/device acceptance",
+    "Rust production integration",
+    "merge into published/fixed integration worktree"
+  ]
+}

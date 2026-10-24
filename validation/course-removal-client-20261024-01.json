@@ -1,0 +1,53 @@
+{
+  "scope": "Flutter course removal, local retry records, confirmation UI and playback transport isolation",
+  "baseline_progress": "63/65",
+  "unique_validated_cases": 20,
+  "breakdown": {
+    "new_removal_cases_first_batch": 8,
+    "existing_library": 7,
+    "existing_playback_broker": 2,
+    "existing_device_invalidation": 1,
+    "retained_unowned_notice": 1,
+    "reimport_new_deletion_identity": 1
+  },
+  "evidence": [
+    "target/course-deletion-client-20261024-01/execution.json",
+    "target/course-deletion-client-20261024-02/execution.json",
+    "target/course-deletion-client-20261024-03/final.json"
+  ],
+  "strict": "Four modified files analyzed and format checked, all actual exits 0",
+  "first_failures": [],
+  "raw_metadata_correction": "The reused_checks description in raw execution.json carried batch02 retained-file wording. Batch03 actually ran only the named new-UUID/reimport lifecycle case, as course-deletion-tests.log records, plus four-file strict/format checks.",
+  "facts": [
+    "Confirmation describes course, translations, learning/review removal and original file retention",
+    "New deletion saves request before native pause/serial stop and shared command",
+    "Confirmed receipt retires exact task/child local records and diagnostics; housekeeping failure does not reverse completed removal",
+    "Old retry preserves deliberately reimported current course and playback; new explicit deletion allocates a new UUID",
+    "Unowned external media count remains visible",
+    "Null media projection now serially stops actual player to release files"
+  ],
+  "not_claimed": [
+    "Actual native MediaKit file release acceptance",
+    "New Windows/Android package or installation",
+    "Formal user data deletion",
+    "Real model or external service call"
+  ],
+  "source_hashes": [
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "sha256": "42229ac7848a40790b11d765cf501ddb3fdd15c02ac2f8b92cdda87ed2459fc7"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "sha256": "b854f4556e5b2044e70156b1071696ea438eb6fac4bdef8c6b22620e87035af5"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/course_library.dart",
+      "sha256": "af0917d24a6123cf8f255656590e1a3a60b3a582ca243dc4cf9b34c06b397c15"
+    },
+    {
+      "path": "apps/linewise_app/test/course_deletion_test.dart",
+      "sha256": "7a1143cd99353aad10d9f96fb603fcda5c5c62e2f60d15758e068524715a57c1"
+    }
+  ]
+}

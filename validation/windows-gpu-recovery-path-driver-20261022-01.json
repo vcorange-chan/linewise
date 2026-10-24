@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Retain actual failed private75s run and correct developer path comparison",
+  "original_execution": "target/windows-gpu-offline-recovery-run-20261022-01-attempt-20261022-lowmem01/execution.json",
+  "source_production": "0e27205eaf14605bec261053ba04095e0dcae9e9",
+  "source_tool": "c5df329937580bb8c7f983f39bc1b16b071ab35d",
+  "actual_exit": 1,
+  "gui_pid": 30316,
+  "gui_exit": 2,
+  "preflight_available_bytes": 3981385728,
+  "low_memory_exception_needed": false,
+  "cause": "Developer assertion compared slash/backslash forms of the same selected imports file with string equality. Real GUI admission occurred; guard failed before cancellation observer/control",
+  "after": {
+    "controls_sent": 0,
+    "raw": 0,
+    "asr_chunks": 0,
+    "asr_plans": 0,
+    "native_stages": 0,
+    "stage": "asr",
+    "tasks": 0,
+    "dispatches": 0,
+    "recovery_proven": false,
+    "job_state": "needs_manual"
+  },
+  "new_tool_fix": "Resolve real file canonical paths; retain same UUID/queue_audio/single admission requirements",
+  "developer_checks": {
+    "cases": "same file mixed separators accepted; same bytes different path/wrong UUID/wrong route/duplicates rejected",
+    "passed": 6,
+    "format_exit": 0,
+    "failed": 0,
+    "analyze_exit": 0
+  },
+  "remaining": "Must build corrected AOT and use wholly fresh run/cancel/crash roots; original populated root and attempt preserved. No checkpoint20/63 acceptance"
+}

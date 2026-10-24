@@ -11,16 +11,24 @@ use std::{
 };
 #[path = "asr_chunks.rs"]
 mod asr_chunks;
+#[path = "confirmed_timing_course.rs"]
+mod confirmed_timing_course;
+#[path = "course_deletion.rs"]
+mod course_deletion;
 #[path = "dispatch_audit.rs"]
 mod dispatch_audit;
 #[path = "display_metadata.rs"]
 mod display_metadata;
 #[path = "file_commands.rs"]
 mod file_commands;
+#[path = "job_purge.rs"]
+mod job_purge;
 #[path = "learning.rs"]
 mod learning;
 #[path = "native_processes.rs"]
 mod native_processes;
+#[path = "native_sentence_course.rs"]
+mod native_sentence_course;
 #[path = "native_stage.rs"]
 mod native_stage;
 #[path = "processing_commands.rs"]
@@ -29,16 +37,58 @@ mod processing_commands;
 mod processing_queue;
 #[path = "review.rs"]
 mod review;
+#[path = "sentence_timing_confirmations.rs"]
+mod sentence_timing_confirmations;
 
 pub struct SqliteStores {
     connection: Mutex<Connection>,
     input_root: PathBuf,
 }
 fn io(e: rusqlite::Error) -> StorageError {
-    StorageError::Io(e.to_string())
+    match e.sqlite_error_code() {
+        Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => {
+            StorageError::Corrupt("storage.sqlite_corrupt".into())
+        }
+        _ => StorageError::Io(e.to_string()),
+    }
 }
 fn corrupt(e: impl ToString) -> StorageError {
     StorageError::Corrupt(e.to_string())
+}
+
+fn validate_media_assets(
+    assets: &linewise_core::execution::MediaAssets,
+) -> Result<(), StorageError> {
+    if !assets.contract.verify_length_unchanged()
+        || !assets.contract.verify_mute_spans()
+        || assets.contract.sample_rate_hz == 0
+        || assets.rendered_sha256.len() != 64
+        || !assets
+            .rendered_sha256
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit())
+    {
+        return Err(corrupt("invalid rendered media proof"));
+    }
+    if let Some(boundaries) = &assets.acoustic_boundaries {
+        boundaries
+            .validate(
+                assets
+                    .contract
+                    .source_pcm_samples
+                    .saturating_mul(1000)
+                    .div_ceil(u64::from(assets.contract.sample_rate_hz)),
+            )
+            .map_err(corrupt)?;
+    }
+    if assets
+        .acoustic_media_identity
+        .as_ref()
+        .is_some_and(|identity| assets.acoustic_boundaries.is_none() || !identity.validate())
+    {
+        return Err(corrupt("invalid acoustic media identity"));
+    }
+    Ok(())
 }
 
 impl SqliteStores {
@@ -60,7 +110,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 19 {
+        if version > 23 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -235,6 +285,34 @@ impl SqliteStores {
             tx.pragma_update(None, "user_version", 19).map_err(io)?;
             tx.commit().map_err(io)?;
         }
+        if version < 20 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0020.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 20).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 21 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0021.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 21).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 22 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0022.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 22).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 23 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0023.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 23).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
         let input_root = if let Some(path) = connection
             .path()
             .filter(|p| !p.is_empty() && *p != ":memory:")
@@ -405,6 +483,32 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn course_provenance(
+        &self,
+        id: &str,
+    ) -> Result<Option<linewise_core::execution::NativeSentenceCourseProvenance>, StorageError>
+    {
+        native_sentence_course::provenance(&*self.lock()?, id)
+    }
+    fn commit_native_sentence_course(
+        &self,
+        mutation: &linewise_core::ports::NativeSentenceCourseMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        native_sentence_course::commit(&mut *self.lock()?, mutation)
+    }
+    fn course_removal(
+        &self,
+        request: &linewise_core::course_deletion::RemoveMyCourseRequest,
+    ) -> Result<Option<linewise_core::course_deletion::CourseRemovalOutcome>, StorageError> {
+        let connection = self.lock()?;
+        course_deletion::replay(&connection, request)
+    }
+    fn remove_my_course(
+        &self,
+        mutation: &linewise_core::course_deletion::CourseRemovalMutation,
+    ) -> Result<linewise_core::course_deletion::CourseRemovalOutcome, StorageError> {
+        course_deletion::remove(self, mutation)
+    }
     fn display_name(&self, id: &str) -> Result<Option<String>, StorageError> {
         display_metadata::course_name(&*self.lock()?, id)
     }
@@ -430,6 +534,33 @@ impl MaterialRepo for SqliteStores {
         mutation: &linewise_core::execution::SentenceReviewMutation,
     ) -> Result<Vec<u8>, StorageError> {
         review::commit_review(&mut *self.lock()?, mutation)
+    }
+    fn commit_sentence_timing_confirmation(
+        &self,
+        mutation: &linewise_core::sentence_timing_confirmation::TimingConfirmationMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        sentence_timing_confirmations::commit(&mut *self.lock()?, mutation)
+    }
+    fn sentence_timing_confirmations(
+        &self,
+        source_request_id: &str,
+    ) -> Result<
+        Vec<linewise_core::sentence_timing_confirmation::SentenceTimingConfirmation>,
+        StorageError,
+    > {
+        sentence_timing_confirmations::history(&*self.lock()?, source_request_id)
+    }
+    fn commit_confirmed_timing_course(
+        &self,
+        mutation: &linewise_core::ports::TimingCoursePublicationMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        confirmed_timing_course::commit(&mut *self.lock()?, mutation)
+    }
+    fn get_confirmed_timing_course(
+        &self,
+        request: &linewise_core::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    ) -> Result<Option<Vec<u8>>, StorageError> {
+        confirmed_timing_course::get(&*self.lock()?, request)
     }
     fn put_reading(
         &self,
@@ -491,19 +622,24 @@ impl MaterialRepo for SqliteStores {
         &self,
         assets: &linewise_core::execution::MediaAssets,
     ) -> Result<(), StorageError> {
-        if !assets.contract.verify_length_unchanged()
-            || !assets.contract.verify_mute_spans()
-            || assets.contract.sample_rate_hz == 0
-            || assets.rendered_sha256.len() != 64
-            || !assets
-                .rendered_sha256
-                .bytes()
-                .all(|b| b.is_ascii_hexdigit())
-        {
-            return Err(corrupt("invalid rendered media proof"));
-        }
+        validate_media_assets(assets)?;
         self.lock()?.execute("INSERT INTO material_media(material_id,json) VALUES(?1,?2) ON CONFLICT(material_id) DO UPDATE SET json=excluded.json",params![assets.material_id,serde_json::to_string(assets).map_err(corrupt)?]).map_err(io)?;
         Ok(())
+    }
+    fn commit_original_media_fallback(
+        &self,
+        expected: &linewise_core::execution::MaterialReviewSnapshot,
+        expected_media: &linewise_core::execution::MediaAssets,
+        analyses: &[linewise_core::execution::SentenceAnalysis],
+        original_media: &linewise_core::execution::MediaAssets,
+    ) -> Result<(), StorageError> {
+        review::commit_original_media_fallback(
+            &mut *self.lock()?,
+            expected,
+            expected_media,
+            analyses,
+            original_media,
+        )
     }
     fn analysis(
         &self,

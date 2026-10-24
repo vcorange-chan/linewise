@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../workspace/ui.dart';
+import '../workspace/source_coverage_view.dart';
 import '../workspace/realtime_dictation.dart';
 import '../widgets/voice_answer_input.dart';
 import '../theme.dart';
@@ -55,6 +56,12 @@ class _StudyPageState extends State<StudyPage> {
     return WorkspacePage(
       title: '学习',
       children: [
+        if (workspace?.course != null)
+          SourceCoverageView(
+            course: workspace!.course!,
+            enabled: available,
+            onOpenSource: (id) => workspace.openCourse(id),
+          ),
         if (workspace?.readingOnly != true)
           Text(
             view?['mode'] == 'intensive' ? '逐句精听' : '连续播放',

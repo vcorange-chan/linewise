@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "source_commit": "09009aea9fc38a54ef54e151b048460e3471f587",
+  "status": "actual_paused_open_and_normal_window_close_passed",
+  "build": {
+    "source_commit": "09009aea9fc38a54ef54e151b048460e3471f587",
+    "started": "2026-10-24T04:36:50.2374572+10:00",
+    "finished": "2026-10-24T04:37:34.3530697+10:00",
+    "actual_exit": 0,
+    "runtime": [
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise_app.exe",
+        "bytes": 92160,
+        "sha256": "632439de6ebe57915dc78a091bb97e4680943c7d944ca1905ca0e80a81776c7d"
+      },
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise_ffi.dll",
+        "bytes": 15584768,
+        "sha256": "b8e50ba86a5ba6551be8a20354ff3abac2479e98930cd5d4a735d810ea13a461"
+      },
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\data\\app.so",
+        "bytes": 7717768,
+        "sha256": "3d18946c2890c1711829defb57b10835634d1573cb56310efc12de217de0f040"
+      }
+    ],
+    "scope": "Real developer GUI AOT and production native bridge; no model/inference/install/publish or user data"
+  },
+  "actual_process": {
+    "pid": 18544,
+    "exit": 0,
+    "supervisor_exit": 0,
+    "normal_WM_CLOSE_sent": true,
+    "workspace_close": "completed",
+    "native_close_completed": true
+  },
+  "private_evidence": {
+    "path": "D:\\Projects\\Linewise-integration-20261020\\target\\natural-txt-listen-20261024-03\\opening-close-smoke.json",
+    "bytes": 14330,
+    "sha256": "20dcf0b4988fc2a76e893ff391fb7009dc661c6d8fd69c80a021c55fcdf62712"
+  },
+  "initial_pause": "yes",
+  "shared_playing": false,
+  "transcript_hidden": true,
+  "course_coverage": {
+    "coarse_unit_count": 1,
+    "complete_source_coverage": true,
+    "playable_source_sentence_count": 5,
+    "playable_unit_count": 4,
+    "source_reading_id": "02a3933d5a0a61e23d8faf2bd83d5c100679eb2368ea6572027756b429535730",
+    "source_sentence_count": 5,
+    "word_timing_verified": false
+  },
+  "errors": [],
+  "database_integrity": {
+    "private": {
+      "counts": {
+        "native_stages": 1,
+        "native_execution_processes": 1,
+        "raw_responses": 1,
+        "reading_drafts": 1,
+        "sentences": 4,
+        "materials": 1,
+        "course_provenance": 1
+      },
+      "quick_check": "ok",
+      "foreign_key_errors": []
+    },
+    "original": {
+      "counts": {
+        "native_stages": 1,
+        "native_execution_processes": 1,
+        "raw_responses": 1,
+        "reading_drafts": 1,
+        "sentences": 4,
+        "materials": 1,
+        "course_provenance": 1
+      },
+      "quick_check": "ok",
+      "foreign_key_errors": []
+    }
+  },
+  "original_model_artifacts_unchanged": true,
+  "no_play_in_audit": true,
+  "audit_event_count": 93,
+  "human_listening": false,
+  "human_outcome": "not_recorded",
+  "inference": false,
+  "external_requests_basis": "Empty routes/credentials and playback/query audit allowlist, not network capture",
+  "frozen_runtime": "C:/Users/1/Documents/OMP/working/windows-offline-20261022/listening-runtime-09009aea",
+  "reserved_human_root": "target/natural-txt-listen-20261024-02",
+  "developer_drivers": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\working\\windows-offline-20261022\\smoke-natural-txt-listen-20261024.ps1",
+      "bytes": 7363,
+      "sha256": "86bd08e5b0cf87108d6023e506d9c8374b77415d76685069c30d710462522d7e"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\working\\windows-offline-20261022\\owned-test-window-close.cs",
+      "bytes": 1248,
+      "sha256": "2e0d615e68f602c4e788434e52b9264e9c8cb7d7a51c41c843feca358bde5fe8"
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\working\\windows-offline-20261022\\open-natural-txt-listening-20261024.ps1",
+      "bytes": 1334,
+      "sha256": "3d6d70ac77e786e9433ebe06978983db7e41494e36cf356324ebba3df00cd4f0"
+    }
+  ],
+  "preserved_history": {
+    "case01": {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\natural-txt-listen-20261024-01\\opening-close-smoke.json",
+      "bytes": 7488,
+      "sha256": "0db39e7451ed6c3ec02124c38cdf8fac6e014add554c10b98df6fddf95cb63b6"
+    },
+    "recovery01": {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\natural-txt-listen-20261024-01\\opening-close-smoke-recovery.json",
+      "bytes": 7057,
+      "sha256": "01933fc8b3bc25c2879c8a91207734ac465aeb3f4fcfe580f71ef76576a593a5"
+    },
+    "explanation": "First supervisor could not locate a hidden main window. Recovery posted normal WM_CLOSE and complete workspace/native close plus PID disappearance were observed, but original parent had released its process handle and exit code remained unknown; both original supervisor failures retained. Fresh case03 retains original child handle and establishes actual OS exit0. An ISO date parsing preflight mismatch was corrected before sending a message."
+  },
+  "limits": [
+    "No automatic human listening acceptance or word timing claim.",
+    "The 25-second real model and prior four-unit playback evidence are reused; no new inference.",
+    "Developer listening runtime is separate from normal release packages; source/normal master untouched."
+  ]
+}

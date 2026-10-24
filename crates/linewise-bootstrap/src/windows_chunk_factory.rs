@@ -2,8 +2,9 @@
 #![cfg(all(windows, feature = "factory-media"))]
 use crate::{
     asr_chunk_stage::ChunkManifestResponse,
-    asr_chunks::ChunkCoordinator,
-    chunked_asr_provider::{ChunkProviderContext, ChunkedAsrProvider},
+    chunked_asr_provider::{
+        decode_saved_manifest, ChunkProviderContext, ChunkedAsrProvider, ManifestDecodeContext,
+    },
     speech::{whisper_provider_with_cancel, WhisperConfig, WhisperRuntime},
     windows_chunk_session::WindowsChunkSessionIo,
 };
@@ -18,7 +19,7 @@ use linewise_core::{
 };
 use linewise_media::{
     checksum::file_sha256,
-    process::ProcessControl,
+    process::{capture, ProcessControl},
     wav,
     whisper_session::{publish_new, WhisperChunkConfig},
 };
@@ -27,8 +28,11 @@ use linewise_providers::{
     NotSentCause, ProviderError,
 };
 use std::{
+    os::windows::process::CommandExt,
     path::Path,
+    process::Command,
     sync::{Arc, Mutex},
+    time::Duration,
 };
 
 pub fn provider(
@@ -66,6 +70,71 @@ fn invalid(detail: &'static str) -> ProviderError {
         },
     }
 }
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CudaCapability {
+    version: u32,
+    backend: String,
+    policy: String,
+    available: bool,
+    code: serde_json::Value,
+}
+fn verify_cuda_capability(raw: &[u8]) -> Result<(), ProviderError> {
+    // The probe is a single bounded capability receipt, never model output.
+    let malformed = || invalid("native.cuda_probe_response_invalid");
+    let line = raw.strip_suffix(b"\n").ok_or_else(malformed)?;
+    if line.contains(&b'\n') || line.contains(&b'\r') {
+        return Err(malformed());
+    }
+    let reply: CudaCapability = serde_json::from_slice(line).map_err(|_| malformed())?;
+    if reply.version != 1 || reply.backend != "cuda" || reply.policy != "cuda-required-v1" {
+        return Err(invalid("native.cuda_worker_unsupported"));
+    }
+    if !reply.available {
+        return Err(invalid("native.cuda_unavailable"));
+    }
+    if !reply.code.is_null() {
+        return Err(invalid("native.cuda_probe_failed"));
+    }
+    Ok(())
+}
+fn probe_cuda_command(
+    command: &mut Command,
+    control: &ProcessControl,
+) -> Result<(), ProviderError> {
+    let mut bounded = control.clone();
+    bounded.timeout = control.timeout.min(Duration::from_secs(15));
+    // capture owns kill/wait and joins its bounded output reader before returning.
+    let raw = capture(command.creation_flags(0x0800_0000), &bounded, 512).map_err(|error| {
+        use linewise_media::MediaError;
+        match error {
+            MediaError::Cancelled => ProviderError::Cancelled,
+            MediaError::Timeout => invalid("native.cuda_probe_timeout"),
+            MediaError::Io(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                invalid("native.cuda_worker_unavailable")
+            }
+            MediaError::Io(_) => invalid("native.cuda_probe_io_failed"),
+            MediaError::RuntimeFailed(Some(2)) => invalid("native.cuda_worker_unsupported"),
+            MediaError::RuntimeFailed(Some(3)) => invalid("native.cuda_unavailable"),
+            MediaError::RuntimeFailed(_) => invalid("native.cuda_probe_failed"),
+            MediaError::Invalid(_) | MediaError::Json(_) => {
+                invalid("native.cuda_probe_response_invalid")
+            }
+        }
+    })?;
+    verify_cuda_capability(&raw)
+}
+fn require_cuda_worker(worker: &Path, control: &ProcessControl) -> Result<(), ProviderError> {
+    probe_cuda_command(Command::new(worker).arg("--probe-gpu"), control)
+}
+fn require_cuda_runtime(runtime: Option<WhisperRuntime>) -> Result<(), ProviderError> {
+    if !crate::speech::AudioTextPolicy::resolve(runtime).requires_local_asr() {
+        return Err(invalid(
+            "local offline ASR requires the CUDA runtime and a supported GPU; select the GPU offline engine or use a cloud service",
+        ));
+    }
+    Ok(())
+}
 fn ambiguous(task: &str) -> ProviderError {
     ProviderError::Ambiguous {
         task_ref: task.into(),
@@ -73,6 +142,23 @@ fn ambiguous(task: &str) -> ProviderError {
 }
 fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     value.lock().unwrap_or_else(|p| p.into_inner())
+}
+fn recipe_evidence(
+    runtime: Option<WhisperRuntime>,
+    recipe: &str,
+    worker_hash: &str,
+    model: &NativeFileRef,
+) -> serde_json::Value {
+    // The original offline selector keeps its exact existing receipt fields.
+    let mut evidence = serde_json::json!({"format":"windows-asr-recipe-v2","engine_recipe_hash":recipe,
+        "runtime":"whisper_cpp_cuda_offline_v1","worker_sha256":worker_hash,"model":model,"threads":1,
+        "device":"cuda","backend_policy":"cuda-required-v1",
+        "sentence_recipe":linewise_core::offline_sentences::ENGLISH_OFFLINE_SENTENCE_RECIPE});
+    if runtime == Some(WhisperRuntime::WhisperCppCudaV1) {
+        evidence["runtime"] = serde_json::json!("whisper_cpp_cuda_v1");
+        evidence.as_object_mut().unwrap().remove("sentence_recipe");
+    }
+    evidence
 }
 impl LazyProvider {
     fn initialize(&self) -> Result<Arc<ChunkedAsrProvider>, ProviderError> {
@@ -83,9 +169,7 @@ impl LazyProvider {
         if self.cancellation.is_cancelled() {
             return Err(ProviderError::Cancelled);
         }
-        if self.config.runtime != Some(WhisperRuntime::WhisperCppV1) {
-            return Err(invalid("legacy local runtime unavailable; import a GGML Whisper model and save native settings"));
-        }
+        require_cuda_runtime(self.config.runtime)?;
         let worker = self
             .config
             .executable
@@ -118,13 +202,15 @@ impl LazyProvider {
         };
         let worker_hash = file_sha256(&worker, &control)
             .map_err(|_| invalid("native worker cannot be hashed"))?;
+        // Reject an old CPU-only worker before any model session can start.
+        require_cuda_worker(&worker, &control)?;
         let config = WhisperChunkConfig {
             worker_executable: worker.clone(),
             worker_sha256: worker_hash.clone(),
             model_path: model,
             threads: 1,
         };
-        let io = Arc::new(WindowsChunkSessionIo::new(config));
+        let io = Arc::new(WindowsChunkSessionIo::cuda_required(config));
         let recipe = io.recipe_hash();
         std::fs::create_dir_all(&self.config.job_root)
             .map_err(|_| invalid("local ASR directory unavailable"))?;
@@ -133,9 +219,13 @@ impl LazyProvider {
             .job_root
             .canonicalize()
             .map_err(|_| invalid("local ASR directory unavailable"))?;
-        let evidence = serde_json::to_vec(&serde_json::json!({"format":"windows-asr-recipe-v2","engine_recipe_hash":recipe,
-            "runtime":"whisper_cpp_v1","worker_sha256":worker_hash,"model":model_ref,"threads":1,"device":"cpu"}))
-            .map_err(|_|invalid("cannot encode ASR recipe"))?;
+        let evidence = serde_json::to_vec(&recipe_evidence(
+            self.config.runtime,
+            &recipe,
+            &worker_hash,
+            &model_ref,
+        ))
+        .map_err(|_| invalid("cannot encode ASR recipe"))?;
         let receipt = root.join(format!("recipe-{}.json", content_hash(&evidence)));
         if publish_new(&receipt, &evidence).is_err()
             && std::fs::read(&receipt).ok().as_deref() != Some(evidence.as_slice())
@@ -178,29 +268,39 @@ impl LazyProvider {
         Ok(input)
     }
     fn decode_manifest(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
-        let response: ChunkManifestResponse =
-            serde_json::from_slice(raw).map_err(|_| "invalid ASR manifest")?;
-        if response.format != ChunkManifestResponse::FORMAT {
-            return Err("unknown ASR response format".into());
-        }
-        let input = self
-            .input(request)
-            .map_err(|_| "invalid saved ASR request")?;
-        let saved = self
-            .chunks
-            .journal(&response.manifest.plan_id)
-            .map_err(|_| "ASR journal unavailable")?
-            .ok_or("ASR journal missing")?;
-        if saved.plan.request_id != self.job.command.request_id
-            || saved.plan.source_pcm_hash != input.source_hash
-            || saved.plan.language != input.language
-        {
-            return Err("ASR manifest request changed".into());
-        }
-        let subtitle = ChunkCoordinator::new(self.chunks.clone())
-            .decode_manifest(&response.manifest)
-            .map_err(|_| "ASR manifest or raw invalid")?;
-        serde_json::to_vec(&subtitle).map_err(|_| "cannot encode ASR subtitle".into())
+        decode_saved_manifest(
+            ManifestDecodeContext {
+                chunks: &self.chunks,
+                stages: &self.stages,
+                current_request_id: &self.job.command.request_id,
+                provider_identity: self.legacy.identity(),
+            },
+            request,
+            raw,
+            |plan, foreign| {
+                if !foreign {
+                    return Ok(());
+                }
+                // New outer work must select the same actual model/engine.
+                // Hashing does not probe a GPU, initialize a model or dispatch.
+                let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
+                let model_path = self.config.model_dir.join(&self.config.model);
+                let model_hash = file_sha256(&model_path, &control)
+                    .map_err(|_| "ASR selected model unavailable")?;
+                let worker_hash = file_sha256(&self.config.executable, &control)
+                    .map_err(|_| "ASR selected worker unavailable")?;
+                let io = WindowsChunkSessionIo::cuda_required(WhisperChunkConfig {
+                    worker_executable: self.config.executable.clone(),
+                    worker_sha256: worker_hash,
+                    model_path,
+                    threads: 1,
+                });
+                if plan.model_hash != model_hash || plan.engine_recipe_hash != io.recipe_hash() {
+                    return Err("ASR complete cache model or engine changed".into());
+                }
+                Ok(())
+            },
+        )
     }
 }
 #[async_trait]
@@ -292,5 +392,154 @@ impl RawProvider for LazyProvider {
         } else {
             self.legacy.decode_response_for(request, raw)
         }
+    }
+}
+
+#[cfg(test)]
+mod cuda_runtime_tests {
+    use super::*;
+
+    #[test]
+    fn configured_text_receipt_keeps_cuda_backend_and_does_not_claim_local_sentence_policy() {
+        let model = NativeFileRef {
+            path: "models/small.bin".into(),
+            sha256: content_hash(b"model"),
+            byte_len: 5,
+        };
+        let old = recipe_evidence(
+            Some(WhisperRuntime::WhisperCppCudaOfflineV1),
+            "actual-cuda-backend-recipe",
+            "worker-hash",
+            &model,
+        );
+        let expected = serde_json::json!({
+            "format":"windows-asr-recipe-v2",
+            "engine_recipe_hash":"actual-cuda-backend-recipe",
+            "runtime":"whisper_cpp_cuda_offline_v1",
+            "worker_sha256":"worker-hash","model":model,"threads":1,
+            "device":"cuda","backend_policy":"cuda-required-v1",
+            "sentence_recipe":"english-offline-sentences-v1",
+        });
+        assert_eq!(
+            serde_json::to_vec(&old).unwrap(),
+            serde_json::to_vec(&expected).unwrap()
+        );
+        let new = recipe_evidence(
+            Some(WhisperRuntime::WhisperCppCudaV1),
+            "actual-cuda-backend-recipe",
+            "worker-hash",
+            &model,
+        );
+        assert_eq!(new["engine_recipe_hash"], old["engine_recipe_hash"]);
+        assert_eq!(new["device"], "cuda");
+        assert_eq!(new["backend_policy"], "cuda-required-v1");
+        assert_eq!(new["runtime"], "whisper_cpp_cuda_v1");
+        assert!(new.get("sentence_recipe").is_none());
+    }
+
+    fn reason(error: ProviderError) -> String {
+        match error {
+            ProviderError::NotSent {
+                cause: NotSentCause::InvalidInput { detail },
+            } => detail,
+            other => panic!("expected NotSent invalid input, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn cuda_runtime_capability_requires_explicit_gpu_and_policy() {
+        let valid = br#"{"version":1,"backend":"cuda","policy":"cuda-required-v1","available":true,"code":null}"#;
+        let raw = [valid.as_slice(), b"\n"].concat();
+        assert!(verify_cuda_capability(&raw).is_ok());
+        for changed in [
+            Vec::new(),
+            b"{}\n".to_vec(),
+            valid.to_vec(),
+            [raw.as_slice(), b"{}\n"].concat(),
+            [valid.as_slice(), b"\r\n"].concat(),
+        ] {
+            assert_eq!(
+                reason(verify_cuda_capability(&changed).unwrap_err()),
+                "native.cuda_probe_response_invalid"
+            );
+        }
+        let original: serde_json::Value = serde_json::from_slice(valid).unwrap();
+        for (field, wrong, expected) in [
+            (
+                "version",
+                serde_json::json!(2),
+                "native.cuda_worker_unsupported",
+            ),
+            (
+                "backend",
+                serde_json::json!("cpu"),
+                "native.cuda_worker_unsupported",
+            ),
+            (
+                "policy",
+                serde_json::json!("cpu-allowed"),
+                "native.cuda_worker_unsupported",
+            ),
+            (
+                "available",
+                serde_json::json!(false),
+                "native.cuda_unavailable",
+            ),
+            (
+                "code",
+                serde_json::json!("native.cuda_unavailable"),
+                "native.cuda_probe_failed",
+            ),
+        ] {
+            let mut value = original.clone();
+            value[field] = wrong;
+            let bytes = [serde_json::to_vec(&value).unwrap(), vec![b'\n']].concat();
+            assert_eq!(
+                reason(verify_cuda_capability(&bytes).unwrap_err()),
+                expected
+            );
+        }
+        let mut missing_code = original;
+        missing_code.as_object_mut().unwrap().remove("code");
+        let bytes = [serde_json::to_vec(&missing_code).unwrap(), vec![b'\n']].concat();
+        assert_eq!(
+            reason(verify_cuda_capability(&bytes).unwrap_err()),
+            "native.cuda_probe_response_invalid"
+        );
+    }
+
+    #[test]
+    fn cuda_runtime_probe_respects_cancellation_and_missing_worker() {
+        let control = ProcessControl::default();
+        assert_eq!(
+            reason(
+                require_cuda_worker(Path::new("Z:/nonexistent-worker.exe"), &control).unwrap_err()
+            ),
+            "native.cuda_worker_unavailable"
+        );
+        control.cancel();
+        assert!(matches!(
+            require_cuda_worker(Path::new("Z:/nonexistent-worker.exe"), &control),
+            Err(ProviderError::Cancelled)
+        ));
+    }
+
+    #[test]
+    #[ignore = "requires explicit LINEWISE_CUDA_PROBE_WORKER; GPU capability only, no model"]
+    fn cuda_runtime_actual_worker_probe_without_loading_model() {
+        let worker =
+            std::env::var_os("LINEWISE_CUDA_PROBE_WORKER").expect("explicit CUDA worker required");
+        require_cuda_worker(Path::new(&worker), &ProcessControl::default()).unwrap();
+    }
+    #[test]
+    fn cuda_runtime_gate_rejects_legacy_fresh_execution() {
+        for runtime in [None, Some(WhisperRuntime::WhisperCppV1)] {
+            assert!(matches!(
+                require_cuda_runtime(runtime),
+                Err(ProviderError::NotSent { .. })
+            ));
+        }
+        assert!(require_cuda_runtime(Some(WhisperRuntime::WhisperCppCudaOfflineV1)).is_ok());
+        assert!(require_cuda_runtime(Some(WhisperRuntime::WhisperCppCudaV1)).is_ok());
     }
 }

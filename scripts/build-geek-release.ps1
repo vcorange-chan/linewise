@@ -8,12 +8,19 @@ param(
     [switch]$IncludeLocalModels,
     [string]$WhisperSourceDir,
     [string]$NativeBuildDir,
+    [string]$PreparedWhisperWorker,
+    [string]$ExpectedWorkerSha256,
     [string]$OnnxRuntime,
+    [string]$CudaToolkitRoot,
+    [string]$CudaArchitectures = '89',
     [string]$FFmpeg,
     [string]$FFprobe,
     [string]$VCRuntimeDirectory,
     [string]$InnoCompiler,
     [string]$CMake = 'cmake',
+    # Resolve Pub/Cargo only from existing caches. Native vendor archives must
+    # already be staged in the build directory for their CMake integration.
+    [switch]$Offline,
     [switch]$SkipChecks
 )
 $ErrorActionPreference = 'Stop'
@@ -45,8 +52,32 @@ function Get-ReleaseDigest([string]$Path) {
         $stream.Dispose()
     }
 }
+function Resolve-PreparedWhisperWorker([string]$Path, [string]$ExpectedSha256, [bool]$LocalModels) {
+    if ([bool]$Path -ne [bool]$ExpectedSha256) { throw 'PreparedWhisperWorker and ExpectedWorkerSha256 must be provided together.' }
+    if (!$Path) { return $null }
+    if (!$LocalModels) { throw 'PreparedWhisperWorker requires IncludeLocalModels.' }
+    if ($ExpectedSha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'ExpectedWorkerSha256 must be a SHA256 hex digest.' }
+    if (!(Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'PreparedWhisperWorker must be an existing file.' }
+    $resolved = (Resolve-Path -LiteralPath $Path).ProviderPath
+    if ((Get-FileHash -LiteralPath $resolved -Algorithm SHA256).Hash.ToLowerInvariant() -ne $ExpectedSha256.ToLowerInvariant()) {
+        throw 'PreparedWhisperWorker differs from ExpectedWorkerSha256.'
+    }
+    return $resolved
+}
+$preparedWorker = Resolve-PreparedWhisperWorker $PreparedWhisperWorker $ExpectedWorkerSha256 ([bool]$IncludeLocalModels)
+if ($preparedWorker) {
+    if ($Target -notin @('Windows', 'Both')) { throw 'PreparedWhisperWorker requires a Windows release target.' }
+    $PreparedWhisperWorker = $preparedWorker
+    $ExpectedWorkerSha256 = $ExpectedWorkerSha256.ToLowerInvariant()
+}
+$previousCargoOffline = $env:CARGO_NET_OFFLINE
+$previousCargokitOffline = $env:CARGOKIT_OFFLINE
 Push-Location $repo
 try {
+    if ($Offline) {
+        $env:CARGO_NET_OFFLINE = 'true'
+        $env:CARGOKIT_OFFLINE = '1'
+    }
     $dirty = @(& git status --porcelain)
     if ($LASTEXITCODE -ne 0) { throw 'Cannot read Git status' }
     if ($dirty.Count -gt 0) { throw 'Commit validated source before creating a release package.' }
@@ -70,13 +101,13 @@ try {
             foreach ($path in @($WhisperSourceDir, $VCRuntimeDirectory)) {
                 if (!$path -or !(Test-Path -LiteralPath $path -PathType Container)) { throw 'IncludeLocalModels requires installed WhisperSourceDir and VCRuntimeDirectory.' }
             }
-            if (!$OnnxRuntime -or !(Test-Path -LiteralPath $OnnxRuntime -PathType Leaf) -or !$NativeBuildDir) {
-                throw 'IncludeLocalModels requires an existing OnnxRuntime and an explicit NativeBuildDir.'
+            if (!$OnnxRuntime -or !(Test-Path -LiteralPath $OnnxRuntime -PathType Leaf) -or (!$preparedWorker -and !$NativeBuildDir)) {
+                throw 'IncludeLocalModels requires an existing OnnxRuntime and either an explicit NativeBuildDir or a verified PreparedWhisperWorker.'
             }
             $WhisperSourceDir = (Resolve-Path -LiteralPath $WhisperSourceDir).ProviderPath
             $VCRuntimeDirectory = (Resolve-Path -LiteralPath $VCRuntimeDirectory).ProviderPath
             $OnnxRuntime = (Resolve-Path -LiteralPath $OnnxRuntime).ProviderPath
-            $NativeBuildDir = [IO.Path]::GetFullPath($NativeBuildDir)
+            if ($NativeBuildDir) { $NativeBuildDir = [IO.Path]::GetFullPath($NativeBuildDir) }
             if (Test-Path -LiteralPath $CMake -PathType Leaf) { $CMake = (Resolve-Path -LiteralPath $CMake).ProviderPath }
         }
     }
@@ -96,7 +127,8 @@ try {
     }
     Push-Location $app
     try {
-        Invoke-Checked $Flutter @('pub', 'get')
+        if ($Offline) { Invoke-Checked $Flutter @('pub', 'get', '--offline', '--enforce-lockfile') }
+        else { Invoke-Checked $Flutter @('pub', 'get') }
         if (!$SkipChecks) {
             Invoke-Checked $Flutter @('analyze', '--no-pub')
             Invoke-Checked $Flutter @('test', '--no-pub')
@@ -114,8 +146,9 @@ try {
             $release = Join-Path $app 'build/windows/x64/runner/Release'
             $nativeJson = & (Join-Path $PSScriptRoot 'prepare-windows-native.ps1') -ReleaseDir $release `
                 -WhisperSourceDir $WhisperSourceDir -NativeBuildDir $NativeBuildDir -OnnxRuntime $OnnxRuntime `
+                -PreparedWhisperWorker $PreparedWhisperWorker -ExpectedWorkerSha256 $ExpectedWorkerSha256 `
                 -FFmpeg $FFmpeg -FFprobe $FFprobe -VCRuntimeDirectory $VCRuntimeDirectory -CMake $CMake `
-                -IncludeLocalModels:$IncludeLocalModels
+                -IncludeLocalModels:$IncludeLocalModels -CudaToolkitRoot $CudaToolkitRoot -CudaArchitectures $CudaArchitectures
             $windowsNative = ($nativeJson -join "`n") | ConvertFrom-Json
             # Helper/tools and any explicitly included model runtime enter the
             # same recursive x64 PE and Debug-CRT gate as Flutter files.
@@ -124,7 +157,7 @@ try {
                 '--manifest', (Join-Path $app 'build/windows/x64/install_manifest.txt'))
             if ($IncludeLocalModels) { $null = Read-MediaProof @('copy-windows-notice', '--directory', $release) }
             $null = Read-RuntimeNoticeProof @('copy-windows', '--release-dir', $release)
-            $zip = Join-Path $output "OMP-geek-windows-x64-$($commit.Substring(0, 8)).zip"
+            $zip = Join-Path $output "Linewise-geek-windows-x64-$($commit.Substring(0, 8)).zip"
             if (Test-Path -LiteralPath $zip) { throw 'Release archive already exists; preserve the previous artifact.' }
             Compress-Archive -Path (Join-Path $release '*') -DestinationPath $zip
             if ($IncludeLocalModels) { $mediaNotices += Read-MediaProof @('verify-windows-archive', '--archive', $zip) }
@@ -138,7 +171,7 @@ try {
             $artifactTag = $commit.Substring(0, 8)
             & (Join-Path $PSScriptRoot 'build-windows-installer.ps1') -PayloadDir $release -OutputDir $output `
                 -Version $installerVersion -ProductFlavor Geek -ArtifactTag $artifactTag -InnoCompiler $InnoCompiler | Out-Host
-            $installerReceipt = Join-Path $output "OMP-geek-windows-x64-$artifactTag-setup.json"
+            $installerReceipt = Join-Path $output "Linewise-geek-windows-x64-$artifactTag-setup.json"
             if (!(Test-Path -LiteralPath $installerReceipt -PathType Leaf)) { throw 'Windows installer receipt is missing.' }
             $windowsInstaller = Get-Content -Raw -LiteralPath $installerReceipt | ConvertFrom-Json
             if ($windowsInstaller.compiler_exit_code -ne 0 -or !(Test-Path -LiteralPath $windowsInstaller.artifact -PathType Leaf)) {
@@ -174,7 +207,7 @@ try {
                 $signingArguments += @('--expected-certificate-sha256', $ExpectedAndroidCertificateSha256)
             }
             $androidSigning = Read-MediaProof $signingArguments
-            $destination = Join-Path $output "OMP-geek-android-$($commit.Substring(0, 8)).apk"
+            $destination = Join-Path $output "Linewise-geek-android-$($commit.Substring(0, 8)).apk"
             if (Test-Path -LiteralPath $destination) { throw 'Release APK already exists; preserve the previous artifact.' }
             Copy-Item -LiteralPath $apk -Destination $destination
             $artifacts += $destination
@@ -197,6 +230,7 @@ try {
             created_utc = [DateTime]::UtcNow.ToString('o')
             target = $Target
             checks_skipped = [bool]$SkipChecks
+            offline_dependencies = [bool]$Offline
             default_loader = $defaultLoader
             native_inputs = $nativeInputs
             media_notices = $mediaNotices
@@ -216,4 +250,8 @@ try {
         $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $output "manifest-$($commit.Substring(0, 8))-$Target.json") -Encoding utf8
         $manifest | ConvertTo-Json -Depth 6
     } finally { Pop-Location }
-} finally { Pop-Location }
+} finally {
+    Pop-Location
+    $env:CARGO_NET_OFFLINE = $previousCargoOffline
+    $env:CARGOKIT_OFFLINE = $previousCargokitOffline
+}

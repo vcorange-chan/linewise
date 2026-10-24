@@ -41,7 +41,86 @@ fn optional_cleanup_failure(error: &AppError, verification: bool) -> Option<&'st
         _ => None,
     }
 }
+
+fn optional_translation_failure(error: &AppError) -> Option<&'static str> {
+    match error {
+        AppError::ResponseFormat(_) => Some("本句翻译未完成：响应格式未通过，已保留原文原声"),
+        AppError::Provider(linewise_providers::ProviderError::Cancelled) => None,
+        AppError::ProviderDetailed(failure)
+            if failure.error == linewise_providers::ProviderError::Cancelled =>
+        {
+            None
+        }
+        AppError::Provider(_) | AppError::ProviderDetailed(_) | AppError::Ambiguous(_) => {
+            Some("本句翻译未完成：服务未返回可用译文，已保留原文原声；未自动重发请求")
+        }
+        // Cancellation, persistence and raw/identity integrity errors still
+        // stop processing. An optional translation cannot conceal them.
+        _ => None,
+    }
+}
+
+fn cleanup_fallback_only(reason: Option<String>) -> Option<String> {
+    let reason = reason?;
+    let retained = reason
+        .lines()
+        .filter(|line| !line.starts_with("本句翻译未完成："))
+        .collect::<Vec<_>>()
+        .join("\n");
+    (!retained.is_empty()).then_some(retained)
+}
 impl App {
+    /// The platform has verified this retained original PCM. Reverting text
+    /// and selecting that PCM must commit together, never sentence by sentence.
+    pub fn retain_original_prepared_media(
+        &self,
+        expected_media: &linewise_core::execution::MediaAssets,
+        original_media: &linewise_core::execution::MediaAssets,
+    ) -> Result<(), AppError> {
+        self.check_cancelled()?;
+        let snapshot = self
+            .stores
+            .materials
+            .review_snapshot(&original_media.material_id)?
+            .ok_or_else(|| AppError::Invalid("course not found".into()))?;
+        let mut analyses = Vec::with_capacity(snapshot.analyses.len());
+        for (sentence, existing) in snapshot.material.sentences.iter().zip(&snapshot.analyses) {
+            let mut analysis = existing
+                .clone()
+                .ok_or_else(|| AppError::Invalid("prepared sentence analysis missing".into()))?;
+            analysis.script = None;
+            let mut reasons = analysis.fallback_reason.take().unwrap_or_default();
+            if !analysis.translation.is_empty()
+                && analysis.translation_source_hash.as_deref()
+                    != Some(content_hash(sentence.raw_text.as_bytes()).as_str())
+            {
+                analysis.translation.clear();
+                analysis.translation_source_hash = None;
+                if !reasons.is_empty() {
+                    reasons.push('\n');
+                }
+                reasons
+                    .push_str("本句翻译未完成：处理音轨回退后译文与原文版本不符，未采用修改版译文");
+            }
+            const REASON: &str = "处理音轨未完成：已保留原文原声，可继续学习";
+            if !reasons.lines().any(|line| line == REASON) {
+                if !reasons.is_empty() {
+                    reasons.push('\n');
+                }
+                reasons.push_str(REASON);
+            }
+            analysis.fallback_reason = Some(reasons);
+            analyses.push(analysis);
+        }
+        self.check_cancelled()?;
+        self.stores.materials.commit_original_media_fallback(
+            &snapshot,
+            expected_media,
+            &analyses,
+            original_media,
+        )?;
+        self.invalidate_playback(&original_media.material_id)
+    }
     /// Preparation consumes the text registry only. Changing a file-ASR route
     /// must not change its admission or completed-business service identity.
     pub fn prepare_provider_identity(&self) -> &str {
@@ -203,6 +282,9 @@ impl App {
         })?;
         let total = prepared.len().max(1);
         for (index, (id, accepted, fallback, cleaned)) in prepared.into_iter().enumerate() {
+            // A deliberate later preparation may finish this translation.
+            // Retain cleanup warnings while replacing only our prior notice.
+            let fallback = cleanup_fallback_only(fallback);
             self.emit(Event::TaskStageChanged {
                 stage: Stage::Translate,
                 percent: (index * 100 / total) as u8,
@@ -215,15 +297,44 @@ impl App {
                 context: Some("local-private".into()),
             };
             let translation = if let Some(cached) = self.stores.materials.translation(&cache_key)? {
-                cached
+                Ok(cached)
             } else if material.raw.lang == request.target_language {
-                cleaned.clone()
+                Ok(cleaned.clone())
             } else {
-                self.recorded::<Translation>(serde_json::json!({"operation":"translate","src_lang":material.raw.lang,"tgt_lang":request.target_language,"text":cleaned,"normalize_algo_version":1})).await?.translation
+                self.recorded::<Translation>(serde_json::json!({"operation":"translate","src_lang":material.raw.lang,"tgt_lang":request.target_language,"text":cleaned,"normalize_algo_version":1})).await.map(|response| response.translation)
             };
-            if translation.trim().is_empty() || translation.len() > 64 * 1024 {
-                return Err(AppError::Invalid("empty or oversized translation".into()));
-            }
+            let translation = match translation {
+                Ok(value) if !value.trim().is_empty() && value.len() <= 64 * 1024 => Ok(value),
+                Ok(_) => Err("本句翻译未完成：译文为空或超过大小上限，已保留原文原声"),
+                Err(error) => {
+                    self.check_cancelled()?;
+                    match optional_translation_failure(&error) {
+                        Some(reason) => Err(reason),
+                        None => return Err(error),
+                    }
+                }
+            };
+            let translation = match translation {
+                Ok(value) => value,
+                Err(reason) => {
+                    let fallback_reason = match fallback {
+                        Some(previous) => format!("{previous}\n{reason}"),
+                        None => reason.into(),
+                    };
+                    // No success cache or translated-source claim for an absent
+                    // translation. Keep this sentence's text/audio on its original
+                    // version; other sentences can still finish preparation.
+                    self.stores.materials.save_analysis(&SentenceAnalysis {
+                        translation_source_hash: None,
+                        sentence_id: id,
+                        script: None,
+                        target_language: request.target_language.clone(),
+                        translation: String::new(),
+                        fallback_reason: Some(fallback_reason),
+                    })?;
+                    continue;
+                }
+            };
             let translation = self
                 .stores
                 .materials
@@ -246,6 +357,10 @@ impl App {
         let result = self.course(&request.material_id)?;
         complete(self, &result)?;
         self.check_cancelled()?;
+        // Media completion can atomically retain original text/audio instead
+        // of a failed optional enhancement. The receipt must describe that
+        // durable result, not the candidate passed to the callback.
+        let result = self.course(&request.material_id)?;
         self.stores.idempotency.finish(
             &request.request_id,
             &fingerprint,

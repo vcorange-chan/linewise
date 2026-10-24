@@ -1,38 +1,41 @@
 import 'package:flutter/foundation.dart';
 
-/// 六个一级页面（左轨顺序，快捷键 1–6）。
-enum ShellPageId { import, progress, review, study, recall, settings }
+/// 一级页面按左轨排列；原快捷键 1–6 保留，课程使用 7。
+enum ShellPageId { import, courses, progress, review, study, recall, settings }
 
 extension ShellPageIdX on ShellPageId {
   /// 页面名（语义词，无技术术语——红线 3）。
   String get label => switch (this) {
-        ShellPageId.import => '导入',
-        ShellPageId.progress => '进度',
-        ShellPageId.review => '审查',
-        ShellPageId.study => '学习',
-        ShellPageId.recall => '复习',
-        ShellPageId.settings => '设置',
-      };
+    ShellPageId.import => '导入',
+    ShellPageId.courses => '课程',
+    ShellPageId.progress => '进度',
+    ShellPageId.review => '审查',
+    ShellPageId.study => '学习',
+    ShellPageId.recall => '复习',
+    ShellPageId.settings => '设置',
+  };
 
   /// 左轨图标（Unicode 字形，等宽渲染）。
   String get glyph => switch (this) {
-        ShellPageId.import => '⤓',
-        ShellPageId.progress => '◔',
-        ShellPageId.review => '≡',
-        ShellPageId.study => '▶',
-        ShellPageId.recall => '↻',
-        ShellPageId.settings => '⚙',
-      };
+    ShellPageId.import => '⤓',
+    ShellPageId.courses => '▤',
+    ShellPageId.progress => '◔',
+    ShellPageId.review => '≡',
+    ShellPageId.study => '▶',
+    ShellPageId.recall => '↻',
+    ShellPageId.settings => '⚙',
+  };
 
-  /// 快捷键提示（1–6）。
+  /// 快捷键提示（课程为 7，其余保留原键位）。
   String get hint => switch (this) {
-        ShellPageId.import => '1',
-        ShellPageId.progress => '2',
-        ShellPageId.review => '3',
-        ShellPageId.study => '4',
-        ShellPageId.recall => '5',
-        ShellPageId.settings => '6',
-      };
+    ShellPageId.import => '1',
+    ShellPageId.courses => '7',
+    ShellPageId.progress => '2',
+    ShellPageId.review => '3',
+    ShellPageId.study => '4',
+    ShellPageId.recall => '5',
+    ShellPageId.settings => '6',
+  };
 }
 
 /// 路由栈模型——红线 2：栈深 ≤ 2。

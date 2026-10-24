@@ -24,6 +24,7 @@ import 'playback_events.dart';
 import 'queue_transport.dart';
 import 'local_model_import.dart';
 import 'native_range_events.dart';
+import 'native_playback_failure.dart';
 import 'native_runtime_lifetime.dart';
 import 'session_lifetime.dart';
 import 'settings_store.dart';
@@ -419,6 +420,25 @@ class NativeWorkspaceApi
   }
 
   Future<dynamic> _write(PendingWrite request) async {
+    if (request.route == 'remove_course') {
+      return query({
+        'remove_course': {...request.payload, 'request_id': request.id},
+      });
+    }
+    if (request.route == 'create_alignment_course') {
+      return query({
+        'queue_create_alignment_course': {
+          'request': {...request.payload, 'request_id': request.id},
+        },
+      });
+    }
+    if (request.route == 'confirm_sentence_timing') {
+      return query({
+        'queue_confirm_alignment_timing': {
+          'request': {...request.payload, 'request_id': request.id},
+        },
+      });
+    }
     if (isQueueSubmission(request.route)) {
       // Unknown ACK recovery queries the original ID before reading a source
       // that may already have been sealed or removed. It never starts a new job.
@@ -618,6 +638,7 @@ Future<WorkspaceController> createLocalWorkspace({
   final output = MediaKitDevice(
     onEvent: (event) => controller.playbackEvent(event),
     onError: (message) => controller.playbackFailure(message),
+    onDiagnostic: () => controller.playbackDiagnostic(),
     onInvalidate: () => controller.invalidateDevicePlayback(),
   );
   controller = WorkspaceController(
@@ -628,6 +649,11 @@ Future<WorkspaceController> createLocalWorkspace({
     technicalDetails: technicalDetails,
     root: root,
     device: output,
+    createAuditionDevice: (onEvent, onError) => MediaKitDevice(
+      onEvent: onEvent,
+      onError: onError,
+      onDiagnostic: () => controller.playbackDiagnostic(),
+    ),
     outbox: RequestOutbox(Directory('${root.path}/outbox'), newId: _uuid.v7),
     loadSecrets: () async {
       final value = await _secure.read(key: 'linewise_provider_keys');
@@ -696,6 +722,23 @@ Future<String?> pickPrivateAlignmentModel(WorkspaceController workspace) async {
     validate: (file) async {
       await workspace.api.query({
         'inspect_alignment_model': {'path': file.path},
+      });
+    },
+  );
+}
+
+Future<String?> pickPrivateAcousticModel(WorkspaceController workspace) async {
+  final selected = await _pickSupportedFile(['onnx'], androidAny: true);
+  if (selected == null) return null;
+  return importLocalAlignmentModel(
+    bytes: selected.readAsByteStream(),
+    folder: Directory('${workspace.root.path}/models'),
+    filename: selected.name,
+    version: _uuid.v7(),
+    expectedBytes: selected.lengthSync(),
+    validate: (file) async {
+      await workspace.api.query({
+        'inspect_silero_model': {'path': file.path},
       });
     },
   );
@@ -829,9 +872,9 @@ class MediaKitDevice implements PlaybackDevice {
     this.onPause,
     this.onNativeLog,
     this.onError,
+    this.onDiagnostic,
     this.onInvalidate,
     this.nativeRanges = true,
-    this.initialMuted = false,
     this.onTrace,
   });
 
@@ -843,17 +886,23 @@ class MediaKitDevice implements PlaybackDevice {
     this.onPause,
     this.onNativeLog,
     this.onError,
+    this.onDiagnostic,
     this.onInvalidate,
     this.nativeRanges = true,
     this.onTrace,
     bool observeCompleted = false,
-  }) : initialMuted = false {
+    bool observeNativeErrors = false,
+  }) {
+    if (observeNativeErrors) {
+      _failureObservation = _observeNativeFailureEvents();
+    }
     if (observeCompleted) {
       _completed = _player!.stream.completed.listen(_completedEvent);
     }
   }
   final Future<void> Function(PlaybackDeviceEvent) onEvent;
   final void Function(Object)? onError;
+  final void Function()? onDiagnostic;
   final void Function()? onInvalidate;
   final void Function(String)? onTrace;
   int? _traceGeneration;
@@ -914,15 +963,15 @@ class MediaKitDevice implements PlaybackDevice {
   /// Native range/AB state paths have run on Windows and Android. Listening
   /// acceptance remains separate; the flag also permits historical diagnostics.
   final bool nativeRanges;
-
-  /// Per-player startup gain only; never changes the device's system volume.
-  final bool initialMuted;
   final FutureOr<void> Function(int? audioClockMs, Map<String, dynamic> view)?
   onPause;
   final void Function(String message)? onNativeLog;
   StreamSubscription<PlayerLog>? _nativeLog;
   StreamSubscription<bool>? _completed;
   StreamSubscription<String>? _errors;
+  Future<void>? _failureObservation;
+  bool _idleObserved = false;
+  final _failures = NativePlaybackFailureGuard();
   Player? _player;
   VideoController? _video;
   Timer? _clock;
@@ -985,6 +1034,7 @@ class MediaKitDevice implements PlaybackDevice {
       _rangeEnd = null;
       _nativeRate = null;
     } on NativePauseUnconfirmed catch (error) {
+      _failures.stop();
       _trace('native_error', epoch, view);
       _source = null;
       _audio = null;
@@ -993,6 +1043,7 @@ class MediaKitDevice implements PlaybackDevice {
       onError?.call(error);
       rethrow;
     } catch (error) {
+      _failures.stop();
       _trace('native_error', epoch, view);
       _source = null;
       _audio = null;
@@ -1021,12 +1072,22 @@ class MediaKitDevice implements PlaybackDevice {
     _last = view;
     final audio = view['audio_path'] as String?;
     if (audio == null) {
+      _failures.stop();
       await _commands.pause(epoch);
+      // Release the actual native file, in the same serial/epoch boundary as
+      // pause. An older open/prepare cannot resume after this projection.
+      await _commands.run(epoch, () async => _player?.stop());
       _source = null;
       _audio = null;
       return;
     }
     if (binding == null) throw StateError('Shared playback identity missing');
+    final requestedSource = view['source_path'] as String? ?? audio;
+    _failures.begin(epoch, (
+      binding.materialId,
+      binding.generation,
+      requestedSource,
+    ), _nativeSource(requestedSource));
     _applying = true;
     try {
       if (_player == null) {
@@ -1040,7 +1101,6 @@ class MediaKitDevice implements PlaybackDevice {
         MediaKit.ensureInitialized();
         _player = Player(
           configuration: PlayerConfiguration(
-            muted: initialMuted,
             logLevel: onNativeLog == null
                 ? MPVLogLevel.error
                 : MPVLogLevel.debug,
@@ -1052,9 +1112,8 @@ class MediaKitDevice implements PlaybackDevice {
           );
         }
         _completed = _player!.stream.completed.listen(_completedEvent);
-        _errors = _player!.stream.error.listen(
-          (message) => onError?.call(message),
-        );
+        _failureObservation = _observeNativeFailureEvents();
+        await _failureObservation;
         _video = VideoController(
           _player!,
           // API 36 emulator guest EGL can reject mpv's GPU context even with
@@ -1073,6 +1132,7 @@ class MediaKitDevice implements PlaybackDevice {
           (_) => _tick(),
         );
       }
+      await _failureObservation;
       final player = _player!;
       final source = view['source_path'] as String? ?? audio;
       final changed = _source != source;
@@ -1231,9 +1291,90 @@ class MediaKitDevice implements PlaybackDevice {
     } finally {
       _applying = false;
     }
+    _failures.prepared(epoch);
+    unawaited(_checkNativeFailure(epoch));
     // A very short range can finish while open/play is awaiting. The observer
     // is installed before open and this read covers that startup window.
     unawaited(_checkEnded(epoch));
+  }
+
+  static String _nativeSource(String source) {
+    final uri = Uri.tryParse(source);
+    final path = uri?.scheme == 'file' ? uri!.toFilePath() : source;
+    final normalized = path.replaceAll('\\', '/');
+    if (!Platform.isWindows) return normalized;
+    final windows = normalized.toLowerCase();
+    if (windows.startsWith('//?/unc/')) return '//${windows.substring(8)}';
+    return windows.startsWith('//?/') ? windows.substring(4) : windows;
+  }
+
+  Future<void> _observeNativeFailureEvents() async {
+    final player = _player!;
+    _errors = player.stream.error.listen((message) {
+      if (_disposed) return;
+      final epoch = _requestedEpoch;
+      _failures.diagnostic(epoch, message);
+      onDiagnostic?.call();
+      unawaited(_checkNativeFailure(epoch));
+    });
+    final native = player.platform;
+    if (native is NativePlayer) {
+      await native.observeProperty('idle-active', (_) async {
+        // Re-read current state rather than attributing a queued old value to
+        // a newer source. The callback never holds up mpv's event handler.
+        if (!_disposed) unawaited(_checkNativeFailure(_requestedEpoch));
+      });
+      _idleObserved = true;
+    }
+  }
+
+  Future<void> _checkNativeFailure(int epoch) {
+    if (_disposed) return Future.value();
+    return _callbacks.run(() async {
+      if (_applying ||
+          epoch != _requestedEpoch ||
+          _last['audio_path'] == null) {
+        return;
+      }
+      final native = _player?.platform;
+      if (native is! NativePlayer) return;
+      try {
+        final idle = await _commands.observe(
+          epoch,
+          () => native.getProperty('idle-active'),
+        );
+        final eof = await _commands.observe(
+          epoch,
+          () => native.getProperty('eof-reached'),
+        );
+        final source = await _commands.observe(
+          epoch,
+          () => native.getProperty('path'),
+        );
+        if (_disposed || _applying || epoch != _requestedEpoch) return;
+        final failure = _failures.terminalFailure(
+          epoch: epoch,
+          idle: idle == 'yes'
+              ? true
+              : idle == 'no'
+              ? false
+              : null,
+          eof: eof == 'yes'
+              ? true
+              : eof == 'no'
+              ? false
+              : null,
+          completed: _player!.state.completed,
+          nativeSource: _nativeSource(source),
+        );
+        if (failure != null) onError?.call(failure);
+      } on NativeCommandSuperseded {
+        // An old native observation cannot overwrite the next projection.
+      } catch (_) {
+        // An unreadable observation is diagnostic, not a guessed file failure.
+        onDiagnostic?.call();
+      }
+    });
   }
 
   Future<void> _tick() {
@@ -1408,12 +1549,19 @@ class MediaKitDevice implements PlaybackDevice {
       return;
     }
     _disposed = true;
+    _failures.stop();
     _callbacks.seal();
     final epoch = _commands.invalidate();
     _clock?.cancel();
     await _nativeLog?.cancel();
     await _completed?.cancel();
     await _errors?.cancel();
+    await _failureObservation?.catchError((Object _) {});
+    final native = _player?.platform;
+    if (_idleObserved && native is NativePlayer) {
+      await native.unobserveProperty('idle-active');
+      _idleObserved = false;
+    }
     await _serial.catchError((Object _) {});
     await _callbacks.drain();
     try {

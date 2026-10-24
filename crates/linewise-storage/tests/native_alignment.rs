@@ -34,6 +34,8 @@ fn model_binding_is_exact_immutable_and_survives_sqlite_reopen_without_model_fil
     let id = "019a0000-0000-7000-8000-000000001801";
     let envelope = content_hash(b"original-envelope");
     let binding = NativeAlignmentBinding {
+        evaluation: None,
+        acoustic: None,
         model: file("private/model.onnx", b"model"),
         recipe_hash: content_hash(b"ORT+CTC+resampler-v1"),
     };
@@ -67,10 +69,14 @@ fn model_binding_is_exact_immutable_and_survives_sqlite_reopen_without_model_fil
     );
     for changed in [
         NativeAlignmentBinding {
+            evaluation: None,
+            acoustic: None,
             model: file("private/model.onnx", b"changed"),
             ..binding.clone()
         },
         NativeAlignmentBinding {
+            evaluation: None,
+            acoustic: None,
             recipe_hash: content_hash(b"new algorithm"),
             ..binding.clone()
         },
@@ -118,6 +124,8 @@ fn align_operation_binds_original_text_and_requires_matching_json_raw_before_sto
     let request = NativeStageRequest::new(
         content_hash(b"align"),
         NativeStageOperation::Align {
+            evaluation: None,
+            acoustic: None,
             pcm: file("owned/pcm.wav", b"pcm"),
             model: file("model.onnx", b"model"),
             sentences: vec!["Exact original.".into()],
@@ -179,6 +187,8 @@ fn align_operation_binds_original_text_and_requires_matching_json_raw_before_sto
 #[test]
 fn strict_align_wire_rejects_unknown_fields_and_tampered_request_hash() {
     let operation = NativeStageOperation::Align {
+        evaluation: None,
+        acoustic: None,
         pcm: file("a.wav", b"a"),
         model: file("m.onnx", b"m"),
         sentences: vec!["A.".into()],
@@ -218,6 +228,8 @@ fn unavailable_admission_is_explicit_and_cannot_be_upgraded_or_downgraded_under_
         Some("alignment_model_unavailable")
     );
     let binding = NativeAlignmentBinding {
+        evaluation: None,
+        acoustic: None,
         model: file("m.onnx", b"model"),
         recipe_hash: content_hash(b"recipe"),
     };

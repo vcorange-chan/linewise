@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "record_type": "read_only_native_ctc_evidence_triage",
+  "date": "2026-10-21",
+  "branch": "codex/native-integration-20261020",
+  "current_source_commit": "1014a52d09a5ca0c3c58f87dee68694f47f38978",
+  "historical_model_source_commit": "8a40f9990c8204b6e869992c69d8a31566963cf1",
+  "scope": "Independent next-version investigation; does not block or change the delivered cloud edition.",
+  "source_blob_comparison": [
+    {
+      "path": "crates/linewise-media/src/ctc.rs",
+      "historical_blob": "7d361fbe889196051b2bb755158cc9118254cca4",
+      "current_blob": "7d361fbe889196051b2bb755158cc9118254cca4",
+      "equal": true
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_onnx.rs",
+      "historical_blob": "ce2987a6d50233f820c52b5de5974655482dea85",
+      "current_blob": "ce2987a6d50233f820c52b5de5974655482dea85",
+      "equal": true
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/windows_ctc_platform.rs",
+      "historical_blob": "364ddc7dabb2c159ffe0912346af7b85aa9c91e6",
+      "current_blob": "364ddc7dabb2c159ffe0912346af7b85aa9c91e6",
+      "equal": true
+    }
+  ],
+  "historical_evidence_records": [
+    "validation/native-offline-next-natural-fixture-20261019-01.json",
+    "validation/native-offline-next-natural-model-20261019-01.json"
+  ],
+  "confirmed_fixture_failure": {
+    "historical_status": "test_fixture_failed_before_native_dispatch",
+    "cause": "The test fixture trimmed all sentence slices and lost two sentence-boundary spaces when concatenated.",
+    "native_model_invocations": 0,
+    "already_corrected": true,
+    "correction": "The separate corrected fixture restored leading spaces in sentences 2 and 3; source TXT, WAV and VTT were unchanged.",
+    "invented_shape_example": {"original": "A. B.", "incorrect_slices": ["A.", "B."], "incorrect_concat": "A.B."},
+    "example_is_private_course_text": false
+  },
+  "corrected_natural_attempt": {
+    "evidence_origin": "Historical validation record, not a new inference or recovery run.",
+    "concat_matches_original": true,
+    "native_raw_bytes": 75,
+    "native_raw_sha256": "afea68779b27ebf142ffd47e3b4db7255ceed121a0d01078cb489aaeb70b38bd",
+    "quality_reason": "ctc_evidence_below_threshold",
+    "actual_word_confidence_values_available": false,
+    "word_timestamps_published": 0,
+    "reading_sentences_preserved": 3,
+    "original_text_unchanged": true,
+    "silero_inference_executed": false,
+    "known_historical_raw_paths_currently_present": false,
+    "raw_availability_limit": "Only the two recorded exact historical/current-main candidate paths were checked; no broad disk search or new raw reconstruction was performed."
+  },
+  "code_findings": {
+    "text_normalization": "ctc.rs:133 preserves original word slices separately from uppercase/curly-apostrophe normalization. Unsupported vocabulary characters produce characters_not_in_installed_model, not the recorded quality reason.",
+    "word_mapping": "ctc.rs:632 applies section.frame_start to selected character spans; final assembly checks original words, indices, coverage and timing consistency.",
+    "window_offsets": "ctc_onnx.rs:925 retains window-core rows on the global emission grid and rejects a noncontiguous first frame. Short-input emissions are concatenated before alignment.",
+    "shared_error_code": "ctc.rs:642 returns EvidenceBelowThreshold for start_ms >= end_ms, non-finite confidence, or confidence outside the inclusive [0.5, 1.0] interval. Final assembly also uses this code for non-finite/out-of-range word confidence.",
+    "failure_serialization": "ctc_onnx.rs:982 and windows_ctc_platform.rs:175 serialize the error reason without the failing word, section, selected frames, confidence or branch predicate.",
+    "other_changes_since_historical_source": "ctc_pcm.rs adds existing-handle reading; native_alignment.rs adds identity checks when attaching successful acoustic evidence. These are not evidence of the recorded natural CTC failure."
+  },
+  "conclusion": {
+    "new_production_defect_proven": false,
+    "new_input_backed_deterministic_counterexample_found": false,
+    "model_quality_cause_proven": false,
+    "attribution": "Insufficient evidence to distinguish an acoustic/model-output issue from a specific alignment failure predicate. No new text-normalization, word-mapping, window-offset or interval-validation defect was demonstrated.",
+    "minimum_missing_failure_evidence": [
+      "Failing alignment stage and word/section index.",
+      "Selected start/end frames, mapped milliseconds, computed confidence and the exact rejecting predicate.",
+      "For offline replay of the model-output path: the original window log probabilities, exact target text/vocabulary and global frame offsets, bound to the recorded input/model/recipe identities."
+    ],
+    "minimum_evidence_is_not_currently_saved": true,
+    "diagnostic_framework_proposed_or_added": false
+  },
+  "execution_limits": {
+    "read_only_investigation": true,
+    "this_record_is_the_only_new_file": true,
+    "production_source_modified": false,
+    "threshold_changed": false,
+    "model_executed": false,
+    "sdk_or_client_build_executed": false,
+    "new_controlled_tests_executed": false,
+    "real_service_called": false,
+    "original_artifacts_modified": false,
+    "mainline_or_user_installation_modified": false,
+    "commit_created": false,
+    "existing_synthetic_tests_not_relabelled_as_natural_acceptance": true
+  }
+}

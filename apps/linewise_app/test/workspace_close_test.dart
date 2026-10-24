@@ -112,6 +112,7 @@ class _FailingProgressOutbox extends RequestOutbox {
     Map<String, dynamic> payload, {
     WriteReceiptKind receiptKind = WriteReceiptKind.businessResult,
     String? displayName,
+    String? defaultDisplayName,
   }) {
     if (failing && route == 'save_playback') {
       return Future.error(const FileSystemException('synthetic flush failure'));
@@ -121,6 +122,7 @@ class _FailingProgressOutbox extends RequestOutbox {
       payload,
       receiptKind: receiptKind,
       displayName: displayName,
+      defaultDisplayName: defaultDisplayName,
     );
   }
 }

@@ -21,23 +21,32 @@ def digest(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sdk", type=Path, required=True)
+    parser.add_argument("--sdk", type=Path)
+    parser.add_argument("--host-only", action="store_true", help="MSVC controlled header checks only; do not invoke NDK or a device")
+    parser.add_argument("--whisper-source", type=Path, help="Existing pinned whisper.cpp checkout; default is this repo target/vendor/whisper.cpp")
     parser.add_argument("--vs-dev-cmd", type=Path, required=True)
     parser.add_argument("--baseline-commit", required=True)
     options = parser.parse_args()
+    if not options.host_only and options.sdk is None:
+        parser.error("--sdk is required unless --host-only is selected")
     module = Path(__file__).resolve().parent
     repo = module.parents[2]
     cpp = module / "src/main/cpp"
-    vendor = repo / "target/vendor/whisper.cpp"
+    vendor = (options.whisper_source or repo / "target/vendor/whisper.cpp").resolve()
     assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=vendor, text=True).strip() == "d1be6fde11ac6e0407606b4e42fe72d34add8037"
     run = repo / "target/failed-projection" / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:12])
     run.mkdir(parents=True)
     inputs = [cpp / name for name in ("local_whisper.cpp", "native_response.hpp", "native_session.hpp", "native_publish.hpp")]
     shared = module.parent / "native-whisper/shared_engine.hpp"
     inputs += [shared, module / "tests/cpp/failed_projection.cpp", Path(__file__).resolve(), vendor / "include/whisper.h"]
-    before = {str(p.relative_to(repo)): digest(p) for p in inputs}
+    def input_key(path):
+        try:
+            return str(path.relative_to(repo))
+        except ValueError:
+            return "external-whisper-source/" + str(path.relative_to(vendor))
+    before = {input_key(p): digest(p) for p in inputs}
     summary = {"run_id": run.name, "passed": False, "models_run": 0, "device_used": False,
-               "jni_library_published": False, "baseline_commit": options.baseline_commit, "sources": before}
+               "jni_library_published": False, "baseline_commit": options.baseline_commit, "host_only": options.host_only, "sources": before}
     def save():
         (run / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     try:
@@ -91,20 +100,21 @@ def main():
             expected = [b" hello", b"\xff\xc3" if mode == 2 else b" hello", b"after"]
             assert [bytes.fromhex(s["text_bytes_hex"]) for s in evidence["engine_segments"]] == expected
             assert [(s["index"], s["t0_10ms"], s["t1_10ms"]) for s in evidence["engine_segments"]] == [(0, 0, 10), (1, 20, 30) if mode == 2 else (1, 700, 700), (2, -2, 9000)]
-        tool = options.sdk / "ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64"
-        temporary = run / "tmp"
-        temporary.mkdir()
-        command = [str(tool / "bin/clang++.exe"), "--target=aarch64-linux-android23", "--sysroot=" + str(tool / "sysroot"),
-                   "-std=c++17", "-Wall", "-Wextra", "-Werror", "-fPIC", "-I" + str(vendor / "include"),
-                   "-I" + str(vendor / "ggml/include"), "-c", str(cpp / "local_whisper.cpp"), "-o", str(run / "actual-adapter.o")]
-        compiled = subprocess.run(command, capture_output=True, timeout=90, env=dict(os.environ, TMP=str(temporary), TEMP=str(temporary)))
-        (run / "actual-adapter-compile.log").write_bytes(compiled.stdout + compiled.stderr)
-        assert compiled.returncode == 0, "Complete Android TU compile failed"
-        assert before == {str(p.relative_to(repo)): digest(p) for p in inputs}
-        summary.update(passed=True, host_cases=9, successful_old_new_bytes_equal=True,
+        if not options.host_only:
+            tool = options.sdk / "ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64"
+            temporary = run / "tmp"
+            temporary.mkdir()
+            command = [str(tool / "bin/clang++.exe"), "--target=aarch64-linux-android23", "--sysroot=" + str(tool / "sysroot"),
+                       "-std=c++17", "-Wall", "-Wextra", "-Werror", "-fPIC", "-I" + str(vendor / "include"),
+                       "-I" + str(vendor / "ggml/include"), "-c", str(cpp / "local_whisper.cpp"), "-o", str(run / "actual-adapter.o")]
+            compiled = subprocess.run(command, capture_output=True, timeout=90, env=dict(os.environ, TMP=str(temporary), TEMP=str(temporary)))
+            (run / "actual-adapter-compile.log").write_bytes(compiled.stdout + compiled.stderr)
+            assert compiled.returncode == 0, "Complete Android TU compile failed"
+        assert before == {input_key(p): digest(p) for p in inputs}
+        summary.update(passed=True, host_cases=16, token_word_cases=7, successful_old_new_bytes_equal=True,
                        legacy_valid_and_partial_bytes_equal=True, outputs=outputs,
-                       actual_arm64_TU_compile_only=True, sources_unchanged=True,
-                       scope="Actual production session header with controlled Wave/engine/RSS; production quote/UTF8 unchanged; independent old/new byte oracle. Complete Android TU compiled only, no Android runtime/JNI build.")
+                       actual_arm64_TU_compile_only=not options.host_only, sources_unchanged=True,
+                       scope="Actual production session header with controlled Wave/engine/RSS; production quote/UTF8 unchanged; independent old/new byte oracle. The optional complete Android TU compilation is recorded separately; no Android runtime/JNI build.")
     finally:
         save()
     print(json.dumps({"passed": True, "proof": str(run / "summary.json")}))

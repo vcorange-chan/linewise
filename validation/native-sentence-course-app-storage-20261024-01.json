@@ -1,0 +1,153 @@
+{
+  "at_utc": "2026-10-23T16:26:09.3718998Z",
+  "not_run": [
+    "models",
+    "SDK builds",
+    "real provider API",
+    "user databases",
+    "actual media playback",
+    "human listening",
+    "whole workspace tests"
+  ],
+  "source_commit_before": "1ceb90f47db0c317bcf9eae7326b53f1bb671328",
+  "inputs": [
+    {
+      "sha256": "92da749b6348198fd4a3d97195cec3df8df20cd9d10e190a17fe29388e11ba0b",
+      "path": "crates/linewise-core/src/execution.rs"
+    },
+    {
+      "sha256": "e74da3df95478d262e01d9e02b489567ff70a445f29cf8d9b88d2758c3e02dfa",
+      "path": "crates/linewise-core/src/ports.rs"
+    },
+    {
+      "sha256": "c2073486593490d432b766212fc500faa5d9d6f8ac17d5dbf9558bf44890f76a",
+      "path": "crates/linewise-app/src/lib.rs"
+    },
+    {
+      "sha256": "cd9e7bf14ef42bc74b71457a481de3ebf215aa70b4893200eb93160210bc68d8",
+      "path": "crates/linewise-app/src/text_import.rs"
+    },
+    {
+      "sha256": "c8f41433f34097b8d5b6e0f6ed92ec7fd87bb40299c4f5be9b5ab53b93b2a36c",
+      "path": "crates/linewise-app/src/sentence_boundary_course.rs"
+    },
+    {
+      "sha256": "98fff5d61084bb63e5f8329a6014db3de7ac4c7f7f7531391c276cb237e70b88",
+      "path": "crates/linewise-app/src/timing_course.rs"
+    },
+    {
+      "sha256": "35ca2f5f4388ab1ee2f3d0bb6b42255976170f2a525502c63c8a69cdfc3bf33a",
+      "path": "crates/linewise-app/src/workspace.rs"
+    },
+    {
+      "sha256": "42fa50dcdffa589a06b8da5b5b7862ab121d9465cf2a2cf6775f731f520ff457",
+      "path": "crates/linewise-app/src/playback.rs"
+    },
+    {
+      "sha256": "7f69fe8b2b96f9bd6cc707266e36e52102bd091978dc1d76628ef620514b067b",
+      "path": "crates/linewise-app/src/playback/audition.rs"
+    },
+    {
+      "sha256": "fe8438a1b568c6d3eb962e2eca598d58e509e57ae3f270cdcc832da3d91b8e81",
+      "path": "crates/linewise-app/tests/native_sentence_course.rs"
+    },
+    {
+      "sha256": "c0aed9f23ecb32ef9af3b881786abb642fb3b57e0d7ce93e81788ef0471c4d17",
+      "path": "crates/linewise-storage/src/confirmed_timing_course.rs"
+    },
+    {
+      "sha256": "cc07030ec7ee623b32531863ac7a9464a71490b0ddb36689fa9fe5a919c53388",
+      "path": "crates/linewise-storage/src/file_commands.rs"
+    },
+    {
+      "sha256": "a4d800013f398c107f92fe96f4e57c75bad9f62e9dc5b734b3dd176fe1ac0423",
+      "path": "crates/linewise-storage/src/native_sentence_course.rs"
+    },
+    {
+      "sha256": "17ffe30495b0232ee558a53a8849384a9868cf3af1ae03cecf4558f8e2e31cf5",
+      "path": "crates/linewise-storage/src/sqlite.rs"
+    },
+    {
+      "sha256": "5de2d5b190a8dc0735075622da18353cb2bbaf49f1abda65aa9750b757c96f3b",
+      "path": "crates/linewise-storage/tests/native_sentence_course.rs"
+    },
+    {
+      "sha256": "fde03d4a70abe3b631bfd41d62ea2ac1e01903c406f280964239ec945b2c9eed",
+      "path": "crates/linewise-storage/tests/text_memory_upgrade.rs"
+    },
+    {
+      "sha256": "7be7270f5dcb733cb041dfa459786a015966e7a18f757d6a9e94ea7042d02702",
+      "path": "crates/linewise-storage/tests/sentence_timing_confirmations.rs"
+    },
+    {
+      "sha256": "ab68495d570f0669145995da4d91cf81baa6176d0f2b8fa84f0c7a84e07ed9d2",
+      "path": "crates/linewise-storage/migrations/0023.sql"
+    },
+    {
+      "sha256": "2db6fcdc6e35f1bd733f9ff2783fb00d038325b6d3da9cd2af5aecb63fb1ac08",
+      "path": "validation/sentence-boundary-v2-design-20261024.md"
+    }
+  ],
+  "schema_version": 1,
+  "diff_actual_exit": 0,
+  "unique_semantic_tests": 50,
+  "task": "automatic sentence-boundary v2 App/storage foundation",
+  "format_actual_exit": 0,
+  "scope": [
+    "explicit new V2 policy only",
+    "same queue and permanent accepted processing context",
+    "full source and playable excerpt atomically saved",
+    "partial source coverage persists independently from task records",
+    "manual authorization remains independent",
+    "legacy text fingerprint and completion bytes regression passed"
+  ],
+  "first_failures": [
+    {
+      "reason": "Storage does not directly depend on serde; reused existing serde_json exact result construction without a new dependency.",
+      "receipt": "target/native-sentence-publication-20261024-01/app-new.json",
+      "actual_exit": 101
+    },
+    {
+      "reason": "Controlled test StoreBundle was not Clone; test now explicitly shares its existing Arc ports.",
+      "receipt": "target/native-sentence-publication-20261024-02/app-new.json",
+      "actual_exit": 101
+    }
+  ],
+  "checks": [
+    {
+      "name": "app-new",
+      "receipt": "target/native-sentence-publication-20261024-03/app-new.json",
+      "passed": 4,
+      "actual_exit": 0
+    },
+    {
+      "name": "storage-related",
+      "receipt": "target/native-sentence-publication-20261024-03/storage.json",
+      "passed": 26,
+      "actual_exit": 0
+    },
+    {
+      "name": "storage-nonv2",
+      "receipt": "target/native-sentence-publication-20261024-03/storage-nonv2.json",
+      "passed": 1,
+      "actual_exit": 0
+    },
+    {
+      "name": "app-legacy",
+      "receipt": "target/native-sentence-publication-20261024-03/app-legacy.json",
+      "passed": 15,
+      "actual_exit": 0
+    },
+    {
+      "name": "app-manual",
+      "receipt": "target/native-sentence-publication-20261024-03/app-manual.json",
+      "passed": 4,
+      "actual_exit": 0
+    },
+    {
+      "name": "app-storage-alltargets-strict",
+      "receipt": "target/native-sentence-publication-20261024-03/strict.json",
+      "actual_exit": 0
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "scope": "Correct only developer driver current-sentence AB range before any long inference",
+  "first_attempt": {
+    "execution": "target\\windows-gpu-offline-long-run-20261023-01\\execution.json",
+    "actual_exit": 1,
+    "gui_exit": 2,
+    "source_commit": "0cd7152b8256f0b9c98dd0dff818e95dd94b761b",
+    "error": "Driver attempted a three-sentence AB loop; shared current-sentence constraint correctly rejected it",
+    "new_job_admitted": false,
+    "model_inference": false,
+    "normal_native_close": true,
+    "seed_unchanged": true
+  },
+  "change": "Use snapshot sentence_id to select its existing start/end as the loop range; no production rule change",
+  "checks": {
+    "path": "target\\gpu-long-driver-20261023-04\\execution.json",
+    "sha256": "aa084fe262ea23a084780a4d98a44914195a48ede622a0e2b2917b51c05c810f",
+    "focused_tests": 7,
+    "test_actual_exit": 0,
+    "fatal_infos_analyze_actual_exit": 0
+  },
+  "source_files": [
+    {
+      "path": "tool/windows_gpu_offline_import_validation.dart",
+      "sha256": "239868ca935aa91124c685f5391f144dc3c4415349838fa87132eefbef639971"
+    },
+    {
+      "path": "tool/windows_gpu_offline_long_validation.dart",
+      "sha256": "f95102d1c3939a6ed1bdf60599faf5c0c83384f1ebd8d36d483d9cce44edb81a"
+    },
+    {
+      "path": "test/windows_gpu_offline_long_validation_test.dart",
+      "sha256": "a7a9748a1b213eea7e545e786ba39f9b0d1d6bbd211b5fab64915e62e18e85ee"
+    }
+  ],
+  "runtime_validation": false,
+  "four_hour_acceptance": false,
+  "progress": "61/65 unchanged"
+}

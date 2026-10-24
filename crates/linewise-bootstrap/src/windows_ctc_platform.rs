@@ -8,8 +8,9 @@ use crate::{
 use linewise_core::{
     cachekey::content_hash,
     native_stage::{
-        NativeExecutionProcesses, NativeFileRef, NativeProcessDeathProof, NativeStageArtifact,
-        NativeStageKey, NativeStageOperation, NativeStageRecord, NativeStopProof,
+        NativeAlignmentEvaluation, NativeExecutionProcesses, NativeFileRef,
+        NativeProcessDeathProof, NativeStageArtifact, NativeStageKey, NativeStageOperation,
+        NativeStageRecord, NativeStopProof,
     },
 };
 use linewise_media::{
@@ -48,6 +49,18 @@ impl WindowsCtcPlatform {
     }
 }
 impl NativeAudioPlatform for WindowsCtcPlatform {
+    fn supports_alignment_evaluation(&self) -> bool {
+        true
+    }
+    fn supports_alignment_evaluation_policy(&self, evaluation: NativeAlignmentEvaluation) -> bool {
+        match evaluation {
+            NativeAlignmentEvaluation::CompleteWordsV1 => true,
+            NativeAlignmentEvaluation::SentenceBoundariesV2 { policy } => policy.validate().is_ok(),
+        }
+    }
+    fn supports_acoustic_boundaries(&self) -> bool {
+        true
+    }
     fn uses_host_source_decoder(&self) -> bool {
         true
     }
@@ -61,22 +74,13 @@ impl NativeAudioPlatform for WindowsCtcPlatform {
         content_hash(b"windows-ctc-no-asr-v1")
     }
     fn alignment_recipe_hash(&self) -> Result<String, String> {
-        let runtime = file_sha256(&self.port.runtime, &ProcessControl::default())
-            .map_err(|_| "ctc_onnx_packaged_runtime_unavailable")?;
-        Ok(content_hash(
-            &serde_json::to_vec(&(
-                "windows-host-decode-ort-api22-ctc-v1",
-                runtime,
-                linewise_media::ctc_onnx::decoder_identity(),
-                linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID,
-                content_hash(include_bytes!("windows_ctc_platform.rs")),
-                content_hash(include_bytes!("native_alignment.rs")),
-                content_hash(include_bytes!("speech.rs")),
-                content_hash(include_bytes!("../../linewise-media/src/ctc_onnx.rs")),
-                content_hash(include_bytes!("../../linewise-media/src/ctc_pcm.rs")),
-            ))
-            .map_err(|_| "ctc_onnx_recipe_invalid")?,
-        ))
+        alignment_recipe_hash(&self.port.runtime, None)
+    }
+    fn alignment_recipe_hash_for(
+        &self,
+        evaluation: Option<NativeAlignmentEvaluation>,
+    ) -> Result<String, String> {
+        alignment_recipe_hash(&self.port.runtime, evaluation)
     }
     fn processes(&self) -> Result<NativeExecutionProcesses, String> {
         let current =
@@ -96,6 +100,60 @@ impl NativeAudioPlatform for WindowsCtcPlatform {
             DomainDeathCheck::NotProven { .. } => None,
         }
     }
+}
+fn alignment_recipe_hash(
+    runtime_path: &Path,
+    evaluation: Option<NativeAlignmentEvaluation>,
+) -> Result<String, String> {
+    let runtime = file_sha256(runtime_path, &ProcessControl::default())
+        .map_err(|_| "ctc_onnx_packaged_runtime_unavailable")?;
+    if matches!(
+        evaluation,
+        Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+    ) {
+        return Ok(content_hash(
+            &serde_json::to_vec(&(
+                "windows-host-decode-ort-api22-ctc-silero-sentence-boundaries-v2",
+                runtime,
+                linewise_media::ctc_onnx::decoder_identity(),
+                linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID,
+                content_hash(include_bytes!("windows_ctc_platform.rs")),
+                content_hash(include_bytes!("native_alignment.rs")),
+                content_hash(include_bytes!("native_sentence_boundary_report.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/ctc_evaluation.rs")),
+                content_hash(include_bytes!(
+                    "../../linewise-media/src/vad_observation.rs"
+                )),
+                content_hash(include_bytes!("../../linewise-media/src/ctc_onnx.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/ctc_pcm.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/vad_onnx.rs")),
+                content_hash(include_bytes!(
+                    "../../linewise-core/src/sentence_boundary_v2.rs"
+                )),
+            ))
+            .map_err(|_| "ctc_onnx_recipe_invalid")?,
+        ));
+    }
+    Ok(content_hash(
+        &serde_json::to_vec(&(
+            "windows-host-decode-ort-api22-ctc-v1",
+            runtime,
+            linewise_media::ctc_onnx::decoder_identity(),
+            linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID,
+            content_hash(include_bytes!("windows_ctc_platform.rs")),
+            content_hash(include_bytes!("native_alignment.rs")),
+            content_hash(include_bytes!("native_alignment_report.rs")),
+            content_hash(include_bytes!("../../linewise-media/src/ctc_evaluation.rs")),
+            content_hash(include_bytes!("speech.rs")),
+            content_hash(include_bytes!("../../linewise-media/src/ctc_onnx.rs")),
+            content_hash(include_bytes!("../../linewise-media/src/ctc_pcm.rs")),
+            content_hash(include_bytes!("../../linewise-media/src/vad_onnx.rs")),
+            content_hash(include_bytes!(
+                "../../linewise-core/src/acoustic_boundary.rs"
+            )),
+        ))
+        .map_err(|_| "ctc_onnx_recipe_invalid")?,
+    ))
 }
 #[derive(Default)]
 struct Slot {
@@ -132,8 +190,10 @@ impl OnnxPort {
         let NativeStageOperation::Align {
             pcm,
             model,
+            acoustic,
             sentences,
             language,
+            evaluation,
         } = &permit.request.operation
         else {
             return Err(OnnxCtcError::Invalid("ctc_onnx_invalid_stage"));
@@ -149,7 +209,21 @@ impl OnnxPort {
         {
             return Err(OnnxCtcError::Invalid("ctc_onnx_audio_changed"));
         }
-        let raw = match OnnxCtcRuntime::open(
+        let mut rejection = None;
+        let sentence_boundaries_v2 = matches!(
+            evaluation,
+            Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+        );
+        // Capture the admitted recipe before inference. Publication of a
+        // completed response must not depend on a later runtime-file read.
+        let runtime_recipe = if sentence_boundaries_v2 {
+            Some(alignment_recipe_hash(&self.runtime, *evaluation).map_err(OnnxCtcError::Runtime)?)
+        } else {
+            None
+        };
+        let mut complete_evaluation = None;
+        let mut evaluation_failure = None;
+        let mut raw = match OnnxCtcRuntime::open(
             &OnnxCtcConfig {
                 runtime_library: self.runtime.clone(),
                 model_path: model.path.clone().into(),
@@ -158,15 +232,136 @@ impl OnnxPort {
             },
             cancel,
         )
-        .and_then(|session| {
-            session.align_segments_raw(Path::new(&pcm.path), sentences, language, cancel)
+        .and_then(|session| match evaluation {
+            Some(
+                NativeAlignmentEvaluation::CompleteWordsV1
+                | NativeAlignmentEvaluation::SentenceBoundariesV2 { .. },
+            ) => {
+                let attempt = session.align_segments_raw_evaluated(
+                    Path::new(&pcm.path),
+                    sentences,
+                    language,
+                    cancel,
+                )?;
+                complete_evaluation = attempt.complete_evaluation;
+                evaluation_failure = attempt.evaluation_failure;
+                Ok(attempt.strict)
+            }
+            None => session.align_segments_raw_detailed(
+                Path::new(&pcm.path),
+                sentences,
+                language,
+                cancel,
+            ),
         }) {
-            Ok(raw) => raw,
+            Ok(attempt) => {
+                rejection = attempt.evidence_rejection;
+                attempt.raw
+            }
             Err(OnnxCtcError::Cancelled) => return Err(OnnxCtcError::Cancelled),
-            Err(error) => serde_json::to_vec(
-                &serde_json::json!({"status":"failed","subtitle":null,"reason":error.code()}),
-            )?,
+            Err(error @ (OnnxCtcError::Io(_) | OnnxCtcError::Runtime(_)))
+                if sentence_boundaries_v2 =>
+            {
+                return Err(error)
+            }
+            Err(error) => {
+                evaluation_failure = Some(error.code().into());
+                serde_json::to_vec(
+                    &serde_json::json!({"status":"failed","subtitle":null,"reason":error.code()}),
+                )?
+            }
         };
+        if sentence_boundaries_v2 {
+            let acoustic = acoustic
+                .as_ref()
+                .ok_or(OnnxCtcError::Invalid("sentence_boundary_v2_vad_missing"))?;
+            // The consumed CTC session has exited before this one independent
+            // observation. Strict word rejection does not suppress VAD.
+            let mut observation_failure = None;
+            let observation = if let Some(complete) = &complete_evaluation {
+                match linewise_media::vad_onnx::observe_audio(
+                    &self.runtime,
+                    &linewise_media::vad_onnx::SileroConfig {
+                        model_path: acoustic.model.path.clone().into(),
+                        model_sha256: acoustic.model.sha256.clone(),
+                        policy: acoustic.policy,
+                    },
+                    Path::new(&pcm.path),
+                    &complete.binding.pcm,
+                    cancel,
+                ) {
+                    Ok(observation) => Some(observation),
+                    Err(OnnxCtcError::Cancelled) => {
+                        // CTC already completed. Retain its exact original only
+                        // after observe_audio returned and dropped its session.
+                        // App still sees the cancellation and cannot publish a
+                        // successful course from this incomplete observation.
+                        observation_failure = Some(
+                            crate::native_sentence_boundary_report::ObservationFailure::Cancelled,
+                        );
+                        None
+                    }
+                    Err(OnnxCtcError::Invalid(code))
+                        if crate::native_sentence_boundary_report::optional_observation_failure(
+                            code,
+                        ) =>
+                    {
+                        observation_failure = Some(
+                            crate::native_sentence_boundary_report::ObservationFailure::Unavailable(
+                                code.into(),
+                            ),
+                        );
+                        None
+                    }
+                    Err(error) => {
+                        // Identity/read failures and unclassified native faults
+                        // preserve completed CTC but cannot publish a course.
+                        observation_failure = Some(
+                            crate::native_sentence_boundary_report::ObservationFailure::Fatal(
+                                error.code().into(),
+                            ),
+                        );
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+            raw = crate::native_sentence_boundary_report::encode(
+                permit,
+                runtime_recipe.expect("V2 recipe captured before inference"),
+                raw,
+                complete_evaluation,
+                observation,
+                evaluation_failure,
+                observation_failure,
+            )
+            .map_err(OnnxCtcError::Runtime)?;
+        } else {
+            if let Some(acoustic) = acoustic {
+                // align_segments_raw consumes/drops CTC before VAD starts.
+                raw = linewise_media::vad_onnx::refine_alignment_raw(
+                    &self.runtime,
+                    &linewise_media::vad_onnx::SileroConfig {
+                        model_path: acoustic.model.path.clone().into(),
+                        model_sha256: acoustic.model.sha256.clone(),
+                        policy: acoustic.policy,
+                    },
+                    Path::new(&pcm.path),
+                    &raw,
+                    &Path::new(&permit.output_path).with_extension("ctc.json"),
+                    cancel,
+                )?;
+            }
+            if *evaluation == Some(NativeAlignmentEvaluation::CompleteWordsV1) {
+                raw = crate::native_alignment_report::encode(
+                    permit,
+                    raw,
+                    complete_evaluation,
+                    evaluation_failure,
+                )?;
+            }
+        }
         // ORT Session and RunOptions have returned/dropped before publication.
         // Complete raw is retained even when cancellation arrived after inference.
         let output = Path::new(&permit.output_path);
@@ -180,6 +375,13 @@ impl OnnxPort {
         drop(file);
         std::fs::hard_link(&part, output)?;
         let _ = std::fs::remove_file(part);
+        // Optional bounded diagnostics cannot replace a completed raw response.
+        // No transcript, model/audio data or filesystem path is recorded here.
+        if let Some(rejection) = rejection {
+            if retain_rejection(output, &rejection).is_err() {
+                eprintln!("ctc_evidence_diagnostic_write_failed");
+            }
+        }
         Ok(NativeStageArtifact {
             file: NativeFileRef {
                 path: permit.output_path.clone(),
@@ -188,6 +390,18 @@ impl OnnxPort {
             },
         })
     }
+}
+fn retain_rejection(
+    output: &Path,
+    rejection: &linewise_media::ctc::EvidenceRejection,
+) -> std::io::Result<()> {
+    let mut file = std::fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output.with_extension("ctc-evidence.json"))?;
+    serde_json::to_writer(&mut file, rejection)?;
+    file.write_all(b"\n")?;
+    file.sync_all()
 }
 impl NativeStagePort for OnnxPort {
     fn execute(&self, permit: &NativeStageRecord) -> NativeCall {
@@ -270,6 +484,8 @@ mod tests {
         let request = NativeStageRequest::new(
             content_hash(b"control"),
             NativeStageOperation::Align {
+                evaluation: None,
+                acoustic: None,
                 pcm: source.clone(),
                 model: source,
                 sentences: vec!["Hello world.".into()],

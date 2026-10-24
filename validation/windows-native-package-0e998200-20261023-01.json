@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "source_commit": "0e998200a9dec4957a130209c1ea7cc486388a3a",
+  "standard_build": {
+    "schema_version": 1,
+    "source_commit": "0e998200a9dec4957a130209c1ea7cc486388a3a",
+    "actual_exit": 0,
+    "error": null,
+    "started": "2026-10-23T11:49:09.6550980+00:00",
+    "finished": "2026-10-23T11:53:21.0986955+00:00",
+    "elapsed_seconds": 251.4476335,
+    "standard_build_arguments": {
+      "OnnxRuntime": "D:\\Projects\\Linewise-integration-20261020\\target\\offline-assets-20261022-01\\runtime\\onnxruntime.dll",
+      "Offline": true,
+      "ExpectedWorkerSha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7",
+      "FFmpeg": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime\\tools\\ffmpeg.exe",
+      "WhisperSourceDir": "D:\\Projects\\Linewise-integration-20261020\\target\\vendor\\whisper.cpp",
+      "VCRuntimeDirectory": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime",
+      "SkipChecks": true,
+      "InnoCompiler": "D:/Projects/Linewise/target/installer-compiler-20261020-01/compiler/ISCC.exe",
+      "PreparedWhisperWorker": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261023-01\\Release\\linewise-whisper-worker.exe",
+      "Python": "C:/Users/1/AppData/Local/Programs/Python/Python312/python.exe",
+      "Target": "Windows",
+      "Flutter": "D:/flutter/bin/flutter.bat",
+      "IncludeLocalModels": true,
+      "CudaToolkitRoot": "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4",
+      "FFprobe": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime\\tools\\ffprobe.exe"
+    },
+    "scope": "Normal client Windows ZIP/setup only; no install, publish, user database or model inference"
+  },
+  "artifacts": [
+    {
+      "name": "Linewise-geek-windows-x64-0e998200.zip",
+      "bytes": 593095361,
+      "sha256": "94819355cd473b6753bbf2b8c5e148f09cf98222efb807a36e2ede46c782470e"
+    },
+    {
+      "name": "Linewise-geek-windows-x64-0e998200-setup.exe",
+      "bytes": 559810106,
+      "sha256": "2a5a4e0ecd1ff8e1051bc1624a2ec7f383605c57f28279e6de08e43656169456"
+    }
+  ],
+  "zip_file_count": 68,
+  "ffi_sha256": "f354292d45d5b7f00999f2628ad4685edefd9a7bd4771ecf7f37d14c458e30ca",
+  "worker_sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7",
+  "normal_main_aot_sha256": "77be7f28db104590f1772afcd87f27942c6a53a95656493c5ae1c5c5ce1d7871",
+  "same_ffi_as_real_gpu_close_reopen": true,
+  "developer_test_aot_not_shipped": true,
+  "native_manifest_files_match_zip": true,
+  "private_runtime_file_names_found": [],
+  "whisper_cmake_recompiled": false,
+  "runtime_python_required": false,
+  "scope": "Actual standard normal-client ZIP/setup and component identities; no new install, GUI launch, inference or publication",
+  "cumulative_progress": "63/65 (96.9%); TXT alignment and aligned playback remain"
+}

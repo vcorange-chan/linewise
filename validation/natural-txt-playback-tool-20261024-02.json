@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "batch": "natural-txt-v2-playback-tool-navigation-wait",
+  "base_commit": "bc4eb3be5e7701fdc613be10a128c786807da031",
+  "scope": "Only the private GUI tool waiting; no production code change",
+  "tool": "apps/linewise_app/tool/natural_txt_playback_validation.dart",
+  "tool_sha256": "031fd3d1e7e69f3b951f081675236d9872d2333bffbdf1da6be7fb58dde33592",
+  "preserved_runtime_failure": {
+    "proof": "target/natural-txt-ui-native-20261024-01/proof.json",
+    "proof_sha256": "7217ce4344e1105de56630e1eb1e7aba9b513c7214243a05e6515bc3fbef0ca7",
+    "phase": "first",
+    "pid": 26868,
+    "parent_observed_exit_code": 2,
+    "error": "Actual widget button missing: open-source-reading",
+    "screenshot": "target/natural-txt-ui-native-20261024-01/first-course.png",
+    "observed_page": "Course library, with correct saved coverage notice",
+    "native_close_completed": true,
+    "workspace_close": "completed"
+  },
+  "cause": "CourseLibrary.onTap awaits workspace.openCourse, including media setup, before nav.push(study). The tool observed controller.course before that asynchronous navigation completed.",
+  "changes": [
+    "After invoking the real tile callback, wait for nav.current=study, target material, non-busy controller, and actually rendered enabled Study play/source buttons",
+    "After the full-source callback, wait for reading-only Study state and actual original-sentence widgets",
+    "Existing bounded predicate polling only; no extra fixed delay, synthetic navigation or production change"
+  ],
+  "checks": [
+    {
+      "receipt": "target/natural-txt-playback-tool-navigation-20261024-01/format.execution.json",
+      "execution": {
+        "command": "dart format tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:25:33.9326998Z",
+        "ended_utc": "2026-10-23T17:25:35.7769278Z"
+      }
+    },
+    {
+      "receipt": "target/natural-txt-playback-tool-navigation-20261024-01/analyze.execution.json",
+      "execution": {
+        "command": "dart analyze --fatal-infos tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:25:35.8251402Z",
+        "ended_utc": "2026-10-23T17:25:41.5218414Z",
+        "source_sha256_before": "031fd3d1e7e69f3b951f081675236d9872d2333bffbdf1da6be7fb58dde33592",
+        "source_sha256_after": "031fd3d1e7e69f3b951f081675236d9872d2333bffbdf1da6be7fb58dde33592"
+      }
+    }
+  ],
+  "new_check_failures": [],
+  "not_repeated": [
+    "106 previously passed merged-client cases; no production/test source changed",
+    "SDK/AOT/package build",
+    "Real GUI first/reopen run",
+    "Models or cloud requests"
+  ],
+  "next": "Parent prepares a fresh SQLite backup in natural-txt-ui-native-20261024-02 and rebuilds only the private GUI AOT when the SDK window is free. Runtime environment/first-reopen protocol unchanged.",
+  "acceptance_boundary": "This batch fixes a tool timing gap. No new actual playback/listening pass is claimed; old failed first proof is retained."
+}

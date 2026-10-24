@@ -9,6 +9,7 @@ use crate::{
 use linewise_app::{
     contract::ProcessSubtitleRequest,
     file_commands::{FileCommandReader, ProcessingServiceScope},
+    offline_audio::{OfflineAudioExecution, OfflineAudioMode},
     preparation::PrepareCourseRequest,
     App, AppError,
 };
@@ -56,6 +57,10 @@ pub enum ProcessingCommand {
         request: TextFileRequest,
         config: crate::native_alignment::NativeCtcConfig,
     },
+    OfflineNativeTextFile {
+        request: TextFileRequest,
+        config: crate::native_alignment::NativeCtcConfig,
+    },
     TextFile {
         request: TextFileRequest,
         config: Option<CtcAlignmentConfig>,
@@ -98,9 +103,9 @@ impl ProcessingCommand {
             | Self::SubtitleMedia { request, .. }
             | Self::NativeSubtitleMedia { request, .. } => &request.idempotency_key,
             Self::Text { request } => &request.idempotency_key,
-            Self::TextFile { request, .. } | Self::NativeTextFile { request, .. } => {
-                &request.idempotency_key
-            }
+            Self::TextFile { request, .. }
+            | Self::NativeTextFile { request, .. }
+            | Self::OfflineNativeTextFile { request, .. } => &request.idempotency_key,
             Self::AudioSource { request, .. }
             | Self::AudioPcm { request, .. }
             | Self::NativeAudioSource { request, .. } => &request.idempotency_key,
@@ -114,7 +119,9 @@ impl ProcessingCommand {
             | Self::SubtitleMedia { .. }
             | Self::NativeSubtitleMedia { .. } => ProcessingOperation::Subtitle,
             Self::Text { .. } => ProcessingOperation::TextMemory,
-            Self::TextFile { .. } | Self::NativeTextFile { .. } => ProcessingOperation::TextFile,
+            Self::TextFile { .. }
+            | Self::NativeTextFile { .. }
+            | Self::OfflineNativeTextFile { .. } => ProcessingOperation::TextFile,
             Self::AudioSource { .. } | Self::NativeAudioSource { .. } => {
                 ProcessingOperation::AudioSource
             }
@@ -122,6 +129,66 @@ impl ProcessingCommand {
             Self::LocalTranscript { .. } => ProcessingOperation::LocalTranscript,
             Self::Prepare { .. } => ProcessingOperation::Prepare,
         }
+    }
+    /// Display metadata only; never serialized into the command or its identity.
+    pub(crate) fn default_display_name(&self) -> Option<String> {
+        let path = match self {
+            Self::AudioSource { request, .. }
+            | Self::AudioPcm { request, .. }
+            | Self::NativeAudioSource { request, .. } => Some(request.pcm_path.as_path()),
+            Self::TextFile { request, .. }
+            | Self::NativeTextFile { request, .. }
+            | Self::OfflineNativeTextFile { request, .. } => Some(
+                request
+                    .audio_path
+                    .as_deref()
+                    .unwrap_or(&request.source_path),
+            ),
+            Self::SubtitleMedia { config, .. } | Self::NativeSubtitleMedia { config, .. } => {
+                Some(config.source_path.as_path())
+            }
+            Self::LocalTranscript { request } => {
+                Some(request.source_path.as_deref().unwrap_or(&request.pcm_path))
+            }
+            Self::Subtitle { .. } | Self::Text { .. } | Self::Prepare { .. } => None,
+        }?;
+        // Windows paths can also arrive through headless on another host.
+        let name = path
+            .to_string_lossy()
+            .rsplit(['/', '\\'])
+            .next()?
+            .to_owned();
+        (!name.trim().is_empty()).then_some(name)
+    }
+    /// One explicit local-ASR identity for admission, file sealing and
+    /// execution. Only ConfiguredTextServices binds the text registry; legacy
+    /// and original-sentence identities retain their historical bytes.
+    fn audio_identity(&self, text_identity: &str) -> Result<Option<String>, String> {
+        let config = match self {
+            Self::AudioSource { config, .. } | Self::AudioPcm { config, .. }
+                if config.audio_text_policy().requires_local_asr() =>
+            {
+                config
+            }
+            _ => return Ok(None),
+        };
+        let provider = crate::speech::whisper_provider(config.clone())?;
+        crate::speech::audio_processing_identity(config, provider.identity(), text_identity)
+    }
+    /// One local execution identity shared by admission, sealing and execution.
+    /// The exact native configuration remains bound in payload and file envelope.
+    fn explicit_identity(&self, text_identity: &str) -> Result<Option<String>, String> {
+        if let Self::OfflineNativeTextFile { config, .. } = self {
+            return crate::native_alignment::offline_text_identity_for(config).map(Some);
+        }
+        if matches!(self, Self::NativeTextFile { config, .. } if matches!(config.evaluation, Some(linewise_core::native_stage::NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })))
+        {
+            return Err("sentence boundaries v2 requires explicit offline text processing".into());
+        }
+        self.audio_identity(text_identity)
+    }
+    pub(crate) fn for_job(job: &ProcessingJob) -> Result<Self, String> {
+        Ok(Self::decode(job)?.command)
     }
     fn decode(job: &ProcessingJob) -> Result<Payload, String> {
         job.command.validate().map_err(str::to_owned)?;
@@ -206,10 +273,15 @@ impl QueueIngress {
         now_ms: i64,
         control: &ProcessControl,
     ) -> Result<ProcessingJob, String> {
+        let default_name = command.default_display_name();
         let prepared = self.prepare_admission(command, now_ms, control)?;
-        self.repo
-            .enqueue(prepared.command(), None)
-            .map_err(|_| "queue admission conflicted or could not be saved".into())
+        let admitted = match default_name.as_deref() {
+            Some(name) => self
+                .repo
+                .enqueue_default_named(prepared.command(), None, name, None),
+            None => self.repo.enqueue(prepared.command(), None),
+        };
+        admitted.map_err(|_| "queue admission conflicted or could not be saved".into())
     }
     pub(crate) fn prepare_admission(
         &self,
@@ -224,19 +296,25 @@ impl QueueIngress {
         let previous_payload = existing
             .as_ref()
             .and_then(|job| ProcessingCommand::decode(job).ok());
-        let previous_cloud = previous_payload.as_ref().and_then(|payload| {
-            match (
-                &payload.file_speech,
-                ProcessingServiceScope::for_operation(command.operation()),
-            ) {
-                (
-                    Some(FileSpeechBinding::Cloud { identity }),
-                    ProcessingServiceScope::FileSpeech,
-                ) => Some(identity),
-                _ => None,
-            }
-        });
-        let service_identity = if let Some(identity) = previous_cloud {
+        let explicit_audio_identity = command.explicit_identity(&self.text_service_identity)?;
+        let previous_cloud = previous_payload
+            .as_ref()
+            .and_then(|payload| {
+                match (
+                    &payload.file_speech,
+                    ProcessingServiceScope::for_operation(command.operation()),
+                ) {
+                    (
+                        Some(FileSpeechBinding::Cloud { identity }),
+                        ProcessingServiceScope::FileSpeech,
+                    ) => Some(identity),
+                    _ => None,
+                }
+            })
+            .filter(|_| explicit_audio_identity.is_none());
+        let service_identity = if let Some(identity) = &explicit_audio_identity {
+            identity.as_str()
+        } else if let Some(identity) = previous_cloud {
             self.file_speech_versions
                 .get(identity)
                 .ok_or("queue request UUID conflicts with its original command or service")?
@@ -253,10 +331,11 @@ impl QueueIngress {
         }
         // Legacy admissions keep their original payload bytes. New admissions
         // resolve the route once; processing reads only the saved binding.
-        let legacy = existing.as_ref().is_some_and(|old| {
-            serde_json::from_slice::<Payload>(&old.command.payload)
-                .is_ok_and(|payload| payload.file_speech.is_none())
-        });
+        let legacy = explicit_audio_identity.is_none()
+            && existing.as_ref().is_some_and(|old| {
+                serde_json::from_slice::<Payload>(&old.command.payload)
+                    .is_ok_and(|payload| payload.file_speech.is_none())
+            });
         let file_speech = if legacy {
             None
         } else if previous_cloud.is_some() {
@@ -291,7 +370,9 @@ impl QueueIngress {
         if let Some(files) = accepted.as_mut() {
             if files.result.is_none() {
                 capture_files(files, &command, control)?;
-                if let ProcessingCommand::NativeTextFile { request, config } = &command {
+                if let ProcessingCommand::NativeTextFile { request, config }
+                | ProcessingCommand::OfflineNativeTextFile { request, config } = &command
+                {
                     let proof = files.seal()?;
                     crate::native_alignment::admit_model(
                         &*self.native_stages,
@@ -335,10 +416,15 @@ impl QueueIngress {
         let local_identity = match command {
             ProcessingCommand::AudioSource { config, .. }
             | ProcessingCommand::AudioPcm { config, .. } => {
-                if let Some(identity) = &self.file_speech_identity {
-                    return Ok(Some(FileSpeechBinding::Cloud {
-                        identity: identity.clone(),
-                    }));
+                if command
+                    .audio_identity(&self.text_service_identity)?
+                    .is_none()
+                {
+                    if let Some(identity) = &self.file_speech_identity {
+                        return Ok(Some(FileSpeechBinding::Cloud {
+                            identity: identity.clone(),
+                        }));
+                    }
                 }
                 crate::speech::whisper_provider(config.clone())
                     .map_err(|_| "speech.file_not_configured: select a cloud service or configure local Whisper")?
@@ -375,8 +461,11 @@ impl QueueIngress {
     ) -> Result<Option<AcceptedFiles>, String> {
         let key = command.request_id();
         let reader = self.files.clone();
-        let identity = ProcessingServiceScope::for_operation(command.operation())
-            .identity(&self.text_service_identity, &self.service_identity);
+        let explicit_audio_identity = command.explicit_identity(&self.text_service_identity)?;
+        let identity = explicit_audio_identity.as_deref().unwrap_or_else(|| {
+            ProcessingServiceScope::for_operation(command.operation())
+                .identity(&self.text_service_identity, &self.service_identity)
+        });
         let value = match command {
             ProcessingCommand::SubtitleMedia { request, config }
             | ProcessingCommand::NativeSubtitleMedia { request, config } => accept_with_reader(
@@ -392,11 +481,16 @@ impl QueueIngress {
                 config,
                 now,
             )?,
-            ProcessingCommand::NativeTextFile { request, config } => accept_with_reader(
+            ProcessingCommand::NativeTextFile { request, config }
+            | ProcessingCommand::OfflineNativeTextFile { request, config } => accept_with_reader(
                 reader,
                 identity,
                 key,
-                "process_native_text_file",
+                if matches!(command, ProcessingCommand::OfflineNativeTextFile { .. }) {
+                    crate::native_alignment::offline_text_operation(config)
+                } else {
+                    "process_native_text_file"
+                },
                 request,
                 config,
                 now,
@@ -475,7 +569,8 @@ fn capture_files(
                 .ok_or("subtitle media source missing")?;
         }
         ProcessingCommand::TextFile { request, .. }
-        | ProcessingCommand::NativeTextFile { request, .. } => {
+        | ProcessingCommand::NativeTextFile { request, .. }
+        | ProcessingCommand::OfflineNativeTextFile { request, .. } => {
             files
                 .capture(
                     "text",
@@ -818,21 +913,45 @@ impl ProcessingWorker {
             Ok(c) => c,
             Err(_) => return self.manual(&job, "invalid_payload"),
         };
+        let explicit_audio_identity = match payload
+            .command
+            .explicit_identity(app.processing_identity_for(ProcessingOperation::TextMemory))
+        {
+            Ok(identity) => identity,
+            Err(_) => return self.manual(&job, "invalid_payload"),
+        };
+        let offline_text = matches!(
+            &payload.command,
+            ProcessingCommand::OfflineNativeTextFile { .. }
+        );
+        if (offline_text && payload.file_speech.is_some())
+            || (!offline_text
+                && explicit_audio_identity.is_some()
+                && !matches!(
+                    &payload.file_speech,
+                    Some(FileSpeechBinding::LocalWhisper { .. })
+                ))
+        {
+            return self.manual(&job, "invalid_payload");
+        }
         let mut historical_context = match (
             &payload.file_speech,
             ProcessingServiceScope::for_operation(payload.command.operation()),
         ) {
             (Some(FileSpeechBinding::Cloud { identity }), ProcessingServiceScope::FileSpeech)
-                if app
-                    .configured_file_speech()
-                    .is_some_and(|provider| provider.identity() != identity) =>
+                if explicit_audio_identity.is_none()
+                    && app
+                        .configured_file_speech()
+                        .is_some_and(|provider| provider.identity() != identity) =>
             {
                 app.file_speech_execution_context(identity)
             }
             _ => None,
         };
         let app = historical_context.as_mut().unwrap_or(app);
-        let expected_identity = app.processing_identity_for(payload.command.operation());
+        let expected_identity = explicit_audio_identity
+            .as_deref()
+            .unwrap_or_else(|| app.processing_identity_for(payload.command.operation()));
         if expected_identity != job.command.service_identity {
             return self.manual(&job, "service_context_changed");
         }
@@ -945,6 +1064,18 @@ impl ProcessingWorker {
     }
 }
 
+fn cuda_probe_failure_code(detail: &str) -> Option<&'static str> {
+    match detail {
+        "native.cuda_probe_response_invalid" => Some("native.cuda_probe_response_invalid"),
+        "native.cuda_worker_unsupported" => Some("native.cuda_worker_unsupported"),
+        "native.cuda_unavailable" => Some("native.cuda_unavailable"),
+        "native.cuda_probe_failed" => Some("native.cuda_probe_failed"),
+        "native.cuda_probe_timeout" => Some("native.cuda_probe_timeout"),
+        "native.cuda_worker_unavailable" => Some("native.cuda_worker_unavailable"),
+        "native.cuda_probe_io_failed" => Some("native.cuda_probe_io_failed"),
+        _ => None,
+    }
+}
 fn app_failure(error: AppError) -> JobFailure {
     let (error, details) = match error {
         AppError::ProviderDetailed(failure) => (
@@ -961,11 +1092,23 @@ fn app_failure(error: AppError) -> JobFailure {
         AppError::Provider(linewise_providers::ProviderError::RateLimited { .. }) => {
             (FailureKind::Retryable, "provider_rate_limited", None)
         }
+        AppError::Provider(linewise_providers::ProviderError::NotSent {
+            cause: linewise_providers::NotSentCause::InvalidInput { detail },
+        }) => (
+            FailureKind::Retryable,
+            cuda_probe_failure_code(&detail).unwrap_or("provider_not_sent"),
+            None,
+        ),
         AppError::Provider(linewise_providers::ProviderError::NotSent { .. }) => {
             (FailureKind::Retryable, "provider_not_sent", None)
         }
         AppError::Provider(linewise_providers::ProviderError::Unavailable { .. }) => {
             (FailureKind::Retryable, "provider_unavailable", None)
+        }
+        AppError::Storage(linewise_core::ports::StorageError::Corrupt(marker))
+            if marker == "storage.sqlite_corrupt" =>
+        {
+            (FailureKind::Manual, "storage.database_corrupt", None)
         }
         AppError::Cancelled => (FailureKind::Manual, "operation_cancelled", None),
         AppError::Invalid(code) if code == "media.ffmpeg_not_configured" => {
@@ -1000,6 +1143,10 @@ async fn execute_command(
         task_id: None,
         details: None,
     };
+    let local_gpu = command
+        .audio_identity(app.processing_identity_for(ProcessingOperation::TextMemory))
+        .map_err(local_failure)?
+        .is_some();
     match command {
         ProcessingCommand::NativeAudioSource { request, config } => {
             let cloud = cloud_for_job(app, file_speech).map_err(local_failure)?;
@@ -1060,28 +1207,65 @@ async fn execute_command(
             .await
             .map_err(local_failure)?,
         ),
+        ProcessingCommand::OfflineNativeTextFile { request, config } => serde_json::to_vec(
+            &crate::native_alignment::import_offline_text(
+                app,
+                request,
+                config,
+                job,
+                native_platform
+                    .ok_or_else(|| local_failure("native alignment platform unavailable".into()))?,
+                now,
+            )
+            .await
+            .map_err(local_failure)?,
+        ),
         ProcessingCommand::TextFile { request, config } => serde_json::to_vec(
             &crate::alignment::import_text(app, request, config, now)
                 .await
                 .map_err(local_failure)?,
         ),
         ProcessingCommand::AudioSource { request, config } => {
-            let provider = speech_for_job(app, job, &config, file_speech).map_err(local_failure)?;
+            let provider =
+                speech_for_job(app, job, &config, file_speech, local_gpu).map_err(local_failure)?;
+            let alignment = offline_alignment_for_job(app, job, &config, native_platform)
+                .map_err(local_failure)?;
             serde_json::to_vec(
                 &crate::speech::process_source_file_with_provider_typed(
-                    app, request, config, provider, now,
+                    app, request, config, provider, alignment, now,
                 )
                 .await
                 .map_err(app_failure)?,
             )
         }
         ProcessingCommand::AudioPcm { request, config } => {
-            let provider = speech_for_job(app, job, &config, file_speech).map_err(local_failure)?;
-            serde_json::to_vec(
-                &crate::speech::process_audio_typed(app, request, provider, now)
+            let provider =
+                speech_for_job(app, job, &config, file_speech, local_gpu).map_err(local_failure)?;
+            let result = match config.audio_text_policy() {
+                crate::speech::AudioTextPolicy::PreserveEnglishSentencesV1 => {
+                    let alignment = offline_alignment_for_job(app, job, &config, native_platform)
+                        .map_err(local_failure)?;
+                    crate::speech::process_audio_offline_typed(
+                        app,
+                        request,
+                        provider,
+                        OfflineAudioExecution {
+                            mode: OfflineAudioMode::EnglishSentencesV1,
+                            alignment,
+                        },
+                        now,
+                    )
                     .await
-                    .map_err(app_failure)?,
-            )
+                }
+                crate::speech::AudioTextPolicy::ConfiguredTextServices => {
+                    crate::speech::process_audio_configured_text_typed(app, request, provider, now)
+                        .await
+                }
+                crate::speech::AudioTextPolicy::Legacy => {
+                    crate::speech::process_audio_typed(app, request, provider, now).await
+                }
+            };
+            serde_json::to_vec(&result.map_err(app_failure)?)
         }
         ProcessingCommand::LocalTranscript { request } => serde_json::to_vec(
             &crate::local_transcript::import_local_transcript(app, request, now)
@@ -1097,13 +1281,34 @@ async fn execute_command(
     })
 }
 
+fn offline_alignment_for_job(
+    app: &App,
+    job: &ProcessingJob,
+    config: &WhisperConfig,
+    platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
+) -> Result<Option<Arc<dyn linewise_providers::transport::RawProvider>>, String> {
+    if config.audio_text_policy() != crate::speech::AudioTextPolicy::PreserveEnglishSentencesV1 {
+        return Ok(None);
+    }
+    config
+        .offline_alignment
+        .as_ref()
+        .map(|config| crate::native_alignment::offline_provider(app, job, config, platform))
+        .transpose()
+}
+
 fn speech_for_job(
     app: &App,
     job: &ProcessingJob,
     config: &WhisperConfig,
     binding: Option<&FileSpeechBinding>,
+    local_gpu: bool,
 ) -> Result<Arc<dyn linewise_providers::transport::RawProvider>, String> {
-    if let Some(provider) = cloud_for_job(app, binding)? {
+    if local_gpu {
+        if !matches!(binding, Some(FileSpeechBinding::LocalWhisper { .. })) {
+            return Err("offline speech requires its admitted local binding".into());
+        }
+    } else if let Some(provider) = cloud_for_job(app, binding)? {
         return Ok(provider);
     }
     #[cfg(windows)]
@@ -1283,5 +1488,179 @@ mod cancellation_races {
         let done = worker.manual(&claimed, "service_context_changed").unwrap();
         assert_eq!(done.state, TaskLifecycle::Cancelled);
         assert!(worker.repo.claim_next(&worker.lease).unwrap().is_none());
+    }
+}
+
+#[cfg(test)]
+mod cuda_failure_projection_tests {
+    use super::*;
+    use linewise_providers::{transport::ProviderFailure, NotSentCause, ProviderError};
+
+    fn invalid(detail: &str) -> AppError {
+        AppError::Provider(ProviderError::NotSent {
+            cause: NotSentCause::InvalidInput {
+                detail: detail.into(),
+            },
+        })
+    }
+    #[test]
+    fn exact_known_cuda_probe_codes_survive_the_public_queue_projection() {
+        for code in [
+            "native.cuda_probe_response_invalid",
+            "native.cuda_worker_unsupported",
+            "native.cuda_unavailable",
+            "native.cuda_probe_failed",
+            "native.cuda_probe_timeout",
+            "native.cuda_worker_unavailable",
+            "native.cuda_probe_io_failed",
+        ] {
+            let projected = app_failure(invalid(code));
+            assert_eq!(projected.code, code);
+            assert_eq!(projected.kind, FailureKind::Retryable);
+            assert!(projected.validate());
+        }
+    }
+    #[test]
+    fn arbitrary_details_and_other_error_classes_keep_existing_public_codes() {
+        for detail in [
+            "native.cuda_future_code",
+            "native.cuda_unavailable: private detail",
+            "private arbitrary provider detail",
+        ] {
+            assert_eq!(app_failure(invalid(detail)).code, "provider_not_sent");
+        }
+        assert_eq!(
+            app_failure(AppError::Provider(ProviderError::NotSent {
+                cause: NotSentCause::TransportBeforeSend {
+                    detail: "native.cuda_unavailable".into()
+                },
+            }))
+            .code,
+            "provider_not_sent"
+        );
+        assert_eq!(
+            app_failure(AppError::Invalid("native.cuda_unavailable".into())).code,
+            "processing_requires_review"
+        );
+    }
+    #[test]
+    fn detailed_error_keeps_existing_diagnostics_while_preserving_known_probe_code() {
+        let details = linewise_core::processing_queue::ProviderFailureDetails {
+            http_status: None,
+            ws_message_type: None,
+            vendor_code: None,
+            message: "bounded public diagnostic".into(),
+            request_id: None,
+        };
+        let error = AppError::ProviderDetailed(ProviderFailure {
+            error: ProviderError::NotSent {
+                cause: NotSentCause::InvalidInput {
+                    detail: "native.cuda_worker_unsupported".into(),
+                },
+            },
+            details: Some(Box::new(details.clone())),
+        });
+        let projected = app_failure(error);
+        assert_eq!(projected.code, "native.cuda_worker_unsupported");
+        assert_eq!(projected.details, Some(details));
+    }
+}
+
+#[cfg(test)]
+mod storage_failure_projection_tests {
+    use super::*;
+    use linewise_core::ports::StorageError;
+
+    #[test]
+    fn exact_sqlite_corruption_marker_has_a_stable_manual_public_code() {
+        let projected = app_failure(AppError::Storage(StorageError::Corrupt(
+            "storage.sqlite_corrupt".into(),
+        )));
+        assert_eq!(projected.kind, FailureKind::Manual);
+        assert_eq!(projected.code, "storage.database_corrupt");
+        assert!(projected.task_id.is_none());
+        assert!(projected.details.is_none());
+        assert!(projected.validate());
+    }
+
+    #[test]
+    fn other_corruption_and_arbitrary_text_stay_generic_without_leaking_details() {
+        for detail in [
+            "database version newer than supported",
+            "invalid JSON structure",
+            "storage.sqlite_corrupt: C:/private/user-course.sqlite",
+            "C:/private/user-course.sqlite contains arbitrary original transcript",
+        ] {
+            for error in [
+                AppError::Storage(StorageError::Corrupt(detail.into())),
+                AppError::Storage(StorageError::Io(detail.into())),
+                AppError::Invalid(detail.into()),
+            ] {
+                let projected = app_failure(error);
+                assert_eq!(projected.kind, FailureKind::Manual);
+                assert_eq!(projected.code, "processing_requires_review");
+                assert!(projected.task_id.is_none());
+                assert!(projected.details.is_none());
+                assert!(projected.validate());
+                assert!(!serde_json::to_string(&projected).unwrap().contains(detail));
+            }
+        }
+        assert_eq!(
+            app_failure(AppError::Storage(StorageError::Io(
+                "storage.sqlite_corrupt".into()
+            )))
+            .code,
+            "processing_requires_review"
+        );
+    }
+}
+
+#[cfg(test)]
+mod default_name_tests {
+    use super::*;
+    #[test]
+    fn typed_paths_keep_filename_and_prefer_the_media_over_a_companion_text() {
+        let mut request = TextFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000991".into(),
+            source_path: "C:\\Downloads\\讲义.txt".into(),
+            language: "en".into(),
+            audio_path: None,
+        };
+        assert_eq!(
+            ProcessingCommand::TextFile {
+                request: request.clone(),
+                config: None
+            }
+            .default_display_name()
+            .as_deref(),
+            Some("讲义.txt")
+        );
+        request.audio_path = Some("/downloads/Lecture.mp4".into());
+        assert_eq!(
+            ProcessingCommand::TextFile {
+                request,
+                config: None
+            }
+            .default_display_name()
+            .as_deref(),
+            Some("Lecture.mp4")
+        );
+    }
+    #[test]
+    fn local_transcript_default_uses_original_source_filename_instead_of_derived_pcm() {
+        let request = LocalTranscriptRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000000992".into(),
+            pcm_path: "/jobs/hash.pcm.wav".into(),
+            source_path: Some("C:\\课程\\Original.mp3".into()),
+            language: "en".into(),
+            raw_response_path: "/jobs/raw.json".into(),
+            model_path: "/model.bin".into(),
+        };
+        assert_eq!(
+            ProcessingCommand::LocalTranscript { request }
+                .default_display_name()
+                .as_deref(),
+            Some("Original.mp3")
+        );
     }
 }

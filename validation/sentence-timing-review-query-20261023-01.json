@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "baseline_commit": "57fd293a7416de7aa9f50e6c8eb9e8a5e6cd979f",
+  "status": "readonly_sentence_timing_review_wired_verified_not_human_confirmation",
+  "scope": "Independent integration branch; existing published package and formal data unchanged",
+  "implementation": {
+    "shared_query": {
+      "queue_alignment_review": {
+        "request_id": "UUID v7"
+      }
+    },
+    "projection": "report.sentence_review maps the complete exact word list via existing CTC TextPlan and core english_sentence_spans",
+    "pure_rule": "core::sentence_timing_review::evaluate",
+    "review_recipe": "sentence-timing-review-v1",
+    "historical_min_word_confidence": 0.5,
+    "candidate_range": "exact first start / last end, no padding or inferred time",
+    "issues": [
+      "low_start_anchor",
+      "low_end_anchor",
+      "low_previous_anchor",
+      "low_next_anchor",
+      "source_edge",
+      "unpunctuated_tail"
+    ],
+    "source_edge_definition": "exact zero or exact audio end; no added millisecond threshold",
+    "interior_low_word": "kept in diagnostics; eligible only if existing boundary checks pass, never made trustworthy words",
+    "accepted_and_listened_flags_always_false": true,
+    "read_store": "SharedState NativeStageRepo clone, no App processing mutex",
+    "query_no_provider_model_ort_or_output_cache": true,
+    "ui": "Windows native TXT task explicit View Candidates dialog; request id checked, lazy 320px list, dialog-only retry",
+    "new_offline_txt_payload": "explicit local choice also saves evaluation=complete_words_v1; existing pending/default other modes unchanged",
+    "no_new_queue_or_schema": true
+  },
+  "checks": {
+    "unique_targeted_cases_passed": 86,
+    "core_and_media_unique": 39,
+    "core_media_final_receipt": "target/sentence-timing-review-core-20261023-02/execution.json",
+    "core_media_reuse": "01 core9 + CTC21 + media8 passed, only originally failing fixture rerun in 02; strict final 0",
+    "bootstrap_counts": {
+      "native_alignment": 14,
+      "processing_api": 7,
+      "processing_runtime": 18
+    },
+    "bootstrap_steps": [
+      {
+        "actual_exit": 0,
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--test",
+          "native_alignment",
+          "--test",
+          "processing_runtime",
+          "--test",
+          "processing_api"
+        ],
+        "elapsed_seconds": 74.4760784,
+        "name": "bootstrap-query-runtime"
+      },
+      {
+        "actual_exit": 0,
+        "argv": [
+          "clippy",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "elapsed_seconds": 26.7533045,
+        "name": "bootstrap-strict"
+      },
+      {
+        "actual_exit": 0,
+        "argv": [
+          "clippy",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-headless",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "elapsed_seconds": 4.6219414,
+        "name": "headless-strict"
+      }
+    ],
+    "flutter_unique": 8,
+    "flutter_sequence": "02 seven report cases passed; 03 only changed offline controller case passed plus final six-file strict analysis",
+    "flutter_final_steps": [
+      {
+        "step": "format",
+        "exit_code": 0
+      },
+      {
+        "step": "tests",
+        "exit_code": 0
+      },
+      {
+        "step": "analyze",
+        "exit_code": 0
+      }
+    ],
+    "actual_headless": {
+      "ort_loaded": false,
+      "failure": null,
+      "formal_database_access": false,
+      "model_inference": false,
+      "scope": "Actual headless readonly query over private empty SQLite; no report/model/course acceptance",
+      "schema_version": 1,
+      "finished_at_utc": "2026-10-23T13:06:10.8580726+00:00",
+      "steps": [
+        {
+          "actual_exit": 0,
+          "name": "build"
+        },
+        {
+          "actual_exit": 0,
+          "name": "actual-headless-query"
+        }
+      ],
+      "actual_exit": 0,
+      "started_at_utc": "2026-10-23T13:05:45.6511519+00:00",
+      "http_requests": 0,
+      "binary_sha256": "89b5f8ff8cf1a8624c4aa69333cac801694dda1469a752f74133523145944ff5"
+    },
+    "storage_proof": "report identity/content unchanged after cold reopen and deleted source/model/output; raw/checkpoints/native records/job/receipts unchanged; missing legacy report stays absent, malformed/tampered evidence rejected",
+    "app_lock_proof": "shared query returned in another thread while App mutex held; timeout test releases mutex before join"
+  },
+  "source_sha256": {
+    "crates/linewise-core/src/sentence_timing_review.rs": "ce5d818a342f3bea0365c2985dfe18a53a28dfcbb0e8a76228db15c8975e4206",
+    "crates/linewise-core/src/lib.rs": "5aab277dc3acf3d4d3d63498eaa4a9b19291e4f21fffb887e3d2009b39570685",
+    "crates/linewise-media/src/ctc_evaluation.rs": "ce2a855f75329a8f37752d57669bcffa2e6f5b0396ab13b6a742e13b90d60e80",
+    "crates/linewise-media/tests/ctc_evaluation_contract.rs": "a7ef99e8499bd683bd8b1381e9cdb10e274028e635c931016e89900b22319f45",
+    "crates/linewise-bootstrap/src/native_alignment_report.rs": "43e667e8ba5af67e3dfd3ea26bfce5361bea286d45a74da5dbba65fbbb2ef662",
+    "crates/linewise-bootstrap/src/processing_runtime.rs": "c236158704ff177e9ed440a6f665d065801dac19d0ee619cf99ff186a8f1aaa7",
+    "crates/linewise-bootstrap/src/processing_api.rs": "f4d20ed78e3407e623a3777012f35b6e723748dc9f99dec9d14d1e68df9c9724",
+    "crates/linewise-bootstrap/tests/native_alignment.rs": "9ea4c35a9f0a68b95701e0ce470fdecd99dd86a69faedfc34b472def2dfb6af8",
+    "apps/linewise_app/lib/src/workspace/alignment_review.dart": "57ec9fdc61c2401dbd6f49929dfcd870466dc5a48a09ba6d8d0875b9d08c9502",
+    "apps/linewise_app/lib/src/workspace/controller.dart": "d9020a650220e3f23edb11553248f155ee27a48ebbeee4928194a2403348aa69",
+    "apps/linewise_app/lib/src/workspace/processing_jobs.dart": "54056d003a1b13836a93b24105aa0549cd1d203c77ad81f819c9badef49831a2",
+    "apps/linewise_app/test/alignment_review_test.dart": "7065360c8cf8b598b41e1a25cc0574a1d44e05b5863be7ccf15d916a276e202b",
+    "apps/linewise_app/lib/src/pages/import_page.dart": "333bf93bfed1813936dace47362ca1c909d021d53a572cdbf3cbde1fbb220345",
+    "apps/linewise_app/test/processing_queue_test.dart": "43fa000ab835154644c7725dc9b3697a6332c8eac2332223b138be13c7b85397"
+  },
+  "preserved_failures": [
+    {
+      "path": "target/sentence-timing-review-core-20261023-01/tests-execution.json",
+      "actual_exit": 101,
+      "reason": "new mapping fixture used A. B!, which existing local rules correctly keep as initials; changed fixture only to A! B!, no production rule change"
+    },
+    {
+      "path": "target/alignment-review-dart-20261023-01/interruption.json",
+      "runner_exit": 1,
+      "reason": "widget test awaited real filesystem in fake async; explicit interruption, zero pass claims; only test assertion changed to existsSync"
+    }
+  ],
+  "receipts": [
+    "target/sentence-timing-review-core-20261023-02/execution.json",
+    "target/alignment-review-query-20261023-01/execution.json",
+    "target/alignment-review-dart-20261023-02/execution.json",
+    "target/alignment-review-dart-20261023-03/execution.json",
+    "target/alignment-review-headless-20261023-01/execution.json"
+  ],
+  "boundaries": {
+    "model_inference": false,
+    "http_requests": 0,
+    "new_client_package": false,
+    "formal_database_access": false,
+    "human_audition": false,
+    "candidate_audio_playback_added": false,
+    "confirmation_or_derived_course_added": false,
+    "progress": "63/65 unchanged; #21/#33 open"
+  }
+}

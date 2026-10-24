@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "recorded_at": "2026-10-22T09:38:53.8341074Z",
+  "status": "cuda_toolset_slash_normalization_and_existing_cache_preflight_passed",
+  "source": "scripts/prepare-windows-native.ps1",
+  "source_sha256": "887caa7da2f944613dae3901fcda1b34339816c76976e032da6a5d3875f9c661",
+  "change": "Normalize Resolve-Path ProviderPath slash form only before using CUDA root as CMake generator toolset.",
+  "regressions": [
+    {
+      "input": "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.4",
+      "actual_toolset": "cuda=C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4",
+      "matches_cache": true
+    },
+    {
+      "input": "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4",
+      "actual_toolset": "cuda=C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4",
+      "matches_cache": true
+    }
+  ],
+  "production_assignment_ast_evaluated": true,
+  "powershell_parse_errors": 0,
+  "diff_check_exit": 0,
+  "cache": {
+    "path": "target/native-cuda-worker-20261022-01/CMakeCache.txt",
+    "generator": "Visual Studio 17 2022",
+    "toolset": "cuda=C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.4",
+    "architecture": "89",
+    "cuda_flags": "--threads=1",
+    "flash_attention": "OFF",
+    "cuda_backend": "ON",
+    "static_link": "ON",
+    "msvc_runtime": "MultiThreaded",
+    "build_jobs": "/m:1"
+  },
+  "linked_worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+  "compile_sources": [
+    {
+      "path": "crates/linewise-media/native-whisper/CMakeLists.txt",
+      "sha256": "c41b355ca0e7e27247bb07d27ee2b5595fe40201936d7d8a9ea76c2b05cc2015",
+      "matches_linked_worker_receipt": true
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/worker.cpp",
+      "sha256": "250dafec2307ee905e69a9cf89c60c94fc87ab3cb542fa5bc658b4f746de4628",
+      "matches_linked_worker_receipt": true
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/shared_engine.hpp",
+      "sha256": "9105ef335452b565da15312c137f417e1e1e5b0232bc7a0bedf601e17f7a40d4",
+      "matches_linked_worker_receipt": true
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/gpu_backend.hpp",
+      "sha256": "3fef1d39903eba1aa1b47ab30fab6fc331c45f07d56d446cf72186bb9af0fa49",
+      "matches_linked_worker_receipt": true
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_session.hpp",
+      "sha256": "6e5ca5d1dac2a3f787b904d92b458620796348dc329e3e314a5387774d83964f",
+      "matches_linked_worker_receipt": true
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_response.hpp",
+      "sha256": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e",
+      "matches_linked_worker_receipt": true
+    }
+  ],
+  "package_plan": "validation/tasks/windows-gpu-package-plan-20261022.md",
+  "all_14_explicit_package_inputs_exist": true,
+  "onnx_runtime_locked_hash_passed": true,
+  "ort_sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0",
+  "vendor_archives": {
+    "ANGLE.7z": "e866f13e8d552348058afaafe869b1ed",
+    "mpv-dev-x86_64-20230924-git-652a1dd.7z": "a832ef24b3a6ff97cd2560b5b9d04cd8"
+  },
+  "cache_copy_performed": false,
+  "cmake_configure_or_build_performed": false,
+  "gui_or_sdk_build_performed": false,
+  "model_inference": false,
+  "formal_database_or_installation_modified": false,
+  "limitations": [
+    "Exact normalized toolset and compile-input identities were checked without invoking CMake; actual zero-recompile incremental behavior remains to be observed.",
+    "Existing GUI CMake cache belongs to the primary checkout and must not be copied; only the two independent verified vendor archives may be copied.",
+    "Cargokit and omp-setup may compile Rust; reusing the CUDA cache does not imply all GUI/Rust outputs are warm.",
+    "Default GUI uses application support workspace, so an isolated acceptance data root is still required."
+  ],
+  "committed": false
+}

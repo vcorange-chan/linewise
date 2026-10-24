@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Provider presets and free model IDs with visible save-check failures",
+  "behavior": [
+    "ModelID stays free text; switching providers clears prior model and stale discovery replies",
+    "Settings show provider/address/key/model-list steps and copyable shared console URL",
+    "failed and unverified check status/reason/code use theme.error; settings still saved",
+    "Ark obsolete model names removed; APIKey cannot use AK/SK ListFoundationModels control API, empty catalog points to console ModelID/ep-*",
+    "Claude official OpenAI-compatible endpoint and Bearer model discovery pagination; no pinned model",
+    "Claude compatibility ignores response_format; actual JSON suitability remains explicit save check, not asserted by listing"
+  ],
+  "frontend_checks": {
+    "actual_exit": 0,
+    "passed": 24,
+    "failed": 0,
+    "suites": [
+      "service_availability_test.dart",
+      "service_model_picker_test.dart",
+      "settings_initialization_test.dart",
+      "populated_viewport_test.dart"
+    ],
+    "log": "settings-guidance-tests-first.log"
+  },
+  "frontend_analysis": {
+    "actual_exit": 0,
+    "issues": 0,
+    "items": 5,
+    "log": "settings-guidance-analyze-first.log"
+  },
+  "frontend_format": {
+    "first_exit": 1,
+    "first_failure": "SDK telemetry cache mtime sandbox access denied after 0 formatting differences; preserved settings-guidance-format-first.failure.log",
+    "final_actual_exit": 0,
+    "files": 5,
+    "changed": 0,
+    "log": "settings-guidance-format-final.log"
+  },
+  "frontend_private_receipt": "C:/Users/1/Documents/OMP/working/windows-offline-20261022/settings-guidance-ui-20261022-01.json",
+  "provider_checks": {
+    "strict_clippy_exit": 0,
+    "model_catalog_contract": 13,
+    "failed": 0,
+    "execution": "target/windows-model-catalog-20261022-01/execution.json"
+  },
+  "openai_status": "No specific original error response supplied; documentation confirms current adapter sends JSON prompt/json_object and no temperature/max_tokens; do not claim the reported OpenAI failure fixed",
+  "real_user_model_api_requests": 0,
+  "packaged": false,
+  "installed": false
+}

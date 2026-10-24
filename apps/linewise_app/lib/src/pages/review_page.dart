@@ -118,7 +118,7 @@ class _ReviewPageState extends State<ReviewPage> {
               ],
             ),
             if (sentence['fallback_reason'] != null)
-              const Text('这句保留原文，请结合原音复查。'),
+              Text(sentence['fallback_reason'] as String),
             if (sentence['has_ungrounded'] == true)
               const Text('这句含尚未核对到原音的文字建议；采纳不会改变音频证据。'),
             Wrap(

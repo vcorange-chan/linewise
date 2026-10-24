@@ -9,24 +9,31 @@ use async_trait::async_trait;
 use linewise_app::{
     cancellation::CancellationToken,
     contract::CommandResult,
-    text_import::{LocalAlignmentRequest, ProcessTextRequest},
+    text_import::{
+        LocalAlignmentRequest, OfflineTextPolicy, ProcessTextRequest, SentenceBoundaryMedia,
+    },
     App,
 };
 use linewise_core::{
     cachekey::content_hash,
     native_stage::{
-        NativeAlignmentBinding, NativeFileRef, NativeStageOperation, NativeStageRequest,
+        NativeAlignmentBinding, NativeAlignmentEvaluation, NativeFileRef, NativeStageOperation,
+        NativeStageRequest,
     },
     ports::{NativeStageRepo, ProcessingQueueRepo},
     processing_queue::ProcessingJob,
 };
-use linewise_media::{alignment::parse_alignment_response, process::ProcessControl, wav};
+use linewise_media::{process::ProcessControl, wav};
 use linewise_providers::{
     transport::{DispatchCapability, RawProvider},
     NotSentCause, ProviderError,
 };
 use serde::{Deserialize, Serialize};
-use std::{io::Read, path::PathBuf, sync::Arc};
+use std::{
+    io::Read,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -35,11 +42,54 @@ pub struct NativeCtcConfig {
     pub job_root: PathBuf,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decode: Option<crate::speech::SourceDecodeConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic: Option<NativeVadConfig>,
+    /// Opt-in evidence reporting; absent historical commands remain strict.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evaluation: Option<linewise_core::native_stage::NativeAlignmentEvaluation>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeVadConfig {
+    pub model_path: PathBuf,
+    #[serde(default)]
+    pub policy: linewise_core::acoustic_boundary::BoundaryPolicy,
 }
 
 /// Import metadata only: never constructs an ORT Session or starts inference.
 /// Both transports call this leaf instead of duplicating model validation.
 pub fn inspection_command(value: &serde_json::Value) -> Result<Option<String>, String> {
+    if value.get("inspect_silero_model").is_some() {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Input {
+            path: PathBuf,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Command {
+            inspect_silero_model: Input,
+        }
+        let command: Command = serde_json::from_value(value.clone())
+            .map_err(|_| "silero_invalid_inspection_request")?;
+        #[cfg(feature = "factory-native-ctc")]
+        {
+            let inspected = linewise_media::ctc_onnx::inspect_silero_model(
+                &command.inspect_silero_model.path,
+                None,
+            )
+            .map_err(|error| error.code().to_owned())?;
+            return serde_json::to_string(&inspected)
+                .map(Some)
+                .map_err(|_| "silero_invalid_inspection_response".into());
+        }
+        #[cfg(not(feature = "factory-native-ctc"))]
+        {
+            let _ = command.inspect_silero_model.path;
+            return Err("silero_runtime_not_built".into());
+        }
+    }
     if value.get("inspect_alignment_model").is_none() {
         return Ok(None);
     }
@@ -90,6 +140,9 @@ pub(crate) fn admit_model(
         .alignment_model(request_id)
         .map_err(|e| e.to_string())?
     {
+        if saved.evaluation != config.evaluation {
+            return Err("native alignment evaluation policy changed".into());
+        }
         return stages
             .bind_alignment_model(request_id, envelope, &saved)
             .map(Some)
@@ -113,6 +166,26 @@ pub(crate) fn admit_model(
             .map_err(|e| e.to_string())?;
         Ok(None)
     };
+    if let Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { policy }) = config.evaluation {
+        policy.validate().map_err(str::to_owned)?;
+        if config.acoustic.is_none() {
+            return absent("alignment_model_unavailable");
+        }
+    }
+    if config.evaluation.is_some_and(|evaluation| {
+        !platform.is_some_and(|p| p.supports_alignment_evaluation_policy(evaluation))
+    }) {
+        return absent(
+            if matches!(
+                config.evaluation,
+                Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+            ) {
+                "alignment_runtime_unavailable"
+            } else {
+                "alignment_evaluation_unavailable"
+            },
+        );
+    }
     if let Some(reason) = unavailable {
         return absent(reason);
     }
@@ -120,15 +193,278 @@ pub(crate) fn admit_model(
         Ok(value) if value.validate() => value,
         _ => return absent("alignment_model_unavailable"),
     };
-    let recipe_hash = match platform.and_then(|p| p.alignment_recipe_hash().ok()) {
-        Some(value) => value,
-        None => return absent("alignment_runtime_unavailable"),
+    let recipe_hash =
+        match platform.and_then(|p| p.alignment_recipe_hash_for(config.evaluation).ok()) {
+            Some(value) => value,
+            None => return absent("alignment_runtime_unavailable"),
+        };
+    let acoustic_result = config
+        .acoustic
+        .as_ref()
+        .map(|config| {
+            if !platform.is_some_and(|platform| platform.supports_acoustic_boundaries()) {
+                return Err("native acoustic refinement is unavailable on this platform".into());
+            }
+            config.policy.validate().map_err(str::to_owned)?;
+            let model = file_ref(&config.model_path, control)?;
+            Ok::<_, String>(linewise_core::native_stage::NativeAcousticConfig {
+                model,
+                policy: config.policy,
+            })
+        })
+        .transpose();
+    let acoustic = match acoustic_result {
+        Ok(value) => value,
+        Err(_)
+            if matches!(
+                config.evaluation,
+                Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+            ) && !control.is_cancelled() =>
+        {
+            return absent("alignment_model_unavailable");
+        }
+        Err(error) => return Err(error),
     };
-    let binding = NativeAlignmentBinding { model, recipe_hash };
+    let binding = NativeAlignmentBinding {
+        model,
+        recipe_hash,
+        acoustic,
+        evaluation: config.evaluation,
+    };
     stages
         .bind_alignment_model(request_id, envelope, &binding)
         .map(Some)
         .map_err(|e| e.to_string())
+}
+
+const OFFLINE_ALIGNMENT_POLICY: &str = "offline-native-ctc-boundaries-v1";
+
+/// Stable configuration identity only. Model/runtime content is bound lazily
+/// when an actual sentence boundary needs alignment, never during ASR setup.
+pub(crate) fn offline_provider_identity(config: &NativeCtcConfig) -> Result<String, String> {
+    if config.model_path.as_os_str().is_empty()
+        || config.job_root.as_os_str().is_empty()
+        || config.decode.is_some()
+        || config.acoustic.is_some()
+        || matches!(
+            config.evaluation,
+            Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+        )
+    {
+        return Err(
+            "offline CTC requires a model and job root; decoded PCM is already sealed".into(),
+        );
+    }
+    let bytes = serde_json::to_vec(&(OFFLINE_ALIGNMENT_POLICY, config))
+        .map_err(|_| "invalid offline alignment configuration")?;
+    Ok(format!("local-offline-ctc-v1:{}", content_hash(&bytes)))
+}
+
+/// Construction never opens the model, runtime or PCM. A reliable ASR sentence
+/// plan can finish even when the optional CTC installation is unavailable.
+pub(crate) fn offline_provider(
+    app: &App,
+    job: &ProcessingJob,
+    config: &NativeCtcConfig,
+    platform: Option<Arc<dyn NativeAudioPlatform>>,
+) -> Result<Arc<dyn RawProvider>, String> {
+    Ok(Arc::new(OfflineCtcProvider {
+        identity: offline_provider_identity(config)?,
+        config: config.clone(),
+        job: job.clone(),
+        platform,
+        stages: app.native_stage_repo(),
+        queue: app.processing_queue_repo(),
+        cancellation: app.cancellation_token(),
+    }))
+}
+
+struct OfflineCtcProvider {
+    identity: String,
+    config: NativeCtcConfig,
+    job: ProcessingJob,
+    platform: Option<Arc<dyn NativeAudioPlatform>>,
+    stages: Arc<dyn NativeStageRepo>,
+    queue: Arc<dyn ProcessingQueueRepo>,
+    cancellation: CancellationToken,
+}
+impl OfflineCtcProvider {
+    fn delegate(
+        &self,
+        bytes: &[u8],
+        allow_bind: bool,
+    ) -> Result<Option<NativeCtcProvider>, ProviderError> {
+        let input: LocalAlignmentRequest = serde_json::from_slice(bytes)
+            .map_err(|_| not_sent("invalid offline alignment request"))?;
+        if input.operation != "align_text"
+            || input.audio_path.is_empty()
+            || input.source_hash.len() != 64
+            || !input.source_hash.bytes().all(|v| v.is_ascii_hexdigit())
+        {
+            return Err(not_sent("invalid offline alignment request"));
+        }
+        let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
+        let mut binding = self
+            .stages
+            .alignment_model(&self.job.command.request_id)
+            .map_err(|_| not_sent("native alignment admission unavailable"))?;
+        if binding.is_none() && !allow_bind {
+            return Ok(None);
+        }
+        if binding
+            .as_ref()
+            .is_some_and(|value| value.evaluation != self.config.evaluation)
+        {
+            return Err(not_sent("native alignment evaluation policy changed"));
+        }
+        let platform = self.platform.clone().ok_or_else(|| {
+            if allow_bind {
+                not_sent("alignment_runtime_unavailable")
+            } else {
+                ProviderError::Ambiguous {
+                    task_ref: self.job.command.request_id.clone(),
+                }
+            }
+        })?;
+        if self
+            .config
+            .evaluation
+            .is_some_and(|evaluation| !platform.supports_alignment_evaluation_policy(evaluation))
+        {
+            return Err(not_sent("alignment_evaluation_unavailable"));
+        }
+        if binding.is_none() {
+            if self.cancellation.is_cancelled() {
+                return Err(ProviderError::Cancelled);
+            }
+            // Unlike TXT import, transient absence is never a permanent
+            // alignment_unavailable binding or a completed reading response.
+            let model = file_ref(&self.config.model_path, &control).map_err(|_| {
+                if self.cancellation.is_cancelled() {
+                    ProviderError::Cancelled
+                } else {
+                    not_sent("alignment_model_unavailable")
+                }
+            })?;
+            let recipe_hash = platform
+                .alignment_recipe_hash_for(self.config.evaluation)
+                .map_err(|_| not_sent("alignment_runtime_unavailable"))?;
+            let envelope = self
+                .job
+                .command
+                .file_envelope
+                .as_deref()
+                .ok_or_else(|| not_sent("offline alignment file admission missing"))?;
+            let candidate = NativeAlignmentBinding {
+                model,
+                recipe_hash,
+                acoustic: None,
+                evaluation: self.config.evaluation,
+            };
+            if !candidate.validate() {
+                return Err(not_sent("invalid offline alignment binding"));
+            }
+            if self.cancellation.is_cancelled() {
+                return Err(ProviderError::Cancelled);
+            }
+            binding = Some(
+                self.stages
+                    .bind_alignment_model(&self.job.command.request_id, envelope, &candidate)
+                    .map_err(|_| not_sent("offline alignment admission changed"))?,
+            );
+        }
+        let binding = binding.ok_or_else(|| not_sent("offline alignment admission missing"))?;
+        let records = self
+            .stages
+            .list_for_job(&self.job.command.request_id)
+            .map_err(|_| not_sent("native alignment records unavailable"))?;
+        // A stopped artifact must remain recoverable with its exact original
+        // PCM reference even if installed model/runtime files have disappeared.
+        let pcm = if let Some(old) = records
+            .iter()
+            .rev()
+            .find(|record| record.key.stage_id == alignment_stage_id())
+        {
+            let NativeStageOperation::Align { pcm, .. } = &old.request.operation else {
+                return Err(not_sent("offline alignment stage changed"));
+            };
+            pcm.clone()
+        } else {
+            file_ref(Path::new(&input.audio_path), &control).map_err(|_| {
+                if self.cancellation.is_cancelled() {
+                    ProviderError::Cancelled
+                } else {
+                    not_sent("offline alignment PCM unavailable")
+                }
+            })?
+        };
+        if pcm.sha256 != input.source_hash || pcm.path != input.audio_path {
+            return Err(not_sent("native alignment PCM identity changed"));
+        }
+        Ok(Some(NativeCtcProvider {
+            identity: self.identity.clone(),
+            binding,
+            pcm,
+            job: self.job.clone(),
+            root: self.config.job_root.join("native"),
+            broker: format!(
+                "offline-ctc-v1:{}",
+                content_hash(
+                    &serde_json::to_vec(&(
+                        &self.job.command.request_id,
+                        &self.job.worker,
+                        self.job.generation
+                    ))
+                    .map_err(|_| not_sent("invalid native alignment execution"))?
+                )
+            ),
+            platform,
+            stages: self.stages.clone(),
+            queue: self.queue.clone(),
+            cancellation: self.cancellation.clone(),
+            strict_readiness: true,
+        }))
+    }
+}
+#[async_trait]
+impl RawProvider for OfflineCtcProvider {
+    fn identity(&self) -> &str {
+        &self.identity
+    }
+    fn capability(&self) -> DispatchCapability {
+        DispatchCapability::LocalReadOnly
+    }
+    async fn preflight_fresh_local(&self, bytes: &[u8]) -> Result<(), ProviderError> {
+        self.delegate(bytes, true)?
+            .ok_or_else(|| not_sent("offline alignment admission missing"))?
+            .preflight_fresh_local(bytes)
+            .await
+    }
+    async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        self.delegate(bytes, true)?
+            .ok_or_else(|| not_sent("offline alignment admission missing"))?
+            .send(task, bytes)
+            .await
+    }
+    async fn continue_local_chunks(
+        &self,
+        task: &str,
+        bytes: &[u8],
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        match self.delegate(bytes, false) {
+            Ok(Some(provider)) => provider.continue_local_chunks(task, bytes).await,
+            Ok(None) => None,
+            Err(error) => Some(Err(error)),
+        }
+    }
+    fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+        let input: LocalAlignmentRequest =
+            serde_json::from_slice(bytes).map_err(|_| "invalid saved offline alignment request")?;
+        crate::native_alignment_report::strict_payload(raw, &input, self.config.evaluation)
+    }
+}
+fn alignment_stage_id() -> String {
+    content_hash(b"native-text-align-onnx-v1")
 }
 
 struct NativeCtcProvider {
@@ -142,6 +478,7 @@ struct NativeCtcProvider {
     stages: Arc<dyn NativeStageRepo>,
     queue: Arc<dyn ProcessingQueueRepo>,
     cancellation: CancellationToken,
+    strict_readiness: bool,
 }
 fn not_sent(message: &str) -> ProviderError {
     ProviderError::NotSent {
@@ -188,7 +525,28 @@ impl NativeCtcProvider {
         if !model_available {
             return Ok(Some("alignment_model_unavailable"));
         }
-        if self.platform.alignment_recipe_hash().ok().as_deref()
+        if self.strict_readiness {
+            let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
+            let hash = linewise_media::checksum::file_sha256(
+                Path::new(&self.binding.model.path),
+                &control,
+            )
+            .map_err(|_| {
+                if self.cancellation.is_cancelled() {
+                    ProviderError::Cancelled
+                } else {
+                    not_sent("alignment_model_unavailable")
+                }
+            })?;
+            if hash != self.binding.model.sha256 {
+                return Ok(Some("alignment_model_changed"));
+            }
+        }
+        if self
+            .platform
+            .alignment_recipe_hash_for(self.binding.evaluation)
+            .ok()
+            .as_deref()
             != Some(self.binding.recipe_hash.as_str())
         {
             return Ok(Some("alignment_runtime_unavailable"));
@@ -205,10 +563,12 @@ impl NativeCtcProvider {
             return Err(not_sent("native alignment PCM identity changed"));
         }
         NativeStageRequest::new(
-            content_hash(b"native-text-align-onnx-v1"),
+            alignment_stage_id(),
             NativeStageOperation::Align {
                 pcm: self.pcm.clone(),
                 model: self.binding.model.clone(),
+                acoustic: self.binding.acoustic.clone(),
+                evaluation: self.binding.evaluation,
                 sentences: input.sentences,
                 language: input.language,
             },
@@ -263,7 +623,11 @@ impl RawProvider for NativeCtcProvider {
     }
     async fn preflight_fresh_local(&self, bytes: &[u8]) -> Result<(), ProviderError> {
         self.request(bytes)?;
-        self.fresh_unavailable()?;
+        if let Some(reason) = self.fresh_unavailable()? {
+            if self.strict_readiness {
+                return Err(not_sent(reason));
+            }
+        }
         Ok(())
     }
     async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
@@ -272,6 +636,9 @@ impl RawProvider for NativeCtcProvider {
             return Ok(raw);
         }
         if let Some(reason) = self.fresh_unavailable()? {
+            if self.strict_readiness {
+                return Err(not_sent(reason));
+            }
             return serde_json::to_vec(
                 &serde_json::json!({"status":"unsupported","subtitle":null,"reason":reason}),
             )
@@ -330,9 +697,93 @@ impl RawProvider for NativeCtcProvider {
     fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         let input: LocalAlignmentRequest =
             serde_json::from_slice(bytes).map_err(|_| "invalid saved alignment request")?;
-        parse_alignment_response(raw, &input.sentences, &input.language)
-            .map_err(|e| e.to_string())?;
-        Ok(raw.to_vec())
+        if matches!(
+            self.binding.evaluation,
+            Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+        ) {
+            let request = self
+                .request(bytes)
+                .map_err(|_| "sentence_boundary_v2_request_changed")?;
+            let records = self
+                .stages
+                .list_for_job(&self.job.command.request_id)
+                .map_err(|e| e.to_string())?;
+            let record = records
+                .iter()
+                .rev()
+                .find(|record| record.request == request);
+            let Some(record) = record else {
+                // A fresh no-dispatch capability observation is saved by the
+                // ordinary local executor, without fabricating a native stage.
+                // It cannot stand in for an unknown or completed native call.
+                let capability: linewise_media::alignment::AlignmentResponse =
+                    serde_json::from_slice(raw)
+                        .map_err(|_| "sentence_boundary_v2_saved_stage_missing")?;
+                if capability.status == linewise_media::alignment::AlignmentStatus::Unsupported
+                    && capability.subtitle.is_none()
+                    && matches!(
+                        capability.reason.as_deref(),
+                        Some(
+                            "alignment_model_unavailable"
+                                | "alignment_model_changed"
+                                | "alignment_runtime_unavailable"
+                        )
+                    )
+                {
+                    return Ok(raw.to_vec());
+                }
+                return Err("sentence_boundary_v2_saved_stage_missing".into());
+            };
+            let saved = self
+                .stages
+                .raw(&record.key)
+                .map_err(|e| e.to_string())?
+                .ok_or("sentence_boundary_v2_saved_original_missing")?;
+            if saved != raw {
+                return Err("sentence_boundary_v2_original_changed".into());
+            }
+            return crate::native_sentence_boundary_report::decode_saved(
+                &saved,
+                &input,
+                &self.binding,
+                record,
+            );
+        }
+        crate::native_alignment_report::strict_payload(raw, &input, self.binding.evaluation)
+    }
+}
+
+pub const OFFLINE_TEXT_FILE_OPERATION: &str = "process_offline_native_text_file";
+
+pub(crate) fn offline_text_identity() -> String {
+    OfflineTextPolicy::EnglishOfflineSentencesV1.processing_identity()
+}
+
+fn offline_text_policy(config: &NativeCtcConfig) -> Result<OfflineTextPolicy, String> {
+    match config.evaluation {
+        Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { policy }) => {
+            policy.validate().map_err(str::to_owned)?;
+            Ok(OfflineTextPolicy::EnglishSentenceBoundariesV2 { policy })
+        }
+        _ => Ok(OfflineTextPolicy::EnglishOfflineSentencesV1),
+    }
+}
+
+pub(crate) fn offline_text_identity_for(config: &NativeCtcConfig) -> Result<String, String> {
+    match offline_text_policy(config)? {
+        OfflineTextPolicy::EnglishOfflineSentencesV1 => Ok(offline_text_identity()),
+        policy => Ok(policy.processing_identity()),
+    }
+}
+
+pub(crate) fn offline_text_operation(config: &NativeCtcConfig) -> &'static str {
+    if matches!(
+        config.evaluation,
+        Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+    ) {
+        "process_offline_native_text_file_v2"
+    } else {
+        OFFLINE_TEXT_FILE_OPERATION
     }
 }
 
@@ -344,18 +795,66 @@ pub async fn import_text(
     platform: Arc<dyn NativeAudioPlatform>,
     now: i64,
 ) -> Result<CommandResult, String> {
+    import_text_mode(app, request, config, job, platform, now, false).await
+}
+
+pub async fn import_offline_text(
+    app: &mut App,
+    request: TextFileRequest,
+    config: NativeCtcConfig,
+    job: &ProcessingJob,
+    platform: Arc<dyn NativeAudioPlatform>,
+    now: i64,
+) -> Result<CommandResult, String> {
+    import_text_mode(app, request, config, job, platform, now, true).await
+}
+
+async fn import_text_mode(
+    app: &mut App,
+    request: TextFileRequest,
+    config: NativeCtcConfig,
+    job: &ProcessingJob,
+    platform: Arc<dyn NativeAudioPlatform>,
+    now: i64,
+    offline: bool,
+) -> Result<CommandResult, String> {
     app.check_cancelled().map_err(|e| e.to_string())?;
-    let mut accepted = crate::file_commands::accept(
-        app,
-        &request.idempotency_key,
-        (
-            linewise_core::processing_queue::ProcessingOperation::TextFile,
-            "process_native_text_file",
-        ),
-        &request,
-        &config,
-        now,
-    )?;
+    if !offline
+        && matches!(
+            config.evaluation,
+            Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+        )
+    {
+        return Err("sentence boundaries v2 requires explicit offline text processing".into());
+    }
+    let policy = offline_text_policy(&config)?;
+    let sentence_boundaries_v2 = matches!(
+        policy,
+        OfflineTextPolicy::EnglishSentenceBoundariesV2 { .. }
+    );
+    let mut accepted = if offline {
+        crate::file_commands::accept_with_reader(
+            app.file_command_reader(),
+            &offline_text_identity_for(&config)?,
+            &request.idempotency_key,
+            offline_text_operation(&config),
+            &request,
+            &config,
+            now,
+        )?
+    } else {
+        crate::file_commands::accept(
+            app,
+            &request.idempotency_key,
+            (
+                linewise_core::processing_queue::ProcessingOperation::TextFile,
+                "process_native_text_file",
+            ),
+            &request,
+            &config,
+            now,
+        )?
+    };
     // Success is published only after media completion, so replay needs no
     // model, source, JVM, runtime recipe or second native invocation.
     if let Some(result) = accepted.result.take() {
@@ -393,6 +892,12 @@ pub async fn import_text(
         .map_err(|e| e.to_string())?;
     if binding.is_none() && unavailable.is_none() {
         return Err("native model admission missing".into());
+    }
+    if binding
+        .as_ref()
+        .is_some_and(|binding| binding.evaluation != config.evaluation)
+    {
+        return Err("native alignment evaluation policy changed".into());
     }
     let broker = format!(
         "native-ctc-v1:{}",
@@ -487,57 +992,194 @@ pub async fn import_text(
             root,
             broker,
             platform,
-            stages,
+            stages: stages.clone(),
             queue: app.processing_queue_repo(),
             cancellation,
+            strict_readiness: false,
         }) as Arc<dyn RawProvider>
     });
-    let audio_duration_ms = pcm
+    let pcm_info = pcm
         .as_ref()
         .map(|p| {
-            wav::inspect(std::path::Path::new(&p.path))
-                .map(|i| i.duration_ms())
-                .map_err(|e| e.to_string())
+            if sentence_boundaries_v2 && file_ref(Path::new(&p.path), &control)? != *p {
+                return Err("decoded alignment PCM changed".to_owned());
+            }
+            wav::inspect(Path::new(&p.path)).map_err(|e| e.to_string())
         })
         .transpose()?;
+    let audio_duration_ms = pcm_info.as_ref().map(|info| {
+        if sentence_boundaries_v2 {
+            linewise_media::ctc_evaluation::duration_ms(info.frames, info.sample_rate_hz)
+        } else {
+            info.duration_ms()
+        }
+    });
     let _binding = accepted.bind(app)?;
-    app.process_text_with_alignment_policy(
-        ProcessTextRequest {
-            idempotency_key: request.idempotency_key,
-            source,
-            language: request.language,
-            audio_path: pcm.as_ref().map(|p| p.path.clone()).or_else(|| {
-                source_audio
-                    .as_ref()
-                    .map(|p| p.to_string_lossy().into_owned())
-            }),
-            audio_hash: pcm.as_ref().map(|p| p.sha256.clone()),
-            audio_duration_ms,
-        },
-        alignment,
-        now,
-        linewise_app::text_import::AlignmentFailurePolicy::PreserveNativeFailure,
-        |app, result| {
-            if app.course(&result.material_id)?.reading_only {
-                return Ok(());
-            }
-            let pcm = pcm
+    let process_request = ProcessTextRequest {
+        idempotency_key: request.idempotency_key,
+        source,
+        language: request.language,
+        audio_path: pcm.as_ref().map(|p| p.path.clone()).or_else(|| {
+            source_audio
                 .as_ref()
-                .ok_or_else(|| linewise_app::AppError::Invalid("aligned PCM missing".into()))?;
-            let source = source_audio.as_ref().ok_or_else(|| {
-                linewise_app::AppError::Invalid("sealed source audio missing".into())
-            })?;
-            attach_text_media(
-                app,
-                result,
-                std::path::Path::new(&pcm.path),
-                &pcm.sha256,
-                source,
-                &config.job_root.join("media"),
+                .map(|p| p.to_string_lossy().into_owned())
+        }),
+        audio_hash: pcm.as_ref().map(|p| p.sha256.clone()),
+        audio_duration_ms,
+    };
+    if sentence_boundaries_v2 {
+        let media = pcm
+            .as_ref()
+            .zip(pcm_info.as_ref())
+            .map(|(pcm, info)| SentenceBoundaryMedia {
+                pcm: linewise_app::playback::AuditionMedia {
+                    path: pcm.path.clone(),
+                    sha256: pcm.sha256.clone(),
+                    sample_rate_hz: info.sample_rate_hz,
+                    channels: info.channels,
+                    frames: info.frames,
+                },
+                source_media_path: source_audio
+                    .as_ref()
+                    .map(|p| p.to_string_lossy().into_owned()),
+            });
+        return app
+            .process_offline_text_with_policy_and_media(
+                process_request,
+                alignment,
+                policy,
+                media,
+                now,
             )
-            .map_err(linewise_app::AppError::Invalid)
+            .await
+            .map_err(|error| error.to_string());
+    }
+    let complete = |app: &App, result: &CommandResult| {
+        if app.course(&result.material_id)?.reading_only {
+            return Ok(());
+        }
+        let pcm = pcm
+            .as_ref()
+            .ok_or_else(|| linewise_app::AppError::Invalid("aligned PCM missing".into()))?;
+        let source = source_audio
+            .as_ref()
+            .ok_or_else(|| linewise_app::AppError::Invalid("sealed source audio missing".into()))?;
+        attach_text_media(
+            app,
+            result,
+            std::path::Path::new(&pcm.path),
+            &pcm.sha256,
+            source,
+            &config.job_root.join("media"),
+        )
+        .map_err(linewise_app::AppError::Invalid)?;
+        if binding
+            .as_ref()
+            .is_some_and(|binding| binding.acoustic.is_some())
+        {
+            attach_acoustic_ranges(app, result, stages.as_ref(), &job.command.request_id)
+                .map_err(linewise_app::AppError::Invalid)?;
+        }
+        Ok(())
+    };
+    let result = if offline {
+        app.process_offline_text_with_completion(process_request, alignment, now, complete)
+            .await
+    } else {
+        app.process_text_with_alignment_policy(
+            process_request,
+            alignment,
+            now,
+            linewise_app::text_import::AlignmentFailurePolicy::PreserveNativeFailure,
+            complete,
+        )
+        .await
+    };
+    result.map_err(|error| error.to_string())
+}
+
+fn attach_acoustic_ranges(
+    app: &App,
+    result: &CommandResult,
+    stages: &dyn NativeStageRepo,
+    request_id: &str,
+) -> Result<(), String> {
+    let records = stages.list_for_job(request_id).map_err(|e| e.to_string())?;
+    let record = records
+        .iter()
+        .rev()
+        .find(|record| {
+            record.state == linewise_core::native_stage::NativeStageState::Stopped
+                && matches!(record.request.operation, NativeStageOperation::Align { .. })
+                && record.artifact.is_some()
+        })
+        .ok_or("saved acoustic alignment missing")?;
+    let artifact = &record
+        .artifact
+        .as_ref()
+        .ok_or("saved alignment artifact missing")?
+        .file;
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    if file_ref(std::path::Path::new(&artifact.path), &control)? != *artifact {
+        return Err("saved acoustic alignment changed".into());
+    }
+    let raw = std::fs::read(&artifact.path).map_err(|_| "saved acoustic alignment unreadable")?;
+    let NativeStageOperation::Align {
+        pcm,
+        sentences,
+        language,
+        evaluation,
+        ..
+    } = &record.request.operation
+    else {
+        return Err("saved acoustic stage is not alignment".into());
+    };
+    let strict = crate::native_alignment_report::strict_payload(
+        &raw,
+        &LocalAlignmentRequest {
+            operation: "align_text".into(),
+            audio_path: pcm.path.clone(),
+            source_hash: pcm.sha256.clone(),
+            sentences: sentences.clone(),
+            language: language.clone(),
         },
-    )
-    .await
-    .map_err(|e| e.to_string())
+        *evaluation,
+    )?;
+    let response: linewise_media::alignment::AlignmentResponse =
+        serde_json::from_slice(&strict).map_err(|_| "saved acoustic alignment invalid")?;
+    let material = app
+        .material(&result.material_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("acoustic material missing")?;
+    if response.subtitle.as_ref() != Some(&material.raw) {
+        return Err("saved acoustic evidence differs from current material".into());
+    }
+    let boundaries = response
+        .acoustic_boundaries
+        .ok_or("saved acoustic ranges missing")?;
+    let mut assets = app
+        .media_assets(&result.material_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("acoustic audio assets missing")?;
+    let duration = assets
+        .contract
+        .source_pcm_samples
+        .saturating_mul(1000)
+        .div_ceil(u64::from(assets.contract.sample_rate_hz));
+    boundaries.validate(duration).map_err(str::to_owned)?;
+    let identity = crate::media::acoustic_media_identity(
+        app,
+        &result.material_id,
+        std::path::Path::new(&assets.raw_audio_path),
+        &control,
+    )?;
+    let NativeStageOperation::Align { pcm, .. } = &record.request.operation else {
+        return Err("saved acoustic stage is not alignment".into());
+    };
+    if identity.pcm_sha256 != pcm.sha256 {
+        return Err("saved acoustic PCM differs from attached audio".into());
+    }
+    assets.acoustic_media_identity = Some(identity);
+    assets.acoustic_boundaries = Some(boundaries);
+    app.register_media(&assets).map_err(|e| e.to_string())
 }

@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "checkpoint": 63,
+  "accepted": true,
+  "source_commit": "facdf8c9a24b3dbb6b92f15c10451f7ff6db8bd6",
+  "ffi_sha256": "f354292d45d5b7f00999f2628ad4685edefd9a7bd4771ecf7f37d14c458e30ca",
+  "evidence": "target/windows-gpu-offline-long-run-20261023-06",
+  "independent_evidence_audit": {
+    "schema_version": 1,
+    "actual_exit": 0,
+    "scope": "independent saved evidence and read-only SQLite; not a new GPU run",
+    "source_artifacts": {
+      "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-20261023-06-astro-close\\proof.json": "de95d21b07d05e101a4665c42fcd549326d79215bae7201fb9a957ffb67f71f1",
+      "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-20261023-06-astro-close\\long-close-armed.json": "8d5db988fce73cdf8883633fe586e1794b177e3a0e6e3ed98eb9a16ca34baad4",
+      "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-20261023-06-astro-close\\long-close-reopen-input.json": "547c5181850d584f721473663ce4031baf92a170f3eb8a6ede078e8ec0b49385",
+      "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-06\\logs\\astro-close\\execution.json": "68e762060bf1f577642cea2d0ab31d6c6caed8b507d5c80c33f15553bbb511ea",
+      "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-06\\logs\\astro-close\\closed-gui.json": "ad2e8532160fe3e38acf0d3b6eccfc5826447f14ae412f59201b3439eb8e4d6b",
+      "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-06\\logs\\astro-close-reopen\\immutable-asr-comparison.json": "ff00530c2b923af9ae25d3945ec13cce87ad0d082e27647659386983ca1bd06e",
+      "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-06\\logs\\astro-close-reopen\\after-reopen.json": "f13110222ad47775a67aabe5b0d2127eb050158e02ccb19f105d49d1c55131fb"
+    },
+    "model_runs": 0,
+    "build_runs": 0,
+    "formal_data_modified": false,
+    "original_outer_exit": 1,
+    "outer_failure": "stale prior GUI phase at cold supervisor startup",
+    "close_gui": {
+      "pid": 26044,
+      "actual_exit": 0,
+      "status": "armed",
+      "wm_close_messages_sent": 1,
+      "normal_exit_seconds": 1.2840167,
+      "native_close_completed": true,
+      "workspace_close": "completed"
+    },
+    "cold_gui": {
+      "pid": 30004,
+      "actual_exit": 0,
+      "exit_source": "original supervisor retained Process.ExitCode",
+      "status": "passed",
+      "inference_requested": false,
+      "import_admissions": 0,
+      "native_close_completed": true,
+      "workspace_close": "completed"
+    },
+    "no_cleanup_kills": true,
+    "native_exit_receipts": [
+      {
+        "start_token": "filetime:01dd62e36f1e36dd",
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-06\\runtime\\tools\\ffmpeg.exe",
+        "actual_exit": 0,
+        "pid": 31288
+      },
+      {
+        "start_token": "filetime:01dd62e37339bb81",
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-06\\runtime\\linewise-whisper-worker.exe",
+        "actual_exit": 1,
+        "pid": 5312
+      }
+    ],
+    "asr": {
+      "request_id": "01a16890-ce3d-73f6-ae24-a9769f49178c",
+      "next_index": 11,
+      "next_frame": 5280000,
+      "total_frames": 73722800,
+      "manifest": null,
+      "cancel_requested": 0,
+      "state": "needs_manual",
+      "no_new_raw_receipt_manifest_attempt_or_dispatch": true,
+      "counts": {
+        "processing_jobs": 2,
+        "materials": 1,
+        "sentences": 3,
+        "tasks": 2,
+        "task_dispatch": 2,
+        "dispatch_attempt_audit": 4,
+        "raw_responses": 1,
+        "native_stages": 2,
+        "asr_plans": 2,
+        "asr_chunks": 12
+      }
+    },
+    "outbox": {
+      "armed_original_save_playback_ids": [
+        "01a16890-efcc-77ff-ab53-5f7e6c0c9479"
+      ],
+      "closed_count": 3,
+      "startup_before_playback_identical": true,
+      "original_retry_same_uuid_and_payload_settled": true,
+      "remaining_files_unchanged": [
+        {
+          "name": "01a16891-14e5-7371-8ca3-ad8b9cae3490.json",
+          "bytes": 378,
+          "sha256": "7753020ba53a26fca3f9420cc20a048d227f4442e3d2626753c16fd036a1166d"
+        },
+        {
+          "name": "01a16891-14f2-7526-860d-e263ff5e80ca.json",
+          "bytes": 379,
+          "sha256": "84f3bfda52fe7bd9f64e2d568aa962c2fa13f35dc4fb08aa636686ebbda5cdf0"
+        }
+      ],
+      "remaining_count": 2
+    },
+    "sqlite": {
+      "user_version": 20,
+      "quick_check": [
+        "ok"
+      ],
+      "foreign_key_check": []
+    },
+    "source_artifacts_unchanged": true,
+    "process_absence_requires_companion_os_check": true
+  },
+  "independent_os_audit": {
+    "unknown": [],
+    "actual_exit": 0,
+    "owned_pids": [
+      {
+        "state": "absent",
+        "pid": 26044
+      },
+      {
+        "state": "absent",
+        "pid": 30004
+      },
+      {
+        "state": "absent",
+        "pid": 5312
+      },
+      {
+        "state": "absent",
+        "pid": 31288
+      }
+    ],
+    "models_started": 0,
+    "runtime_residuals": [],
+    "method": "Diagnostics.Process retained logs plus current exact PID absence and runtime path search",
+    "utc": "2026-10-23T11:45:59.7207409+00:00"
+  },
+  "inherited_cancel_and_crash_resume": "validation/windows-gpu-cancel-recovery-20261023-01.json",
+  "original_supervisor_status": "failed (exit 1); stale previous phase at cold startup; retained unchanged",
+  "scope": "GPU-active normal window close with concurrent playback and real pending save; cold reopen without ASR dispatch",
+  "limits": [
+    "Not proof that every historical UI freeze has the same cause",
+    "CTC/TXT timing and human audition remain open",
+    "No installation or publication"
+  ]
+}

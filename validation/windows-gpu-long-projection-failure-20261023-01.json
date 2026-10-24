@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "scope": "Actual GPU long resume03 failure and saved-prefix observer correction; not a passing long-course acceptance",
+  "gui_source_commit": "fb21e6cb9d04ed6262eef8c5254b8a166c96112f",
+  "production_dll_commit": "7acaac6f8f0133e50dfb8a80eeb9aef3859aa3d2",
+  "request_id": "01a16834-2fe6-7fb9-8fbb-f96181df34db",
+  "run_evidence": "target/windows-gpu-offline-long-run-20261023-03/execution.json",
+  "closed_snapshot": "target/windows-gpu-offline-long-run-20261023-03/closed-failed-snapshot.json",
+  "read_only_audit_sha256": "e7a71099675505bd2fff865e2cbffc14a2e9d1546995722cd3293fb06a7c3cfd",
+  "accepted_chunks": 94,
+  "accepted_audio_seconds": 2820,
+  "pending_chunks": [
+    94
+  ],
+  "original11_raw_and_receipts_unchanged": true,
+  "plan_hash_valid": true,
+  "full_asr_manifest_saved": false,
+  "course_completed": false,
+  "real_failure": {
+    "code": "invalid_segment_evidence",
+    "completed_native_raw_preserved": true,
+    "segment_index": 1,
+    "start_10ms": 700,
+    "end_10ms": 700,
+    "utf8_valid": true,
+    "neighbor_outer_range_ms": [
+      0,
+      12000
+    ],
+    "cause_of_whisper_zero_duration": "Not established"
+  },
+  "runner_failure": {
+    "actual_exit": 1,
+    "cleanup_termination": true,
+    "cause": "Observer incorrectly required row count equal accepted cursor; one saved unaccepted row at the cursor is legitimate",
+    "observed_live_playback_samples": 15,
+    "original_gui_catch_saved": false
+  },
+  "observer04_model_free_checks": {
+    "source_sha256": "6b9549d67cde9653af13b7489bcee9d17314036fac4e1a307f04b3e5396a3f9f",
+    "test_sha256": "68341fce692c32888c7863599962cf8ecd706be738536820504b0c5fbc8b95b0",
+    "checks": 5,
+    "actual_exit": 0,
+    "cases": [
+      "actual94accepted_plus_pending94",
+      "normal_prefix",
+      "hole_rejected",
+      "accepted_after_cursor_rejected",
+      "duplicate_pending_rejected"
+    ],
+    "new_inference": false
+  },
+  "unchanged": [
+    "61/65 progress",
+    "published cloud version",
+    "original job identity/raw/receipts",
+    "strict CTC threshold",
+    "formal user database"
+  ],
+  "next": "Validate local zero-duration segment projection and native continuation; use new versioned worker identity for new tasks. Preserve old partial plan without cross-UUID migration."
+}

@@ -1,0 +1,150 @@
+{
+  "date": "2026-10-20",
+  "status": "fixed_main_merged_isolated_and_targeted_dart_and_rust_checks_passed",
+  "worktree": "D:\\Projects\\Linewise-integration-20261020",
+  "branch": "codex/native-integration-20261020",
+  "previous_integration_head": "67c45e9",
+  "fixed_main_commit": "060f41df275a4a22a7cd433349f8d92eda763e85",
+  "validated_merge_commit": "b1c5eb341085310d998e80b655081278978c7216",
+  "merge_parents": [
+    "67c45e9a67fe6e057e0bf1ae26837d0ec6c05ecb",
+    "060f41df275a4a22a7cd433349f8d92eda763e85"
+  ],
+  "actual_merge_conflicts": [
+    "PROGRESS.md"
+  ],
+  "conflict_resolution": "Kept current main 55/65 and historical records, with explicit uninstalled schema20 integration boundary. DEVELOPMENT retained the independent-tree notice and latest main handoff.",
+  "auto_merged_shared_paths": [
+    "apps/linewise_app/lib/src/pages/settings_page.dart",
+    "apps/linewise_app/lib/src/workspace/controller.dart",
+    "apps/linewise_app/test/processing_queue_test.dart"
+  ],
+  "package_config": {
+    "path": "apps/linewise_app/.dart_tool/package_config.json",
+    "linewise_app_root_uri": "../",
+    "resolved_root": "file:///D:/Projects/Linewise-integration-20261020/apps/linewise_app/",
+    "points_to_integration_tree": true,
+    "pub_get_needed": false
+  },
+  "checks": {
+    "flutter_test_files": [
+      "test/processing_queue_test.dart",
+      "test/settings_controller_test.dart",
+      "test/settings_initialization_test.dart",
+      "test/private_file_picker_test.dart"
+    ],
+    "passed": 62,
+    "failed": 0,
+    "skipped": 0,
+    "test_actual_exit": 0,
+    "analysis_items": 8,
+    "analysis_actual_exit": 0,
+    "wrapper_actual_exit": 0,
+    "original_exec_session": 5275,
+    "started_utc": "2026-10-20T11:51:42.4648038Z",
+    "finished_utc": "2026-10-20T11:52:21.3736346Z",
+    "protected_inputs": 11,
+    "changed_inputs": []
+  },
+  "evidence_root": "target/integration-sync-20261020-02",
+  "evidence": [
+    {
+      "path": "target/integration-sync-20261020-02/inputs-before.json",
+      "bytes": 1497,
+      "sha256": "7907b95eb8221d6be6e5f6cc80896b8a62cfee605c74892b54bc0f0ca0fa834b"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/inputs-after.json",
+      "bytes": 1476,
+      "sha256": "2a4912fe9e3f6036e6e9ac2823e7f6bc87ef72a7a30c6812a84a00ad6701cf90"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/flutter-tests.log",
+      "bytes": 11881,
+      "sha256": "6e81db3a98b66303daada0f6635a5a7eecf16952b64456a12cf344895adaec6f"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/flutter-analyze.log",
+      "bytes": 99,
+      "sha256": "2da085230336113a1e26d491f5bd13b5cdff919663ada9bd2f9b76d6287b23cb"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/actual-exits.json",
+      "bytes": 162,
+      "sha256": "5f013ba0c0dfe8be4f1b3f70dc9f3c84f61dff79fb300b01b1ba79923e238eea"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/run.ps1",
+      "bytes": 1528,
+      "sha256": "bfced67b17727fbe091345a3d0789457c922a842464bdc951b87fecbc9221ab2"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/rust-runtime-alignment.log",
+      "bytes": 3706,
+      "sha256": "7017ed9177d66085c9da689c734dee6548ed35a0d274a0f746e0e132a81b0840"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/rust-runtime-alignment-exit.json",
+      "bytes": 163,
+      "sha256": "26ba6ddbf9f4c13effcc36120a5b3813c63c4fb636bae1882c5b291da6cb6585"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/rust-runtime-alignment-clippy.log",
+      "bytes": 822,
+      "sha256": "0d9f7ae710132944d3eef7bf61b6f21fb690a0b4ac3368441f48fc7dfbc05cb9"
+    },
+    {
+      "path": "target/integration-sync-20261020-02/rust-runtime-alignment-clippy-exit.json",
+      "bytes": 77,
+      "sha256": "19552e88491ce25e4b6ced2e5f71e375b087e9d4f0ba8c574a7c82912f83eaa6"
+    }
+  ],
+  "native_model_evidence_carried": {
+    "natural_ctc": "20.16-second natural material failed confidence policy; three-sentence original reading draft retained, no word timing published.",
+    "controlled_ctc_silero": "Historical synthetic 6.763-second/48.144-second samples passed; not rerun or extended to natural audio.",
+    "whisper": "Historical single attempt recognized 15 words and published zero word timings; no new inference or word-timing claim."
+  },
+  "release_boundary": {
+    "installed_windows_and_android": "d98d7b57",
+    "app_built": false,
+    "app_installed": false,
+    "main_worktree_modified": false,
+    "formal_user_database_opened": false,
+    "models_run": false,
+    "external_services_called": false,
+    "sdk_or_gradle_run": false,
+    "schema20_user_upgrade_exercised": false,
+    "rust_combined_regression_repeated": false,
+    "progress_completed": 55,
+    "progress_total": 65,
+    "progress_increment": 0
+  },
+  "limits": [
+    "Four host Dart files and related analysis only, using controlled ports rather than actual native model or packaged-client execution.",
+    "Integration uses schema20; do not open or upgrade the formal user database or modify its user_version for rollback.",
+    "The current fixed main runtime-failure diagnostic is merged, but this batch does not prove the earlier real-session worker failure root cause.",
+    "Latest combined Rust/native entry tests and a new same-source preview package/device run remain separate follow-up work."
+  ],
+  "rust_followup": {
+    "source_commit": "37e7a0aaf6aa5d585128b84e85d911550cf269cb",
+    "test_actual_exit": 0,
+    "native_alignment": {
+      "passed": 8,
+      "failed": 0,
+      "scope": "Declared alignment outcomes through controlled NativeAudioPlatform, actual queue/SQLite/media IO; no ORT/JNI/model inference."
+    },
+    "processing_runtime": {
+      "passed": 18,
+      "failed": 0
+    },
+    "strict_clippy_actual_exit": 0,
+    "features": "factory-http,factory-media,factory-sqlite",
+    "tests": [
+      "native_alignment",
+      "processing_runtime"
+    ],
+    "log": "target/integration-sync-20261020-02/rust-runtime-alignment.log",
+    "clippy_log": "target/integration-sync-20261020-02/rust-runtime-alignment-clippy.log",
+    "new_app_package_or_device_acceptance": false
+  }
+}

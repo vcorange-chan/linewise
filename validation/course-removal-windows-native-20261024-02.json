@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-23T16:21:26.7711612+00:00",
+  "source_commit": "b51dd08",
+  "baseline": "63/65",
+  "actual_exit": 0,
+  "build": "target/course-management-sdk-b51dd08-20261024-02/execution.json",
+  "supervisor": {
+    "schema_version": 1,
+    "source_commit": "b51dd087ab4d7372ec47ff939b7dddf52606a9cb",
+    "started_utc": "2026-10-24T02:20:02.2402143+10:00",
+    "private_root": "D:\\Projects\\Linewise-integration-20261020\\target\\course-management-native-b51dd08-20261024-02",
+    "inputs": {
+      "executable": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise_app.exe",
+        "bytes": 92160,
+        "sha256": "632439de6ebe57915dc78a091bb97e4680943c7d944ca1905ca0e80a81776c7d"
+      },
+      "ffi": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise_ffi.dll",
+        "bytes": 14978560,
+        "sha256": "fa9d4840d0a2ce52ab357650ab4fabadbf81f45e2748c7fe35ce8d88e13d1268"
+      },
+      "aot": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\data\\app.so",
+        "bytes": 7766920,
+        "sha256": "61db78694f611f634cc39ff05682a9f13a456af6f15c4bfd5fe255c63db15646"
+      },
+      "video": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\course-management-fixture-20261024-01\\video-clock-3s.mp4",
+        "bytes": 104820,
+        "sha256": "a6bbd77f84bf10c78d83b67fab115c8fb170b313466a269e563208f713cf0822"
+      },
+      "ffmpeg": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime\\tools\\ffmpeg.exe",
+        "bytes": 124936704,
+        "sha256": "eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85"
+      },
+      "ffprobe": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-04\\runtime\\tools\\ffprobe.exe",
+        "bytes": 124771840,
+        "sha256": "134e48dd2f1590ea429db1fff01dc72fef090ca80d098d582b6f027d4c091c98"
+      }
+    },
+    "phases": [
+      {
+        "phase": "first",
+        "started_utc": "2026-10-24T02:20:02.2620802+10:00",
+        "pid": 37080,
+        "process_start": "2026-10-23T16:20:02.2927394Z",
+        "actual_exit": 0,
+        "timed_out": false,
+        "elapsed_seconds": 11.9784577,
+        "finished_utc": "2026-10-24T02:20:14.3051958+10:00"
+      },
+      {
+        "phase": "reopen",
+        "started_utc": "2026-10-24T02:20:14.6786498+10:00",
+        "pid": 25872,
+        "process_start": "2026-10-23T16:20:14.6831585Z",
+        "actual_exit": 0,
+        "timed_out": false,
+        "elapsed_seconds": 5.599264,
+        "finished_utc": "2026-10-24T02:20:20.2996041+10:00"
+      }
+    ],
+    "actual_exit": 0,
+    "error": null,
+    "scope": "Private real Flutter/FFI/MediaKit lifecycle and exact file checks; synthetic loopback text service, no external keys or inference",
+    "human_listening": false,
+    "formal_data_access": false,
+    "installed": false,
+    "proof": "D:\\Projects\\Linewise-integration-20261020\\target\\course-management-native-b51dd08-20261024-02\\proof.json",
+    "proof_sha256": "023659b4d94da981672e6a225574af9a6d4fc8c4291ea1b2ea853e1f864133ff",
+    "finished_utc": "2026-10-24T02:20:20.6721715+10:00"
+  },
+  "first": {
+    "pid": 37080,
+    "actual_playback": {
+      "audio_clock_ms": [
+        120,
+        162
+      ],
+      "video_width": 320,
+      "video_height": 240,
+      "source_path": "D:\\Projects\\Linewise-integration-20261020\\target\\course-management-native-b51dd08-20261024-02\\linewise.sqlite.inputs\\01a1698f-ffc2-7413-a5b6-63b70e1924af\\media\\a69ce6cb8eb6e214d39b6b2623ca9a15246e500bf728e17377035ed737179533-1792772407489626200\\source.mp4"
+    },
+    "target_learning_existed": true,
+    "removal": {
+      "cleanup_pending": 0,
+      "effect": "deleted_local",
+      "replayed": false,
+      "request": {
+        "material_id": "8486d8cb636dc0368ea6d3611de1f603e0ea4fe6764e3303c7fc161f3af8588a",
+        "now_ms": 1792772413052,
+        "request_id": "01a16990-167d-7ccb-ab20-0e324c7fde8c"
+      },
+      "retained_shared_evidence": true,
+      "retained_unowned_files": 0,
+      "retired_request_ids": [
+        "01a1698f-ffc2-7413-a5b6-63b70e1924af",
+        "01a16990-1034-7da1-be76-2a6162c18777",
+        "01a16990-1063-7680-9eff-6a535ebc1cf6",
+        "01a16990-11fd-70f5-b4bb-a38aecfc5922",
+        "01a16990-168c-7073-96e1-8d47fab23f54"
+      ]
+    },
+    "owned_media_after": [
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\course-management-native-b51dd08-20261024-02\\linewise.sqlite.inputs\\01a1698f-ffc2-7413-a5b6-63b70e1924af\\media\\a69ce6cb8eb6e214d39b6b2623ca9a15246e500bf728e17377035ed737179533-1792772407456460400/raw.wav",
+        "exists": false
+      },
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\course-management-native-b51dd08-20261024-02\\linewise.sqlite.inputs\\01a1698f-ffc2-7413-a5b6-63b70e1924af\\media\\a69ce6cb8eb6e214d39b6b2623ca9a15246e500bf728e17377035ed737179533-1792772407456460400/clean.wav",
+        "exists": false
+      },
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\course-management-native-b51dd08-20261024-02\\linewise.sqlite.inputs\\01a1698f-ffc2-7413-a5b6-63b70e1924af\\media\\a69ce6cb8eb6e214d39b6b2623ca9a15246e500bf728e17377035ed737179533-1792772407489626200\\source.mp4",
+        "exists": false
+      }
+    ],
+    "remaining_local_requests": [],
+    "source_hashes_unchanged": true,
+    "retained_course_id": "77ee132d3ffbd753fbc3ac232f32893d9269f2b82778f1c89433b08b5d529053",
+    "fixture_calls": 2,
+    "errors": [],
+    "normal_shell_close": "completed"
+  },
+  "reopen": {
+    "pid": 25872,
+    "no_resurrection": true,
+    "additional_fixture_calls": 0,
+    "errors": [],
+    "normal_shell_close": "completed"
+  },
+  "previous_incomplete_proof": "validation/course-removal-bookmark-fence-20261024-01.json",
+  "scope": "Actual Windows Flutter/FFI/MediaKit with local synthetic text responses and real FFmpeg/media files; no model inference, vendor acceptance or human listening",
+  "not_claimed": [
+    "Android actual deletion run",
+    "Normal-main package/install/publication of this fix",
+    "OS WM_CLOSE measurement: close uses real normal Shell handler via framework entry",
+    "Natural TXT alignment acceptance"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-10-22T11:45:09.0442367+00:00",
+  "source_base": "114dc9d",
+  "scope": "Explicit developer GUI target only; production package0e27205e remains unchanged",
+  "files": [
+    {
+      "path": "apps/linewise_app/tool/windows_gpu_offline_import_validation.dart",
+      "sha256": "04d02190096ba230dd03a10ec9aa27ad9e44540922fe1e082fe35dc919db1768"
+    },
+    {
+      "path": "apps/linewise_app/tool/windows_gpu_offline_recovery_validation.dart",
+      "sha256": "d03a2c88ef06a81e6af2929b7e947496fe6732a5ef9ddc7d7269aed6b22384e0"
+    },
+    {
+      "path": "apps/linewise_app/test/windows_gpu_offline_recovery_validation_test.dart",
+      "sha256": "2159bf521f587b0c808a34aa7e3de68235242a03e0d1d8d348e62a87fa7a53df"
+    }
+  ],
+  "phases": [
+    "cancel-first",
+    "cancel-reopen",
+    "crash-first",
+    "crash-resume"
+  ],
+  "checks": {
+    "format": {
+      "actual_exit": 0,
+      "files": 3
+    },
+    "targeted_tests": {
+      "actual_exit": 0,
+      "passed": 6,
+      "failed": 0,
+      "includes_original_import_checks": 2,
+      "new_recovery_checks": 4
+    },
+    "analyze": {
+      "actual_exit": 0,
+      "issues": 0,
+      "earlier_info": "One missing-if-braces info corrected, no behavior change"
+    }
+  },
+  "behavior": [
+    "Reuse real Settings/import/ShellPage/FFI and original UUID/revision action buttons",
+    "Terminal Cancelled is not resumable",
+    "Crash first waits for external runner, does not replace crash with orderly close",
+    "Crash resume preserves live WAL and requires actual Interrupted projection before one real Resume",
+    "Audit actual queries/replies/writes; no generated ASR/course result",
+    "Protocol evidence and course quality are recorded separately; NeedsManual after ASR is not course completion",
+    "Original first/reopen guards and behavior retained"
+  ],
+  "pending": [
+    "Build developer target once and run fixed packaged native DLL/worker with actual75s natural GPU input",
+    "External readonly SQLite observer must confirm committed prefix and exact process incarnations before action",
+    "Compare all old prefix receipts/raw hashes/plan identities and new suffix receipts after actual recovery"
+  ],
+  "exclusions": [
+    "Not an actual cancel/crash/model acceptance receipt",
+    "No production logic, installed app, formal workspace, CTC quality gate or release package changed"
+  ],
+  "progress": {
+    "cumulative": "60/65",
+    "published": "59/65",
+    "closed_checkpoints": []
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "scope": "Development evidence SHA256 includes empty lock files; no production behavior change",
+  "checks": {
+    "path": "target\\dev-file-hash-20261023-01\\execution.json",
+    "sha256": "236c4e2be73792192129d630e51a40eab1654c6e7abfe364005607c92da72fe2",
+    "steps": [
+      {
+        "name": "pub-offline",
+        "executable": "D:\\flutter\\bin\\flutter.bat",
+        "arguments": [
+          "pub",
+          "get",
+          "--offline"
+        ],
+        "started_utc": "2026-10-23T11:06:16.8305972Z",
+        "finished_utc": "2026-10-23T11:06:27.8159041Z",
+        "exit_code": 0
+      },
+      {
+        "name": "format",
+        "executable": "D:\\flutter\\bin\\dart.bat",
+        "arguments": [
+          "format",
+          "tool/windows_gpu_offline_import_validation.dart",
+          "test/windows_gpu_offline_file_hash_test.dart"
+        ],
+        "started_utc": "2026-10-23T11:06:27.9187358Z",
+        "finished_utc": "2026-10-23T11:06:28.9000057Z",
+        "exit_code": 0
+      },
+      {
+        "name": "targeted-tests",
+        "executable": "D:\\flutter\\bin\\flutter.bat",
+        "arguments": [
+          "test",
+          "--no-pub",
+          "test/windows_gpu_offline_file_hash_test.dart",
+          "test/windows_gpu_offline_import_validation_test.dart",
+          "test/windows_gpu_offline_recovery_validation_test.dart",
+          "test/windows_gpu_offline_long_validation_test.dart"
+        ],
+        "started_utc": "2026-10-23T11:06:28.9000057Z",
+        "finished_utc": "2026-10-23T11:06:37.0600196Z",
+        "exit_code": 0
+      },
+      {
+        "name": "targeted-analyze",
+        "executable": "D:\\flutter\\bin\\flutter.bat",
+        "arguments": [
+          "analyze",
+          "--no-pub",
+          "tool/windows_gpu_offline_import_validation.dart",
+          "tool/windows_gpu_offline_recovery_validation.dart",
+          "tool/windows_gpu_offline_long_validation.dart",
+          "test/windows_gpu_offline_file_hash_test.dart",
+          "test/windows_gpu_offline_import_validation_test.dart",
+          "test/windows_gpu_offline_recovery_validation_test.dart",
+          "test/windows_gpu_offline_long_validation_test.dart"
+        ],
+        "started_utc": "2026-10-23T11:06:37.0620312Z",
+        "finished_utc": "2026-10-23T11:06:44.2892045Z",
+        "exit_code": 0
+      },
+      {
+        "name": "format-check",
+        "executable": "D:\\flutter\\bin\\dart.bat",
+        "arguments": [
+          "format",
+          "--output=none",
+          "--set-exit-if-changed",
+          "tool/windows_gpu_offline_import_validation.dart",
+          "test/windows_gpu_offline_file_hash_test.dart"
+        ],
+        "started_utc": "2026-10-23T11:06:44.2892045Z",
+        "finished_utc": "2026-10-23T11:06:45.1319425Z",
+        "exit_code": 0
+      }
+    ]
+  },
+  "tests_passed": 23,
+  "new_known_vector_and_file_cases": 4,
+  "analyze_files": 7,
+  "files": [
+    {
+      "path": "apps/linewise_app/tool/windows_gpu_offline_import_validation.dart",
+      "sha256": "594d7d8d70b1ef2b70af5597a3ecbf9cea0b5e373e1805dc4a9a612b4cc23cf9"
+    },
+    {
+      "path": "apps/linewise_app/test/windows_gpu_offline_file_hash_test.dart",
+      "sha256": "b5c3302127f517097523a1935dd02cabb1c9c85607bc034b6e71feec73224f24"
+    },
+    {
+      "path": "apps/linewise_app/pubspec.yaml",
+      "sha256": "9fbea45d3928d9763f3d89e0195f9746cc8ee679c526a20e424b70a407de00d6"
+    },
+    {
+      "path": "apps/linewise_app/pubspec.lock",
+      "sha256": "9233a7245d2513fafa9ad41daf9ff8686a3436b002e23fbfb134029fe9037286"
+    }
+  ],
+  "dependency": "Only dev crypto3.0.7; cached version and package digest unchanged",
+  "model_runs": 0,
+  "new_aot_build": false,
+  "old_failed_evidence_unchanged": true
+}

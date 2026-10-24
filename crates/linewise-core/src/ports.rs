@@ -15,6 +15,41 @@ impl std::fmt::Display for StorageError {
 }
 impl std::error::Error for StorageError {}
 
+/// One explicit derived course. Source reports, drafts and previous courses
+/// remain untouched; the receipt records the selected, possibly partial plan.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TimingCoursePublicationReceipt {
+    pub request: crate::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    pub plan: crate::sentence_timing_course::SentenceTimingCoursePlan,
+    pub material_id: String,
+}
+
+pub struct TimingCoursePublicationMutation {
+    pub request: crate::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    pub plan: crate::sentence_timing_course::SentenceTimingCoursePlan,
+    pub expected_confirmations:
+        Vec<crate::sentence_timing_confirmation::SentenceTimingConfirmation>,
+    pub material: Material,
+    pub analyses: Vec<crate::execution::SentenceAnalysis>,
+    pub media: crate::execution::MediaAssets,
+    pub result: Vec<u8>,
+}
+
+/// Finish the existing native text request, retaining full source and any
+/// playable excerpt together. No manual confirmation grants are involved.
+pub struct NativeSentenceCourseMutation {
+    pub request_id: String,
+    pub fingerprint: String,
+    pub service_identity: String,
+    pub reading: crate::execution::ReadingDraft,
+    pub course: Option<Material>,
+    pub analyses: Vec<crate::execution::SentenceAnalysis>,
+    pub media: Option<crate::execution::MediaAssets>,
+    pub provenance: Option<crate::execution::NativeSentenceCourseProvenance>,
+    pub result: Vec<u8>,
+}
+
 /// CheckpointRepo 的派发子协议；save/响应存储必须原子且持久。
 pub trait CheckpointRepo: Send + Sync {
     fn latest(&self, task_id: &str) -> Result<Option<Checkpoint>, StorageError>;
@@ -39,6 +74,33 @@ pub trait CheckpointRepo: Send + Sync {
 }
 
 pub trait MaterialRepo: Send + Sync {
+    fn course_provenance(
+        &self,
+        _material_id: &str,
+    ) -> Result<Option<crate::execution::NativeSentenceCourseProvenance>, StorageError> {
+        Ok(None)
+    }
+    fn commit_native_sentence_course(
+        &self,
+        _mutation: &NativeSentenceCourseMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Permanent deletion receipt is checked before touching today's course/files.
+    fn course_removal(
+        &self,
+        _request: &crate::course_deletion::RemoveMyCourseRequest,
+    ) -> Result<Option<crate::course_deletion::CourseRemovalOutcome>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Atomically remove this local course and its own learning data. File IO is
+    /// deferred to the existing exact-file cleanup manifest, never a directory wipe.
+    fn remove_my_course(
+        &self,
+        _mutation: &crate::course_deletion::CourseRemovalMutation,
+    ) -> Result<crate::course_deletion::CourseRemovalOutcome, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn display_name(&self, _id: &str) -> Result<Option<String>, StorageError> {
         Ok(None)
     }
@@ -53,6 +115,38 @@ pub trait MaterialRepo: Send + Sync {
         &self,
         mutation: &crate::execution::SentenceReviewMutation,
     ) -> Result<Vec<u8>, StorageError>;
+    /// Append an explicit listening decision and its immutable command receipt
+    /// atomically. It never changes the source course or strict word evidence.
+    fn commit_sentence_timing_confirmation(
+        &self,
+        _mutation: &crate::sentence_timing_confirmation::TimingConfirmationMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Full immutable history in commit order, including later rejections.
+    fn sentence_timing_confirmations(
+        &self,
+        _source_request_id: &str,
+    ) -> Result<Vec<crate::sentence_timing_confirmation::SentenceTimingConfirmation>, StorageError>
+    {
+        Err(StorageError::Unsupported)
+    }
+    /// Material, selected sentence rows, analysis, original audio reference and
+    /// permanent command receipt must become visible together.
+    fn commit_confirmed_timing_course(
+        &self,
+        _mutation: &TimingCoursePublicationMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Read a permanent publication before touching present source files or
+    /// current confirmations. Reusing its UUID for changed input is a conflict.
+    fn get_confirmed_timing_course(
+        &self,
+        _request: &crate::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    ) -> Result<Option<Vec<u8>>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn put_reading(&self, draft: &crate::execution::ReadingDraft) -> Result<String, StorageError>;
     fn get_reading(&self, id: &str)
         -> Result<Option<crate::execution::ReadingDraft>, StorageError>;
@@ -80,6 +174,18 @@ pub trait MaterialRepo: Send + Sync {
     ) -> Result<Option<crate::execution::MediaAssets>, StorageError>;
     fn save_media_assets(&self, assets: &crate::execution::MediaAssets)
         -> Result<(), StorageError>;
+    /// Publish an original-text/original-audio fallback as one durable change.
+    /// A concurrent review/media change or learned scoring baseline must not
+    /// be overwritten. Backends without this atomic capability stay strict.
+    fn commit_original_media_fallback(
+        &self,
+        _expected: &crate::execution::MaterialReviewSnapshot,
+        _expected_media: &crate::execution::MediaAssets,
+        _analyses: &[crate::execution::SentenceAnalysis],
+        _original_media: &crate::execution::MediaAssets,
+    ) -> Result<(), StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn put(&self, material: &Material) -> Result<String, StorageError>;
     fn get(&self, id: &str) -> Result<Option<Material>, StorageError>;
     fn list(&self) -> Result<Vec<Material>, StorageError>;
@@ -407,6 +513,17 @@ pub trait ProcessingQueueRepo: Send + Sync {
         }
         self.enqueue(job, capacity)
     }
+    /// Default filenames are allocated uniquely by the storage admission transaction.
+    /// Explicit custom labels continue through enqueue_named unchanged.
+    fn enqueue_default_named(
+        &self,
+        _job: &crate::processing_queue::NewProcessingJob,
+        _capacity: Option<u64>,
+        _default_display_name: &str,
+        _material_id: Option<&str>,
+    ) -> Result<crate::processing_queue::ProcessingJob, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn display(
         &self,
         key: &str,
@@ -425,6 +542,37 @@ pub trait ProcessingQueueRepo: Send + Sync {
         _key: &str,
         _display_name: &str,
     ) -> Result<crate::processing_queue::JobDisplay, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Minimal permanent UUID tombstone lookup, before accepting/copying inputs.
+    fn is_deleted(&self, _key: &str) -> Result<bool, StorageError> {
+        Ok(false)
+    }
+    /// Atomically delete a terminal queue record; courses/learning/shared cache
+    /// remain separate. Files are cleaned only from the returned exact manifest.
+    fn purge(
+        &self,
+        _key: &str,
+        _expected_revision: u64,
+    ) -> Result<crate::processing_queue::JobPurgePlan, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    fn pending_purge_cleanup(
+        &self,
+    ) -> Result<Vec<crate::processing_queue::JobPurgePlan>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Acknowledge individually settled files, including permanently protected
+    /// references. Deferred filesystem failures remain in the cleanup manifest.
+    fn finish_purge_cleanup(
+        &self,
+        _key: &str,
+        _settled_paths: &[String],
+    ) -> Result<(), StorageError> {
+        Err(StorageError::Unsupported)
+    }
+    /// Current course and other-request references, not a stale deletion snapshot.
+    fn cleanup_protected_paths(&self) -> Result<Vec<String>, StorageError> {
         Err(StorageError::Unsupported)
     }
     fn hide(&self, _key: &str, _expected_revision: u64) -> Result<(), StorageError> {
@@ -446,6 +594,14 @@ pub trait ProcessingQueueRepo: Send + Sync {
     fn snapshot(&self) -> Result<crate::processing_queue::QueueSnapshot, StorageError>;
     /// Only the FIFO head may be scheduled; never load historical payloads.
     fn front(&self) -> Result<Option<crate::processing_queue::ProcessingJob>, StorageError>;
+    /// Advisory current-course metadata; not permission to dispatch or a
+    /// rewrite of the immutable business receipt. No unrelated jobs are read.
+    fn completion_notice(
+        &self,
+        _key: &str,
+    ) -> Result<Option<crate::processing_queue::CourseCompletionNotice>, StorageError> {
+        Ok(None)
+    }
     fn overview(&self) -> Result<crate::processing_queue::QueueOverview, StorageError>;
     /// Small metadata only; does not load command or native raw BLOBs. These
     /// capabilities do not authorize a mutation without its revision/CAS check.

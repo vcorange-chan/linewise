@@ -3,7 +3,7 @@
 use crate::{process::ProcessControl, MediaError, Result};
 use linewise_core::{
     subtitle::{Subtitle, SubtitleCue},
-    timing::WordSpan,
+    timing::{word_evidence_within_cue, WordSpan},
 };
 use serde::Deserialize;
 use std::path::Path;
@@ -49,32 +49,21 @@ pub fn parse_whisper_response(raw: &[u8]) -> Result<Subtitle> {
         if segment.text.is_empty() && segment.words.is_empty() && segment.start == segment.end {
             continue;
         }
-        let mut words = Vec::with_capacity(segment.words.len());
-        let mut previous_ms = start_ms;
-        for word in segment.words {
-            let times = milliseconds(word.start)
-                .and_then(|start| milliseconds(word.end).map(|end| (start, end)));
-            // Keep the original millisecond acceptance for previously valid
-            // lists: words also participate in external grouping task bytes.
-            let reliable = times.as_ref().is_ok_and(|&(start, end)| {
-                start < end && start >= previous_ms && start >= start_ms && end <= end_ms
-            }) && word.probability.is_finite()
-                && (0.0..=1.0).contains(&word.probability);
-            if !reliable {
-                // Preserve the cue and exact raw response. As on Android, a
-                // partly unreliable list supplies no word timing for this cue.
-                words.clear();
-                break;
-            }
-            let (start_ms, end_ms) = times?;
-            words.push(WordSpan {
-                start_ms,
-                end_ms,
-                text: word.word,
-                confidence: Some(word.probability),
-            });
-            previous_ms = end_ms;
-        }
+        // The native worker's original evidence protocol remains strict.
+        // This replayable projection keeps an independently reliable segment
+        // when its optional word list is unusable, as cloud ASR does.
+        let words = word_evidence_within_cue(
+            start_ms,
+            end_ms,
+            segment.words.into_iter().map(|word| {
+                Some(WordSpan {
+                    start_ms: milliseconds(word.start).ok()?,
+                    end_ms: milliseconds(word.end).ok()?,
+                    text: word.word,
+                    confidence: Some(word.probability),
+                })
+            }),
+        );
         cues.push(SubtitleCue {
             id: index as u64,
             start_ms,

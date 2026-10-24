@@ -1,0 +1,136 @@
+{
+  "scope": "Physical terminal task record deletion, exact owned-file cleanup and cold restart recovery; courses retained",
+  "schema": 22,
+  "baseline_progress": "63/65",
+  "unique_validated_cases": 161,
+  "cases": {
+    "cleanup": 6,
+    "bootstrap_native_cases_across_targeted_runs": 17,
+    "storage_complete_suite": 111,
+    "bootstrap_runtime": 18,
+    "bootstrap_api": 8,
+    "cold_locked_file_restart": 1,
+    "storage_purge_recheck_already_included": 6
+  },
+  "strict": [
+    "Core all-targets",
+    "Storage all-targets",
+    "Bootstrap native-CTC production all-targets",
+    "Headless all-targets"
+  ],
+  "evidence": [
+    "target/job-purge-validation-20261024-01/storage-all.execution.json",
+    "target/job-purge-validation-20261024-02",
+    "target/task-deletion-bootstrap-20261024-01/execution.json",
+    "target/task-deletion-bootstrap-20261024-02/execution.json",
+    "target/task-deletion-bootstrap-20261024-03/execution.json",
+    "target/task-deletion-bootstrap-20261024-04/execution.json"
+  ],
+  "failures_preserved": [
+    "storage test-only bool then lint",
+    "bootstrap preservation test exposed native outputs outside input_root; fixed exact stopped-stage output ownership",
+    "cleanup test-only cloned slice lint",
+    "cold test fixture used non-JSON queue payload; corrected fixture only"
+  ],
+  "facts": [
+    "DELETE task metadata/commands/results/diagnostic and model bindings in one transaction; retain minimal UUID-only anti-resurrection registry",
+    "v22 retains FK checks and immutable native/ASR provenance while separating queue lifetimes",
+    "Only terminal CAS plus verified native stop authorizes deletion",
+    "Cleanup persisted before IO; missing, protected or removed paths settled independently; locked files remain pending",
+    "Actual Windows exclusive file lock gives deleted=true+pending=1; real runtime cold restart removes exact file and settles pending with no job recreation",
+    "Confirmed derived course PCM remains byte-identical and queryable after source task removal; external source and model untouched"
+  ],
+  "retained_boundary": "Reusable native/ASR provenance, human confirmations and provider caches without exclusive ownership are retained; no claim of wiping shared evidence or exported logs",
+  "not_claimed": [
+    "Formal user database migration",
+    "New installer or device GUI acceptance",
+    "Course deletion implementation",
+    "Full client diagnostic/outbox integration acceptance; recorded separately"
+  ],
+  "source_hashes": [
+    {
+      "sha256": "9997503d24d9116b2f5fb631d78e7c342b4e7956a2ddaac2d5cb071ccecb7961",
+      "path": "crates/linewise-bootstrap/src/lib.rs"
+    },
+    {
+      "sha256": "6a376b82e10494ee493f2087c9e9c8466d2948400566f09c260eac7d5fba13bc",
+      "path": "crates/linewise-bootstrap/src/processing_api.rs"
+    },
+    {
+      "sha256": "6d6096b4d368eeaf1861d000ac0f8e6172f4c65f74f1ddcf22f5fe1ef3f8ebea",
+      "path": "crates/linewise-bootstrap/src/processing_runtime.rs"
+    },
+    {
+      "sha256": "3680ca5d8ae67112a24c2a12450778d2c086ab7f5735cce0fa7c7b1638255ec5",
+      "path": "crates/linewise-bootstrap/src/task_cleanup.rs"
+    },
+    {
+      "sha256": "2d3632b0d4ef8c0671ec57235d370afddbb6fdd24d233f696c53a784ce4bb21e",
+      "path": "crates/linewise-bootstrap/src/task_deletion.rs"
+    },
+    {
+      "sha256": "8e9f8682e5512ac35484a901a3811d318eb433a0910ea0c46a57f13779166318",
+      "path": "crates/linewise-bootstrap/tests/native_alignment.rs"
+    },
+    {
+      "sha256": "0fbff17831676e8880c05c78171a33c3470822e0384b9723ee1071f07caf4d4d",
+      "path": "crates/linewise-bootstrap/tests/processing_api.rs"
+    },
+    {
+      "sha256": "c2c0d386cbefc415828eab67b9bba87f4c37ebf1f81d9bcd9cb08c512c05218d",
+      "path": "crates/linewise-bootstrap/tests/task_deletion.rs"
+    },
+    {
+      "sha256": "59767c711589c52d23f44f202bd6b2bcad91adc79950eee48543e5560ed8e0fd",
+      "path": "crates/linewise-core/src/ports.rs"
+    },
+    {
+      "sha256": "561e85486cea30180ae7add196e7feb573df0264c23a15a0a449c4d5184865ce",
+      "path": "crates/linewise-core/src/processing_queue.rs"
+    },
+    {
+      "sha256": "22f218e71eb53b17f7047f5a54d67941e3cbce49f076421e5e2858fa1e4dab2b",
+      "path": "crates/linewise-storage/migrations/0022.sql"
+    },
+    {
+      "sha256": "482235a507578a60833623e12320bafadec93390f5dfbc75e634eacd1c8ca5aa",
+      "path": "crates/linewise-storage/src/file_commands.rs"
+    },
+    {
+      "sha256": "a27330d9fe752f5f3ea4659ddf17a53261641abdc1177d0d9355545e8066a620",
+      "path": "crates/linewise-storage/src/job_purge.rs"
+    },
+    {
+      "sha256": "44af1554f645bb619c3d6ee0a672c11825915a39e4692ba25aafbdb0cf94b9a8",
+      "path": "crates/linewise-storage/src/processing_commands.rs"
+    },
+    {
+      "sha256": "ac052f0290c7dcdc1fbc7d03323793744a0b9dd9a677de061a2bb2d25c9073a8",
+      "path": "crates/linewise-storage/src/processing_queue.rs"
+    },
+    {
+      "sha256": "46d5cc48a6c98f5ef3988f46f0b691450ca305ec62d5702ea58b6d9e2e917aab",
+      "path": "crates/linewise-storage/src/sqlite.rs"
+    },
+    {
+      "sha256": "a520961952683d1851fcd9977608b6f50c69af4a2bc4ff1284f41ccc6205761f",
+      "path": "crates/linewise-storage/tests/job_purge.rs"
+    },
+    {
+      "sha256": "c649e50706fec462f69f507d0f2755d11c8b9d1442ef3d0a0dbcc2ce94bd08f2",
+      "path": "crates/linewise-storage/tests/native_stage.rs"
+    },
+    {
+      "sha256": "2cdeb2ce23f821c918bfdae0f82b66bdaa2816b458be8cf3ed11427ca5e75a8a",
+      "path": "crates/linewise-storage/tests/processing_queue.rs"
+    },
+    {
+      "sha256": "affab364d834acd5fe467d7ba78c294e724a1258ac5184da5be3f3a278294855",
+      "path": "crates/linewise-storage/tests/sentence_timing_confirmations.rs"
+    },
+    {
+      "sha256": "2f64bf29e07df37fd897a266034f26a92f7f8aea574b2c5020f536056af69752",
+      "path": "crates/linewise-storage/tests/text_memory_upgrade.rs"
+    }
+  ]
+}

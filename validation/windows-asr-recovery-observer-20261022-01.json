@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-10-22T11:38:13.1732468+00:00",
+  "source_base": "4c82e4f",
+  "scope": "Developer-only read-only ASR prefix observer, not shipped or invoked by the client",
+  "changed_files": [
+    "scripts/inspect-asr-recovery.py",
+    "scripts/test_asr_recovery_observer.py"
+  ],
+  "verification": {
+    "tests": {
+      "command": "python scripts/test_asr_recovery_observer.py",
+      "actual_exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "coverage": [
+        "Actual live SQLite WAL receipt invisible to a raw file-existence check; accepted cursor required",
+        "Exact coordinator PID required; cancelled work cannot arm action",
+        "Observer leaves database and WAL bytes unchanged",
+        "Bad receipt checksum is rejected"
+      ]
+    },
+    "real_closed_database": {
+      "source": "target/windows-gpu-offline-import-20261022-01/linewise.sqlite",
+      "snapshot": "target/windows-gpu-offline-import-run-20261022-01/recovery-observer-baseline.json",
+      "snapshot_sha256": "8ee680f8c345b2767d17d74bdd3a3273e77e76bb77de14afdf8c27afba75184e",
+      "actual_exit": 0,
+      "counts": {
+        "processing_jobs": 1,
+        "materials": 1,
+        "sentences": 3,
+        "tasks": 1,
+        "task_dispatch": 1,
+        "dispatch_attempt_audit": 2,
+        "raw_responses": 1,
+        "native_stages": 1,
+        "asr_plans": 1,
+        "asr_chunks": 1
+      },
+      "job_id": "01a1634e-7e1b-7eb8-a5fb-9e6ca280706d",
+      "job_state": "completed"
+    },
+    "earlier_attempt": {
+      "actual_exit": 1,
+      "reason": "Sandbox denied temporary SQLite creation; no product/model execution",
+      "followup": "Ran same local WAL checks outside sandbox and closed writer connection before cleanup"
+    }
+  },
+  "controls": [
+    "Live reads use SQLite mode=ro and query_only, never immutable=1",
+    "A short transaction reads a consistent WAL snapshot",
+    "Prefix trigger requires accepted chunks and cursor, incomplete manifest and current running transcribe binding",
+    "No cancellation, kill, restore or business-data mutation is performed by this observer"
+  ],
+  "limitations": [
+    "Controlled observer checks and reading an existing completed course do not prove real GPU cancel/crash recovery",
+    "GUI recovery phases and actual multi-chunk model runs remain pending",
+    "No production package, schema, quality gate, formal user data or installed application changed"
+  ],
+  "progress": {
+    "cumulative": "60/65",
+    "published": "59/65",
+    "closed_checkpoints": []
+  }
+}

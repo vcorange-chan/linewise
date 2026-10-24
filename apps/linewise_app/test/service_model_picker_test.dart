@@ -40,6 +40,13 @@ class _DiscoveryApi extends _ManualApi implements ServiceModelDiscovery {
         'label': '示例云',
         'chat_endpoint': 'https://example.invalid/v1/chat/completions',
         'discovery_hint': '账号可用模型以实际返回为准。',
+        'console_url': 'https://console.example.invalid/models',
+      },
+      {
+        'id': 'another',
+        'label': '另一云',
+        'chat_endpoint': 'https://another.invalid/v1/chat/completions',
+        'discovery_hint': '从控制台复制已开通的模型 ID。',
       },
     ];
   }
@@ -137,9 +144,14 @@ void main() {
       _fieldText(tester, 'service-endpoint-saved'),
       'https://example.invalid/v1/chat/completions',
     );
-    expect(_fieldText(tester, 'service-model-saved'), 'saved-model');
+    expect(_fieldText(tester, 'service-model-saved'), isEmpty);
     expect(_fieldText(tester, 'api-key-saved'), 'synthetic-key');
+    expect(find.text('已切换服务商，原模型 ID 已清空。请填写对应密钥，再选择或手填模型 ID。'), findsOneWidget);
     expect(find.text('账号可用模型以实际返回为准。'), findsOneWidget);
+    expect(
+      tester.widget<SelectableText>(_key('service-console-saved')).data,
+      '控制台：https://console.example.invalid/models',
+    );
 
     await _fetch(tester);
     await tester.pumpAndSettle();
@@ -150,15 +162,83 @@ void main() {
     expect(api.requests.single.key, 'synthetic-key');
     expect(
       _fieldText(tester, 'service-model-saved'),
-      'saved-model',
-      reason: 'Fetching a list must not silently change the chosen model',
+      isEmpty,
+      reason: 'Fetching a list must not automatically choose a model',
     );
     await tester.tap(_key('service-model-options-saved'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('chat-pro · 专业').last);
     await tester.pumpAndSettle();
     expect(_fieldText(tester, 'service-model-saved'), 'chat-pro');
+    expect(_key('service-model-change-saved'), findsNothing);
     expect(api.catalogCalls, 1);
+    expect(_saveEnabled(tester), isTrue);
+  });
+
+  testWidgets('switching providers clears the model and fences the old list', (
+    tester,
+  ) async {
+    final reply = Completer<Map<String, dynamic>>();
+    final api = _DiscoveryApi()..response = () => reply.future;
+    final controller = _controller(api);
+    controller.serviceConfig['profiles'][0]['endpoint'] =
+        'https://example.invalid/v1/chat/completions';
+    addTearDown(controller.dispose);
+    await _show(tester, controller);
+    await _fetch(tester);
+    await tester.tap(_key('service-preset-saved'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('另一云').last);
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester, 'service-model-saved'), isEmpty);
+    expect(
+      _fieldText(tester, 'service-endpoint-saved'),
+      'https://another.invalid/v1/chat/completions',
+    );
+    expect(_key('service-model-change-saved'), findsOneWidget);
+    reply.complete(_models());
+    await tester.pumpAndSettle();
+    expect(_key('service-model-options-saved'), findsNothing);
+    expect(find.text('已读取账号模型。'), findsNothing);
+    await tester.enterText(_key('service-model-saved'), 'account-new-model-id');
+    await tester.pump();
+    expect(_fieldText(tester, 'service-model-saved'), 'account-new-model-id');
+    expect(_key('service-model-change-saved'), findsNothing);
+    expect(api.requests, hasLength(1));
+    expect(controller.serviceConfig['profiles'][0]['model'], 'saved-model');
+  });
+
+  testWidgets('empty model list points to console and permits an account ID', (
+    tester,
+  ) async {
+    final api = _DiscoveryApi()
+      ..response = () async => {
+        'source': 'official_reference',
+        'notice': '从控制台复制已开通的模型 ID。',
+        'models': <Map<String, dynamic>>[],
+      };
+    final controller = _controller(api);
+    controller.serviceConfig['profiles'][0]['endpoint'] =
+        'https://example.invalid/v1/chat/completions';
+    addTearDown(controller.dispose);
+    await _show(tester, controller);
+    await _fetch(tester);
+    await tester.pumpAndSettle();
+    expect(_key('service-model-options-saved'), findsNothing);
+    expect(
+      tester.widget<SelectableText>(_key('service-console-saved')).data,
+      '控制台：https://console.example.invalid/models',
+    );
+    expect(
+      find.text('没有列表或找不到模型？到服务商控制台查看已开通的模型 ID，再填入上方；模型不限于列表。'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      _key('service-model-saved'),
+      'my-enabled-deployment',
+    );
+    await tester.pump();
+    expect(_fieldText(tester, 'service-model-saved'), 'my-enabled-deployment');
     expect(_saveEnabled(tester), isTrue);
   });
 
@@ -239,36 +319,37 @@ void main() {
     expect(_fieldText(tester, 'service-model-saved'), 'saved-model');
   });
 
-  testWidgets('moving carets preserves a pending reply and the displayed list', (
-    tester,
-  ) async {
-    final reply = Completer<Map<String, dynamic>>();
-    final api = _DiscoveryApi()..response = () => reply.future;
-    final controller = _controller(api);
-    addTearDown(controller.dispose);
-    await _show(tester, controller);
-    await _fetch(tester);
-    final endpoint = tester
-        .widget<TextField>(_key('service-endpoint-saved'))
-        .controller!;
-    final key = tester.widget<TextField>(_key('api-key-saved')).controller!;
-    endpoint.selection = const TextSelection.collapsed(offset: 5);
-    key.selection = const TextSelection.collapsed(offset: 3);
-    await tester.pump();
-    reply.complete(_models());
-    await tester.pumpAndSettle();
-    expect(_key('service-model-options-saved'), findsOneWidget);
-    expect(find.text('已读取账号模型。'), findsOneWidget);
-    endpoint.selection = const TextSelection.collapsed(offset: 0);
-    key.selection = const TextSelection.collapsed(offset: 0);
-    // A manual model edit also rebuilds the page, so a list cleared silently
-    // by a controller listener cannot pass just because old widgets survived.
-    await tester.enterText(_key('service-model-saved'), 'manual-after-fetch');
-    await tester.pump();
-    expect(_key('service-model-options-saved'), findsOneWidget);
-    expect(_fieldText(tester, 'service-model-saved'), 'manual-after-fetch');
-    expect(api.requests, hasLength(1));
-  });
+  testWidgets(
+    'moving carets preserves a pending reply and the displayed list',
+    (tester) async {
+      final reply = Completer<Map<String, dynamic>>();
+      final api = _DiscoveryApi()..response = () => reply.future;
+      final controller = _controller(api);
+      addTearDown(controller.dispose);
+      await _show(tester, controller);
+      await _fetch(tester);
+      final endpoint = tester
+          .widget<TextField>(_key('service-endpoint-saved'))
+          .controller!;
+      final key = tester.widget<TextField>(_key('api-key-saved')).controller!;
+      endpoint.selection = const TextSelection.collapsed(offset: 5);
+      key.selection = const TextSelection.collapsed(offset: 3);
+      await tester.pump();
+      reply.complete(_models());
+      await tester.pumpAndSettle();
+      expect(_key('service-model-options-saved'), findsOneWidget);
+      expect(find.text('已读取账号模型。'), findsOneWidget);
+      endpoint.selection = const TextSelection.collapsed(offset: 0);
+      key.selection = const TextSelection.collapsed(offset: 0);
+      // A manual model edit also rebuilds the page, so a list cleared silently
+      // by a controller listener cannot pass just because old widgets survived.
+      await tester.enterText(_key('service-model-saved'), 'manual-after-fetch');
+      await tester.pump();
+      expect(_key('service-model-options-saved'), findsOneWidget);
+      expect(_fieldText(tester, 'service-model-saved'), 'manual-after-fetch');
+      expect(api.requests, hasLength(1));
+    },
+  );
 
   testWidgets('removing a profile discards reply without blocking saving', (
     tester,

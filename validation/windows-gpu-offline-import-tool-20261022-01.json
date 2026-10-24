@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Explicit developer GUI new-import/cold-reopen tool over fixed candidate DLL; no product entry changes",
+  "target": "apps/linewise_app/tool/windows_gpu_offline_import_validation.dart",
+  "test": "apps/linewise_app/test/windows_gpu_offline_import_validation_test.dart",
+  "checks": [
+    {
+      "command": "dart format <two new files>",
+      "exit_code": 0
+    },
+    {
+      "passed": 2,
+      "command": "flutter test --no-pub test/windows_gpu_offline_import_validation_test.dart",
+      "failed": 0,
+      "exit_code": 0,
+      "scope": "Real filesystem path/phase safety checks only, no FFI or model"
+    },
+    {
+      "final_findings": 0,
+      "command": "flutter analyze --no-pub <two new files>",
+      "initial_findings": [
+        "unnecessary typed_data import",
+        "missing braces"
+      ],
+      "final_exit": 0,
+      "initial_exit": 1
+    }
+  ],
+  "intended_runtime": [
+    "One AOT, explicit first/reopen runtime environment and empty private target workspace",
+    "Actual Settings local route/GPU confirmation/model import/save; ordinary confirm-course button and shared native queue",
+    "File picker injection returns real model/audio streams; no provider response, course or progress fixtures",
+    "Actual second-sentence audio clock/native pause/mode retention and ShellPage close",
+    "Second OS process reopens same course/media and speech-file inventory without another import"
+  ],
+  "limitations": [
+    "Actual GUI/model run is pending at this commit",
+    "No default AppData/formal schema19 workspace, credentials or cloud profiles",
+    "Not human hearing, desktop file-dialog acceptance, CTC success, long/multi-window or cancellation acceptance",
+    "Fixed production candidate0e27205e remains unchanged"
+  ]
+}

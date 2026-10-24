@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-10-22T21:56:21.8907064+10:00",
+  "request": "Rename released installer assets and future package defaults from OMP to Linewise",
+  "remote_result": {
+    "recorded_at": "2026-10-22T21:55:30.8841766+10:00",
+    "release_url": "https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261021-78c4d861",
+    "tag": "geek-preview-20261021-78c4d861",
+    "release_id": 419226323,
+    "assets": [
+      {
+        "id": 661581145,
+        "old_name": "OMP-geek-windows-x64-78c4d861-setup.exe",
+        "name": "Linewise-geek-windows-x64-78c4d861-setup.exe",
+        "sha256": "e52f9e590941e387c989c795fad15c1036fe8b1c51cc38cdd3c4881a349e30e0",
+        "size": 134518746,
+        "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261021-78c4d861/Linewise-geek-windows-x64-78c4d861-setup.exe"
+      },
+      {
+        "id": 661581141,
+        "old_name": "OMP-geek-windows-x64-78c4d861.zip",
+        "name": "Linewise-geek-windows-x64-78c4d861.zip",
+        "sha256": "ffd8580ce637f21871c2d0b00b8c33d0d7b3a05f4d2381cf8a2244830596fadb",
+        "size": 159405064,
+        "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261021-78c4d861/Linewise-geek-windows-x64-78c4d861.zip"
+      },
+      {
+        "id": 661581150,
+        "old_name": "OMP-geek-android-78c4d861.apk",
+        "name": "Linewise-geek-android-78c4d861.apk",
+        "sha256": "b7616aff871debf995257e24133813e2553d19524e1aacf69b5bdc0e3db30904",
+        "size": 134272904,
+        "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261021-78c4d861/Linewise-geek-android-78c4d861.apk"
+      }
+    ],
+    "binary_content_unchanged": true,
+    "recompiled": false,
+    "release_body_synchronized": true,
+    "checksum_attachment_synchronized": true,
+    "original_checksum_preserved": "C:\\Users\\1\\Documents\\OMP\\working\\linewise-release-rename-20261022-01\\SHA256SUMS.txt",
+    "updated_checksum_sha256": "sha256:005f9dc6d53e67026b2d4e7b37e9c5eab995928bbf36928bdac0f353701c43f2",
+    "application_installed": false
+  },
+  "source_changes": [
+    "scripts/build-geek-release.ps1: ZIP/APK/installer receipt basename Linewise-geek",
+    "scripts/build-windows-installer.ps1: Linewise product display name and output basename"
+  ],
+  "compatibility": [
+    "Keep Windows AppId=OMP.<flavor> and original install/data locations for in-place updates",
+    "Keep internal omp-setup helper protocol and historical receipts/candidate filenames",
+    "No binary rebuild, package contents, current installation or application data modified"
+  ],
+  "source_scope": "Independent integration branch only; no unreleased feature merged into published main",
+  "checks": {
+    "powershell_parse": {
+      "actual_exit": 0,
+      "files": 2
+    },
+    "existing_release_checks": {
+      "command": "python -m unittest test_release_checks test_media_notice_bundle",
+      "working_directory": "scripts",
+      "actual_exit": 0,
+      "passed": 39,
+      "failed": 0
+    },
+    "earlier_attempt": {
+      "actual_exit": 1,
+      "executed_product_checks": 0,
+      "reason": "Invoked scripts as package modules from repository root; legacy sibling imports require scripts working directory",
+      "followup": "Reran identical checks from scripts, no test/production fix needed"
+    },
+    "remote_verification": "All three original asset IDs retain exact original digest and size; Release body and new SHA256SUMS digest read back successfully"
+  },
+  "progress": {
+    "cumulative": "60/65",
+    "published": "59/65",
+    "closed_checkpoints": []
+  }
+}

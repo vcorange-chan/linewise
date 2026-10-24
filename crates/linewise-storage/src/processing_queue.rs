@@ -4,9 +4,10 @@ use super::*;
 use linewise_core::{
     ports::ProcessingQueueRepo,
     processing_queue::{
-        queue_allowed_actions, stage_rank, transition, ExclusiveWorkerProof, FailureKind,
-        JobFailure, NewProcessingJob, ProcessingJob, ProcessingJobActions, ProcessingJobSummary,
-        QueueActionFacts, QueueOverview, QueueSnapshot, QueueTransition, WorkerLease,
+        course_completion_notice, queue_allowed_actions, stage_rank, transition,
+        ExclusiveWorkerProof, FailureKind, JobFailure, NewProcessingJob, ProcessingJob,
+        ProcessingJobActions, ProcessingJobSummary, QueueActionFacts, QueueOverview, QueueSnapshot,
+        QueueTransition, WorkerLease,
     },
     Stage, TaskLifecycle,
 };
@@ -51,6 +52,13 @@ const ACTION_CTES: &str = "WITH frontier AS (SELECT MIN(enqueue_seq) AS seq FROM
 const ACTION_FACTS: &str = "p.enqueue_seq=(SELECT seq FROM frontier), (SELECT busy FROM native_busy),
  EXISTS(SELECT 1 FROM native_stages n WHERE n.request_id=p.request_id AND n.state!='stopped'),
  EXISTS(SELECT 1 FROM processing_commands c WHERE c.request_id=p.request_id AND c.result IS NOT NULL)";
+// Only linked-course warning counts cross the status boundary. Source,
+// command/result bytes, transcript and translated text are never selected.
+// Malformed content stays a strict error when opened, not a queue-list failure.
+const COURSE_NOTICE_PREDICATE: &str = "(
+ CASE WHEN json_valid(s.json) THEN json_extract(s.json,'$.fidelity')='degraded' ELSE 0 END
+ OR CASE WHEN json_valid(a.json) THEN length(trim(COALESCE(json_extract(a.json,'$.fallback_reason'),'')))>0 ELSE 0 END
+)";
 fn projected_actions(
     row: &rusqlite::Row<'_>,
     offset: usize,
@@ -262,85 +270,20 @@ fn claim(
     Ok(next)
 }
 impl SqliteStores {
-    fn mutate_job<F>(
-        &self,
-        worker: &WorkerLease,
-        key: &str,
-        generation: u64,
-        revision: u64,
-        mutation: F,
-    ) -> Result<ProcessingJob, StorageError>
-    where
-        F: FnOnce(&Transaction<'_>, &ProcessingJob) -> Result<ProcessingJob, StorageError>,
-    {
-        let mut connection = self.lock()?;
-        let tx = connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(io)?;
-        assert_worker(&tx, worker)?;
-        let old = read(&tx, key)?.ok_or_else(|| conflict("queue job missing"))?;
-        if old.worker.as_ref() != Some(worker) || old.generation != generation {
-            return Err(conflict("queue execution generation changed"));
-        }
-        let next = mutation(&tx, &old)?;
-        if next == old {
-            tx.commit().map_err(io)?;
-            return Ok(old);
-        }
-        if old.revision != revision {
-            return Err(conflict("queue revision changed"));
-        }
-        let mut next = next;
-        save(&tx, &old, &mut next)?;
-        tx.commit().map_err(io)?;
-        Ok(next)
-    }
-}
-impl ProcessingQueueRepo for SqliteStores {
-    fn worker_lock_path(&self) -> Result<PathBuf, StorageError> {
-        let connection = self.lock()?;
-        let mut path = match connection
-            .path()
-            .filter(|path| !path.is_empty() && *path != ":memory:")
-        {
-            Some(path) => {
-                std::fs::canonicalize(path).map_err(|e| StorageError::Io(e.to_string()))?
-            }
-            // In-memory stores are not shared across processes. Each instance
-            // already has a unique durable-file namespace for its test worker.
-            None => self.input_root.clone(),
-        };
-        let mut name = path
-            .file_name()
-            .ok_or_else(|| corrupt("database filename required"))?
-            .to_os_string();
-        name.push(".processing-worker.lock");
-        path.set_file_name(name);
-        Ok(path)
-    }
-    fn enqueue(
-        &self,
-        command: &NewProcessingJob,
-        capacity: Option<u64>,
-    ) -> Result<ProcessingJob, StorageError> {
-        self.enqueue_named(command, capacity, None, None)
-    }
-    fn enqueue_named(
+    fn enqueue_with_display(
         &self,
         command: &NewProcessingJob,
         capacity: Option<u64>,
         display_name: Option<&str>,
         material_id: Option<&str>,
+        allocate_default: bool,
     ) -> Result<ProcessingJob, StorageError> {
         command.validate().map_err(corrupt)?;
-        let display_name = display_name
-            .map(linewise_core::processing_queue::normalize_display_name)
-            .transpose()
-            .map_err(corrupt)?;
         let mut connection = self.lock()?;
         let tx = connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, &command.request_id)?;
         if let Some(old) = read(&tx, &command.request_id)? {
             if old.command != *command {
                 return Err(conflict(
@@ -350,6 +293,27 @@ impl ProcessingQueueRepo for SqliteStores {
             tx.commit().map_err(io)?;
             return Ok(old);
         }
+        let display_name = if let Some(name) = display_name {
+            if allocate_default {
+                let mut query=tx.prepare("SELECT COALESCE(m.display_name,c.display_name,'课程'||p.enqueue_seq) FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id LEFT JOIN course_metadata c ON c.material_id=m.material_id WHERE COALESCE(m.hidden,0)=0").map_err(io)?;
+                let occupied = query
+                    .query_map([], |row| row.get::<_, String>(0))
+                    .map_err(io)?
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(io)?;
+                Some(
+                    linewise_core::processing_queue::unique_default_display_name(name, &occupied)
+                        .map_err(corrupt)?,
+                )
+            } else {
+                Some(
+                    linewise_core::processing_queue::normalize_display_name(name)
+                        .map_err(corrupt)?,
+                )
+            }
+        } else {
+            None
+        };
         let depth: u64 = tx
             .query_row(
                 "SELECT COUNT(*) FROM processing_jobs WHERE state='queued'",
@@ -430,6 +394,93 @@ impl ProcessingQueueRepo for SqliteStores {
         tx.commit().map_err(io)?;
         Ok(next)
     }
+    fn mutate_job<F>(
+        &self,
+        worker: &WorkerLease,
+        key: &str,
+        generation: u64,
+        revision: u64,
+        mutation: F,
+    ) -> Result<ProcessingJob, StorageError>
+    where
+        F: FnOnce(&Transaction<'_>, &ProcessingJob) -> Result<ProcessingJob, StorageError>,
+    {
+        let mut connection = self.lock()?;
+        let tx = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(io)?;
+        assert_worker(&tx, worker)?;
+        let old = read(&tx, key)?.ok_or_else(|| conflict("queue job missing"))?;
+        if old.worker.as_ref() != Some(worker) || old.generation != generation {
+            return Err(conflict("queue execution generation changed"));
+        }
+        let next = mutation(&tx, &old)?;
+        if next == old {
+            tx.commit().map_err(io)?;
+            return Ok(old);
+        }
+        if old.revision != revision {
+            return Err(conflict("queue revision changed"));
+        }
+        let mut next = next;
+        save(&tx, &old, &mut next)?;
+        tx.commit().map_err(io)?;
+        Ok(next)
+    }
+}
+impl ProcessingQueueRepo for SqliteStores {
+    fn worker_lock_path(&self) -> Result<PathBuf, StorageError> {
+        let connection = self.lock()?;
+        let mut path = match connection
+            .path()
+            .filter(|path| !path.is_empty() && *path != ":memory:")
+        {
+            Some(path) => {
+                std::fs::canonicalize(path).map_err(|e| StorageError::Io(e.to_string()))?
+            }
+            // In-memory stores are not shared across processes. Each instance
+            // already has a unique durable-file namespace for its test worker.
+            None => self.input_root.clone(),
+        };
+        let mut name = path
+            .file_name()
+            .ok_or_else(|| corrupt("database filename required"))?
+            .to_os_string();
+        name.push(".processing-worker.lock");
+        path.set_file_name(name);
+        Ok(path)
+    }
+    fn enqueue(
+        &self,
+        command: &NewProcessingJob,
+        capacity: Option<u64>,
+    ) -> Result<ProcessingJob, StorageError> {
+        self.enqueue_named(command, capacity, None, None)
+    }
+    fn enqueue_named(
+        &self,
+        command: &NewProcessingJob,
+        capacity: Option<u64>,
+        display_name: Option<&str>,
+        material_id: Option<&str>,
+    ) -> Result<ProcessingJob, StorageError> {
+        self.enqueue_with_display(command, capacity, display_name, material_id, false)
+    }
+    fn enqueue_default_named(
+        &self,
+        command: &NewProcessingJob,
+        capacity: Option<u64>,
+        default_display_name: &str,
+        material_id: Option<&str>,
+    ) -> Result<ProcessingJob, StorageError> {
+        self.enqueue_with_display(
+            command,
+            capacity,
+            Some(default_display_name),
+            material_id,
+            true,
+        )
+    }
     fn get(&self, key: &str) -> Result<Option<ProcessingJob>, StorageError> {
         let connection = self.lock()?;
         read(&connection, key)
@@ -438,10 +489,28 @@ impl ProcessingQueueRepo for SqliteStores {
         let connection = self.lock()?;
         first_unfinished(&connection)
     }
+    fn completion_notice(
+        &self,
+        key: &str,
+    ) -> Result<Option<linewise_core::processing_queue::CourseCompletionNotice>, StorageError> {
+        let connection = self.lock()?;
+        let affected: Option<u64> = connection.query_row(
+            &format!("SELECT CASE WHEN p.state='completed' THEN (
+                SELECT count(*) FROM sentences s LEFT JOIN sentence_analysis a ON a.sentence_id=s.sentence_id
+                WHERE s.material_id=m.material_id AND {COURSE_NOTICE_PREDICATE}
+            ) ELSE 0 END FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id WHERE p.request_id=?1"),
+            [key], |row| row.get(0),
+        ).optional().map_err(io)?;
+        Ok(affected.and_then(|count| course_completion_notice(TaskLifecycle::Completed, count)))
+    }
     fn overview(&self) -> Result<QueueOverview, StorageError> {
         let connection = self.lock()?;
         // Do not SELECT command/result or invoke the full job decoder here.
-        let mut statement = connection.prepare(&format!("{ACTION_CTES} SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,p.requires_native_runtime,{ACTION_FACTS},COALESCE(c.display_name,m.display_name,'课程'||p.enqueue_seq) FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id LEFT JOIN course_metadata c ON c.material_id=m.material_id WHERE COALESCE(m.hidden,0)=0 ORDER BY p.enqueue_seq")).map_err(io)?;
+        let mut statement = connection.prepare(&format!("{ACTION_CTES}, course_notices AS (
+ SELECT s.material_id,count(*) AS affected FROM sentences s LEFT JOIN sentence_analysis a ON a.sentence_id=s.sentence_id
+ WHERE s.material_id IN (SELECT m.material_id FROM processing_job_metadata m JOIN processing_jobs p ON p.request_id=m.request_id WHERE p.state='completed' AND m.hidden=0)
+ AND {COURSE_NOTICE_PREDICATE} GROUP BY s.material_id
+ ) SELECT p.request_id,p.operation,p.enqueue_seq,p.state,p.stage,p.revision,p.generation,p.cancel_requested,p.created_at_ms,p.failure,p.requires_native_runtime,{ACTION_FACTS},COALESCE(m.display_name,c.display_name,'课程'||p.enqueue_seq),CASE WHEN p.state='completed' THEN COALESCE(n.affected,0) ELSE 0 END FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id LEFT JOIN course_metadata c ON c.material_id=m.material_id LEFT JOIN course_notices n ON n.material_id=m.material_id WHERE COALESCE(m.hidden,0)=0 ORDER BY p.enqueue_seq")).map_err(io)?;
         let mut rows = statement.query([]).map_err(io)?;
         let mut summaries = Vec::new();
         let mut queue_depth = 0;
@@ -462,6 +531,7 @@ impl ProcessingQueueRepo for SqliteStores {
                 queue_depth += 1;
             }
             summaries.push(ProcessingJobSummary {
+                completion_notice: course_completion_notice(state, row.get(16).map_err(io)?),
                 display_name: row.get(15).map_err(io)?,
                 requires_native_runtime: row.get(10).map_err(io)?,
                 request_id: row.get(0).map_err(io)?,
@@ -542,6 +612,31 @@ impl ProcessingQueueRepo for SqliteStores {
             .ok_or_else(|| corrupt("metadata.job_not_found"))?;
         tx.commit().map_err(io)?;
         Ok(display)
+    }
+    fn is_deleted(&self, key: &str) -> Result<bool, StorageError> {
+        super::job_purge::is_deleted(&*self.lock()?, key)
+    }
+    fn purge(
+        &self,
+        key: &str,
+        expected_revision: u64,
+    ) -> Result<linewise_core::processing_queue::JobPurgePlan, StorageError> {
+        super::job_purge::purge(self, key, expected_revision)
+    }
+    fn pending_purge_cleanup(
+        &self,
+    ) -> Result<Vec<linewise_core::processing_queue::JobPurgePlan>, StorageError> {
+        super::job_purge::pending(&*self.lock()?)
+    }
+    fn finish_purge_cleanup(
+        &self,
+        key: &str,
+        settled_paths: &[String],
+    ) -> Result<(), StorageError> {
+        super::job_purge::finish(&mut *self.lock()?, key, settled_paths)
+    }
+    fn cleanup_protected_paths(&self) -> Result<Vec<String>, StorageError> {
+        super::job_purge::protected_paths(&*self.lock()?)
     }
     fn hide(&self, key: &str, revision: u64) -> Result<(), StorageError> {
         let mut connection = self.lock()?;

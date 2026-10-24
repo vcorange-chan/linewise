@@ -291,6 +291,17 @@ async fn dispatch(
             )
             .await
         }
+        "process_offline_native_text_file" => {
+            let input: Configured<_, _> = parse(params)?;
+            legacy(
+                handle,
+                ProcessingCommand::OfflineNativeTextFile {
+                    request: input.request,
+                    config: input.config,
+                },
+            )
+            .await
+        }
         "process_audio" => {
             let input: Configured<_, _> = parse(params)?;
             legacy(

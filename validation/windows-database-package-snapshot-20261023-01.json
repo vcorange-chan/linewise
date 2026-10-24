@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "actual_packaged_dll_preserves_verified_real_database_copy_across_connection_reopen",
+  "production_source_commit": "3f5a8396398bebb52cda741a1b1258ee5382739a",
+  "package_zip_sha256": "6f1442591c263c41f9d1c72f54581c0722e9aa87c39baea57fa2c731a3f9975c",
+  "packaged_dll_sha256": "2312bcfc1eec1c3288e07e984446f8a42d87ee4bdd37f3bfe294e485e0fd5846",
+  "provenance_receipt": "validation/windows-database-origin-correction-20261023-01.json",
+  "input": {
+    "bytes": 5091328,
+    "sha256": "f02b6487426090acbb0a3afca64a4502f96eeadc6df74850a5f3fa03f8a011c8",
+    "schema": 19,
+    "actual_desktop_backup": true,
+    "formal_database_opened_or_migrated": false
+  },
+  "test": {
+    "file": "apps/linewise_app/test/native_database_snapshot_contract_test.dart",
+    "command": "flutter test --no-pub --reporter json test/native_database_snapshot_contract_test.dart",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "actual_exit": 0,
+    "started": "2026-10-22T14:26:55.9083480+00:00",
+    "ended": "2026-10-22T14:27:01.9904194+00:00",
+    "opt_in": [
+      "LINEWISE_FFI_LIBRARY",
+      "LINEWISE_DATABASE_SNAPSHOT",
+      "LINEWISE_DATABASE_PROOF_DIR"
+    ]
+  },
+  "observed": {
+    "materials": 2,
+    "sentences": 3,
+    "retained_jobs": 11,
+    "visible_jobs": 1,
+    "other_jobs_intentionally_hidden": 10,
+    "raw_responses": 20,
+    "checkpoints": 62,
+    "unique_learning_writes": 8,
+    "same_uuid_replays_after_reopen": 8,
+    "library_material_course_export_unchanged": true,
+    "all_original_job_ids_states_and_visibility_unchanged": true,
+    "latest_learning_setting_not_rolled_back_by_old_replays": true,
+    "private_migrated_schema": 20,
+    "packaged_sqlite_writer_version": "3.51.3",
+    "ordinary_close_confirmations": [
+      {
+        "phase": "first",
+        "completed": true
+      },
+      {
+        "phase": "reopened",
+        "completed": true
+      }
+    ],
+    "post_close_integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "source_byte_for_byte_unchanged": true
+  },
+  "earlier_attempts": [
+    {
+      "result": "test_expectation_failure",
+      "evidence": "target/packaged-database-3f5a8396-20261023-01",
+      "reason": "queue_snapshot correctly omits ten intentionally hidden tasks; test now checks visible projection and all retained UUIDs separately.",
+      "original_snapshot_changed": false
+    },
+    {
+      "result": "sandbox_read_open_denied",
+      "sqlite_exit": 14,
+      "reason": "Private D-drive read-only integrity check required filesystem access; the identical authorized read-only check exited0. This was not a corruption report."
+    }
+  ],
+  "evidence": {
+    "execution": "target/packaged-database-3f5a8396-20261023-02/execution.json",
+    "test_events": "target/packaged-database-3f5a8396-20261023-02/stdout.jsonl",
+    "private_proof": "target/packaged-database-3f5a8396-20261023-02/cases/snapshot-a5481a73/proof.private.json",
+    "post_integrity_execution": "target/packaged-database-3f5a8396-20261023-02/post-integrity-execution.json",
+    "post_integrity_stdout": "target/packaged-database-3f5a8396-20261023-02/post-integrity.stdout.log"
+  },
+  "boundaries": {
+    "private_copy_only": true,
+    "formal_user_data_writes": 0,
+    "processing_submissions_or_resumes": 0,
+    "external_model_api_requests": 0,
+    "credentials_loaded": false,
+    "models_run": 0,
+    "installation_changed": false,
+    "os_process_or_gui_restart_tested": false,
+    "new_course_creation_tested": false,
+    "corruption_repair_claimed": false,
+    "progress": "60/65 unchanged"
+  }
+}

@@ -11,7 +11,7 @@ type FileRow = (
     Option<String>,
     Option<Vec<u8>>,
 );
-fn manifest(
+pub(super) fn manifest(
     bytes: Option<Vec<u8>>,
     hash: Option<String>,
 ) -> Result<Option<FileInputManifest>, StorageError> {
@@ -38,6 +38,18 @@ impl SqliteStores {
     ) -> Result<IdemBegin, StorageError> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, key)?;
+        if let Some(receipt) = super::sentence_timing_confirmations::receipt(&tx, key)? {
+            if envelope.is_some()
+                || processing_context.is_some()
+                || receipt.fingerprint != fingerprint
+            {
+                return Err(StorageError::Conflict(
+                    "UUID belongs to an immutable sentence timing confirmation".into(),
+                ));
+            }
+            return Ok(IdemBegin::Replayed(receipt.bytes));
+        }
         let processing =
             super::processing_commands::read_processing(&tx, key, fingerprint, processing_context)?;
         let binding:Option<Binding>=tx.query_row("SELECT envelope_hash,inner_fingerprint,legacy_fingerprint,result FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).optional().map_err(io)?;
@@ -222,32 +234,7 @@ impl SqliteStores {
     ) -> Result<(), StorageError> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
-        let binding:Option<(Option<String>,Option<String>)>=tx.query_row("SELECT inner_fingerprint,legacy_fingerprint FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(io)?;
-        let publish_file = match binding {
-            Some((Some(inner), _)) if inner == fingerprint => true,
-            Some((None, Some(legacy))) if legacy == fingerprint => false,
-            Some(_) => {
-                return Err(StorageError::Conflict(
-                    "file business fingerprint is not bound".into(),
-                ))
-            }
-            None => false,
-        };
-        let n=tx.execute("UPDATE idempotency_keys SET result=?3 WHERE key=?1 AND fingerprint=?2 AND (result IS NULL OR result=?3)",params![key,fingerprint,result]).map_err(io)?;
-        if n != 1 {
-            return Err(StorageError::Conflict(
-                "missing or conflicting command envelope".into(),
-            ));
-        }
-        if publish_file {
-            let n=tx.execute("UPDATE file_commands SET result=?3 WHERE request_id=?1 AND inner_fingerprint=?2 AND (result IS NULL OR result=?3)",params![key,fingerprint,result]).map_err(io)?;
-            if n != 1 {
-                return Err(StorageError::Conflict(
-                    "missing or conflicting file result".into(),
-                ));
-            }
-        }
-        super::processing_commands::finish_processing(&tx, key, fingerprint, result)?;
+        finish_in_transaction(&tx, key, fingerprint, result)?;
         tx.commit().map_err(io)?;
         Ok(())
     }
@@ -265,6 +252,17 @@ impl SqliteStores {
         }
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, key)?;
+        if super::sentence_timing_confirmations::receipt(&tx, key)?.is_some() {
+            return Err(StorageError::Conflict(
+                "UUID belongs to an immutable sentence timing confirmation".into(),
+            ));
+        }
+        if super::confirmed_timing_course::owns_uuid(&tx, key)? {
+            return Err(StorageError::Conflict(
+                "UUID belongs to an immutable confirmed timing course".into(),
+            ));
+        }
         let row:Option<FileRow>=tx.query_row("SELECT envelope_hash,inner_fingerprint,legacy_fingerprint,manifest,manifest_hash,result FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional().map_err(io)?;
         let (input, result) = match row {
             Some((hash, _, _, _, _, _)) if hash != envelope => {
@@ -337,6 +335,7 @@ impl SqliteStores {
         }
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, key)?;
         let row:Option<(String,Option<Vec<u8>>,Option<String>)>=tx.query_row("SELECT envelope_hash,manifest,manifest_hash FROM file_commands WHERE request_id=?1",[key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(io)?;
         let Some((hash, old, old_hash)) = row else {
             return Err(StorageError::Conflict(
@@ -354,4 +353,47 @@ impl SqliteStores {
         tx.commit().map_err(io)?;
         Ok(())
     }
+}
+
+pub(super) fn finish_in_transaction(
+    tx: &Transaction<'_>,
+    key: &str,
+    fingerprint: &str,
+    result: &[u8],
+) -> Result<(), StorageError> {
+    super::job_purge::assert_not_deleted(tx, key)?;
+    let binding: Option<(Option<String>, Option<String>)> = tx
+        .query_row(
+            "SELECT inner_fingerprint,legacy_fingerprint FROM file_commands WHERE request_id=?1",
+            [key],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(io)?;
+    let publish_file = match binding {
+        Some((Some(inner), _)) if inner == fingerprint => true,
+        Some((None, Some(legacy))) if legacy == fingerprint => false,
+        Some(_) => {
+            return Err(StorageError::Conflict(
+                "file business fingerprint is not bound".into(),
+            ))
+        }
+        None => false,
+    };
+    let n=tx.execute("UPDATE idempotency_keys SET result=?3 WHERE key=?1 AND fingerprint=?2 AND (result IS NULL OR result=?3)",params![key,fingerprint,result]).map_err(io)?;
+    if n != 1 {
+        return Err(StorageError::Conflict(
+            "missing or conflicting command envelope".into(),
+        ));
+    }
+    if publish_file {
+        let n=tx.execute("UPDATE file_commands SET result=?3 WHERE request_id=?1 AND inner_fingerprint=?2 AND (result IS NULL OR result=?3)",params![key,fingerprint,result]).map_err(io)?;
+        if n != 1 {
+            return Err(StorageError::Conflict(
+                "missing or conflicting file result".into(),
+            ));
+        }
+    }
+    super::processing_commands::finish_processing(tx, key, fingerprint, result)?;
+    Ok(())
 }

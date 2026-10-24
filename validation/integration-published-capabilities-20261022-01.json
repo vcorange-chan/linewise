@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "branch": "codex/native-integration-20261020",
+  "progress": "60/65 unchanged",
+  "status": "source_integrated_targeted_verified_not_packaged",
+  "integration": {
+    "bounded_runtime_log_and_friendly_no_transcript": "b4b5597",
+    "source_upstream": [
+      "d97b96d",
+      "78c4d86",
+      "0454590"
+    ],
+    "worker_diagnostics": "569771b",
+    "preserved": [
+      "schema20 and GPU/cloud routing",
+      "per-job real stage and indeterminate progress",
+      "local SQLite corruption recovery guidance",
+      "provider/model free entry and red failed/unverified checks",
+      "current native 60/65 record"
+    ],
+    "license_texts": "91c238b"
+  },
+  "local_log_codes": [
+    "storage.database_corrupt",
+    "native.cuda_probe_response_invalid",
+    "native.cuda_worker_unsupported",
+    "native.cuda_unavailable",
+    "native.cuda_probe_failed",
+    "native.cuda_probe_timeout",
+    "native.cuda_worker_unavailable",
+    "native.cuda_probe_io_failed"
+  ],
+  "log_scope": "Exact existing public codes only; namespace filter not widened, no free-form prose/path/key/course text",
+  "verification": {
+    "rust": {
+      "schema_version": 1,
+      "started": "2026-10-22T23:30:56.0535924+10:00",
+      "ended": "2026-10-22T23:33:58.7728573+10:00",
+      "actual_exit": 0,
+      "steps": [
+        {
+          "name": "rust-bootstrap-integration",
+          "command": "cargo test --offline --locked -j1 -p linewise-bootstrap --all-features --test processing_queue --test processing_api --test processing_runtime",
+          "started": "2026-10-22T23:30:56.0542898+10:00",
+          "ended": "2026-10-22T23:32:01.6122884+10:00",
+          "actual_exit": 0,
+          "elapsed_seconds": 65.5579986,
+          "stdout_log": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-01\\rust-bootstrap-integration.stdout.log",
+          "stderr_log": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-01\\rust-bootstrap-integration.stderr.log",
+          "harness_results": [
+            {
+              "status": "ok",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            {
+              "status": "ok",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            {
+              "status": "ok",
+              "passed": 18,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            }
+          ]
+        },
+        {
+          "name": "rust-ffi-session-init",
+          "command": "cargo test --offline --locked -j1 -p linewise_ffi --all-features --lib session_init_failure_is_retryable_duplicate_init_is_idempotent_and_close_releases_db",
+          "started": "2026-10-22T23:32:01.6883871+10:00",
+          "ended": "2026-10-22T23:33:22.3078014+10:00",
+          "actual_exit": 0,
+          "elapsed_seconds": 80.6194143,
+          "stdout_log": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-01\\rust-ffi-session-init.stdout.log",
+          "stderr_log": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-01\\rust-ffi-session-init.stderr.log",
+          "harness_results": [
+            {
+              "status": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 22
+            }
+          ]
+        },
+        {
+          "name": "rust-bootstrap-clippy",
+          "command": "cargo clippy --offline --locked -j1 -p linewise-bootstrap --all-features --all-targets -- -D warnings",
+          "started": "2026-10-22T23:33:22.3296518+10:00",
+          "ended": "2026-10-22T23:33:45.1594241+10:00",
+          "actual_exit": 0,
+          "elapsed_seconds": 22.8297723,
+          "stdout_log": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-01\\rust-bootstrap-clippy.stdout.log",
+          "stderr_log": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-01\\rust-bootstrap-clippy.stderr.log",
+          "harness_results": []
+        },
+        {
+          "name": "rust-ffi-clippy",
+          "command": "cargo clippy --offline --locked -j1 -p linewise_ffi --all-features --all-targets -- -D warnings",
+          "started": "2026-10-22T23:33:45.1598733+10:00",
+          "ended": "2026-10-22T23:33:58.7724781+10:00",
+          "actual_exit": 0,
+          "elapsed_seconds": 13.6126048,
+          "stdout_log": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-01\\rust-ffi-clippy.stdout.log",
+          "stderr_log": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-01\\rust-ffi-clippy.stderr.log",
+          "harness_results": []
+        }
+      ],
+      "planned_steps": [
+        "rust-bootstrap-integration",
+        "rust-ffi-session-init",
+        "rust-bootstrap-clippy",
+        "rust-ffi-clippy"
+      ],
+      "model_execution_requested": false,
+      "formal_workspace_opened": false,
+      "source_changes_requested": false,
+      "external_model_api_requests": 0
+    },
+    "affected_queue_followup": {
+      "execution": [
+        {
+          "name": "format",
+          "arguments": [
+            "format",
+            "--output=none",
+            "--set-exit-if-changed",
+            "lib/src/pages/settings_page.dart",
+            "lib/src/workspace/processing_jobs.dart",
+            "lib/src/workspace/client_runtime_log.dart",
+            "test/client_runtime_log_test.dart",
+            "test/processing_queue_test.dart"
+          ],
+          "started": "2026-10-22T23:34:58.3534947+10:00",
+          "ended": "2026-10-22T23:35:00.3126651+10:00",
+          "actual_exit": 0,
+          "stdout": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-02\\format.stdout.log",
+          "stderr": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-02\\format.stderr.log"
+        },
+        {
+          "name": "flutter",
+          "arguments": [
+            "test",
+            "--no-pub",
+            "--reporter",
+            "json",
+            "test/processing_queue_test.dart"
+          ],
+          "started": "2026-10-22T23:35:00.3523588+10:00",
+          "ended": "2026-10-22T23:35:13.328667+10:00",
+          "actual_exit": 0,
+          "stdout": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-02\\flutter.stdout.log",
+          "stderr": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-02\\flutter.stderr.log"
+        },
+        {
+          "name": "analyze",
+          "arguments": [
+            "analyze",
+            "--no-pub"
+          ],
+          "started": "2026-10-22T23:35:13.3410159+10:00",
+          "ended": "2026-10-22T23:35:48.3956648+10:00",
+          "actual_exit": 0,
+          "stdout": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-02\\analyze.stdout.log",
+          "stderr": "D:\\Projects\\Linewise-integration-20261020\\target\\integration-published-capabilities-20261022-02\\analyze.stderr.log"
+        }
+      ],
+      "passed": 42,
+      "failed": 0
+    },
+    "independent_source_review": "No new blocking regression found in typed storage mapping, mode/provider routing, secret-free logs or actual-stage display; static review only",
+    "first_flutter": {
+      "correction": "In that test finally await ordinary controller.close after opening; no production behavior or assertions relaxed",
+      "failure": "One test cleanup deleted its own directory before start-triggered local refresh drained; runtime assertions passed, directory deletion failed",
+      "failed": 1,
+      "execution": "target/integration-published-capabilities-20261022-01/ui-execution.json",
+      "skipped": [
+        "actual shared speech profile yields partial and final Hello over FFI",
+        "saved speech key rotation and failed publication bind exact endpoint headers after reopen"
+      ],
+      "passed": 154
+    }
+  },
+  "formal_database_changed": false,
+  "user_data_recovered": false,
+  "new_model_inference": false,
+  "external_model_api_requests": 0,
+  "new_package_built": false,
+  "installed": false,
+  "published": false,
+  "next": "Build immutable Windows production package from this committed source, then fresh private GUI course/cold reopen and corrected75s GPU cancel/crash resume. Original corrupt data remains sealed; no automatic unknown request resend."
+}

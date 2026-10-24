@@ -61,6 +61,7 @@ struct Session {
     loads: AtomicUsize,
     calls: Mutex<Vec<u64>>,
     fail_second: AtomicBool,
+    failed_projection: AtomicBool,
 }
 fn publish(path: &Path, raw: &[u8]) {
     let mut f = std::fs::OpenOptions::new()
@@ -105,8 +106,11 @@ impl ChunkSessionIo for Session {
             return Err(ChunkSessionError::Uncertain);
         }
         let (r, p) = self.current.lock().unwrap().clone().unwrap();
-        let response =
-            br#"{"language":"en","segments":[{"start":0,"end":0.5,"text":"hello","words":[]}]}"#;
+        let response: &[u8] = if w.index == 0 && self.failed_projection.load(Ordering::SeqCst) {
+            include_bytes!("common/failed_projection_response.json")
+        } else {
+            br#"{"language":"en","segments":[{"start":0,"end":0.5,"text":"hello","words":[]}]}"#
+        };
         let raw=serde_json::to_vec(&serde_json::json!({"version":2,"plan_id":p.id().unwrap(),"execution":r.key,"window":w,"complete":true,
             "response_sha256":content_hash(response),"response":serde_json::from_slice::<serde_json::Value>(response).unwrap()})).unwrap();
         // Hash the exact embedded representation (serde maps use sorted keys).
@@ -367,4 +371,335 @@ fn old_sent_without_chunk_plan_has_no_continuation_and_wrong_manifest_request_is
     assert!(p
         .decode_response_for(&f.request, &serde_json::to_vec(&v).unwrap())
         .is_err());
+}
+
+#[test]
+fn actual_executor_carries_local_degradation_and_replays_complete_manifest_without_new_calls() {
+    let f = Fixture::new(false);
+    f.io.failed_projection.store(true, Ordering::SeqCst);
+    let task = f.task();
+    let decoded: serde_json::Value = futures::executor::block_on(executor::execute(
+        &*f.stores.checkpoints,
+        &f.provider(),
+        &task,
+        &f.request,
+    ))
+    .unwrap();
+    assert_eq!(
+        decoded["timing_degradations"],
+        serde_json::json!([
+            {"cue_id":0,"code":"asr.zero_width_segment_retained"}
+        ])
+    );
+    assert_eq!(*f.io.calls.lock().unwrap(), vec![0, 1, 2]);
+    let saved = f
+        .stores
+        .asr_chunks
+        .journal_for_task(&task)
+        .unwrap()
+        .unwrap();
+    let original = f
+        .stores
+        .asr_chunks
+        .raw_chunk(&saved.plan.id().unwrap(), 0)
+        .unwrap()
+        .unwrap();
+    let raw_manifest = f.stores.checkpoints.raw_response(&task).unwrap().unwrap();
+    let replay: serde_json::Value = futures::executor::block_on(executor::execute(
+        &*f.stores.checkpoints,
+        &f.provider(),
+        &task,
+        &f.request,
+    ))
+    .unwrap();
+    assert_eq!(decoded, replay);
+    assert_eq!(*f.io.calls.lock().unwrap(), vec![0, 1, 2]);
+    assert_eq!(f.io.loads.load(Ordering::SeqCst), 1);
+    assert_eq!(f.legacy.0.load(Ordering::SeqCst), 0);
+    assert_eq!(
+        f.stores.checkpoints.raw_response(&task).unwrap().unwrap(),
+        raw_manifest
+    );
+    assert_eq!(
+        f.stores
+            .asr_chunks
+            .raw_chunk(&saved.plan.id().unwrap(), 0)
+            .unwrap()
+            .unwrap(),
+        original
+    );
+}
+
+struct ChangedIdentity;
+#[async_trait]
+impl RawProvider for ChangedIdentity {
+    fn identity(&self) -> &str {
+        "different-local-identity"
+    }
+    fn capability(&self) -> DispatchCapability {
+        DispatchCapability::LocalReadOnly
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        panic!("complete-cache validation must never send")
+    }
+}
+
+#[test]
+fn complete_manifest_reuses_original_asr_for_new_outer_uuid_with_strict_runtime_and_source_identity(
+) {
+    let f = Fixture::new(false);
+    let identities =
+        linewise_app::local_request_identity_candidates(f.legacy.identity(), &f.request).unwrap();
+    let task = identities[0].0.clone();
+    let original: serde_json::Value = futures::executor::block_on(executor::execute(
+        &*f.stores.checkpoints,
+        &f.provider(),
+        &task,
+        &f.request,
+    ))
+    .unwrap();
+    let manifest_raw = f.stores.checkpoints.raw_response(&task).unwrap().unwrap();
+    let saved = f
+        .stores
+        .asr_chunks
+        .journal_for_task(&task)
+        .unwrap()
+        .unwrap();
+    let originals: Vec<_> = (0..saved.cursor.next_index)
+        .map(|i| {
+            f.stores
+                .asr_chunks
+                .raw_chunk(&saved.plan.id().unwrap(), i)
+                .unwrap()
+                .unwrap()
+        })
+        .collect();
+    let mut new_context = f.context.clone();
+    new_context.job.command.request_id = "019a0000-0000-7000-8000-000000008766".into();
+    let provider = ChunkedAsrProvider::new(f.legacy.clone(), new_context.clone());
+    let cached: serde_json::Value = futures::executor::block_on(executor::execute(
+        &*f.stores.checkpoints,
+        &provider,
+        &task,
+        &f.request,
+    ))
+    .unwrap();
+    assert_eq!(cached, original);
+    assert_eq!(
+        provider
+            .decode_response_for(&f.request, &manifest_raw)
+            .unwrap(),
+        serde_json::to_vec(&serde_json::from_value::<Subtitle>(original).unwrap()).unwrap()
+    );
+    assert_eq!(
+        futures::executor::block_on(provider.continue_local_chunks(&task, &f.request))
+            .unwrap()
+            .unwrap(),
+        manifest_raw
+    );
+    for field in ["model", "engine", "provider", "source", "language"] {
+        let mut context = new_context.clone();
+        let mut request: serde_json::Value = serde_json::from_slice(&f.request).unwrap();
+        let mut legacy: Arc<dyn RawProvider> = f.legacy.clone();
+        match field {
+            "model" => context.model.sha256 = content_hash(b"different-model"),
+            "engine" => context.engine_recipe_hash = content_hash(b"different-engine"),
+            "provider" => legacy = Arc::new(ChangedIdentity),
+            "source" => request["source_hash"] = content_hash(b"different-pcm").into(),
+            "language" => request["language"] = "zh".into(),
+            _ => unreachable!(),
+        }
+        let request_bytes = if matches!(field, "source" | "language") {
+            serde_json::to_vec(&request).unwrap()
+        } else {
+            f.request.clone()
+        };
+        assert!(
+            ChunkedAsrProvider::new(legacy, context)
+                .decode_response_for(&request_bytes, &manifest_raw)
+                .is_err(),
+            "{field}"
+        );
+    }
+    assert_eq!(
+        f.stores
+            .asr_chunks
+            .journal_for_task(&task)
+            .unwrap()
+            .unwrap(),
+        saved
+    );
+    for (index, bytes) in originals.into_iter().enumerate() {
+        assert_eq!(
+            f.stores
+                .asr_chunks
+                .raw_chunk(&saved.plan.id().unwrap(), index as u64)
+                .unwrap()
+                .unwrap(),
+            bytes
+        );
+    }
+    assert_eq!(
+        f.stores.checkpoints.raw_response(&task).unwrap().unwrap(),
+        manifest_raw
+    );
+    assert_eq!(*f.io.calls.lock().unwrap(), vec![0, 1, 2]);
+    assert_eq!(f.io.loads.load(Ordering::SeqCst), 1);
+    assert_eq!(f.legacy.0.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn a_partial_journal_cannot_move_to_another_outer_uuid_or_look_like_a_complete_cache() {
+    let f = Fixture::new(true);
+    let task = linewise_app::local_request_identity_candidates(f.legacy.identity(), &f.request)
+        .unwrap()[0]
+        .0
+        .clone();
+    assert!(futures::executor::block_on(executor::execute::<Subtitle>(
+        &*f.stores.checkpoints,
+        &f.provider(),
+        &task,
+        &f.request,
+    ))
+    .is_err());
+    let saved = f
+        .stores
+        .asr_chunks
+        .journal_for_task(&task)
+        .unwrap()
+        .unwrap();
+    assert_eq!(saved.cursor.next_index, 1);
+    assert!(saved.manifest.is_none());
+    let original = f
+        .stores
+        .asr_chunks
+        .raw_chunk(&saved.plan.id().unwrap(), 0)
+        .unwrap()
+        .unwrap();
+    let mut context = f.context.clone();
+    context.job.command.request_id = "019a0000-0000-7000-8000-000000008766".into();
+    let provider = ChunkedAsrProvider::new(f.legacy.clone(), context);
+    assert!(
+        futures::executor::block_on(provider.continue_local_chunks(&task, &f.request))
+            .unwrap()
+            .is_err()
+    );
+    let forged = linewise_bootstrap::asr_chunk_stage::ChunkManifestResponse::encode(
+        linewise_core::asr_chunks::AsrChunkManifest {
+            version: 1,
+            plan_id: saved.plan.id().unwrap(),
+            chunk_count: saved.cursor.next_index,
+            total_frames: saved.plan.total_frames,
+            chain_hash: saved.cursor.chain_hash.clone(),
+        },
+    )
+    .unwrap();
+    assert!(provider.decode_response_for(&f.request, &forged).is_err());
+    assert_eq!(
+        f.stores
+            .asr_chunks
+            .journal_for_task(&task)
+            .unwrap()
+            .unwrap(),
+        saved
+    );
+    assert_eq!(
+        f.stores
+            .asr_chunks
+            .raw_chunk(&saved.plan.id().unwrap(), 0)
+            .unwrap()
+            .unwrap(),
+        original
+    );
+    assert_eq!(*f.io.calls.lock().unwrap(), vec![0, 1]);
+}
+
+#[test]
+fn logical_complete_manifest_reuses_after_source_path_change_but_unproven_original_execution_is_rejected(
+) {
+    use linewise_core::{
+        asr_chunks::FreshLocalDispatchProof, dispatch_audit::DispatchAuditEntry,
+        execution::Checkpoint, DispatchStep,
+    };
+    let f = Fixture::new(false);
+    let identities =
+        linewise_app::local_request_identity_candidates(f.legacy.identity(), &f.request).unwrap();
+    let (task, request_hash) = identities.last().unwrap().clone();
+    let mut checkpoint = Checkpoint {
+        task_id: task.clone(),
+        request_hash: request_hash.clone(),
+        step: DispatchStep::Dispatched,
+        response_hash: None,
+    };
+    f.stores.checkpoints.save(&checkpoint).unwrap();
+    checkpoint.step = DispatchStep::Sent;
+    f.stores.checkpoints.save(&checkpoint).unwrap();
+    f.stores
+        .checkpoints
+        .append_dispatch_audit(&DispatchAuditEntry {
+            task_id: task.clone(),
+            request_hash: request_hash.clone(),
+            attempt: 1,
+            event: DispatchAuditEvent::Intent,
+        })
+        .unwrap();
+    let raw = futures::executor::block_on(f.provider().send_fresh_local(
+        &task,
+        &f.request,
+        &FreshLocalDispatchProof::after_first_local_intent(task.clone(), request_hash),
+    ))
+    .unwrap();
+    let saved = f
+        .stores
+        .asr_chunks
+        .journal_for_task(&task)
+        .unwrap()
+        .unwrap();
+    assert!(saved.manifest.is_some());
+    let mut context = f.context.clone();
+    context.job.command.request_id = "019a0000-0000-7000-8000-000000008766".into();
+    let provider = ChunkedAsrProvider::new(f.legacy.clone(), context);
+    let mut relocated: LocalAsrRequest = serde_json::from_slice(&f.request).unwrap();
+    relocated.audio_path = "a-new-sealed-input-copy.wav".into();
+    let request = serde_json::to_vec(&relocated).unwrap();
+    let actual = provider.decode_response_for(&request, &raw).unwrap();
+    assert_eq!(
+        actual,
+        f.provider().decode_response_for(&f.request, &raw).unwrap()
+    );
+    let old_stage = f
+        .stores
+        .native_stages
+        .list_for_job(&saved.plan.request_id)
+        .unwrap()
+        .remove(0);
+    let unproven = linewise_core::native_stage::NativeStageRequest::new(
+        content_hash(b"later-unproven-execution"),
+        old_stage.request.operation,
+    )
+    .unwrap();
+    let directory = f.context.root.join("unproven");
+    std::fs::create_dir_all(&directory).unwrap();
+    f.stores
+        .native_stages
+        .permit(
+            f.context.job.worker.as_ref().unwrap(),
+            &saved.plan.request_id,
+            f.context.job.generation,
+            &unproven,
+            "not-exited",
+            directory.join("result.json").to_str().unwrap(),
+        )
+        .unwrap();
+    assert!(provider.decode_response_for(&request, &raw).is_err());
+    assert_eq!(
+        f.stores
+            .asr_chunks
+            .journal_for_task(&task)
+            .unwrap()
+            .unwrap(),
+        saved
+    );
+    assert_eq!(*f.io.calls.lock().unwrap(), vec![0, 1, 2]);
+    assert_eq!(f.io.loads.load(Ordering::SeqCst), 1);
 }

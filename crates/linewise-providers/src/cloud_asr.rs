@@ -11,7 +11,7 @@ use async_trait::async_trait;
 use linewise_core::{
     cachekey::content_hash,
     subtitle::{Subtitle, SubtitleCue},
-    timing::WordSpan,
+    timing::{word_evidence_within_cue, WordSpan},
 };
 use reqwest::{
     blocking::{multipart, Client},
@@ -832,36 +832,28 @@ fn decode_openai(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
         if start_ms >= end_ms || segment.text.trim().is_empty() {
             return Err("asr.invalid_segment".into());
         }
-        let mut words = Vec::new();
-        let mut previous = start_ms;
-        for word in &response.words {
-            if word.start >= segment.end || word.end <= segment.start {
-                continue;
-            }
-            let pair =
-                millis(word.start).and_then(|start| millis(word.end).map(|end| (start, end)));
-            if let Ok((start, end)) = pair {
-                if start >= previous
-                    && start < end
-                    && start >= start_ms
-                    && end <= end_ms
-                    && !word.word.trim().is_empty()
-                {
-                    words.push(WordSpan {
-                        start_ms: start,
-                        end_ms: end,
+        let words = word_evidence_within_cue(
+            start_ms,
+            end_ms,
+            response.words.iter().filter_map(|word| {
+                // This endpoint returns one global list; only the overlapping
+                // entries belong to this independently timed segment.
+                if word.start >= segment.end || word.end <= segment.start {
+                    return None;
+                }
+                Some((|| {
+                    if word.word.trim().is_empty() {
+                        return None;
+                    }
+                    Some(WordSpan {
+                        start_ms: millis(word.start).ok()?,
+                        end_ms: millis(word.end).ok()?,
                         text: word.word.clone(),
                         confidence: None,
-                    });
-                    previous = end;
-                    continue;
-                }
-            }
-            // Valid segment survives an unreliable word list, as with local
-            // ASR. No invented timestamps or numeric confidence are emitted.
-            words.clear();
-            break;
-        }
+                    })
+                })())
+            }),
+        );
         cues.push(SubtitleCue {
             id: index as u64,
             start_ms,
@@ -916,7 +908,7 @@ fn decode_eleven(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
         }
         let start_ms = millis(word.start)?;
         let end_ms = millis(word.end)?;
-        if start_ms >= end_ms {
+        if word.start > word.end {
             return Err("asr.invalid_timing".into());
         }
         let text = format!("{}{}", std::mem::take(&mut leading), word.text);
@@ -939,7 +931,72 @@ fn decode_eleven(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
     {
         return Err("asr.transcript_evidence_mismatch".into());
     }
+    let cues = coarsen_zero_duration_word_cues(cues)?;
     Ok(Subtitle { cues, lang })
+}
+
+/// A zero-length word has no usable word clock. Only real, monotonic words on
+/// both sides can bound a coarse cue. Keep their exact text/spacing and remove
+/// word evidence for the whole range; never invent a duration for the zero.
+fn coarsen_zero_duration_word_cues(cues: Vec<SubtitleCue>) -> Result<Vec<SubtitleCue>, String> {
+    if cues.iter().all(|cue| cue.start_ms < cue.end_ms) {
+        return Ok(cues); // Preserve every previously valid response byte.
+    }
+    if cues
+        .windows(2)
+        .any(|pair| pair[1].start_ms < pair[0].end_ms)
+    {
+        return Err("asr.invalid_timing".into());
+    }
+    let mut ranges: Vec<(usize, usize)> = Vec::new();
+    let mut cursor = 0;
+    while cursor < cues.len() {
+        if cues[cursor].start_ms < cues[cursor].end_ms {
+            cursor += 1;
+            continue;
+        }
+        let first = cursor;
+        while cursor < cues.len() && cues[cursor].start_ms == cues[cursor].end_ms {
+            cursor += 1;
+        }
+        if first == 0 || cursor == cues.len() {
+            return Err("asr.invalid_timing".into());
+        }
+        let left = first - 1;
+        // Consecutive zero groups can share a reliable word. Consume that word
+        // once by merging the ranges, rather than emitting overlapping cues.
+        if let Some(last) = ranges.last_mut().filter(|last| left <= last.1) {
+            last.1 = cursor;
+        } else {
+            ranges.push((left, cursor));
+        }
+    }
+    let mut output = Vec::with_capacity(cues.len());
+    let mut input = cues.into_iter();
+    let mut index = 0;
+    for (first, last) in ranges {
+        while index < first {
+            output.extend(input.next());
+            index += 1;
+        }
+        let mut coarse = input.next().ok_or("asr.invalid_timing")?;
+        index += 1;
+        while index <= last {
+            let next = input.next().ok_or("asr.invalid_timing")?;
+            coarse.end_ms = next.end_ms;
+            coarse.text.push_str(&next.text);
+            coarse.words.extend(next.words);
+            index += 1;
+        }
+        coarse.words = word_evidence_within_cue(
+            coarse.start_ms,
+            coarse.end_ms,
+            coarse.words.into_iter().map(Some),
+        );
+        output.push(coarse);
+    }
+    output.extend(input);
+    Ok(output)
 }
 
 #[cfg(test)]

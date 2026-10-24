@@ -56,7 +56,27 @@ void main() {
         code: 'client.recording_started',
       );
       expect(await log.read(), '');
+      expect(
+        await (log as ClientRuntimeLogTaskCleanup).forgetTask('unused'),
+        true,
+      );
       expect(await root.list().toList(), isEmpty);
+    },
+  );
+
+  test(
+    'native decoder diagnostics are retained as info without raw prose',
+    () async {
+      final log = writer();
+      log.record(ClientLogEvent.playbackDiagnostic);
+      final output = rows(await log.read());
+      expect(output, hasLength(1));
+      expect(output.single['event'], 'playback_diagnostic');
+      expect(output.single['level'], 'info');
+      expect(output.single['code'], 'client.playback_diagnostic');
+      expect(output.single.keys, isNot(contains('message')));
+      expect(output.single.keys, isNot(contains('path')));
+      expect(output.single['event'], isNot('playback_failed'));
     },
   );
 
@@ -399,6 +419,88 @@ void main() {
     expect(valid.last['vendor_request_id'], 'B' * 64);
     expect(valid.last['vendor_code'], '9' * 12);
   });
+  test(
+    'exact public SQLite and seven CUDA diagnostics survive local logging',
+    () async {
+      final log = writer();
+      const codes = [
+        'storage.database_corrupt',
+        'native.cuda_probe_response_invalid',
+        'native.cuda_worker_unsupported',
+        'native.cuda_unavailable',
+        'native.cuda_probe_failed',
+        'native.cuda_probe_timeout',
+        'native.cuda_worker_unavailable',
+        'native.cuda_probe_io_failed',
+      ];
+      for (final code in codes) {
+        log.record(
+          ClientLogEvent.taskFailed,
+          code: code,
+          requestId: '019a0000-0000-7000-8000-000000000001',
+        );
+      }
+      final output = rows(await log.read());
+      expect(output.map((row) => row['code']).toList(), codes);
+      expect(output, hasLength(8));
+      for (final row in output) {
+        expect(row['event'], 'task_failed');
+        expect(row['level'], 'error');
+        expect(row['request_id'], '019a0000-0000-7000-8000-000000000001');
+      }
+      expect(log.writeFailures, 0);
+      expect(log.droppedEntries, 0);
+    },
+  );
+
+  test(
+    'local diagnostic namespaces do not admit unknown codes or raw error prose',
+    () async {
+      final log = writer();
+      const secret = 'sk-fixture-private-local-diagnostic';
+      const rejected = [
+        'storage.sqlite_corrupt',
+        'storage.database_future_code',
+        'storage.database_corrupt.detail',
+        'storage.database_corrupt: C:/private/user-course.sqlite',
+        'storage.database_corrupt\nAuthorization: Bearer $secret',
+        ' storage.database_corrupt',
+        'storage.database_corrupt ',
+        'storage.database_corrupt\u0000',
+        'native.cuda_future_code',
+        'native.cuda_unavailable.detail',
+        'native.cuda_unavailable: private model path',
+        'native.cuda_probe_timeout\nAuthorization: Bearer $secret',
+        'NATIVE.CUDA_UNAVAILABLE',
+        'native.cuda_probe_failed ',
+        'native.arbitrary_private_text',
+      ];
+      for (final code in rejected) {
+        log.record(ClientLogEvent.taskFailed, code: code);
+      }
+      final text = await log.read();
+      final output = rows(text);
+      expect(output, hasLength(rejected.length));
+      expect(
+        output.every((row) => row['code'] == 'processing.task_failed'),
+        isTrue,
+      );
+      for (final forbidden in [
+        secret,
+        'Authorization',
+        'C:/private',
+        'user-course.sqlite',
+        'storage.',
+        'native.',
+        'arbitrary_private_text',
+      ]) {
+        expect(text, isNot(contains(forbidden)));
+      }
+      expect(log.writeFailures, 0);
+      expect(log.droppedEntries, 0);
+    },
+  );
+
   test('fixed Rust queue failure code is retained while unknown text is not admitted', () async {
     final log = writer();
     log.record(
@@ -417,5 +519,105 @@ void main() {
     expect(output.first['http_status'], 429);
     expect(output.last['code'], 'processing.task_failed');
     expect(text, isNot(contains('private_lecture_words')));
+  });
+
+  test('task cleanup filters rotated owned logs and retains other tasks vendor IDs and exports', () async {
+    const task = '019a0000-0000-7000-8000-000000000071';
+    const other = '019a0000-0000-7000-8000-000000000072';
+    final log = writer(maxBytes: 900, retainedFiles: 3);
+    log.record(ClientLogEvent.commandAccepted, requestId: task);
+    log.record(
+      ClientLogEvent.taskFailed,
+      requestId: other,
+      vendorRequestId: task,
+    );
+    log.record(ClientLogEvent.sessionStarted);
+    log.record(ClientLogEvent.taskFailed, requestId: task);
+    log.record(ClientLogEvent.commandAccepted, requestId: other);
+    log.record(ClientLogEvent.taskFailed, requestId: task);
+    final before = rows(await log.read());
+    expect(before.where((row) => row['request_id'] == task), isNotEmpty);
+    expect(await File('${root.path}/logs/runtime.1.jsonl').exists(), true);
+    final export = File('${root.path}/logs/linewise-runtime-log.jsonl');
+    final exported = '${jsonEncode({'request_id': task})}\n';
+    await export.writeAsString(exported);
+    expect(await log.forgetTask(task), true);
+    final after = rows(await log.read());
+    expect(after, before.where((row) => row['request_id'] != task).toList());
+    expect(
+      after.any(
+        (row) => row['request_id'] == other && row['vendor_request_id'] == task,
+      ),
+      true,
+    );
+    expect(after.any((row) => row['event'] == 'session_started'), true);
+    expect(await export.readAsString(), exported);
+  });
+
+  test('purge drains accepted writes and fences later callbacks without losing concurrent records', () async {
+    const task = '019a0000-0000-7000-8000-0000000000ab';
+    const other = '019a0000-0000-7000-8000-000000000072';
+    final log = writer();
+    log.record(ClientLogEvent.commandAccepted, requestId: task);
+    log.record(ClientLogEvent.commandAccepted, requestId: other);
+    final purge = log.forgetTask(task);
+    log.record(ClientLogEvent.taskFailed, requestId: task.toUpperCase());
+    log.record(ClientLogEvent.taskFailed, requestId: other);
+    log.record(ClientLogEvent.sessionClosed);
+    final reading = log.read();
+    expect(await purge, true);
+    final retained = rows(await reading);
+    expect(retained.map((row) => row['event']), [
+      'command_accepted',
+      'task_failed',
+      'session_closed',
+    ]);
+    expect(retained.where((row) => row['request_id'] == other), hasLength(2));
+    log.record(ClientLogEvent.commandAccepted, requestId: task);
+    expect(rows(await log.read()), retained);
+    expect(await log.forgetTask(task), true);
+    expect(log.droppedEntries, 0);
+  });
+
+  test('cleanup preserves nonmatching line bytes and covers obsolete owned rotations only', () async {
+    const task = '019a0000-0000-7000-8000-000000000071';
+    const other = '019a0000-0000-7000-8000-000000000072';
+    final directory = await Directory('${root.path}/logs').create();
+    final log = writer();
+    final keep =
+        '  {"request_id":"$other","vendor_request_id":"$task","note":"中文"}\r\n';
+    const partial = '{unfinished diagnostic line';
+    final active = File('${directory.path}/runtime.jsonl');
+    await active.writeAsString(
+      '$keep${jsonEncode({'request_id': task})}\n$partial',
+    );
+    final obsolete = File('${directory.path}/runtime.10.jsonl');
+    await obsolete.writeAsString('${jsonEncode({'request_id': task})}\n');
+    final foreign = File('${directory.path}/runtime.backup.jsonl');
+    await foreign.writeAsString(task);
+    expect(await log.forgetTask(task), true);
+    expect(await active.readAsBytes(), utf8.encode('$keep$partial'));
+    expect(await obsolete.readAsString(), '');
+    expect(await foreign.readAsString(), task);
+    final temporary = (await directory.list().toList()).where(
+      (file) => file.path.endsWith('.tmp'),
+    );
+    expect(temporary, isEmpty);
+  });
+
+  test('invalid IDs and IO failure return false without poisoning later diagnostic IO', () async {
+    const task = '019a0000-0000-7000-8000-000000000071';
+    const other = '019a0000-0000-7000-8000-000000000072';
+    final blocker = File('${root.path}/blocked');
+    await blocker.writeAsString('Unrelated owner file');
+    final log = writer(directory: Directory(blocker.path));
+    expect(await log.forgetTask('bad ID'), false);
+    expect(await log.forgetTask(task), false);
+    expect(await blocker.readAsString(), 'Unrelated owner file');
+    await blocker.delete();
+    log.record(ClientLogEvent.commandAccepted, requestId: task);
+    log.record(ClientLogEvent.commandAccepted, requestId: other);
+    expect(rows(await log.read()).map((row) => row['request_id']), [other]);
+    expect(await log.forgetTask(task), true);
   });
 }

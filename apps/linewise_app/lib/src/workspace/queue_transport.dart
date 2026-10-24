@@ -2,6 +2,14 @@ import 'dart:io';
 
 import 'outbox.dart';
 
+const offlineEnglishTextProcessing = 'offline_english_sentences_v1';
+const offlineEnglishSentenceBoundariesV2 =
+    'offline_english_sentence_boundaries_v2';
+
+bool isOfflineEnglishTextProcessing(String? value) =>
+    value == offlineEnglishTextProcessing ||
+    value == offlineEnglishSentenceBoundariesV2;
+
 /// Typed JSON transport only. Lifecycle, FIFO, cancellation, provider identity
 /// and permission to resume are decided by shared Rust.
 bool isQueueSubmission(String route) =>
@@ -14,6 +22,11 @@ Future<dynamic> submitProcessing(
   Future<dynamic> Function(Map<String, dynamic>) query, {
   Future<void> Function()? beforeSubmit,
 }) async {
+  if (request.displayName != null && request.defaultDisplayName != null) {
+    throw const FormatException(
+      'Explicit and default names are mutually exclusive',
+    );
+  }
   final accepted = await query({
     'queue_get': {'request_id': request.id},
   });
@@ -24,6 +37,8 @@ Future<dynamic> submitProcessing(
       'command': await processingCommand(request),
       'now_ms': request.createdAt,
       if (request.displayName != null) 'display_name': request.displayName,
+      if (request.defaultDisplayName != null)
+        'default_display_name': request.defaultDisplayName,
     },
   });
 }
@@ -33,10 +48,32 @@ Future<Map<String, dynamic>> processingCommand(PendingWrite request) async {
   switch (request.route) {
     case 'queue_import':
       if (payload['format'] == 'txt') {
+        final String command;
+        switch (payload['text_processing']) {
+          case null:
+            command = payload['native_alignment_config'] is Map
+                ? 'native_text_file'
+                : 'text_file';
+          case offlineEnglishTextProcessing:
+          case offlineEnglishSentenceBoundariesV2:
+            if (payload['native_alignment_config'] is! Map) {
+              throw const FormatException('本地英文文稿缺少已保存的对齐配置。');
+            }
+            if (payload['text_processing'] ==
+                offlineEnglishSentenceBoundariesV2) {
+              final evaluation =
+                  (payload['native_alignment_config'] as Map)['evaluation'];
+              if (evaluation is! Map ||
+                  evaluation['sentence_boundaries_v2'] is! Map) {
+                throw const FormatException('本地英文句级对齐缺少已保存的处理配置。');
+              }
+            }
+            command = 'offline_native_text_file';
+          default:
+            throw const FormatException('未知的 TXT 文稿处理方式。');
+        }
         return {
-          payload['native_alignment_config'] is Map
-              ? 'native_text_file'
-              : 'text_file': {
+          command: {
             'request': {
               'idempotency_key': request.id,
               'source_path': payload['source_path'],

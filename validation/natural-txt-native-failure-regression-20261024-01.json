@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-23T18:43:31.5091141+00:00",
+  "source_commit": "09009aea9fc38a54ef54e151b048460e3471f587",
+  "scope": "Real Windows playback regression after native error classification fix; saved natural TXT Shell/FFI/MediaKit and cold reopen; no new inference or human listening",
+  "actual_exit": 0,
+  "supervisor": {
+    "source_commit": "09009aea9fc38a54ef54e151b048460e3471f587",
+    "started": "2026-10-24T04:41:49.7988602+10:00",
+    "private_root": "D:\\Projects\\Linewise-integration-20261020\\target\\natural-txt-ui-native-20261024-06",
+    "runtime": [
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise_app.exe",
+        "bytes": 92160,
+        "sha256": "632439de6ebe57915dc78a091bb97e4680943c7d944ca1905ca0e80a81776c7d"
+      },
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise_ffi.dll",
+        "bytes": 15584768,
+        "sha256": "b8e50ba86a5ba6551be8a20354ff3abac2479e98930cd5d4a735d810ea13a461"
+      },
+      {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\data\\app.so",
+        "bytes": 7717768,
+        "sha256": "3d18946c2890c1711829defb57b10835634d1573cb56310efc12de217de0f040"
+      }
+    ],
+    "phases": [
+      {
+        "phase": "first",
+        "started": "2026-10-24T04:41:49.8487055+10:00",
+        "pid": 12720,
+        "actual_exit": 0,
+        "timed_out": false,
+        "process_start": "2026-10-23T18:41:49.8638602Z",
+        "elapsed_seconds": 42.6070552,
+        "finished": "2026-10-24T04:42:32.4839453+10:00"
+      },
+      {
+        "phase": "reopen",
+        "started": "2026-10-24T04:42:32.5749451+10:00",
+        "pid": 27976,
+        "actual_exit": 0,
+        "timed_out": false,
+        "process_start": "2026-10-23T18:42:32.5786665Z",
+        "elapsed_seconds": 40.6098488,
+        "finished": "2026-10-24T04:43:13.1930484+10:00"
+      }
+    ],
+    "actual_exit": 0,
+    "human_listening": false,
+    "model_inference": false,
+    "formal_data_access": false,
+    "error": null,
+    "finished": "2026-10-24T04:43:13.2568936+10:00"
+  },
+  "evidence": "D:\\Projects\\Linewise-integration-20261020\\target\\natural-txt-ui-native-20261024-06\\proof.json",
+  "full_original_characters": 316,
+  "full_original_sha256": "99a37d6dbda52802209c46e8c3c2bdae667a6007d6254c53737d61288f9edcee",
+  "full_original_rendered": true,
+  "course_coverage": {
+    "coarse_unit_count": 1,
+    "complete_source_coverage": true,
+    "playable_source_sentence_count": 5,
+    "playable_unit_count": 4,
+    "source_reading_id": "02a3933d5a0a61e23d8faf2bd83d5c100679eb2368ea6572027756b429535730",
+    "source_sentence_count": 5,
+    "word_timing_verified": false
+  },
+  "units_played_per_process": 4,
+  "mode_round_trip_without_sentence_reselection": true,
+  "actual_native_eof_and_shared_native_pause": true,
+  "cold_reopen_course_and_source_unchanged": true,
+  "database_integrity_and_unchanged_foundation_counts": {
+    "gui": {
+      "counts": {
+        "native_stages": 1,
+        "native_execution_processes": 1,
+        "raw_responses": 1,
+        "reading_drafts": 1,
+        "sentences": 4,
+        "materials": 1,
+        "course_provenance": 1
+      },
+      "quick_check": "ok",
+      "foreign_key_errors": []
+    },
+    "original": {
+      "counts": {
+        "native_stages": 1,
+        "native_execution_processes": 1,
+        "raw_responses": 1,
+        "reading_drafts": 1,
+        "sentences": 4,
+        "materials": 1,
+        "course_provenance": 1
+      },
+      "quick_check": "ok",
+      "foreign_key_errors": []
+    }
+  },
+  "original_model_artifacts_unchanged": true,
+  "service_request_scope": "Audited command allowlist and empty service registry/credentials; not a network capture",
+  "word_timing_verified": false,
+  "human_listening": false,
+  "audible_stop_precision_measured": false,
+  "screenshots": [
+    "first-course.png",
+    "first-source.png",
+    "first-mode-round-trip.png",
+    "reopen-course.png",
+    "reopen-source.png",
+    "reopen-mode-round-trip.png"
+  ],
+  "remaining": [
+    "Human listening last",
+    "New normal Windows/Android candidates",
+    "Word-level timing remains unavailable, not invented"
+  ]
+}

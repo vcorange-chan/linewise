@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-22T20:42:14.8736125+10:00",
+  "source_commit": "0e27205eaf14605bec261053ba04095e0dcae9e9",
+  "branch": "codex/native-integration-20261020",
+  "scope": "Windows English CUDA offline candidate; original transcript and audio, no translation",
+  "package_build": {
+    "schema_version": 1,
+    "started": "2026-10-22T20:32:47.0764594+10:00",
+    "ended": "2026-10-22T20:40:25.5995553+10:00",
+    "elapsed_seconds": 458.5249617,
+    "actual_exit": 0,
+    "error": null,
+    "target": "Windows only",
+    "source_commit": "0e27205eaf14605bec261053ba04095e0dcae9e9",
+    "checks": "prior narrow checks reused via SkipChecks; mandatory package gates stay enabled",
+    "model_inference": false,
+    "installation_changed": false,
+    "compiler_jobs": 1,
+    "cargo_cache": "Copied Cargo-only cache, not CMake/VS projects; Cargo must validate current source"
+  },
+  "artifacts": [
+    {
+      "name": "OMP-geek-windows-x64-0e27205e.zip",
+      "bytes": 592963946,
+      "sha256": "f163ca3ce68068702a4c168a6f081516b1202d84d38e378947506510dc832b1f"
+    },
+    {
+      "name": "OMP-geek-windows-x64-0e27205e-setup.exe",
+      "bytes": 559697570,
+      "sha256": "4e6b1f9ebbd9f3f8c691996456a0d9caf0c2621b8849e4fdeeb483a8390eb741"
+    }
+  ],
+  "package_gates": {
+    "default_loader_verified": true,
+    "native_components": {
+      "omp-setup.exe": {
+        "bytes": 480768,
+        "sha256": "2688ae043f39c834a922e075300a7e7691b46b0c107ecab428f59477c12981c2"
+      },
+      "tools/ffmpeg.exe": {
+        "bytes": 124936704,
+        "sha256": "eaa0064df829865940370510ebd7907b6b9aae65b391750c7c013db7736aae85"
+      },
+      "tools/ffprobe.exe": {
+        "bytes": 124771840,
+        "sha256": "134e48dd2f1590ea429db1fff01dc72fef090ca80d098d582b6f027d4c091c98"
+      },
+      "linewise-whisper-worker.exe": {
+        "bytes": 39360000,
+        "sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014"
+      },
+      "cublas64_13.dll": {
+        "bytes": 54942320,
+        "sha256": "1119dbca0a808e0c8850bb4221e330daf0b5ddb348d62d37b6ac533854723df9"
+      },
+      "cublasLt64_13.dll": {
+        "bytes": 492752496,
+        "sha256": "0f5bc315fef706b5626248ebd74e8a48a9e82fa2f0cad38330f5f70984913107"
+      },
+      "notices/cuda/EULA.txt": {
+        "bytes": 69791,
+        "sha256": "7771f1ef8e9300ba175cf58e9dcc1df55d9dd82d3fc960c4c6db0c66354e418c"
+      },
+      "onnxruntime.dll": {
+        "bytes": 14855240,
+        "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0"
+      },
+      "notices/linewise-media/whisper.cpp-LICENSE.txt": {
+        "bytes": 1078,
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+      },
+      "notices/onnxruntime-1.22.0/LICENSE.txt": {
+        "bytes": 1073,
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+      },
+      "notices/onnxruntime-1.22.0/ThirdPartyNotices.txt": {
+        "bytes": 326866,
+        "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc"
+      },
+      "MSVCP140.dll": {
+        "bytes": 557728,
+        "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9"
+      },
+      "MSVCP140_1.dll": {
+        "bytes": 35952,
+        "sha256": "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d"
+      },
+      "VCRUNTIME140.dll": {
+        "bytes": 124544,
+        "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066"
+      },
+      "VCRUNTIME140_1.dll": {
+        "bytes": 49792,
+        "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"
+      }
+    },
+    "recursive_x64_pe_and_debug_crt_gate": "standard build-geek-release mandatory guard completed",
+    "installer_exit": 0,
+    "installer_executed": false,
+    "runtime_python_required": false,
+    "runtime_notice_scope": "Exact notice/catalog and declared runtime byte identity only; producer source correspondence remains unresolved. No legal or distribution approval.",
+    "source_correspondence_confirmed": false
+  },
+  "cuda_cache": {
+    "worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+    "matches_prior_real_gpu_worker": true,
+    "incremental_cmake_build_exit": 0,
+    "cuda_compile_commands_seen_in_stdout": false,
+    "cold_cuda_build_repeated": false,
+    "note": "CMake configure and MSBuild incrementally ran; unchanged worker digest and no CUDA compilation lines. Flutter Rust optimized link and setup helper were built."
+  },
+  "gui": {
+    "execution": {
+      "schema_version": 1,
+      "source_commit": "0e27205eaf14605bec261053ba04095e0dcae9e9",
+      "started": "2026-10-22T20:40:58.321435+10:00",
+      "ended": "2026-10-22T20:41:54.4708879+10:00",
+      "elapsed_seconds": 56.149488,
+      "build_exit": 0,
+      "actual_exit": 0,
+      "timed_out": false,
+      "formal_workspace_opened": false,
+      "model_inference": false,
+      "packaged_zip": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\OMP-geek-windows-x64-0e27205e.zip",
+      "packaged_zip_sha256": "f163ca3ce68068702a4c168a6f081516b1202d84d38e378947506510dc832b1f",
+      "gui_executable": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise_app.exe",
+      "gui_executable_sha256": "632439de6ebe57915dc78a091bb97e4680943c7d944ca1905ca0e80a81776c7d"
+    },
+    "status": "passed",
+    "errors": [],
+    "ready": true,
+    "explicit_private_root": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-gui-20261022-02",
+    "source_database": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-offline-real-course-20261022-01\\case\\state.sqlite",
+    "source_sha_before": "5540fb1eed60aa6511889c0d488b6ef2a3583844d0e855ad53a2bdcd1d5eca02",
+    "source_sha_after": "5540fb1eed60aa6511889c0d488b6ef2a3583844d0e855ad53a2bdcd1d5eca02",
+    "actual_artifacts": {
+      "dll": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-gui-20261022-02\\artifacts\\linewise_ffi.dll",
+        "sha256": "9ace6df4882baed394001865d8f3dbb2d6c894db9a4cdba66b2160d0bfa580b0"
+      },
+      "worker": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-gui-20261022-02\\artifacts\\linewise-whisper-worker.exe",
+        "sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014"
+      },
+      "model": {
+        "path": "D:\\Projects\\Linewise-integration-20261020\\target\\offline-assets-20261022-01\\ggml-base-q5_1.bin",
+        "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+      }
+    },
+    "sentence_count": 3,
+    "second_sentence_audio_clock_ms": [
+      4922,
+      5144
+    ],
+    "native_pause": "yes",
+    "paused_mode_states": [
+      {
+        "mode": "continuous",
+        "position_ms": 5501,
+        "sentence_index": 1,
+        "playing": false,
+        "pending_mode": null
+      },
+      {
+        "mode": "intensive",
+        "position_ms": 5501,
+        "sentence_index": 1,
+        "playing": false,
+        "pending_mode": null
+      }
+    ],
+    "jobs_before": [
+      {
+        "allowed_actions": [
+          "rename",
+          "delete"
+        ],
+        "cancel_requested": false,
+        "created_at_ms": 100,
+        "display_name": "课程1",
+        "enqueue_seq": 1,
+        "failure": null,
+        "generation": 1,
+        "operation": "audio_source",
+        "request_id": "019a0000-0000-7000-8000-000000009451",
+        "requires_native_runtime": false,
+        "revision": 5,
+        "stage": "resegment",
+        "state": "completed"
+      }
+    ],
+    "jobs_after": [
+      {
+        "allowed_actions": [
+          "rename",
+          "delete"
+        ],
+        "cancel_requested": false,
+        "created_at_ms": 100,
+        "display_name": "课程1",
+        "enqueue_seq": 1,
+        "failure": null,
+        "generation": 1,
+        "operation": "audio_source",
+        "request_id": "019a0000-0000-7000-8000-000000009451",
+        "requires_native_runtime": false,
+        "revision": 5,
+        "stage": "resegment",
+        "state": "completed"
+      }
+    ],
+    "workspace_close": "completed",
+    "cloud_credentials_loaded": false,
+    "inference_requested": false,
+    "import_requested": false,
+    "human_listening": "not_performed",
+    "video_texture_acceptance": false,
+    "entry": "tool/windows_gpu_offline_validation.dart over the actual ShellPage/controller/MediaKit and DLL extracted from fixed production ZIP; default main entry was not launched"
+  },
+  "memory": {
+    "build_sample_count": 86,
+    "build_min_available_bytes": 1604456448.0,
+    "gui_sample_count": 4,
+    "gui_sampled_max_peak_working_set": 355401728.0,
+    "scope": "Sampled build/GUI values, not a long-course or whole-system peak claim"
+  },
+  "evidence": [
+    {
+      "path": "target/geek-release/manifest-0e27205e-Windows.json",
+      "bytes": 22873,
+      "sha256": "3ca6a4e2845ba42d38ec102a0cfe10521ab39bd9437e7a8095b2b794dfa638b9"
+    },
+    {
+      "path": "target/windows-gpu-release-build-20261022-02/execution.json",
+      "bytes": 580,
+      "sha256": "9c4d3524f9a9df1ed7581c87c2bb466f6d99bb1bdbbdc92185cf0775fa308b29"
+    },
+    {
+      "path": "target/windows-gpu-release-build-20261022-02/stdout.log",
+      "bytes": 39150,
+      "sha256": "51608bff55333a77be1d986bd03c6d647ff550f8937e8acff608648e8cdfcbde"
+    },
+    {
+      "path": "target/windows-gpu-release-build-20261022-02/stderr.log",
+      "bytes": 799,
+      "sha256": "29080f9eace79d79e3f3883e419fb4147dcf70c6c3a82fa5507df34ed0f966fd"
+    },
+    {
+      "path": "target/windows-gpu-release-build-20261022-02/memory.csv",
+      "bytes": 5030,
+      "sha256": "7b97a1df8a9c5af20f047b40568b1ddeae1a3867f534c7ef853fcf406cd8040b"
+    },
+    {
+      "path": "target/windows-gpu-offline-gui-20261022-02/execution.json",
+      "bytes": 813,
+      "sha256": "3c108ec5e12a566a34c1e0c3acc74e53f8fae9e73727a5d92d76932a563afd19"
+    },
+    {
+      "path": "target/windows-gpu-offline-gui-20261022-02/gpu-offline-gui.json",
+      "bytes": 32875,
+      "sha256": "e4d0679fcd3f0b466544fc3b19467d1db4d1db322f999a88723fd1e94fec7b85"
+    },
+    {
+      "path": "target/windows-gpu-offline-gui-20261022-02/build-stdout.log",
+      "bytes": 133,
+      "sha256": "b2f5171e2519d012e5cb0428eff2da4d2cd9576e4925e333dcb9cd0d4bc43b48"
+    },
+    {
+      "path": "target/windows-gpu-offline-gui-20261022-02/build-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-gpu-offline-gui-20261022-02/stdout.log",
+      "bytes": 1063,
+      "sha256": "3891e09c8f34a968bf3321a610e49d03a0cbe59b80323000c3aeb35b723cb790"
+    },
+    {
+      "path": "target/windows-gpu-offline-gui-20261022-02/stderr.log",
+      "bytes": 134,
+      "sha256": "d057cc3292153d1658c1b2e6b222c1dac3fac376a84fde6d39cc55843fe25bdc"
+    },
+    {
+      "path": "target/windows-gpu-offline-gui-20261022-02/memory.csv",
+      "bytes": 352,
+      "sha256": "cfc363886049e0927258dc5ca7f2d0f7b0945740aad3ff9cb8ec1f293187e4f1"
+    }
+  ],
+  "boundaries": [
+    "No install, main merge, push or formal user-workspace open.",
+    "Only RTX 4060 Laptop/sm89 is verified; this is not broad GPU compatibility acceptance.",
+    "Prior real shared-queue proof produced this course; this GUI proof only reopens/plays and does not repeat inference.",
+    "On-demand CTC is connected and passed controlled recovery tests; this reopen/play GUI does not invoke it.",
+    "Natural CTC alignment still fails its existing 0.5 confidence gate; no quality pass is claimed.",
+    "No new offline-package human listening, video texture or long/multi-chunk GPU acceptance.",
+    "Historical published 59/65 and human 5/5 are not increased by this batch."
+  ],
+  "additional_static_checks": [
+    {
+      "exit_code": 0,
+      "scope": "23 MD/HTML title and ADR pairs, not full-text identity",
+      "command": "python scripts/check-drift.py"
+    },
+    {
+      "exit_code": 1,
+      "scope": "Pre-existing formatting only in unchanged dispatch_retry.rs, http_dispatch.rs, subtitle_media.rs; source not modified",
+      "command": "cargo fmt --check -p linewise-app -p linewise-bootstrap"
+    },
+    {
+      "exit_code": 0,
+      "scope": "All changed Rust source/test files; no inherited modules reformatted",
+      "command": "rustfmt --check --edition 2021 --config skip_children=true <16 changed Rust files>"
+    }
+  ]
+}

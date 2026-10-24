@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "scope": "Shared native ASR zero-duration segment continuity, affected-course quality projection, completed ASR cache reuse",
+  "sources": [
+    {
+      "path": "crates/linewise-app/src/audio_import.rs",
+      "sha256": "bcf82c88b7298f0177126363f948e69532e423227041138c0a90ac54e3b855e4"
+    },
+    {
+      "path": "crates/linewise-app/src/lib.rs",
+      "sha256": "2349bf32393f134bb97f48aed873d608917fb0ec1c5350f5bc93aeffaeb9d24f"
+    },
+    {
+      "path": "crates/linewise-app/src/local_provider.rs",
+      "sha256": "891f33b6b2f655352ac70737f65968c96105880c0bc1fa73c50b5a74b63fc30c"
+    },
+    {
+      "path": "crates/linewise-app/src/offline_audio.rs",
+      "sha256": "e36dac3db0f278c30d1ef507c72f402f0161a8a996395971a4e33dc8c690cff7"
+    },
+    {
+      "path": "crates/linewise-app/tests/offline_audio.rs",
+      "sha256": "3d603bacc83a0a94fcc7b7639c1b40f7834ab25e0d24d64a0785926809a3d970"
+    },
+    {
+      "path": "crates/linewise-app/tests/local_request_identity.rs",
+      "sha256": "b6ccb0ff077041bf8d23ccc301eaa0aa20027ce3ca45676c064ebaefd2acc30e"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/asr_chunks.rs",
+      "sha256": "4df8e40be16f5d4aeecb5099fd7ddf94ce8c37af84dc2084a93194269cf1d5ce"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/asr_projection.rs",
+      "sha256": "b3b06005e2c5902c25db171eb4972be7f71f350b4aa57812d6638d0bf55b789a"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/chunked_asr_provider.rs",
+      "sha256": "a5b5b606d17a81f74e599a78a19e098f9880fe6a1457f92be740c51e6d00ef9f"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/windows_chunk_factory.rs",
+      "sha256": "ccc7bfddc08fe5ddd5b9a1fa24db39be68c0c5444a7eb2c7406837a5bc8f4dc9"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_audio.rs",
+      "sha256": "e1950457190cfd1f085f333c8c48722915ed16b5e9c9d7a7da5f81fddf696e79"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/asr_chunks.rs",
+      "sha256": "9475b6708ffdf09980305d08b8d2c8a3f50937563ae3e93fba51d6c85b8f0b9b"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/chunked_asr_provider.rs",
+      "sha256": "b40ae6eb5abaf31e67124a19a4ac1250b4ceeba0a8e63928e67b1b66403421e5"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/common/failed_projection_response.json",
+      "sha256": "1b46988cd2e372f2d09351a6f19ad3423d620d6de9bc1ba151735a4c577b5997"
+    }
+  ],
+  "checks": [
+    {
+      "path": "target\\asr-projection-20261023-01\\execution.json",
+      "sha256": "ce0681d94154269cde20c8dfdb1a2968ab0cd9109b8b112dd0dc5f8fc1b9bf87",
+      "commands": [
+        {
+          "name": "rustfmt-final",
+          "actual_exit": 0,
+          "log": "D:\\Projects\\Linewise-integration-20261020\\target\\asr-projection-20261023-01\\rustfmt-final.log"
+        },
+        {
+          "name": "app-regressions",
+          "actual_exit": 0,
+          "log": "D:\\Projects\\Linewise-integration-20261020\\target\\asr-projection-20261023-01\\app-regressions.log"
+        },
+        {
+          "name": "bootstrap-regressions",
+          "actual_exit": 101,
+          "log": "D:\\Projects\\Linewise-integration-20261020\\target\\asr-projection-20261023-01\\bootstrap-regressions.log"
+        }
+      ]
+    },
+    {
+      "path": "target\\asr-projection-20261023-02\\execution.json",
+      "sha256": "07685591df20ede5af99d86894a12a3fa827411fa58f1a95d7778f7c0d6f4f3c",
+      "commands": [
+        {
+          "name": "rustfmt-test",
+          "actual_exit": 0,
+          "log": "D:\\Projects\\Linewise-integration-20261020\\target\\asr-projection-20261023-02\\rustfmt-test.log"
+        },
+        {
+          "name": "bootstrap-regressions",
+          "actual_exit": 0,
+          "log": "D:\\Projects\\Linewise-integration-20261020\\target\\asr-projection-20261023-02\\bootstrap-regressions.log"
+        },
+        {
+          "name": "app-strict",
+          "actual_exit": 0,
+          "log": "D:\\Projects\\Linewise-integration-20261020\\target\\asr-projection-20261023-02\\app-strict.log"
+        },
+        {
+          "name": "bootstrap-strict",
+          "actual_exit": 101,
+          "log": "D:\\Projects\\Linewise-integration-20261020\\target\\asr-projection-20261023-02\\bootstrap-strict.log"
+        }
+      ]
+    },
+    {
+      "path": "target\\asr-projection-20261023-03\\execution.json",
+      "sha256": "b1953ef6c5c5951129d4342757e75ea63887502d910643b00ba9deea67e62a62",
+      "commands": [
+        {
+          "name": "bootstrap-strict",
+          "actual_exit": 0,
+          "log": "D:\\Projects\\Linewise-integration-20261020\\target\\asr-projection-20261023-03\\bootstrap-strict.log"
+        }
+      ]
+    }
+  ],
+  "unique_tests_passed": 90,
+  "tests": {
+    "app": {
+      "offline_audio": 31,
+      "configured_audio": 4,
+      "processing_context": 9,
+      "local_request_identity": 3
+    },
+    "bootstrap": {
+      "asr_chunk_stage": 9,
+      "asr_chunks": 18,
+      "chunked_asr_provider": 8,
+      "native_audio": 4,
+      "windows_chunk_factory": 4
+    }
+  },
+  "strict": {
+    "app": 0,
+    "bootstrap": 0
+  },
+  "initial_failures_retained": [
+    "01 new test tried to delete immutable process binding; changed only negative test to public API unexited stage",
+    "02 strict requested is_multiple_of instead of equivalent modulo expression; only that style changed before03 strict"
+  ],
+  "behavior": [
+    "Original complete failed_projection raw remains unchanged; valid UTF8 zero-width text joins minimal reliable neighboring outer range without inventing word times",
+    "Signed negative/outside-window/unattributable/invalid-UTF8 evidence remains a refusal, not a silently repaired subtitle",
+    "Normal successful decoded JSON is byte-identical; only degraded projection carries optional timing_degradations",
+    "Affected final sentences are Degraded with no precise word spans, including configured-text grouping; unaffected sentences keep valid words",
+    "Missing optional CTC and known failed CTC retain reliable Whisper coarse outer bounds rather than veto the course",
+    "Only complete same-ASR logical identities may cross outer job UUID after original immutable receipts/process bindings and stopped proofs; partial plans never cross UUID"
+  ],
+  "persistence": {
+    "raw_reason": "failed_projection.invalid_segment_evidence and original signed segment data are saved by the existing raw journal",
+    "derived_reason": "asr.zero_width_segment_retained is deterministically rebuilt on decode, not separately stored in Material",
+    "course": "Degraded fidelity plus empty words, existing generic coarse-block notice",
+    "new_schema_or_analysis_state": false
+  },
+  "processing_versions": {
+    "no_ctc": "offline-audio-v2",
+    "configured_ctc": "offline-audio-native-ctc-boundaries-v3",
+    "configured_text": "audio-configured-text-services-v2",
+    "asr_request_identity": "unchanged"
+  },
+  "old_partials_preserved": true,
+  "new_gpu_inference": false,
+  "new_app_package": false,
+  "formal_database_opened": false,
+  "api_requests": 0,
+  "installer_executed": false,
+  "progress": "61/65 unchanged"
+}

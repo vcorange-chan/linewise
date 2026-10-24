@@ -1,0 +1,92 @@
+{
+  "scope": "Shared confirmed-sentence course planning/content and atomic storage, not connected to GUI publication yet",
+  "checks": {
+    "core_new": 9,
+    "app_new": 4,
+    "storage_targeted": 19,
+    "unique_total": 32,
+    "strict": [
+      "core all-targets",
+      "App all-targets",
+      "storage all-targets"
+    ]
+  },
+  "evidence": [
+    "target/sentence-timing-course-plan-20261023-01/execution.json",
+    "target/sentence-timing-course-plan-20261023-02/execution.json",
+    "target/confirmed-course-content-20261023-01/execution.json",
+    "target/confirmed-course-content-20261023-02/execution.json",
+    "target/confirmed-timing-course-validation-20261023-01/final.json"
+  ],
+  "schema_version_unchanged": 21,
+  "facts": [
+    "Only selected current explicit accept/listened records can form a plan; exact report/PCM/text binding retained",
+    "Selected excerpts carry source_sentence_count and complete_source_coverage; full reading draft remains unchanged",
+    "Distinct deterministic plan identity is the material identity, independent of creation UUID/time",
+    "Human sentence boundaries create playable cues with empty word times, no edit script/translation/false word verification",
+    "Atomic material/sentences/analyses/media/global completion plus existing permanent processing receipt; no new queue/schema",
+    "Selected confirmation CAS rejects later acceptance/rejection before first publication; old successful requests replay old immutable receipt",
+    "No overwrite of learned content; identical existing derived content may be reused read-only; injected receipt failure rolls back all rows"
+  ],
+  "preserved_failures": [
+    "Core strict first reported old confirmation test cloned_ref lint; one equivalent from_ref fix, only strict rerun",
+    "App first 3 pass/1 fail: test incorrectly required no text spans; corrected to require no timing/highlight, preserving text. Only affected case rerun plus strict"
+  ],
+  "not_claimed": [
+    "Production command or GUI publish action",
+    "Real model/media/human acceptance",
+    "Latest package/install/release",
+    "Word-level alignment pass",
+    "Weak-edge acoustic range repair"
+  ],
+  "progress": {
+    "accepted": 63,
+    "total": 65,
+    "open": [
+      21,
+      33
+    ]
+  },
+  "source_hashes": [
+    {
+      "path": "crates/linewise-core/src/lib.rs",
+      "sha256": "84073b1ce62aa01a6b47b1e50420e8aec3b0df281886ce50be77c10c9bb6b7d4"
+    },
+    {
+      "path": "crates/linewise-core/src/ports.rs",
+      "sha256": "7a333eff77ac76b390e112f4c21b3135541836b53cc6d52dcf0a6bfec5778986"
+    },
+    {
+      "path": "crates/linewise-core/src/sentence_timing_course.rs",
+      "sha256": "e3fcc4f12b64c7b6479d0ab5c0d1f62667c9dad2425e4d0b0d089ca1887eb5fb"
+    },
+    {
+      "path": "crates/linewise-core/src/sentence_timing_confirmation.rs",
+      "sha256": "63c03487eab8fab9d753396c73415687ef95fb1ca86fad7fec98496355234644"
+    },
+    {
+      "path": "crates/linewise-app/src/lib.rs",
+      "sha256": "df5ae3bf352df7102a06107015771e6d3e435bebcd14a2f6473731d713a2a747"
+    },
+    {
+      "path": "crates/linewise-app/src/timing_course.rs",
+      "sha256": "82704fb583dd76c41628179f276e550f6de97494f4924e64451c0311158da1f6"
+    },
+    {
+      "path": "crates/linewise-storage/src/sqlite.rs",
+      "sha256": "c81dc747bf28c38a79a7c7a923663dd274673f300a6dc02a689e6868fae19c21"
+    },
+    {
+      "path": "crates/linewise-storage/src/file_commands.rs",
+      "sha256": "a012eecc035d7a613174003dd5b1a5a2c0343ebec9b7a6277cc59578e39b4c60"
+    },
+    {
+      "path": "crates/linewise-storage/src/confirmed_timing_course.rs",
+      "sha256": "c640f07717b3c0d907bce816189205226e51ff8e5edea690c055e97446ee26ab"
+    },
+    {
+      "path": "crates/linewise-storage/tests/confirmed_timing_course.rs",
+      "sha256": "1e48bc10129ec1cdd61e5217afaed9bed33e5af9814393fff9dfbf457152d119"
+    }
+  ]
+}

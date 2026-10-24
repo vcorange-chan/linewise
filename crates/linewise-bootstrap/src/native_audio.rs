@@ -2,7 +2,9 @@
 //! Platform injection supplies synchronous IO, never task/cursor decisions.
 use crate::{
     asr_chunk_stage::{ChunkManifestResponse, ChunkSessionIo},
-    chunked_asr_provider::{decode_saved_manifest, ChunkProviderContext, ChunkedAsrProvider},
+    chunked_asr_provider::{
+        decode_saved_manifest, ChunkProviderContext, ChunkedAsrProvider, ManifestDecodeContext,
+    },
     native_stage::{NativeCall, NativeOutcome, NativeStageDriver, NativeStagePort},
     speech::AudioFileRequest,
 };
@@ -41,6 +43,22 @@ pub struct NativeAudioConfig {
     pub job_root: PathBuf,
 }
 pub trait NativeAudioPlatform: Send + Sync {
+    /// Complete CTC evidence is an explicit native capability, never a global switch.
+    fn supports_alignment_evaluation(&self) -> bool {
+        false
+    }
+    fn supports_alignment_evaluation_policy(
+        &self,
+        evaluation: linewise_core::native_stage::NativeAlignmentEvaluation,
+    ) -> bool {
+        matches!(
+            evaluation,
+            linewise_core::native_stage::NativeAlignmentEvaluation::CompleteWordsV1
+        ) && self.supports_alignment_evaluation()
+    }
+    fn supports_acoustic_boundaries(&self) -> bool {
+        false
+    }
     /// The Windows CTC host reuses the owned FFmpeg decoder. Android keeps its
     /// existing native Decode stage, including when emulated by host controls.
     fn uses_host_source_decoder(&self) -> bool {
@@ -52,6 +70,19 @@ pub trait NativeAudioPlatform: Send + Sync {
     /// Static ONNX/CTC/resampler recipe; never model loading or JVM access.
     fn alignment_recipe_hash(&self) -> Result<String, String> {
         Err("native alignment is unavailable".into())
+    }
+    fn alignment_recipe_hash_for(
+        &self,
+        evaluation: Option<linewise_core::native_stage::NativeAlignmentEvaluation>,
+    ) -> Result<String, String> {
+        match evaluation {
+            Some(
+                linewise_core::native_stage::NativeAlignmentEvaluation::SentenceBoundariesV2 {
+                    ..
+                },
+            ) => Err("native sentence boundaries v2 is unavailable".into()),
+            _ => self.alignment_recipe_hash(),
+        }
     }
     /// This platform executes JNI on the current process's synchronous stack.
     fn processes(&self) -> Result<NativeExecutionProcesses, String>;
@@ -183,6 +214,29 @@ struct LazyNativeAsr {
     ready: Mutex<Option<Arc<ChunkedAsrProvider>>>,
 }
 impl LazyNativeAsr {
+    fn decode_manifest(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+        decode_saved_manifest(
+            ManifestDecodeContext {
+                chunks: &self.chunks,
+                stages: &self.stages,
+                current_request_id: &self.job.command.request_id,
+                provider_identity: self.legacy.identity(),
+            },
+            request,
+            raw,
+            |plan, foreign| {
+                if !foreign {
+                    return Ok(());
+                }
+                let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
+                let model = file_ref(&self.config.model_path, &control)?;
+                if plan.model_hash != model.sha256 || plan.engine_recipe_hash != self.recipe {
+                    return Err("ASR complete cache model or engine changed".into());
+                }
+                Ok(())
+            },
+        )
+    }
     fn initialize(&self) -> Result<Arc<ChunkedAsrProvider>, ProviderError> {
         let mut ready = lock(&self.ready);
         if let Some(provider) = ready.as_ref() {
@@ -271,7 +325,7 @@ impl RawProvider for LazyNativeAsr {
                 Err(_) => return Some(Err(ambiguous(task))),
             };
             return Some(
-                decode_saved_manifest(&self.chunks, &self.job.command.request_id, request, &raw)
+                self.decode_manifest(request, &raw)
                     .map(|_| raw)
                     .map_err(|_| ambiguous(task)),
             );
@@ -286,7 +340,7 @@ impl RawProvider for LazyNativeAsr {
         let value: serde_json::Value =
             serde_json::from_slice(raw).map_err(|_| "invalid ASR response")?;
         if value.get("format").is_some() {
-            decode_saved_manifest(&self.chunks, &self.job.command.request_id, request, raw)
+            self.decode_manifest(request, raw)
         } else {
             self.legacy.decode_response_for(request, raw)
         }

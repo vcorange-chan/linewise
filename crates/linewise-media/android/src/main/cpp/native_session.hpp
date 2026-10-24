@@ -78,8 +78,21 @@ ChunkOutput infer_chunk(whisper_context *context, Wave &wave, uint64_t frames,
             if (piece.empty()) continue;
             if ((piece.front() == ' ' || piece.front() == '\n' || piece.front() == '\t') && !current.text.empty() && valid_utf8(current.text)) finish_word();
             current.text += piece;
-            if (current.start < 0) current.start = data.t0 * 10;
-            current.end = data.t1 * 10; current.probability += data.p; ++current.tokens;
+            // Zero-width sentence punctuation has text but no acoustic extent.
+            // Keep it verbatim without replacing valid lexical-token anchors;
+            // mixed/alphanumeric pieces never qualify for this exception.
+            const bool zero_width_punctuation = data.t0 >= 0 && data.t0 == data.t1
+                && piece.find_first_not_of(" \t\n.,!?;:\"'()[]{}") == std::string::npos;
+            if (!zero_width_punctuation) {
+                if (data.t0 < 0 || data.t1 <= data.t0) {
+                    evidence = false; ++diagnostic.invalid_intervals;
+                    diagnostic.reject("non_positive_interval", index);
+                } else {
+                    if (current.start < 0) current.start = data.t0 * 10;
+                    current.end = data.t1 * 10;
+                }
+            }
+            current.probability += data.p; ++current.tokens;
         }
         finish_word();
         std::string joined; int64_t previous = start;
@@ -151,10 +164,20 @@ public:
         model_load_attempted = true;
         if (cancelled->load()) throw std::runtime_error("Local ASR cancelled");
         AllocationCapture capture;
-        auto configuration = whisper_context_default_params(); configuration.use_gpu = false; configuration.flash_attn = false;
+        auto configuration = whisper_context_default_params();
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+        configure_cuda_context(configuration, ggml_backend_cuda_get_device_count());
+#else
+        configuration.use_gpu = false; configuration.flash_attn = false;
+#endif
         context.reset(whisper_init_from_file_with_params(model.c_str(), configuration));
         allocations = capture.values;
         if (!context) throw std::runtime_error("Local model could not be loaded");
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+        // Upstream can keep only its CPU backend after a CUDA init failure.
+        // Refuse that initialized context rather than beginning slow inference.
+        capture.cuda_evidence.require_initialized();
+#endif
         if (cancelled->load()) throw std::runtime_error("Local ASR cancelled");
     }
     std::string next(uint64_t start_frame, uint64_t end_frame) {
@@ -170,17 +193,20 @@ public:
         } catch (const linewise::SegmentProjectionFailure &) {
             // The engine completed without observing abort. Preserve all original
             // returned segment evidence before shared Rust attempts cue validation.
-            // Keep failed_call=true / expected_start unchanged: only close follows.
+            // The caller still persists and validates this raw before requesting
+            // another window. Do not advance if evidence capture/JSON assembly throws.
             std::vector<linewise::EngineSegmentEvidence> original;
             for (int index = 0; index < whisper_full_n_segments(context.get()); ++index) {
                 original.push_back({index, whisper_full_get_segment_t0(context.get(), index),
                     whisper_full_get_segment_t1(context.get(), index),
                     whisper_full_get_segment_text(context.get(), index)});
             }
-            return "{\"language\":" + quote(language) +
+            auto raw = "{\"language\":" + quote(language) +
                 ",\"runtime\":{\"complete\":true,\"cancelled_after_completion\":" +
                 (cancelled->load() ? "true" : "false") + "},\"failed_projection\":" +
                 linewise::failed_projection_json(original) + "}";
+            expected_start = end_frame; failed_call = false;
+            return raw;
         }
         // No global offset here: the shared Rust validator adds it exactly once.
         const auto raw = "{\"language\":" + quote(language) + ",\"segments\":[" + output.segments +
@@ -189,7 +215,11 @@ public:
             ",\"word_evidence\":" + output.evidence.json() +
             ",\"initial_allocated_mb\":" + session_allocation_json(allocations) +
             ",\"decoder_init_overlay\":" + quote(decoder_init_overlay) +
-            ",\"context_policy\":\"independent\",\"engine\":\"whisper.cpp-1.9.5\"}}";
+            ",\"context_policy\":\"independent\",\"engine\":\"whisper.cpp-1.9.5\""
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+            ",\"backend\":\"cuda\",\"backend_policy\":\"cuda-required-v1\""
+#endif
+            "}}";
         expected_start = end_frame; failed_call = false;
         return raw;
     }

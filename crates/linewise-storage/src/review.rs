@@ -41,6 +41,93 @@ pub(super) fn snapshot(
         choices,
     }))
 }
+
+pub(super) fn commit_original_media_fallback(
+    connection: &mut Connection,
+    expected: &linewise_core::execution::MaterialReviewSnapshot,
+    expected_media: &linewise_core::execution::MediaAssets,
+    analyses: &[linewise_core::execution::SentenceAnalysis],
+    original_media: &linewise_core::execution::MediaAssets,
+) -> Result<(), StorageError> {
+    validate_media_assets(original_media)?;
+    let material = &expected.material;
+    let ids = material.sentence_ids();
+    let mut permitted_media = expected_media.clone();
+    permitted_media.clean_audio_path = expected_media.raw_audio_path.clone();
+    permitted_media.rendered_sha256 = original_media.rendered_sha256.clone();
+    permitted_media.contract.mute_spans.spans.clear();
+    if original_media != &permitted_media
+        || original_media.material_id != material.material_id
+        || analyses.len() != ids.len()
+        || expected.analyses.len() != ids.len()
+        || expected.choices.len() != ids.len()
+    {
+        return Err(corrupt("invalid original media fallback"));
+    }
+    for ((analysis, id), sentence) in analyses.iter().zip(&ids).zip(&material.sentences) {
+        if &analysis.sentence_id != id
+            || analysis.script.is_some()
+            || (!analysis.translation.is_empty()
+                && analysis.translation_source_hash.as_deref()
+                    != Some(content_hash(sentence.raw_text.as_bytes()).as_str()))
+        {
+            return Err(corrupt("original media fallback text version differs"));
+        }
+    }
+    let tx = connection.transaction().map_err(io)?;
+    if snapshot(&tx, &material.material_id)?.as_ref() != Some(expected) {
+        return Err(StorageError::Conflict(
+            "media fallback review baseline changed".into(),
+        ));
+    }
+    let media_json: Option<String> = tx
+        .query_row(
+            "SELECT json FROM material_media WHERE material_id=?1",
+            [&material.material_id],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(io)?;
+    let current_media = media_json
+        .map(|json| {
+            serde_json::from_str::<linewise_core::execution::MediaAssets>(&json).map_err(corrupt)
+        })
+        .transpose()?;
+    if current_media.as_ref() != Some(expected_media) {
+        return Err(StorageError::Conflict(
+            "media fallback media baseline changed".into(),
+        ));
+    }
+    for (analysis, previous) in analyses.iter().zip(&expected.analyses) {
+        let learned: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM practice_events WHERE sentence_id=?1) OR EXISTS(SELECT 1 FROM srs_records WHERE sentence_id=?1)",
+            [&analysis.sentence_id], |row| row.get(0),
+        ).map_err(io)?;
+        if learned
+            && previous
+                .as_ref()
+                .and_then(|analysis| analysis.script.as_ref())
+                != analysis.script.as_ref()
+        {
+            return Err(StorageError::Conflict(
+                "cannot change scoring baseline after practice".into(),
+            ));
+        }
+        tx.execute(
+            "INSERT INTO sentence_analysis(sentence_id,json) VALUES(?1,?2) ON CONFLICT(sentence_id) DO UPDATE SET json=excluded.json",
+            params![analysis.sentence_id, serde_json::to_string(analysis).map_err(corrupt)?],
+        ).map_err(io)?;
+    }
+    tx.execute(
+        "UPDATE material_media SET json=?2 WHERE material_id=?1",
+        params![
+            original_media.material_id,
+            serde_json::to_string(original_media).map_err(corrupt)?
+        ],
+    )
+    .map_err(io)?;
+    tx.commit().map_err(io)
+}
 pub(super) fn commit_review(
     connection: &mut Connection,
     mutation: &linewise_core::execution::SentenceReviewMutation,

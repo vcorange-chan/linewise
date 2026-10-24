@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "batch": "natural-txt-v2-real-playback-tool",
+  "base_commit": "4439add9afa182b6ebc863afe396afafab9d7bce",
+  "scope": "New private Windows GUI validation entrypoint only, plus existing six-target merged-client regression; no production code changes",
+  "entrypoint": "apps/linewise_app/tool/natural_txt_playback_validation.dart",
+  "tool_sha256": "6f026c3b224c753e750248f524c4217221975546058fb74689a37fe316ec85ee",
+  "runtime_protocol": {
+    "environment_prefix": "LINEWISE_NATURAL_TXT_",
+    "required": [
+      "ROOT",
+      "DATABASE",
+      "DLL",
+      "PHASE"
+    ],
+    "phases": [
+      "first",
+      "reopen"
+    ],
+    "private_root": "Caller-prepared target/natural-txt-* directory; DATABASE must be a regular file inside ROOT. Caller makes SQLite backup; tool never copies source DB or moves its media.",
+    "actual_database": "Override NativeWorkspaceApi.open with DATABASE; controller still requests ROOT/linewise.sqlite and both paths are recorded.",
+    "provided_private_root": "D:/Projects/Linewise-integration-20261020/target/natural-txt-ui-native-20261024-01",
+    "provided_private_database": "D:/Projects/Linewise-integration-20261020/target/natural-txt-ui-native-20261024-01/state.sqlite",
+    "course_id": "fcb628fd7f20e115b6eec2088752130714fd012cac1d1917da23e2ee3d3ac348",
+    "reading_id": "02a3933d5a0a61e23d8faf2bd83d5c100679eb2368ea6572027756b429535730",
+    "fixed_fixture": [
+      "5 original source sentences",
+      "4 playback units",
+      "1 coarse unit, not five precisely aligned sentences",
+      "316 original characters",
+      "word_timing_verified=false"
+    ],
+    "services": "No settings.json; configure empty profiles/routes and credentials. No imports, model calls, service checks, cloud or queue resume/cancel.",
+    "allowed_writes": [
+      "save_playback for the fixed derived course"
+    ],
+    "allowed_queries": [
+      "runtime_paths",
+      "learning_settings",
+      "library",
+      "review_queue_summary",
+      "course",
+      "playback",
+      "queue_snapshot",
+      "queue_get",
+      "events_since",
+      "save_playback"
+    ],
+    "build_entry_for_parent": "flutter build windows --release --no-pub --target tool/natural_txt_playback_validation.dart",
+    "runs": "Parent supplies its fixed native DLL. Run first and reopen in separate actual Windows OS processes using identical ROOT/DATABASE/DLL.",
+    "outputs": [
+      "proof.json with first/reopen reports",
+      "first-requests.jsonl and reopen-requests.jsonl",
+      "each phase course/source/mode-round-trip PNG screenshots"
+    ],
+    "close": "Existing Shell lifecycle handleRequestAppExit -> Workspace.close -> native close. native_close_completed proves business close only. Parent must additionally observe OS process exit 0.",
+    "failure": "Main catch records original error and stack in proof before close; close errors remain separate. Four-minute watchdog writes failed proof and exits 2. Preflight rejects invalid inputs before opening the native database; outer runner must retain process output/exit/timeout."
+  },
+  "planned_runtime_assertions": [
+    "Real saved CourseLibrary tile and Study controls; no fabricated course/device",
+    "Actually rendered coverage/coarse/unverified notice and complete original reading text",
+    "All four configured ranges: real native audio-pts clock advances; native end property matches unit boundary; EOF and shared/native pause confirmed; frozen time-pos after settle",
+    "Second unit: continuous Play, pause inside unit, intensive switch preserves exact shared position, direct Play without intervening selection advances from preserved position and naturally pauses",
+    "Reopen requires first passed normal business close and a different OS PID; same DLL and database paths; saved course/source hashes unchanged"
+  ],
+  "checks": [
+    {
+      "receipt": "target/natural-txt-playback-tool-20261024-01/tool-analyze.execution.json",
+      "execution": {
+        "command": "dart analyze --fatal-infos tool/natural_txt_playback_validation.dart",
+        "exit_code": 1,
+        "started_utc": "2026-10-23T17:08:41.7976356Z",
+        "ended_utc": "2026-10-23T17:10:23.8356202Z",
+        "source_sha256": "6ab6b870d749bd7f711e6301ae3db6181530cf7cce9920d3a15df9098e915480"
+      }
+    },
+    {
+      "receipt": "target/natural-txt-playback-tool-20261024-02/format.execution.json",
+      "execution": {
+        "command": "dart format tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:11:03.4751699Z",
+        "ended_utc": "2026-10-23T17:11:05.1369655Z"
+      }
+    },
+    {
+      "receipt": "target/natural-txt-playback-tool-20261024-02/tool-analyze.execution.json",
+      "execution": {
+        "command": "dart analyze --fatal-infos tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:11:05.1634546Z",
+        "ended_utc": "2026-10-23T17:11:08.9955248Z",
+        "source_sha256": "6f026c3b224c753e750248f524c4217221975546058fb74689a37fe316ec85ee"
+      }
+    },
+    {
+      "receipt": "target/natural-txt-playback-tool-20261024-02/flutter-combination.execution.json",
+      "execution": {
+        "command": "flutter test --no-pub --reporter expanded test/processing_queue_test.dart test/private_file_picker_test.dart test/course_library_test.dart test/source_coverage_view_test.dart test/course_deletion_test.dart test/playback_events_test.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:11:29.8271845Z",
+        "ended_utc": "2026-10-23T17:11:52.1676036Z"
+      }
+    },
+    {
+      "receipt": "target/natural-txt-playback-tool-20261024-02/flutter-strict.execution.json",
+      "execution": {
+        "command": "flutter analyze --no-pub --fatal-infos lib/src/workspace/controller.dart lib/src/workspace/queue_transport.dart lib/src/workspace/source_coverage_view.dart lib/src/workspace/course_library.dart lib/src/pages/import_page.dart lib/src/pages/study_page.dart test/processing_queue_test.dart test/private_file_picker_test.dart test/course_library_test.dart test/source_coverage_view_test.dart tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:12:32.5125342Z",
+        "ended_utc": "2026-10-23T17:12:51.7416712Z"
+      }
+    }
+  ],
+  "unique_tests": {
+    "passed": 106,
+    "failed": 0,
+    "targets": 6,
+    "note": "Merged-controller/V2/deletion combination executed once; not a real MediaKit/runtime pass"
+  },
+  "first_failures": [
+    {
+      "actual_exit": 1,
+      "check": "First tool-only fatal-infos analysis",
+      "cause": "New audit error if statement lacked braces",
+      "fix": "Only add braces in this new tool; no production change",
+      "preserved": "target/natural-txt-playback-tool-20261024-01"
+    }
+  ],
+  "sources": [
+    {
+      "path": "lib/src/workspace/controller.dart",
+      "sha256": "3b13b8a9b79ff14397fae7cf1854768d65684a49c3ac8596fffd8ca47414770f"
+    },
+    {
+      "path": "lib/src/workspace/queue_transport.dart",
+      "sha256": "8ef71a8ff9cb6378737dbf3277f4bbc5265778b1a05921d678320abbceed6635"
+    },
+    {
+      "path": "lib/src/workspace/source_coverage_view.dart",
+      "sha256": "19b2612410af9c61c3d2fd9bb203a4f8721dd650c6cb5d0704e7ae3b97701ad7"
+    },
+    {
+      "path": "lib/src/workspace/course_library.dart",
+      "sha256": "c4f58642caef52c5dc6c01a7120e5e2431d49e67da512cbb54d760bb2cb178bd"
+    },
+    {
+      "path": "lib/src/pages/import_page.dart",
+      "sha256": "e9c7d5f6c01f52969514d9dc86587d2dd3eb4c03aadebb4ca7b03ae5d205f124"
+    },
+    {
+      "path": "lib/src/pages/study_page.dart",
+      "sha256": "4576258c6bfb97a9c17d0e2272b6ab81b2bf7685aa0029e1308214dad2a94730"
+    },
+    {
+      "path": "test/processing_queue_test.dart",
+      "sha256": "9c4f7df2a12da64f46cf0c2192241bb1a8fe090af17e761cad6699136b2365c0"
+    },
+    {
+      "path": "test/private_file_picker_test.dart",
+      "sha256": "cd056ee7d1bd5c5205f8c0354b695bdaa0f9826d1713b3a0b6cb1f2d7bbad6dd"
+    },
+    {
+      "path": "test/course_library_test.dart",
+      "sha256": "3de4b6aeb6b7cf0a131adefe0a881e9f172edbc88be80718a697bc1bd197e4a8"
+    },
+    {
+      "path": "test/source_coverage_view_test.dart",
+      "sha256": "eacb9f77aa7d7172355627ff1af5fbc4f9decb346ae47bfa1113984dd7940526"
+    },
+    {
+      "path": "test/course_deletion_test.dart",
+      "sha256": "5b15ac834cd0cb62b959bde93240d74f33cd2e733d6f0c5b469bff5da28492c0"
+    },
+    {
+      "path": "test/playback_events_test.dart",
+      "sha256": "466dad03fa57fa96ca0961e941e89967deae3d6c5c19788c52290a68cf9669f5"
+    },
+    {
+      "path": "tool/natural_txt_playback_validation.dart",
+      "sha256": "6f026c3b224c753e750248f524c4217221975546058fb74689a37fe316ec85ee"
+    }
+  ],
+  "sources_unchanged_during_combination_and_final_analysis": true,
+  "not_executed": [
+    "SDK/AOT/package build",
+    "Actual GUI first/reopen runs",
+    "Model/ORT/CUDA session or cloud API request",
+    "Audible source/tail/no-neighbour listening acceptance",
+    "Word-level timing or highlight acceptance",
+    "Formal user database access, installation, release or branch merge"
+  ],
+  "actual_GUI_status": "Tool prepared and statically checked only; parent will build/run the actual fixed runtime and collect process evidence",
+  "raw_evidence": [
+    "target/natural-txt-playback-tool-20261024-01",
+    "target/natural-txt-playback-tool-20261024-02"
+  ]
+}

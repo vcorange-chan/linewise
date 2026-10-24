@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Actual production ProcessingJobsPanel stage/status display",
+  "behavior": [
+    "Active per-job durable stage displays ongoing recognition/segmentation/cleanup/timing/media/translation/export text",
+    "Active/restoring/cancelling show an indeterminate progress bar",
+    "Waiting/manual/interrupted/cancelled preserve last stage without claiming active work",
+    "Completed reports saved result; missing stage is not fabricated",
+    "Session-wide percent events have no job identity and are not attached to cards"
+  ],
+  "validation": {
+    "first_combined_run": {
+      "new_progress_cases_passed": 21,
+      "passed": 69,
+      "failed": 1,
+      "log": "target/progress-ui-20261022-01/tests.log"
+    },
+    "only_failure": "Existing rename/delete UI test used pumpAndSettle while another task now has a continuous animation; wait changed to bounded dialog transition pumps",
+    "focused_rerun": {
+      "passed": 1,
+      "failed": 0,
+      "log": "target/progress-ui-20261022-02/focused-test.log"
+    },
+    "analysis": {
+      "files": 7,
+      "exit": 0,
+      "log": "target/progress-ui-20261022-02/analysis.log",
+      "issues": 0
+    },
+    "display_tests_dispatch_requests": 0
+  },
+  "limitations": [
+    "No numerical percentage without measured per-job data",
+    "Per-stage completed history and distinct persistence/media tail require additional shared Rust facts; not inferred from a higher stage",
+    "No new package or installed UI acceptance in this batch"
+  ],
+  "progress": "60/65 unchanged"
+}

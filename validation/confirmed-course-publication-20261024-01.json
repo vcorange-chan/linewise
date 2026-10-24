@@ -1,0 +1,84 @@
+{
+  "scope": "Actual shared confirmed-sentence publication command, with controlled SQLite/App playback and cold replay",
+  "checks": {
+    "app_content": 4,
+    "storage_new_lookup": 1,
+    "bootstrap_new_publication": 1,
+    "bootstrap_api": 8,
+    "unique_total": 14,
+    "strict": [
+      "App all-targets",
+      "Storage all-targets",
+      "Bootstrap production native-CTC all-targets",
+      "Headless all-targets"
+    ]
+  },
+  "evidence": [
+    "target/timing-course-publication-entry-validation-20261023-01/final.json",
+    "target/course-publication-integration-20261024-01/execution.json"
+  ],
+  "first_failures": [],
+  "facts": [
+    "Shared queue_create_alignment_course receives only new command UUID, exact binding, selected immutable confirmation UUIDs and timestamp",
+    "Committed receipt replay precedes present file/model/confirmation checks; no pending workflow or provider dispatch is introduced",
+    "Source is original Completed queue result material_id and actual ReadingDraft, not a guessed content identifier; text/language/coverage match the saved report",
+    "First publication verifies original PCM hash and geometry, uses core plan and atomic store, preserves full original reading/task/raw response",
+    "Derived sentence playback has original text and raw PCM, no trusted word timing, no edit script or translation",
+    "Controlled three-word internal-low-score fixture publishes only after explicit test attestation; Rust playback enters Intensive, ends paused; cold replay after external source/model/PCM removal adds no inference"
+  ],
+  "not_claimed": [
+    "Human listening pass",
+    "Actual MediaKit playback or new native model quality",
+    "GUI publication button acceptance",
+    "New package/install/release",
+    "Task physical deletion",
+    "Weak-edge acoustic repair"
+  ],
+  "schema_unchanged": 21,
+  "baseline_progress": {
+    "accepted": 63,
+    "total": 65
+  },
+  "source_hashes": [
+    {
+      "path": "crates/linewise-core/src/ports.rs",
+      "sha256": "7adfc10168fa7cd17cc02b0e618109558869ba352e6786d53f83eb51c7a13db1"
+    },
+    {
+      "path": "crates/linewise-app/src/timing_course.rs",
+      "sha256": "5cdf3cac937b50d3eaa16e18a28985401dc5fd04021df82877d9dec087278a97"
+    },
+    {
+      "path": "crates/linewise-storage/src/sqlite.rs",
+      "sha256": "9d039386fbca5e2336ff6af6f30d56412f91b6b119b71b2dc61607c1822f1537"
+    },
+    {
+      "path": "crates/linewise-storage/src/confirmed_timing_course.rs",
+      "sha256": "177ef9dfcf10698ad65080ebdd2cb0026978d7f96ac680c4884522fff4fb5a4b"
+    },
+    {
+      "path": "crates/linewise-storage/tests/confirmed_timing_course.rs",
+      "sha256": "52f10fcf55ca6ceb3862f099e82ecf752a5291756a735a160e740e94bf6a2bba"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/alignment_course.rs",
+      "sha256": "6a7be7a5c357cc4a266a507251b57eec1ca6bd0c6bd8c4751b690f3a0b0c6b1c"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/lib.rs",
+      "sha256": "0a121101ce079d2595c1c6389d3b6bb7cfb3a7f2bfa616746cbac7c2fa27d071"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_runtime.rs",
+      "sha256": "4d8f43a54b72cd36430c0408a801b727bc4f0794cc44bf5d4b471fc4dc85579f"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_api.rs",
+      "sha256": "49fc626bce67643166e4e632e01eac6799db15c63aa73df7468011ceb0034d15"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/native_alignment.rs",
+      "sha256": "8dc2dd2ab39b339660efad0b44de4e2929d3b95bd80c6ae567f27cbf887930cd"
+    }
+  ]
+}

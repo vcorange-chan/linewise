@@ -345,3 +345,32 @@ fn killed_worker_recovers_original_job_without_resending_unknown_dispatch() {
     assert_eq!(calls.load(Ordering::SeqCst), 0);
     assert!(worker.run_next(&mut app).unwrap().is_none());
 }
+
+#[test]
+fn direct_ingress_default_names_are_allocated_from_original_typed_file_path() {
+    let directory = root();
+    let source = directory.join("Natural lecture.txt");
+    std::fs::write(&source, "A retained reading lesson.").unwrap();
+    let app = app(&directory.join("names.sqlite"), provider("names"));
+    let ingress = QueueIngress::from_app(&app);
+    for (number, expected) in [(991, "Natural lecture.txt"), (992, "Natural lecture1.txt")] {
+        let command = ProcessingCommand::TextFile {
+            request: TextFileRequest {
+                idempotency_key: format!("019a0000-0000-7000-8000-{number:012}"),
+                source_path: source.clone(),
+                language: "en".into(),
+                audio_path: None,
+            },
+            config: None,
+        };
+        let accepted = ingress
+            .enqueue(command, 100, &ProcessControl::default())
+            .unwrap();
+        let display = app
+            .processing_queue_repo()
+            .display(&accepted.command.request_id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(display.display_name, expected);
+    }
+}

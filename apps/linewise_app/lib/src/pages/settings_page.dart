@@ -41,6 +41,7 @@ class _Profile {
   List<Map<String, dynamic>> models = [];
   String? modelsNotice;
   String? modelsSource;
+  String? modelSelectionNotice;
 
   void _invalidateModels() {
     if (endpoint.text == _lastEndpoint && key.text == _lastKey) return;
@@ -156,6 +157,8 @@ class _SettingsPageState extends State<SettingsPage> {
   final _speechProfiles = <_SpeechProfile>[];
   Map<String, dynamic>? _originalSpeech;
   bool _speechPresent = false;
+  bool _windowsGpuOfflineConfirmed = false;
+  bool _windowsLocalTextServices = false;
   final _speechRoutes = <String, Map<String, dynamic>>{
     'file_asr': {'kind': 'local_whisper'},
     'dictation_asr': {'kind': 'disabled'},
@@ -175,6 +178,7 @@ class _SettingsPageState extends State<SettingsPage> {
   static const _pathNames = {
     'local_whisper_model_path': '本地语音识别模型（GGML .bin）',
     'local_alignment_model_path': '英文文稿对齐模型（OMP ONNX）',
+    'local_acoustic_model_path': '句子音频边界模型（Silero ONNX，可选）',
   };
   void _loadLearning(WorkspaceController workspace) {
     _learningInitialized = true;
@@ -186,6 +190,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
   void _loadServices(WorkspaceController workspace) {
     _servicesInitialized = true;
+    _windowsGpuOfflineConfirmed =
+        workspace.preferences['windows_gpu_offline_v1'] == true;
+    _windowsLocalTextServices =
+        workspace.preferences['windows_local_text_services_v1'] == true;
     for (final value in workspace.serviceConfig['profiles'] as List? ?? []) {
       _profiles.add(
         _Profile(
@@ -216,9 +224,11 @@ class _SettingsPageState extends State<SettingsPage> {
     }
     for (final path in _pathNames.keys) {
       _paths[path] = TextEditingController(
-        text: path == 'local_whisper_model_path'
-            ? workspace.localWhisperModelPath
-            : workspace.localAlignmentModelPath,
+        text: switch (path) {
+          'local_whisper_model_path' => workspace.localWhisperModelPath,
+          'local_alignment_model_path' => workspace.localAlignmentModelPath,
+          _ => workspace.localAcousticModelPath,
+        },
       );
     }
     Future<void>(() => _loadSecrets(workspace));
@@ -300,6 +310,10 @@ class _SettingsPageState extends State<SettingsPage> {
       },
       {
         ...workspace.preferences,
+        if (Platform.isWindows) ...{
+          'windows_gpu_offline_v1': _windowsGpuOfflineConfirmed,
+          'windows_local_text_services_v1': _windowsLocalTextServices,
+        },
         for (final path in _paths.entries) path.key: path.value.text.trim(),
       },
     );
@@ -530,7 +544,50 @@ class _SettingsPageState extends State<SettingsPage> {
       'dictation_asr': '听写答题语音输入',
     }.entries)
       _speechRouteField(operation.key, operation.value, available),
-    const Text('文件制课可明确选择本地 Whisper 作为临时回退，不会在云请求结果未知时自动重发。'),
+    if (Platform.isWindows &&
+        _speechRoutes['file_asr']?['kind'] == 'local_whisper') ...[
+      CheckboxListTile(
+        key: const ValueKey('windows-gpu-offline-confirm'),
+        contentPadding: EdgeInsets.zero,
+        title: const Text('确认使用 Windows GPU Whisper'),
+        subtitle: Text(
+          _windowsLocalTextServices
+              ? '识别后使用已配置的文字服务，可选择本机 Ollama 或在线 API。'
+              : '不翻译，保留原文原声；句内时间不足时使用已选英文对齐模型。',
+        ),
+        value: _windowsGpuOfflineConfirmed,
+        onChanged: !available
+            ? null
+            : (value) => setState(() {
+                _windowsGpuOfflineConfirmed = value ?? false;
+                _speechPresent = true;
+              }),
+      ),
+      DropdownButtonFormField<String>(
+        key: const ValueKey('windows-local-text-policy'),
+        initialValue: _windowsLocalTextServices ? 'services' : 'original',
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: '本地识别后的文字处理'),
+        items: const [
+          DropdownMenuItem(value: 'original', child: Text('原文原声（本地规则划句，不翻译）')),
+          DropdownMenuItem(
+            value: 'services',
+            child: Text('使用文字服务（本地 Ollama 或在线 API）'),
+          ),
+        ],
+        onChanged: available && _windowsGpuOfflineConfirmed
+            ? (value) => setState(() {
+                _windowsLocalTextServices = value == 'services';
+              })
+            : null,
+      ),
+      if (!_windowsGpuOfflineConfirmed) const Text('请确认此模式并保存设置，再重新选择素材开始制课。'),
+      if (_windowsLocalTextServices)
+        const Text('在上方为整理句子、翻译等用途选择文字服务；语音与文字服务独立配置。'),
+      if (_paths['local_whisper_model_path']?.text.isEmpty ?? true)
+        const Text('尚未导入本地语音识别模型，请在下方“本地模型与运行组件”导入后保存。'),
+    ] else if (!Platform.isWindows)
+      const Text('文件制课可明确选择本地 Whisper 作为临时回退，不会在云请求结果未知时自动重发。'),
     const Text('本地实时识别尚未接入，当前不能选择；云端语音输入能力也不代表录音会话已经通过实机验证。'),
   ];
 
@@ -558,6 +615,9 @@ class _SettingsPageState extends State<SettingsPage> {
                           _speechProfiles.remove(profile);
                           for (final entry in _speechRoutes.entries) {
                             if (entry.value['profile_id'] == profile.id) {
+                              if (entry.key == 'file_asr') {
+                                _windowsGpuOfflineConfirmed = false;
+                              }
                               entry.value
                                 ..clear()
                                 ..addAll({
@@ -722,7 +782,13 @@ class _SettingsPageState extends State<SettingsPage> {
     final choices = [
       DropdownMenuItem(
         value: operation == 'file_asr' ? '__local__' : '__disabled__',
-        child: Text(operation == 'file_asr' ? '本地 Whisper（临时回退）' : '不启用语音输入'),
+        child: Text(
+          operation == 'file_asr'
+              ? Platform.isWindows
+                    ? '本地 GPU Whisper'
+                    : '本地 Whisper（临时回退）'
+              : '不启用语音输入',
+        ),
       ),
       for (final profile in supported)
         DropdownMenuItem(
@@ -749,6 +815,9 @@ class _SettingsPageState extends State<SettingsPage> {
             ? null
             : (value) => setState(() {
                 if (value == null || value == '__saved__') return;
+                if (operation == 'file_asr' && value != '__local__') {
+                  _windowsGpuOfflineConfirmed = false;
+                }
                 _speechRoutes[operation] = value == '__local__'
                     ? {'kind': 'local_whisper'}
                     : value == '__disabled__'
@@ -822,7 +891,7 @@ class _SettingsPageState extends State<SettingsPage> {
     } catch (_) {
       if (!isCurrent()) return;
       setState(() {
-        profile.modelsNotice = '模型列表暂时无法读取，请检查地址和密钥，或手填模型名称。';
+        profile.modelsNotice = '模型列表暂时无法读取，请检查服务地址和密钥，或到服务商控制台查看已开通的模型 ID 后手填。';
       });
     } finally {
       if (mounted && _profiles.contains(profile)) {
@@ -830,6 +899,11 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     }
   }
+
+  TextStyle? _serviceCheckStyle(Map<String, dynamic> result) =>
+      result['status'] == 'available'
+      ? null
+      : TextStyle(color: Theme.of(context).colorScheme.error);
 
   @override
   void dispose() {
@@ -888,6 +962,7 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         const Text('文字服务配置', style: TextStyle(fontSize: 17)),
         const Text('以下是整理、翻译和核对文稿的文字服务，语音服务在下方单独配置。密钥保存在系统安全存储。'),
+        const Text('先选服务商，服务地址会自动填写；填入对应 API 密钥，再获取模型列表选择 ID，或手填账号已开通的模型 ID。'),
         const Text('服务、用途和本地模型调整后，请点击下方“保存服务与模型设置”；看到保存成功提示后再关闭应用。'),
         const Text('保存后会联网检查所选服务；检查失败仍保留设置，并显示每项结果。启动和日常使用不会重复检查。'),
         if (_presetsError case final message?) Text(message),
@@ -969,15 +1044,36 @@ class _SettingsPageState extends State<SettingsPage> {
                                 final preset = _servicePresets.firstWhere(
                                   (preset) => preset['id'] == id,
                                 );
-                                profile.endpoint.text =
+                                final endpoint =
                                     preset['chat_endpoint'] as String;
+                                if (profile.endpoint.text.trim() != endpoint) {
+                                  final hadModel = profile.model.text
+                                      .trim()
+                                      .isNotEmpty;
+                                  profile.model.clear();
+                                  profile.modelSelectionNotice = hadModel
+                                      ? '已切换服务商，原模型 ID 已清空。请填写对应密钥，再选择或手填模型 ID。'
+                                      : '服务地址已自动填写，请填写对应密钥和已开通的模型 ID。';
+                                }
+                                profile.endpoint.text = endpoint;
                               }
                             }),
                     ),
                     if (_presetFor(profile)?['discovery_hint']
                         case final String hint when hint.isNotEmpty)
                       Text(hint),
+                    if (_presetFor(profile)?['console_url']
+                        case final String url when url.isNotEmpty)
+                      SelectableText(
+                        '控制台：$url',
+                        key: ValueKey('service-console-${profile.id}'),
+                      ),
                   ],
+                  if (profile.modelSelectionNotice case final message?)
+                    Text(
+                      message,
+                      key: ValueKey('service-model-change-${profile.id}'),
+                    ),
                   TextField(
                     key: ValueKey('service-endpoint-${profile.id}'),
                     controller: profile.endpoint,
@@ -986,15 +1082,21 @@ class _SettingsPageState extends State<SettingsPage> {
                       profile.customEndpoint = true;
                     }),
                     decoration: const InputDecoration(
-                      labelText: '完整 chat/completions 地址',
+                      labelText: '服务地址',
+                      helperText: '选服务商后自动填写；自定义服务填完整接口地址。',
                     ),
                   ),
                   TextField(
                     key: ValueKey('service-model-${profile.id}'),
                     controller: profile.model,
                     enabled: !_savingSettings,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: '模型名称'),
+                    onChanged: (_) => setState(() {
+                      profile.modelSelectionNotice = null;
+                    }),
+                    decoration: const InputDecoration(
+                      labelText: '模型 ID',
+                      helperText: '从列表选择，或手填账号已开通的模型 ID。',
+                    ),
                   ),
                   TextField(
                     key: ValueKey('api-key-${profile.id}'),
@@ -1021,6 +1123,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     if (profile.modelsSource == 'service')
                       const Text('列表来自当前服务的模型接口。'),
                     if (profile.modelsNotice case final message?) Text(message),
+                    if (!profile.modelsLoading && profile.models.isEmpty)
+                      const Text(
+                        '没有列表或找不到模型？到服务商控制台查看已开通的模型 ID，再填入上方；模型不限于列表。',
+                      ),
                     if (profile.models.isNotEmpty)
                       DropdownButtonFormField<String>(
                         key: ValueKey('service-model-options-${profile.id}'),
@@ -1031,7 +1137,9 @@ class _SettingsPageState extends State<SettingsPage> {
                             ? profile.model.text
                             : null,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: '选择模型'),
+                        decoration: const InputDecoration(
+                          labelText: '从列表选择模型 ID',
+                        ),
                         items: [
                           for (final model in profile.models)
                             DropdownMenuItem(
@@ -1049,7 +1157,10 @@ class _SettingsPageState extends State<SettingsPage> {
                         onChanged: !available
                             ? null
                             : (id) => setState(() {
-                                if (id != null) profile.model.text = id;
+                                if (id != null) {
+                                  profile.model.text = id;
+                                  profile.modelSelectionNotice = null;
+                                }
                               }),
                       ),
                   ],
@@ -1214,6 +1325,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                 await pickPrivateModel(workspace!),
                               'local_alignment_model_path' =>
                                 await pickPrivateAlignmentModel(workspace!),
+                              'local_acoustic_model_path' =>
+                                await pickPrivateAcousticModel(workspace!),
                               _ => throw StateError('Unknown model selection'),
                             };
                             if (mounted && selected != null) {
@@ -1227,6 +1340,14 @@ class _SettingsPageState extends State<SettingsPage> {
                         }, failureMessage: '模型无法导入，请检查模型格式、文件完整性和可用存储空间。'),
                   icon: const Icon(Icons.folder_open),
                 ),
+                if (path.key == 'local_acoustic_model_path')
+                  IconButton(
+                    tooltip: '不使用边界修整',
+                    onPressed: _savingSettings || _importingModel
+                        ? null
+                        : () => setState(() => path.value.clear()),
+                    icon: const Icon(Icons.close),
+                  ),
               ],
             ),
           ),
@@ -1298,6 +1419,8 @@ class _SettingsPageState extends State<SettingsPage> {
                           'failed' => '服务验证失败，请检查设置后重试。',
                           _ => '服务尚未验证。',
                         } : result['message'] ?? ''}',
+                  key: ValueKey('settings-service-check-status-$index'),
+                  style: _serviceCheckStyle(result),
                 ),
                 if (workspace?.technicalDetails != false)
                   Text(
@@ -1308,6 +1431,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       if (result['provider_code'] case final String code) code,
                       if (result['request_id'] case final String id) '请求编号 $id',
                     ].join(' · '),
+                    key: ValueKey('settings-service-check-details-$index'),
+                    style: _serviceCheckStyle(result),
                   ),
               ],
             ),
@@ -1323,7 +1448,9 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
-        const Text('保存失败时请检查服务地址、模型名称和用途配置；独立核对须选择与文稿整理不同的模型。'),
+        const Text(
+          '红色表示该项检查失败或尚未验证，设置仍会保留。请按原因核对服务地址、模型 ID 和用途；其他已通过的服务可继续使用。独立核对须选择与文稿整理不同的模型。',
+        ),
         const SizedBox(height: 24),
         const Text('数据与隐私', style: TextStyle(fontSize: 17)),
         const Text('无账号、无云同步。导入文件、课程、听写和复习记录仅保存在这台设备。'),

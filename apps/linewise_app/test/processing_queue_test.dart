@@ -352,6 +352,11 @@ void main() {
         ),
       );
       expect(find.textContaining('后续任务尚未开始'), findsOneWidget);
+      expect(
+        find.textContaining('「一份名称很长但必须完整显示的旧课程.mp4」需要处理'),
+        findsOneWidget,
+      );
+      expect(find.textContaining(RegExp(r'任务 [156]')), findsNothing);
       final evidence = find.byKey(const ValueKey('provider-failure-old-error'));
       expect(
         find.descendant(
@@ -588,6 +593,111 @@ void main() {
     expect(controller.preferences['whisper_model'], 'old-small');
   }, skip: !Platform.isWindows);
 
+  for (final selection in [
+    (name: 'unconfigured', route: null, confirmed: true, offline: false),
+    (
+      name: 'legacy local',
+      route: 'local_whisper',
+      confirmed: false,
+      offline: false,
+    ),
+    (
+      name: 'confirmed local',
+      route: 'local_whisper',
+      confirmed: true,
+      offline: true,
+    ),
+    (name: 'cloud', route: 'cloud', confirmed: true, offline: false),
+  ]) {
+    test(
+      'Windows audio ${selection.name} keeps explicit runtime routing',
+      () async {
+        controller.preferences = {
+          'windows_gpu_offline_v1': selection.confirmed,
+          'local_whisper_model_path': 'installed/models/ggml-base.bin',
+          'local_alignment_model_path': 'installed/models/english.onnx',
+        };
+        if (selection.route != null) {
+          controller.serviceConfig['speech'] = {
+            'routes': {
+              'file_asr': {
+                'kind': selection.route,
+                if (selection.route == 'cloud') 'profile_id': 'cloud-file',
+              },
+            },
+          };
+        }
+        await controller.importAudio('natural.wav', 'en');
+        expect(controller.windowsGpuOfflineSelected, selection.offline);
+        final intent = api.writes.single;
+        expect(
+          intent.payload['whisper_config']['runtime'],
+          selection.offline ? 'whisper_cpp_cuda_offline_v1' : 'whisper_cpp_v1',
+        );
+        final command = await processingCommand(intent);
+        expect(
+          command['audio_source']['config']['runtime'],
+          intent.payload['whisper_config']['runtime'],
+        );
+        expect(command['audio_source']['request']['language'], 'en');
+        final config = command['audio_source']['config'] as Map;
+        if (selection.offline) {
+          expect(config['offline_alignment'], {
+            'model_path': 'installed/models/english.onnx',
+            'job_root': '${root.path}/offline-alignment',
+          });
+        } else {
+          expect(
+            config.containsKey('offline_alignment'),
+            isFalse,
+            reason: 'A saved CTC model must not alter cloud or legacy jobs.',
+          );
+        }
+        expect(intent.payload.containsKey('native_alignment_config'), isFalse);
+        await controller.openProcessingResult(intent.id);
+        expect(api.writes, hasLength(1));
+        expect(
+          api.writes.where((write) => write.route == 'queue_prepare'),
+          isEmpty,
+          reason: 'Opening an offline result cannot request translation.',
+        );
+      },
+      skip: !Platform.isWindows,
+    );
+  }
+
+  test('missing offline model preserves explicit choice and directs settings without fallback', () async {
+    controller.preferences = {'windows_gpu_offline_v1': true};
+    controller.serviceConfig['speech'] = {
+      'routes': {
+        'file_asr': {'kind': 'local_whisper'},
+      },
+    };
+    api.admissionFailure = MediaConfigurationFailure.fromNativeMessage(
+      'speech.file_not_configured',
+    );
+    await controller.importAudio('natural.wav', 'en');
+    expect(api.writes, hasLength(1));
+    expect(
+      api.writes.single.payload['whisper_config']['runtime'],
+      'whisper_cpp_cuda_offline_v1',
+    );
+    expect(api.writes.single.payload['whisper_config']['model'], '');
+    expect(
+      api.writes.single.payload['whisper_config'].containsKey(
+        'offline_alignment',
+      ),
+      isFalse,
+    );
+    expect(controller.notice, contains('设置'));
+    expect(controller.preferences['windows_gpu_offline_v1'], isTrue);
+    expect(controller.pending, hasLength(1));
+    expect(
+      api.writes.where((write) => write.route == 'queue_prepare'),
+      isEmpty,
+    );
+  }, skip: !Platform.isWindows);
+
   test('runtime defaults are read once after settings without overwriting explicit preferences', () async {
     await File('${root.path}/settings.json').writeAsString(
       jsonEncode({
@@ -643,6 +753,7 @@ void main() {
         'alignment_python': 'legacy/python.exe',
         'alignment_model_path': 'legacy/model.pth',
         'local_alignment_model_path': 'private/alignment.onnx',
+        'local_acoustic_model_path': 'private/silero.onnx',
       };
       controller.runtimePaths = {
         'ffmpeg_path': 'installed/ffmpeg.exe',
@@ -655,6 +766,7 @@ void main() {
       expect(config, {
         'model_path': 'private/alignment.onnx',
         'job_root': '${root.path}/alignment',
+        'acoustic': {'model_path': 'private/silero.onnx'},
         'decode': {
           'ffmpeg': 'installed/ffmpeg.exe',
           'ffprobe': 'installed/ffprobe.exe',
@@ -680,6 +792,292 @@ void main() {
         controller.preferences['alignment_model_path'],
         'legacy/model.pth',
       );
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test('explicit offline TXT keeps local configuration even without audio or a model', () async {
+    controller.preferences = {
+      'alignment_python': 'legacy/python.exe',
+      'alignment_model_path': 'legacy/model.pth',
+      'local_alignment_model_path': 'private/english.onnx',
+    };
+    controller.runtimePaths = {
+      'ffmpeg_path': 'installed/ffmpeg.exe',
+      'ffprobe_path': 'installed/ffprobe.exe',
+    };
+    for (final (path, audio) in [
+      ('with-model.txt', 'course.wav'),
+      ('reading-only.txt', null),
+      ('without-model.txt', 'course.wav'),
+    ]) {
+      if (path == 'without-model.txt') {
+        controller.preferences.remove('local_alignment_model_path');
+      }
+      await controller.importSubtitle(
+        path,
+        'en',
+        audioPath: audio,
+        displayName: 'Local lesson',
+        textProcessing: offlineEnglishTextProcessing,
+      );
+      final intent = api.writes.last;
+      expect(intent.payload['text_processing'], offlineEnglishTextProcessing);
+      expect(intent.payload['audio_path'], audio);
+      final command = await processingCommand(intent);
+      expect(command.keys, ['offline_native_text_file']);
+      final body = command['offline_native_text_file'] as Map;
+      expect(body['request'], {
+        'idempotency_key': intent.id,
+        'source_path': path,
+        'language': 'en',
+        'audio_path': audio,
+      });
+      expect(body['config'], {
+        'model_path': path == 'without-model.txt' ? '' : 'private/english.onnx',
+        'job_root': '${root.path}/alignment',
+        'evaluation': 'complete_words_v1',
+        'decode': {
+          'ffmpeg': 'installed/ffmpeg.exe',
+          'ffprobe': 'installed/ffprobe.exe',
+          'job_root': '${root.path}/alignment-decode',
+        },
+      });
+      expect(intent.displayName, 'Local lesson');
+      expect(controller.course, isNull);
+    }
+    expect(api.configurationCalls, 0);
+    expect(
+      api.queries.every((query) => query.containsKey('queue_snapshot')),
+      isTrue,
+    );
+    await controller.importSubtitle('default.txt', 'en');
+    expect(api.writes.last.payload.containsKey('text_processing'), isFalse);
+    expect(
+      (await processingCommand(api.writes.last))['text_file']['config'],
+      isNull,
+    );
+    controller.preferences['local_alignment_model_path'] = 'legacy/model.onnx';
+    await controller.importSubtitle(
+      'default-with-model.txt',
+      'en',
+      audioPath: 'course.wav',
+    );
+    final legacy = await processingCommand(api.writes.last);
+    expect(legacy.keys, ['native_text_file']);
+    expect(
+      (legacy['native_text_file']['config'] as Map).containsKey('evaluation'),
+      isFalse,
+    );
+    expect(api.writes.last.payload.containsKey('text_processing'), isFalse);
+  }, skip: !Platform.isWindows);
+
+  test(
+    'offline TXT retry after reopening uses its saved choice and configuration',
+    () async {
+      controller.preferences = {
+        'local_alignment_model_path': 'original/model.onnx',
+      };
+      api.admissionFailure = StateError('Synthetic unknown admission response');
+      await controller.importSubtitle(
+        'original.txt',
+        'en',
+        audioPath: 'original.wav',
+        textProcessing: offlineEnglishTextProcessing,
+      );
+      final original = (await controller.outbox.pending()).single;
+      final originalJson = jsonEncode(original.toJson());
+      final originalCommand = await processingCommand(original);
+      final reopenedApi = _Api();
+      final reopened = WorkspaceController(
+        api: reopenedApi,
+        root: root,
+        queueProcessing: true,
+        outbox: RequestOutbox(
+          Directory('${root.path}/outbox'),
+          newId: () => throw StateError('Retry must not create a new UUID'),
+        ),
+      );
+      try {
+        reopened.preferences = {
+          'local_alignment_model_path': 'different/model.onnx',
+        };
+        reopened.runtimePaths = {'ffmpeg_path': 'different/ffmpeg.exe'};
+        final restored = (await reopened.outbox.pending()).single;
+        expect(jsonEncode(restored.toJson()), originalJson);
+        await reopened.retry(restored);
+        final sent = reopenedApi.writes.single;
+        expect(jsonEncode(sent.toJson()), originalJson);
+        expect(await processingCommand(sent), originalCommand);
+        expect(reopened.lastSubmittedJobId, original.id);
+        expect(await reopened.outbox.pending(), isEmpty);
+        expect(reopenedApi.configurationCalls, 0);
+      } finally {
+        reopened.dispose();
+      }
+    },
+    skip: !Platform.isWindows,
+  );
+
+  test('V2 TXT is explicit and journals both configured models and the exact shared policy', () async {
+    controller.preferences = {
+      'local_alignment_model_path': 'private/english.onnx',
+      'local_acoustic_model_path': 'private/silero.onnx',
+    };
+    await controller.importSubtitle(
+      'v2.txt',
+      'en',
+      audioPath: 'v2.mp4',
+      textProcessing: offlineEnglishSentenceBoundariesV2,
+    );
+    final intent = api.writes.single;
+    expect(
+      intent.payload['text_processing'],
+      offlineEnglishSentenceBoundariesV2,
+    );
+    final command = await processingCommand(intent);
+    expect(command.keys, ['offline_native_text_file']);
+    final config = command['offline_native_text_file']['config'] as Map;
+    expect(config['model_path'], 'private/english.onnx');
+    expect(config['acoustic'], {'model_path': 'private/silero.onnx'});
+    expect(config['evaluation'], {
+      'sentence_boundaries_v2': {
+        'policy': {
+          'preferred_margin_ms': 100,
+          'minimum_quiet_ms': 32,
+          'speech_threshold_milli': 500,
+        },
+      },
+    });
+    expect(controller.course, isNull);
+    expect(api.configurationCalls, 0);
+  }, skip: !Platform.isWindows);
+
+  test('V2 missing optional audio or model capability still reaches the shared reading-draft decision', () async {
+    for (final settings in [
+      <String, dynamic>{},
+      {'local_alignment_model_path': 'private/english.onnx'},
+    ]) {
+      controller.preferences = settings;
+      await controller.importSubtitle(
+        'reading-v2.txt',
+        'en',
+        textProcessing: offlineEnglishSentenceBoundariesV2,
+      );
+      final command = await processingCommand(api.writes.last);
+      final body = command['offline_native_text_file'] as Map;
+      expect(body['request']['audio_path'], isNull);
+      expect(
+        body['config']['model_path'],
+        settings['local_alignment_model_path'] ?? '',
+      );
+      expect((body['config'] as Map).containsKey('acoustic'), isFalse);
+      expect(body['config']['evaluation'], contains('sentence_boundaries_v2'));
+    }
+    expect(api.writes.length, 2);
+    expect(
+      controller.course,
+      isNull,
+      reason: 'The shell must not fabricate a reading/course before Rust returns one',
+    );
+  }, skip: !Platform.isWindows);
+
+  test('V2 cold retry keeps the saved payload despite current model and policy choices', () async {
+    controller.preferences = {
+      'local_alignment_model_path': 'original/ctc.onnx',
+      'local_acoustic_model_path': 'original/silero.onnx',
+    };
+    api.admissionFailure = StateError('Synthetic unknown admission response');
+    await controller.importSubtitle(
+      'original-v2.txt',
+      'en',
+      audioPath: 'original.wav',
+      textProcessing: offlineEnglishSentenceBoundariesV2,
+    );
+    final original = (await controller.outbox.pending()).single;
+    final bytes = jsonEncode(original.toJson());
+    final command = await processingCommand(original);
+    final reopenedApi = _Api();
+    final reopened = WorkspaceController(
+      api: reopenedApi,
+      root: root,
+      queueProcessing: true,
+      outbox: RequestOutbox(
+        Directory('${root.path}/outbox'),
+        newId: () => throw StateError('Retry must keep its UUID'),
+      ),
+    );
+    try {
+      reopened.preferences = {
+        'local_alignment_model_path': 'different/ctc.onnx',
+        'local_acoustic_model_path': 'different/silero.onnx',
+      };
+      await reopened.retry((await reopened.outbox.pending()).single);
+      expect(jsonEncode(reopenedApi.writes.single.toJson()), bytes);
+      expect(await processingCommand(reopenedApi.writes.single), command);
+      expect(await reopened.outbox.pending(), isEmpty);
+    } finally {
+      reopened.dispose();
+    }
+  }, skip: !Platform.isWindows);
+
+  test(
+    'V2 marker cannot silently route a saved V1 or missing evaluation as V2',
+    () async {
+      for (final evaluation in [
+        null,
+        'complete_words_v1',
+        <String, dynamic>{},
+      ]) {
+        final request = PendingWrite('original-v2', 'queue_import', {
+          'format': 'txt',
+          'source_path': 'original.txt',
+          'language': 'en',
+          'text_processing': offlineEnglishSentenceBoundariesV2,
+          'native_alignment_config': {
+            'model_path': 'model.onnx',
+            'evaluation': evaluation,
+          },
+        }, 123);
+        final before = jsonEncode(request.toJson());
+        await expectLater(processingCommand(request), throwsFormatException);
+        expect(jsonEncode(request.toJson()), before);
+      }
+      expect(api.writes, isEmpty);
+    },
+  );
+
+  test('unknown TXT modes and incomplete explicit offline payloads cannot select an API route', () async {
+    for (final payload in [
+      {
+        'text_processing': 'future-unknown-mode',
+        'native_alignment_config': {'model_path': 'model.onnx'},
+      },
+      {'text_processing': offlineEnglishTextProcessing},
+    ]) {
+      final intent = PendingWrite('original', 'queue_import', {
+        'format': 'txt',
+        'source_path': 'original.txt',
+        'language': 'en',
+        ...payload,
+      }, 123);
+      await expectLater(processingCommand(intent), throwsFormatException);
+    }
+    expect(api.writes, isEmpty);
+  });
+
+  test(
+    'unsupported offline TXT choices do not create a pending intent',
+    () async {
+      for (final (path, language, mode) in [
+        ('original.txt', 'zh', offlineEnglishTextProcessing),
+        ('original.srt', 'en', offlineEnglishTextProcessing),
+        ('original.txt', 'en', 'unknown'),
+      ]) {
+        await controller.importSubtitle(path, language, textProcessing: mode);
+      }
+      expect(api.writes, isEmpty);
+      expect(await controller.outbox.pending(), isEmpty);
     },
     skip: !Platform.isWindows,
   );
@@ -905,6 +1303,73 @@ void main() {
     expect(prepare['prepare']['request']['request_id'], 'prepare-id');
   });
 
+  test('default original filename stays outside audio and subtitle business inputs', () async {
+    await controller.importSubtitle(
+      'private/7f1-captions.srt',
+      'en',
+      audioPath: 'private/abc-video.mp4',
+      defaultDisplayName: '原视频.mp4',
+    );
+    final subtitle = api.writes.last;
+    expect(subtitle.defaultDisplayName, '原视频.mp4');
+    expect(subtitle.displayName, isNull);
+    expect(subtitle.payload.containsKey('default_display_name'), false);
+    expect(subtitle.payload.containsKey('display_name'), false);
+    await controller.importAudio(
+      'private/abc-audio.wav',
+      'en',
+      defaultDisplayName: '原音频.wav',
+    );
+    final audio = api.writes.last;
+    expect(audio.defaultDisplayName, '原音频.wav');
+    expect(audio.displayName, isNull);
+    expect(audio.payload['source_path'], 'private/abc-audio.wav');
+    expect(audio.payload.containsKey('default_display_name'), false);
+  });
+
+  test('default name submit metadata preserves command and never renames an admitted UUID', () async {
+    final request = PendingWrite(
+      'original',
+      'queue_prepare',
+      {'material_id': 'material', 'target_language': 'zh'},
+      12,
+      defaultDisplayName: '原始文件.mp4',
+    );
+    final calls = <Map<String, dynamic>>[];
+    await submitProcessing(request, (command) async {
+      calls.add(command);
+      return command.containsKey('queue_get') ? null : job('original');
+    });
+    final submitted = calls.last['queue_submit'] as Map;
+    expect(submitted['default_display_name'], '原始文件.mp4');
+    expect(submitted.containsKey('display_name'), false);
+    expect(submitted['now_ms'], 12);
+    final withoutName = PendingWrite(
+      request.id,
+      request.route,
+      request.payload,
+      request.createdAt,
+    );
+    expect(
+      await processingCommand(request),
+      await processingCommand(withoutName),
+    );
+    calls.clear();
+    final accepted = {...job('original'), 'display_name': '原始文件 (2).mp4'};
+    expect(
+      await submitProcessing(request, (command) async {
+        calls.add(command);
+        return accepted;
+      }),
+      same(accepted),
+    );
+    expect(calls, [
+      {
+        'queue_get': {'request_id': 'original'},
+      },
+    ]);
+  });
+
   test('name metadata does not resubmit an admitted UUID or change the business command', () async {
     final request = PendingWrite(
       'original',
@@ -1004,6 +1469,9 @@ void main() {
     } finally {
       api.configureGate!.complete();
       await opening;
+      // start() intentionally returns before the local refresh finishes.
+      // Drain that real work before tearDown removes this test's files.
+      await controller.close();
     }
   });
 
@@ -1056,16 +1524,19 @@ void main() {
       expect(find.byKey(const ValueKey('delete-job-active')), findsNothing);
       expect(find.byKey(const ValueKey('rename-job-active')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('rename-job-stopped')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.enterText(
         find.byKey(const ValueKey('edit-display-name')),
         '改过的名称',
       );
       await tester.tap(find.text('保存名称'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('改过的名称'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('delete-job-stopped')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('改过的名称'), findsNothing);
       expect(find.text('仍在处理'), findsOneWidget);
@@ -1198,6 +1669,60 @@ void main() {
   });
 
   testWidgets(
+    'completion notices stay on the affected saved course without service calls',
+    (tester) async {
+      controller.processingJobs = [
+        {
+          ...job('healthy-course', state: 'completed', actions: []),
+          'enqueue_seq': 1,
+        },
+        {
+          ...job('partial-course', state: 'completed', actions: []),
+          'enqueue_seq': 2,
+          'completion_notice': {'affected_sentences': 3},
+        },
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ProcessingJobsPanel(workspace: controller),
+            ),
+          ),
+        ),
+      );
+      final healthy = find.byKey(const ValueKey('processing-healthy-course'));
+      final partial = find.byKey(const ValueKey('processing-partial-course'));
+      expect(
+        find.descendant(of: healthy, matching: find.text('处理完成，结果已保存')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: healthy, matching: find.text('课程已保存，部分处理未完成')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: partial, matching: find.text('课程已保存，部分处理未完成')),
+        findsOneWidget,
+      );
+      const detail = '当前课程有3个片段保留原版或需复查，可先使用已有成果。';
+      expect(
+        find.descendant(of: partial, matching: find.text(detail)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: healthy, matching: find.text(detail)),
+        findsNothing,
+      );
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(api.configurationCalls, 0);
+      expect(api.queries, isEmpty);
+      expect(api.writes, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
     'queue page shows each persisted job stage without unrelated session percentages',
     (tester) async {
       final bridge = BridgeController();
@@ -1232,7 +1757,11 @@ void main() {
       expect(find.text('工序：整理文稿'), findsOneWidget);
       expect(find.text('尚无工序记录'), findsOneWidget);
       expect(find.text('翻译 · 99%'), findsNothing);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
+      final bars = tester.widgetList<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bars, hasLength(1));
+      expect(bars.every((bar) => bar.value == null), isTrue);
       await tester.pumpWidget(const SizedBox.shrink());
       bridge.dispose();
     },
@@ -1282,7 +1811,9 @@ void main() {
             ),
           ),
         );
-        expect(find.text('任务 1 · 语音识别'), findsOneWidget);
+        expect(find.text('语音识别'), findsOneWidget);
+        expect(find.text('服务返回'), findsOneWidget);
+        expect(find.textContaining('任务 1'), findsNothing);
         expect(find.textContaining('请检查音频、识别服务或本地引擎配置'), findsOneWidget);
         expect(find.textContaining('本地语音识别'), findsNothing);
         expect(find.text(scenario.title), findsOneWidget);
@@ -1306,4 +1837,47 @@ void main() {
       bridge.dispose();
     },
   );
+
+  for (final local in [true, false]) {
+    test(
+      'Windows text service choice preserves independent ${local ? "local" : "cloud"} ASR admission',
+      () async {
+        controller.preferences = {
+          'windows_gpu_offline_v1': true,
+          'windows_local_text_services_v1': true,
+          'local_whisper_model_path': 'installed/models/ggml-base.bin',
+          'local_alignment_model_path': 'installed/models/english.onnx',
+        };
+        controller.serviceConfig['speech'] = {
+          'routes': {
+            'file_asr': local
+                ? {'kind': 'local_whisper'}
+                : {'kind': 'cloud', 'profile_id': 'cloud-file'},
+          },
+        };
+        await controller.importAudio('natural.wav', 'en');
+        final original = api.writes.single;
+        expect(controller.windowsGpuWhisperSelected, local);
+        expect(controller.windowsLocalTextServicesSelected, local);
+        expect(controller.windowsGpuOfflineSelected, isFalse);
+        final expected = local ? 'whisper_cpp_cuda_v1' : 'whisper_cpp_v1';
+        expect(original.payload['whisper_config']['runtime'], expected);
+        final command = await processingCommand(original);
+        expect(command['audio_source']['config']['runtime'], expected);
+        expect(
+          (command['audio_source']['config'] as Map).containsKey(
+            'offline_alignment',
+          ),
+          isFalse,
+        );
+        controller.preferences['windows_local_text_services_v1'] = false;
+        expect(
+          original.payload['whisper_config']['runtime'],
+          expected,
+          reason: 'A settings change cannot rewrite an admitted UUID payload.',
+        );
+      },
+      skip: !Platform.isWindows,
+    );
+  }
 }

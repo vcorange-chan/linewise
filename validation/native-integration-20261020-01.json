@@ -1,0 +1,38 @@
+{
+  "newer_main_not_integrated": "a709b0b",
+  "rust": {
+    "commands": [
+      {
+        "actual_exit": 0,
+        "command": "cargo test --offline --locked --workspace --all-features --no-fail-fast"
+      },
+      {
+        "actual_exit": 0,
+        "command": "cargo clippy --offline --locked --workspace --all-features --all-targets -- -D warnings"
+      }
+    ],
+    "changed_inputs": [],
+    "strict_actual_exit": 0,
+    "finished_utc": "2026-10-19T21:12:27.1147689Z",
+    "input_count": 461,
+    "source": "0496943c127aca912b33b9e8a1dd96dac9054d12",
+    "inputs_unchanged": true,
+    "test_actual_exit": 0
+  },
+  "date": "2026-10-20",
+  "scope": "Source integration only; native natural-model, packaged and real-device acceptance remain separate",
+  "installed_release_unchanged": "8d220142",
+  "flutter": {
+    "App_installed": false,
+    "analyze_actual_exit": 0,
+    "test_actual_exit": 0,
+    "started_utc": "2026-10-19T21:04:08.7162491Z",
+    "third_party_API_requests": 0,
+    "finished_utc": "2026-10-19T21:07:50.6331476Z",
+    "scope": "Private file selection, queue/settings controllers and changed Dart layer analysis; controlled ports, not native model or installed client acceptance",
+    "pub_actual_exit": 0,
+    "App_built": false
+  },
+  "branch": "codex/native-integration-20261020",
+  "validated_source": "0496943c127aca912b33b9e8a1dd96dac9054d12"
+}

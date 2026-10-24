@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "explicit_offline_english_txt_entry_verified_controlled_and_headless_not_real_alignment_acceptance",
+  "baseline_commit": "01b80116f502d7969eb9b9dd964ad0fe6e166d6f",
+  "scope": "Independent integration branch only; no published package/formal data changes",
+  "implementation": {
+    "ui": "Windows TXT explicit local English/no translation; paired media and document-only independent choices",
+    "default_payload_unchanged": true,
+    "command": "offline_native_text_file",
+    "friendly_headless_method": "process_offline_native_text_file",
+    "processing_operation": "text_file",
+    "request_marker": "offline_english_sentences_v1",
+    "same_local_identity": "admission / file sealing / execution / App receipt",
+    "payload_and_file_envelope_bind_exact_native_config": true,
+    "no_text_provider_identity_or_send_in_local_business_path": true,
+    "shared_core_sentence_rules": true,
+    "preserve_long_full_sentences": true,
+    "unpunctuated_tail": "preserved and Degraded; derived word positions cleared, raw/linear evidence retained; generic fallback UI, no new sentence-analysis record",
+    "fallback": "missing audio/model or saved structured Failed/Unsupported preserves full ReadingDraft; no invented timestamps",
+    "strict_errors": "unknown native result/cancellation/storage/provenance errors stay errors; no invented successful native receipt",
+    "old_different_fingerprint_reading_not_overwritten": true,
+    "old_native_and_provider_routes_unchanged": true,
+    "new_schema": false,
+    "new_queue": false,
+    "global_settings_publication_gate_unchanged": true
+  },
+  "checks": {
+    "unique_targeted_tests_passed": 135,
+    "app_tests_passed": 15,
+    "app_strict_exit": 0,
+    "integration_test_counts": {
+      "core-queue": 9,
+      "bootstrap-native-txt": 13,
+      "bootstrap-queue-identity": 34
+    },
+    "integration_steps": [
+      {
+        "name": "core-queue",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-core",
+          "--lib",
+          "processing_queue::tests::"
+        ],
+        "actual_exit": 0,
+        "started_at_utc": "2026-10-23T12:47:34.4918575+00:00",
+        "elapsed_seconds": 4.8895138
+      },
+      {
+        "name": "bootstrap-native-txt",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--test",
+          "native_alignment"
+        ],
+        "actual_exit": 0,
+        "started_at_utc": "2026-10-23T12:47:39.3919185+00:00",
+        "elapsed_seconds": 35.4215698
+      },
+      {
+        "name": "bootstrap-queue-identity",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "argv": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--test",
+          "processing_queue",
+          "--test",
+          "processing_runtime",
+          "--test",
+          "prepare_service_identity",
+          "--test",
+          "file_recovery"
+        ],
+        "actual_exit": 0,
+        "started_at_utc": "2026-10-23T12:48:14.8134883+00:00",
+        "elapsed_seconds": 27.9306122
+      },
+      {
+        "name": "bootstrap-strict",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "argv": [
+          "clippy",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-bootstrap",
+          "--features",
+          "factory-sqlite,factory-http,factory-native-ctc",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "actual_exit": 0,
+        "started_at_utc": "2026-10-23T12:48:42.7451096+00:00",
+        "elapsed_seconds": 24.1089779
+      },
+      {
+        "name": "headless-strict",
+        "executable": "D:/Rustlang/cargo/bin/cargo.exe",
+        "argv": [
+          "clippy",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise-headless",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "actual_exit": 0,
+        "started_at_utc": "2026-10-23T12:49:06.8550886+00:00",
+        "elapsed_seconds": 5.0712354
+      }
+    ],
+    "flutter_unique_passed": 64,
+    "flutter_sequence": "61 passed before picker-test-helper-only correction; the 3 originally failing picker cases rerun and passed; unchanged queue tests not rerun",
+    "flutter_final_steps": [
+      {
+        "step": "format",
+        "exit_code": 0
+      },
+      {
+        "step": "tests",
+        "exit_code": 0
+      },
+      {
+        "step": "analyze",
+        "exit_code": 0
+      }
+    ],
+    "headless_process": {
+      "schema_version": 1,
+      "started_at_utc": "2026-10-23T12:50:50.4642777+00:00",
+      "finished_at_utc": "2026-10-23T12:51:23.4197972+00:00",
+      "actual_exit": 0,
+      "failure": null,
+      "steps": [
+        {
+          "actual_exit": 0,
+          "name": "build"
+        },
+        {
+          "actual_exit": 0,
+          "name": "first"
+        },
+        {
+          "actual_exit": 0,
+          "name": "reopen"
+        }
+      ],
+      "model_inference": false,
+      "http_requests": 0,
+      "settings_configured": false,
+      "formal_database_access": false,
+      "scope": "Actual headless friendly and shared queue entry, reading fallback, cold replay without external input; not real CTC alignment",
+      "executable_sha256": "44059db5ce9ef14d4ffdc5df54a85cdd494db345d04f74d6fa8ca5682029bb8c"
+    },
+    "independent_readonly_wiring_review": "no blocking missing route identified; no quality or package acceptance inferred"
+  },
+  "source_sha256": {
+    "crates/linewise-app/src/text_import.rs": "33b0345bfea4d546065f3080253790797154464c21bb39e299cfd27575c0ca14",
+    "crates/linewise-app/tests/text_import.rs": "26fb948621349b71d6b5dc54ba7708f3ad70b0dfc8d2d91e95f126e3d28fd9dc",
+    "crates/linewise-app/tests/offline_text.rs": "3ee62f897219a79f3b42b347b27bd1906e50fe403532b6ed687aea501a4ce66f",
+    "crates/linewise-bootstrap/src/native_alignment.rs": "63ca4295f1a02fffa57d58b315c272b0481752cef393f589e7a9e1a3b8a8103d",
+    "crates/linewise-bootstrap/src/processing_queue.rs": "1db2785a0f5f0fb72f020ead4c1cbdf0c6cbcbc512d1ccd6ed57c0501752b174",
+    "crates/linewise-bootstrap/tests/native_alignment.rs": "70403975a61181f20596ba18378ff8fbe65989d39e1526a53494772153964956",
+    "crates/linewise-core/src/processing_queue.rs": "00f20f1d0b81399b872df7b56e4f66afc91c469dbd5b7a62472757b14291ac4a",
+    "crates/linewise-headless/src/main.rs": "c071892bb5ac3ae92314841c39da04e76a31fdeb649b351b59e52e9b0a012739",
+    "apps/linewise_app/lib/src/pages/import_page.dart": "60a8e73505fa30a89e650a466a3d4715db6acc4e3c040242f9ce9b57b2a976bb",
+    "apps/linewise_app/lib/src/workspace/controller.dart": "c4cbfbf6350f185615c65f5a6f7eba52c543ec0523a0e1f96ea457c86bb3b398",
+    "apps/linewise_app/lib/src/workspace/queue_transport.dart": "93751b18e6e8e1b576b2c684f364ba8779a6ad1b451c979671bf2cbf3bdba00f",
+    "apps/linewise_app/test/processing_queue_test.dart": "b448187d70817a56beb3136cc09bf3914580a4b42b5e050db834b88f96476be1",
+    "apps/linewise_app/test/private_file_picker_test.dart": "c12a94ec432918ca31e1d16348ec8050432476cb3c95d217294edb14ce1adb57"
+  },
+  "receipts": [
+    "target/offline-text-policy-20261023-01/execution.json",
+    "target/offline-native-txt-integration-20261023-02/execution.json",
+    "target/offline-txt-dart-20261023-03/execution.json",
+    "target/offline-native-txt-headless-20261023-01/execution.json"
+  ],
+  "preserved_failures": [
+    {
+      "path": "target/offline-native-txt-integration-20261023-01/core-queue.log",
+      "launcher_actual_exit": 1,
+      "reason": "Windows PowerShell 5 interpreted compiler stderr progress under Stop as a launcher error; did not establish test result; corrected native output handling and used fresh 02 directory"
+    },
+    {
+      "path": "target/offline-txt-dart-20261023-01",
+      "reason": "3 picker widget cases failed due to existing reveal helper searching only downward, 61 passed; production code not changed for helper"
+    },
+    {
+      "path": "target/offline-txt-dart-20261023-02",
+      "reason": "2 style infos in test helper; retained; final affected cases and fatal-infos analysis in 03 passed"
+    }
+  ],
+  "boundaries": {
+    "model_inference": false,
+    "ort_loaded": false,
+    "http_requests": 0,
+    "new_client_package": false,
+    "formal_database_access": false,
+    "human_audition": false,
+    "progress": "63/65 unchanged; #21 and #33 open"
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "branch": "codex/native-integration-20261020",
+  "scope": "One short contextual CTC capture and saved-probability replay, no Whisper rerun",
+  "preparation": {
+    "schema_version": 1,
+    "source_start_ms": 26600,
+    "source_end_ms": 51549,
+    "duration_ms": 24949,
+    "original_window_offset_ms": 4789,
+    "original_pcm_samples": 322560,
+    "context_pcm_samples": 399184,
+    "original_pcm_samples_byte_identical": true,
+    "original_pcm_sha256": "14c06b5043f76fc9c928609dae1812faf7141252aa7c5cbe87bcb10a5bdbc44c",
+    "context_suffix_pcm_sha256": "14c06b5043f76fc9c928609dae1812faf7141252aa7c5cbe87bcb10a5bdbc44c",
+    "direct_decode_overlap_mismatched_samples": 308638,
+    "direct_decode_overlap_max_abs_int16_difference": 1934,
+    "strategy": "Prepend actual preceding source PCM, preserving original diagnostic PCM sample-for-sample; not a production media rewrite",
+    "independent_decode_boundary_caveat": "Direct extended decode can differ at the old seek boundary due to decoding/resampling initialization. Differences are measured, not silently treated as an identical crop.",
+    "source_vtt_sha256": "4e103a4f3ee082c10a3312cb7d0e17cddfcb82272f8a014cb6c3a35d8309a8c4",
+    "audio_sha256": "1884816b9a067666c7b27b575c0e31a63742bcbdf6ff816ef6fd2befbf80582f",
+    "sentences_sha256": "62f3de8b249fbc2add9c82a9ca3c2749c5e3988e91572728a96fc489e666368b",
+    "first_word_of_interest": "Anyways",
+    "added_vtt_cues": [
+      5,
+      6
+    ],
+    "existing_vtt_cues": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "model_run": false,
+    "source_files_modified": false,
+    "human_listening": "not_performed",
+    "production_acceptance": false
+  },
+  "execution": {
+    "schema_version": 1,
+    "actual_exit": 0,
+    "started": "2026-10-22T20:49:14.6447399+10:00",
+    "ended": "2026-10-22T20:49:46.0423695+10:00",
+    "elapsed_seconds": 31.3976441,
+    "owned_pid": 32908,
+    "runtime": "native ORT CPU 1.22, single thread; not Whisper",
+    "low_memory_exception": "User explicitly approved this short serial diagnostic on 2026-10-22",
+    "capture": "D:\\Projects\\Linewise-integration-20261020\\target\\ctc-context-diagnostic-20261022-01\\capture-01",
+    "historical_audio_hash_reproduction": false,
+    "client_installation_changed": false
+  },
+  "native_result": {
+    "emission_windows_saved": 2,
+    "evidence_rejection": {
+      "confidence": 0.11663429589025327,
+      "end_frame": 44,
+      "end_ms": 882,
+      "minimum_confidence": 0.5,
+      "predicate": "below_minimum_confidence",
+      "section_frame_end": 1247,
+      "section_frame_start": 0,
+      "sentence_index": 0,
+      "stage": "align_section",
+      "start_frame": 6,
+      "start_ms": 122,
+      "word_index": 0
+    },
+    "model_invocations_are_not_decoder_replays": true,
+    "reason": "ctc_evidence_below_threshold",
+    "schema_version": 1,
+    "status": "failed",
+    "threshold_changed": false
+  },
+  "word_of_interest": {
+    "contextual_absolute_estimated_range_ms": [
+      31322,
+      31622
+    ],
+    "confidence_after": 0.7957768619060517,
+    "context_input_start_ms": 26600,
+    "independent_human_onset_measurement": false,
+    "original_input_start_ms": 31389,
+    "word": "Anyways",
+    "original_absolute_estimated_range_ms": [
+      31391,
+      31611
+    ],
+    "confidence_before": 0.2222486433947779,
+    "estimated_onset_before_old_crop_ms": 67
+  },
+  "same_suffix_score_changes": {
+    "contextual_full_word_count": 59,
+    "contextual_full_rejected": 14,
+    "added_context_words": 11,
+    "original_rejected": 6,
+    "rejected_to_accepted": [
+      {
+        "word_index": 0,
+        "word": "Anyways",
+        "before": 0.2222486433947779,
+        "after": 0.7957768619060517,
+        "accepted_before": false,
+        "accepted_after": true
+      }
+    ],
+    "accepted_to_rejected": [
+      {
+        "word_index": 3,
+        "word": "left",
+        "before": 0.5028683558106423,
+        "after": 0.3294633701443672,
+        "accepted_before": true,
+        "accepted_after": false
+      },
+      {
+        "word_index": 4,
+        "word": "with",
+        "before": 0.5593840554356575,
+        "after": 0.40120361745357513,
+        "accepted_before": true,
+        "accepted_after": false
+      },
+      {
+        "word_index": 14,
+        "word": "cylinder",
+        "before": 0.7165861806352041,
+        "after": 0.4954378334429445,
+        "accepted_before": true,
+        "accepted_after": false
+      },
+      {
+        "word_index": 33,
+        "word": "a",
+        "before": 0.5679700970649719,
+        "after": 0.3971027433872223,
+        "accepted_before": true,
+        "accepted_after": false
+      }
+    ],
+    "contextual_same_suffix_rejected": 9,
+    "original_words": 48
+  },
+  "model_identity": {
+    "audio_sha256": "1884816b9a067666c7b27b575c0e31a63742bcbdf6ff816ef6fd2befbf80582f",
+    "model_sha256": "00425739055e2357b9f76ddbaba10d5cb1232cbb6fb263390b084495cf456952",
+    "runtime_sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0",
+    "schema_version": 1,
+    "sentence_count": 1,
+    "sentences_file_sha256": "62f3de8b249fbc2add9c82a9ca3c2749c5e3988e91572728a96fc489e666368b",
+    "source": "explicit developer capture; no application or cloud service"
+  },
+  "developer_replay": {
+    "reference_source_sha256": "bacd6295d860537046efede7953e8aa453536631af25154da4f9a75cf825a416",
+    "threshold_changed": false,
+    "neural_inference": false,
+    "model_loaded": false,
+    "actual_exit": 0
+  },
+  "sampled_resources": {
+    "maximum_working_bytes": 1061191680.0,
+    "minimum_available_bytes": 2180243456.0,
+    "scope": "One-second samples, not a proof of every peak or long-course behavior",
+    "maximum_private_bytes": 1472823296.0,
+    "samples": 23
+  },
+  "interpretation": [
+    "The same preserved suffix PCM produces context-dependent scores; original first-word rejection does not establish a generally broken model/export/decoder",
+    "Estimated contextual onset is 67ms before old cue crop; this supports a cut/context hypothesis but is not independent audible onset proof",
+    "Other same-suffix words cross the historical 0.5 line in the opposite direction; adding context does not fix the full alignment",
+    "CTC score is not calibrated recognition correctness probability; user chose to evaluate sentence-level acceptance, not to change the gate yet"
+  ],
+  "limitations": [
+    "Native strict result remains failed, 0.5 unchanged; no successful TXT or word-level playback claim",
+    "Input is an explicitly recorded developer concatenation of real prefix PCM and byte-identical old suffix, not a continuous re-decode",
+    "Both preceding audio and its matching transcript were added; context and global alignment constraints change together",
+    "Direct extended decode differed in308638/322560 overlapping samples, so it was not silently substituted for the preserved baseline",
+    "No human listening, model quality calibration, long-course run, installation, formal workspace or cloud request"
+  ],
+  "evidence": [
+    {
+      "path": "target/ctc-context-diagnostic-20261022-01/preparation.json",
+      "bytes": 1495,
+      "sha256": "72c60c829c5d85a226f020dea354b7b3594965816247cb90731acdb4f0c4becf"
+    },
+    {
+      "path": "target/ctc-context-diagnostic-20261022-01/capture-01.execution.json",
+      "bytes": 574,
+      "sha256": "6c9aff5de9d8389274c7e105ba6dc638608a88b5e3a6c75ae75bf614f9c15c59"
+    },
+    {
+      "path": "target/ctc-context-diagnostic-20261022-01/capture-01.memory.csv",
+      "bytes": 1875,
+      "sha256": "9039eb685876392db3148166b82a023eb0c2ce2cddc171d0387415cacbfcee51"
+    },
+    {
+      "path": "target/ctc-context-diagnostic-20261022-01/capture-01/inputs.json",
+      "bytes": 479,
+      "sha256": "cf468b7d8f7c216e03214f3a78a77ea54f1b96474fc20782edf55c3e5fc67845"
+    },
+    {
+      "path": "target/ctc-context-diagnostic-20261022-01/capture-01/model-recipe.json",
+      "bytes": 1037,
+      "sha256": "6b4ffd73d01900370beabbe6cdea8b5303fb504114221e6d60c8b4b4c3bdb439"
+    },
+    {
+      "path": "target/ctc-context-diagnostic-20261022-01/capture-01/diagnosis.json",
+      "bytes": 571,
+      "sha256": "cc4b8af15719b916fbc005843b842033528cd6a6d6b2ba5e3f64d053e720bbca"
+    },
+    {
+      "path": "target/ctc-context-diagnostic-20261022-01/capture-01/response.json",
+      "bytes": 75,
+      "sha256": "afea68779b27ebf142ffd47e3b4db7255ceed121a0d01078cb489aaeb70b38bd"
+    },
+    {
+      "path": "target/ctc-context-diagnostic-20261022-01/replay-reference.json",
+      "bytes": 17162,
+      "sha256": "d0eb318c2ae0499b12393601ba747918f67d183adf09bacf4eea3663c9fe685f"
+    }
+  ],
+  "input_preparer": {
+    "sha256": "252b6bbfc1fe5926e0c7d62bf83b0fe68dd76107d5a3ee1add4fe6889205d51b",
+    "path": "C:/Users/1/Documents/OMP/working/windows-offline-20261022/prepare-ctc-context.ps1"
+  }
+}

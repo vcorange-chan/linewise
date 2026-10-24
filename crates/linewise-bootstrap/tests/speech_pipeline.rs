@@ -3,6 +3,7 @@ use linewise_bootstrap::speech::{self, WhisperConfig, WhisperRuntime};
 use linewise_providers::ProviderError;
 fn config() -> WhisperConfig {
     WhisperConfig {
+        offline_alignment: None,
         runtime: None,
         executable: "missing-whisper.exe".into(),
         ffmpeg: "missing-ffmpeg.exe".into(),

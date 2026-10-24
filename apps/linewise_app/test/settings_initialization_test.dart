@@ -205,6 +205,7 @@ void main() {
         ...ui.preferences,
         'local_whisper_model_path': 'private/ggml-small.bin',
         'local_alignment_model_path': 'private/ctc.onnx',
+        'local_acoustic_model_path': 'private/silero.onnx',
       };
       ui.runtimePaths = {
         'ffmpeg_path': 'installed/ffmpeg.exe',
@@ -226,6 +227,11 @@ void main() {
       final alignment = tester.widget<TextField>(_field('英文文稿对齐模型（OMP ONNX）'));
       expect(alignment.readOnly, isTrue);
       expect(alignment.controller!.text, 'private/ctc.onnx');
+      final acoustic = tester.widget<TextField>(
+        _field('句子音频边界模型（Silero ONNX，可选）'),
+      );
+      expect(acoustic.readOnly, isTrue);
+      expect(acoustic.controller!.text, 'private/silero.onnx');
       for (final label in [
         'Whisper 程序',
         'Whisper 模型目录',
@@ -244,6 +250,58 @@ void main() {
   );
 
   testWidgets(
+    'optional acoustic model can be disabled without clearing the CTC model',
+    (tester) async {
+      controller.dispose();
+      final ui = _SaveUiController(api, root);
+      controller = ui;
+      ui.preferences = {
+        ...ui.preferences,
+        'local_alignment_model_path': 'private/ctc.onnx',
+        'local_acoustic_model_path': 'private/silero.onnx',
+      };
+      await _show(tester, ui);
+      await tester.pumpAndSettle();
+      final disable = find.byTooltip('不使用边界修整');
+      await tester.scrollUntilVisible(
+        disable,
+        400,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
+      await tester.tap(disable);
+      expect(
+        tester
+            .widget<TextField>(_field('句子音频边界模型（Silero ONNX，可选）'))
+            .controller!
+            .text,
+        isEmpty,
+      );
+      expect(
+        tester.widget<TextField>(_field('英文文稿对齐模型（OMP ONNX）')).controller!.text,
+        'private/ctc.onnx',
+      );
+      final save = find.byKey(const ValueKey('save-settings'));
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 20,
+      );
+      await tester.tap(save);
+      await tester.pump();
+      expect(ui.calls.single.preferences['local_acoustic_model_path'], '');
+      expect(
+        ui.calls.single.preferences['local_alignment_model_path'],
+        'private/ctc.onnx',
+      );
+      ui.saveGate.complete('服务设置已保存');
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
     'save feedback stays visible and retry keeps the edited form on a small screen',
     (tester) async {
       controller.dispose();
@@ -253,21 +311,29 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
       await tester.pumpAndSettle();
       await tester.enterText(
-        _field('完整 chat/completions 地址'),
+        _field('服务地址'),
         ' https://saved.example/chat/completions ',
       );
-      await tester.enterText(_field('模型名称'), 'rejected-model');
+      await tester.enterText(_field('模型 ID'), 'rejected-model');
       await tester.enterText(_field('API 密钥'), 'synthetic-user-key');
       tester.view.physicalSize = const Size(844, 600);
       await tester.pump();
       final save = find.byKey(const ValueKey('save-settings'));
-      Future<void> scrollTo(Finder target, {bool backward = false}) =>
-          tester.scrollUntilVisible(
-            target,
-            backward ? -350 : 350,
-            scrollable: find.byType(Scrollable).first,
-            maxScrolls: 30,
-          );
+      Future<void> scrollTo(Finder target, {bool backward = false}) async {
+        // Flush form/caret layout before scrolling. Saving deliberately keeps
+        // an activity indicator running, so do not wait for all animations.
+        await tester.pump();
+        await tester.scrollUntilVisible(
+          target,
+          backward ? -350 : 350,
+          scrollable: find.byType(Scrollable).first,
+          maxScrolls: 30,
+        );
+        await tester.pump();
+        await tester.ensureVisible(target);
+        await tester.pump();
+      }
+
       await scrollTo(save);
       await tester.tap(save);
       await tester.pump();
@@ -292,16 +358,8 @@ void main() {
       expect(tester.widget<FilledButton>(save).onPressed, isNull);
       expect(find.text('正在保存…'), findsOneWidget);
 
-      for (final label in [
-        '完整 chat/completions 地址',
-        '模型名称',
-        'API 密钥',
-        '本地语音识别模型（GGML .bin）',
-      ]) {
-        await scrollTo(
-          _field(label),
-          backward: label == '完整 chat/completions 地址',
-        );
+      for (final label in ['服务地址', '模型 ID', 'API 密钥', '本地语音识别模型（GGML .bin）']) {
+        await scrollTo(_field(label), backward: label == '服务地址');
         expect(tester.widget<TextField>(_field(label)).enabled, isFalse);
       }
       await scrollTo(save);
@@ -325,12 +383,12 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
       expect(tester.widget<Text>(result).data, contains('设置未能保存'));
       expect(controller.serviceConfig['profiles'][0]['model'], 'saved-model');
-      await scrollTo(_field('模型名称'), backward: true);
+      await scrollTo(_field('模型 ID'), backward: true);
       expect(
-        tester.widget<TextField>(_field('模型名称')).controller!.text,
+        tester.widget<TextField>(_field('模型 ID')).controller!.text,
         'rejected-model',
       );
-      await tester.enterText(_field('模型名称'), 'corrected-model');
+      await tester.enterText(_field('模型 ID'), 'corrected-model');
       ui.saveGate = Completer<String>();
       await scrollTo(save);
       await tester.tap(save);
@@ -368,10 +426,7 @@ void main() {
       expect(controller.serviceSettingsLoaded, isTrue);
       expect(controller.learningSettingsLoaded, isFalse);
       expect(
-        tester
-            .widget<TextField>(_field('完整 chat/completions 地址'))
-            .controller!
-            .text,
+        tester.widget<TextField>(_field('服务地址')).controller!.text,
         'https://saved.example/chat/completions',
       );
       expect(
@@ -387,7 +442,7 @@ void main() {
             .enabled,
         isFalse,
       );
-      await tester.enterText(_field('模型名称'), 'edited-model');
+      await tester.enterText(_field('模型 ID'), 'edited-model');
       await tester.runAsync(() async {
         api.configureGate!.complete();
         await api.learningEntered.future.timeout(const Duration(seconds: 3));
@@ -413,7 +468,7 @@ void main() {
         '7',
       );
       expect(
-        tester.widget<TextField>(_field('模型名称')).controller!.text,
+        tester.widget<TextField>(_field('模型 ID')).controller!.text,
         'edited-model',
       );
       expect(
@@ -468,7 +523,7 @@ void main() {
         reason: 'Retry must finish source loading and the scheduled secure read before service Save is available',
       );
       expect(
-        tester.widget<TextField>(_field('模型名称')).controller!.text,
+        tester.widget<TextField>(_field('模型 ID')).controller!.text,
         'saved-model',
       );
       expect(controller.serviceSettingsReadError, isNull);
@@ -497,7 +552,7 @@ void main() {
             .text,
         '',
       );
-      await tester.enterText(_field('模型名称'), 'keep-my-edit');
+      await tester.enterText(_field('模型 ID'), 'keep-my-edit');
       api.failLearning = false;
       await tester.tap(find.byKey(const ValueKey('retry-learning-settings')));
       await _pumpUntil(
@@ -522,7 +577,7 @@ void main() {
         '93',
       );
       expect(
-        tester.widget<TextField>(_field('模型名称')).controller!.text,
+        tester.widget<TextField>(_field('模型 ID')).controller!.text,
         'keep-my-edit',
       );
     },

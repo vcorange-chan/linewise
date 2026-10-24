@@ -115,7 +115,9 @@ bool read_frame(std::string &line) {
     return false;
 }
 }
-int main() {
+int main(int argc, char **argv) {
+    const bool probe_gpu = argc == 2 && std::string(argv[1]) == "--probe-gpu";
+    if (argc != 1 && !probe_gpu) return 2;
     _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);
     const int wire_fd = _dup(_fileno(stdout));
@@ -126,6 +128,18 @@ int main() {
     if (freopen_s(&sink, "NUL", "wb", stdout) != 0) { fclose(wire); return 2; }
     std::call_once(linewise_whisper::logger_once, [] { whisper_log_set(linewise_whisper::capture_allocation, nullptr); });
     int result = 0;
+    if (probe_gpu) {
+        bool available = false;
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+        try { available = linewise_whisper::probe_cuda_device(); } catch (...) {}
+#endif
+        const Json capability = {{"version",1},{"backend","cuda"},{"policy","cuda-required-v1"},
+            {"available",available},{"code",available ? Json(nullptr) : Json("native.cuda_unavailable")}};
+        const auto bytes = capability.dump() + "\n";
+        const bool written = std::fwrite(bytes.data(), 1, bytes.size(), wire) == bytes.size();
+        const bool closed = fclose(wire) == 0;
+        return written && closed ? (available ? 0 : 3) : 3;
+    }
     try {
         Worker worker;
         std::string line;

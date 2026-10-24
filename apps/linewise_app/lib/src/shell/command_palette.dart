@@ -78,14 +78,17 @@ class _CommandPaletteState extends State<CommandPalette> {
                     const SingleActivator(LogicalKeyboardKey.escape):
                         widget.onClose,
                     const SingleActivator(LogicalKeyboardKey.arrowDown): () {
-                      if (matches.isEmpty) return;
-                      setState(() => _sel = (_sel + 1) % matches.length);
+                      final currentMatches = _matches;
+                      if (currentMatches.isEmpty) return;
+                      setState(() => _sel = (_sel + 1) % currentMatches.length);
                     },
                     const SingleActivator(LogicalKeyboardKey.arrowUp): () {
-                      if (matches.isEmpty) return;
+                      final currentMatches = _matches;
+                      if (currentMatches.isEmpty) return;
                       setState(
-                        () =>
-                            _sel = (_sel - 1 + matches.length) % matches.length,
+                        () => _sel =
+                            (_sel - 1 + currentMatches.length) %
+                            currentMatches.length,
                       );
                     },
                   },
@@ -116,8 +119,14 @@ class _CommandPaletteState extends State<CommandPalette> {
                           filled: true,
                         ),
                         onSubmitted: (_) {
-                          if (matches.isNotEmpty) {
-                            _run(matches[_sel.clamp(0, matches.length - 1)]);
+                          final currentMatches = _matches;
+                          if (currentMatches.isNotEmpty) {
+                            _run(
+                              currentMatches[_sel.clamp(
+                                0,
+                                currentMatches.length - 1,
+                              )],
+                            );
                           }
                         },
                       ),

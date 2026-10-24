@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-23T16:04:14.5982686+00:00",
+  "execution": {
+    "steps": [
+      {
+        "actual_exit": 0,
+        "step": "format_only_new_tool"
+      },
+      {
+        "actual_exit": 0,
+        "step": "strict_analyze_only_new_tool"
+      },
+      {
+        "actual_exit": 0,
+        "step": "format_check_only_new_tool"
+      }
+    ],
+    "utc": "2026-10-23T15:58:43.787632Z",
+    "sha256_before_format": "d2585290bfed5bf26a3adee9504de6e0ef067671e245b3013812aa64d1410765",
+    "source": "tool/course_management_native_validation.dart",
+    "scope": "New development tool only; no business files, tests, SDK package, model, network service, GUI execution, install or real data access",
+    "sha256": "e50fd80b9bf7397f239ad22a4f1286b522b78e27292ff4037c8c5678c17e09ae"
+  },
+  "source_commit_before": "b197f26",
+  "actual_gui_run": false,
+  "model_inference": false,
+  "formal_data_access": false,
+  "next": "Fixed SDK target build and private first/reopen OS processes with real MediaKit and owned-file checks"
+}

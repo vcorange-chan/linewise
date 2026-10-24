@@ -1,0 +1,54 @@
+{
+  "status": "controlled_projection_bug_reproduced_then_fixed",
+  "source_head": "5512f7f6b8451ee300d77e8458f877a5cf8c76df",
+  "branch": "codex/native-integration-20261020",
+  "red": {
+    "actual_exit": 1,
+    "evidence": "target\\failed-projection\\20261020T123943Z-cf6d27a18af2",
+    "token_cases": 7,
+    "failed_cases": [
+      "tokens-punctuation-zero-origin",
+      "tokens-first-negative",
+      "tokens-first-zero-width",
+      "tokens-last-zero-width"
+    ]
+  },
+  "green": {
+    "actual_exit": 0,
+    "evidence": "target\\failed-projection\\20261020T124102Z-d773311e8383",
+    "host_cases": 16,
+    "token_cases": 7,
+    "successful_old_new_bytes_equal": true,
+    "legacy_valid_and_partial_bytes_equal": true
+  },
+  "production_change": "Only native_session.hpp token-to-word projection: reject nonpositive/negative meaningful-token intervals before word aggregation; retain zero-width ASCII sentence punctuation text without replacing valid lexical anchors. Existing word/segment/probability gates remain.",
+  "limits": [
+    "Controlled Whisper ABI and real shared production header with fake Wave/RSS; zero neural models or external services.",
+    "Initial host-only run used no NDK; follow-up actual Android ARM64 adapter compilation passed. Neither run executed Android/JNI runtime or a device.",
+    "No proof that the historical 15-word/zero-word-timing sample had the same token defect; original per-token timings were not retained.",
+    "Only isolated next-version integration changed; current installed/cloud packages and main worktree are unaffected.",
+    "Native source identity changes require a later corresponding native rebuild; existing JNI metadata/package evidence is not relabeled."
+  ],
+  "modified_files": [
+    "crates/linewise-media/android/src/main/cpp/native_session.hpp",
+    "crates/linewise-media/android/tests/cpp/failed_projection.cpp",
+    "crates/linewise-media/android/verify_failed_projection.py"
+  ],
+  "date": "2026-10-20",
+  "whisper_source_commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+  "actual_android_translation_unit_compiled": true,
+  "installation_changed": false,
+  "source_dependency_restored": "Pinned whisper.cpp source only; no model weights downloaded.",
+  "android_compile_followup": {
+    "source_commit": "dc4e8e7",
+    "actual_exit": 0,
+    "evidence": "target/failed-projection/20261020T124926Z-adc098ae3e21/summary.json",
+    "actual_arm64_translation_unit_compiled": true,
+    "host_cases": 16,
+    "sources_unchanged": true,
+    "models_run": 0,
+    "device_used": false,
+    "jni_library_published": false,
+    "note": "Follow-up completes actual Android adapter translation-unit compilation; earlier host-only run and its limits remain historical."
+  }
+}

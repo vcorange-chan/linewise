@@ -10,12 +10,40 @@ use serde::{Deserialize, Serialize};
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 enum QueueCommand {
+    #[serde(rename = "remove_course")]
+    RemoveCourse(linewise_core::course_deletion::RemoveMyCourseRequest),
     #[serde(rename = "queue_submit")]
     Submit {
         command: Box<ProcessingCommand>,
         now_ms: i64,
         #[serde(default)]
         display_name: Option<String>,
+        #[serde(default)]
+        default_display_name: Option<String>,
+    },
+    #[serde(rename = "queue_alignment_review")]
+    AlignmentReview { request_id: String },
+    #[serde(rename = "queue_alignment_audition_open")]
+    AlignmentAuditionOpen(crate::alignment_audition::OpenAlignmentAudition),
+    #[serde(rename = "queue_alignment_audition_intent")]
+    AlignmentAuditionIntent {
+        audition_id: String,
+        intent: linewise_app::playback::PlaybackIntent,
+    },
+    #[serde(rename = "queue_alignment_audition_select")]
+    AlignmentAuditionSelect {
+        audition_id: String,
+        sentence_index: usize,
+    },
+    #[serde(rename = "queue_alignment_audition_close")]
+    AlignmentAuditionClose { audition_id: String },
+    #[serde(rename = "queue_confirm_alignment_timing")]
+    ConfirmAlignmentTiming {
+        request: linewise_core::sentence_timing_confirmation::ConfirmSentenceTimingRequest,
+    },
+    #[serde(rename = "queue_create_alignment_course")]
+    CreateAlignmentCourse {
+        request: linewise_core::sentence_timing_course::CreateSentenceTimingCourseRequest,
     },
     #[serde(rename = "queue_snapshot")]
     Snapshot {},
@@ -59,8 +87,14 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
         .transpose()
         .map_err(|_| "queue result is invalid")?;
     let requires_native_runtime = job.command.requires_native_runtime();
+    let completion_notice = if job.state == TaskLifecycle::Completed {
+        handle.completion_notice(&job.command.request_id)?
+    } else {
+        None
+    };
     Ok(JobView {
         summary: ProcessingJobSummary {
+            completion_notice,
             display_name: display.display_name,
             requires_native_runtime,
             request_id: job.command.request_id,
@@ -84,28 +118,55 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
 pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, String> {
     let value: serde_json::Value =
         serde_json::from_str(json).map_err(|_| "invalid workspace command")?;
-    let queue = value
-        .as_object()
-        .is_some_and(|map| map.keys().any(|key| key.starts_with("queue_")));
+    let queue = value.as_object().is_some_and(|map| {
+        map.keys().any(|key| key.starts_with("queue_")) || map.contains_key("remove_course")
+    });
     if !queue {
         return Ok(None);
     }
     let request: QueueCommand =
         serde_json::from_value(value).map_err(|_| "invalid processing queue command")?;
     let result = match request {
+        QueueCommand::RemoveCourse(request) => serde_json::to_value(handle.remove_course(request)?),
         QueueCommand::Submit {
             command,
             now_ms,
             display_name,
+            default_display_name,
         } => serde_json::to_value(view(
             handle,
-            handle.enqueue_named(
+            handle.enqueue_with_names(
                 *command,
                 now_ms,
                 &ProcessControl::default(),
                 display_name.as_deref(),
+                default_display_name.as_deref(),
             )?,
         )?),
+        QueueCommand::AlignmentReview { request_id } => {
+            serde_json::to_value(handle.alignment_review(&request_id)?)
+        }
+        QueueCommand::AlignmentAuditionOpen(request) => {
+            serde_json::to_value(handle.open_alignment_audition(request)?)
+        }
+        QueueCommand::AlignmentAuditionIntent {
+            audition_id,
+            intent,
+        } => serde_json::to_value(handle.alignment_audition_intent(&audition_id, intent)?),
+        QueueCommand::AlignmentAuditionSelect {
+            audition_id,
+            sentence_index,
+        } => serde_json::to_value(handle.select_alignment_audition(&audition_id, sentence_index)?),
+        QueueCommand::AlignmentAuditionClose { audition_id } => {
+            handle.close_alignment_audition(&audition_id)?;
+            Ok(serde_json::json!({"audition_id":audition_id,"closed":true}))
+        }
+        QueueCommand::ConfirmAlignmentTiming { request } => {
+            serde_json::to_value(handle.confirm_alignment_timing(request)?)
+        }
+        QueueCommand::CreateAlignmentCourse { request } => {
+            serde_json::to_value(handle.create_alignment_course(request)?)
+        }
         QueueCommand::Rename {
             request_id,
             display_name,
@@ -113,10 +174,7 @@ pub fn command(handle: &ProcessingHandle, json: &str) -> Result<Option<String>, 
         QueueCommand::Delete {
             request_id,
             expected_revision,
-        } => {
-            handle.hide(&request_id, expected_revision)?;
-            Ok(serde_json::json!({"request_id":request_id,"hidden":true}))
-        }
+        } => serde_json::to_value(handle.delete_task(&request_id, expected_revision)?),
         QueueCommand::Snapshot {} => {
             let overview = handle.overview()?;
             let blocked_by = overview.blocked_by().map(|job| {

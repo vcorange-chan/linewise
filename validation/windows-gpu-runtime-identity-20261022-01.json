@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Windows CUDA offline runtime identity and pre-model capability gate only",
+  "worktree": "D:/Projects/Linewise-integration-20261020",
+  "branch": "codex/native-integration-20261020",
+  "observed_head": "8d84821acd6efa2913aa04803c9300f8bbed8e5f",
+  "source_files": [
+    {
+      "path": "crates/linewise-bootstrap/src/speech.rs",
+      "sha256": "a38848e582795fde06d9b739f6988b54ac36bc3a9bf39cd2e8ee0c46248a1145"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/windows_chunk_factory.rs",
+      "sha256": "0840689a31b5955d087de0c193d1cf7746b83ada38c911de2e19eb9519341e97"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/windows_chunk_session.rs",
+      "sha256": "ae1181b5611462e38e0a385b62daf1a28ff6d9ef0c776506a2e50e0a46f31999"
+    },
+    {
+      "path": "crates/linewise-media/src/whisper_session.rs",
+      "sha256": "71ac87160aa1e25bd0d93a77d83b5080dac6b183ae7e4e6313a83af62303ccc0"
+    }
+  ],
+  "changes": [
+    "Add explicit whisper_cpp_cuda_offline_v1 runtime; bind cuda-required-v1 and english-offline-sentences-v1 to provider identity and engine recipe.",
+    "Freeze historical None/whisper_cpp_v1 provider identities and serialized config bytes; preserve historical CPU recipe hash.",
+    "Windows fresh initialization rejects historical CPU/legacy runtime settings, then probes the worker before any model session. Construction and saved raw/manifest reads do not probe.",
+    "Probe reuses cancellable bounded capture: at most15seconds and512bytes, successful process exit and exactly one strict LF JSON receipt with version1/backend cuda/policy cuda-required-v1/available true/code null. No shell is used in production.",
+    "Keep distinct cancellation, missing worker, unsupported worker, unavailable CUDA, timeout, IO, invalid receipt and probe-failure reasons."
+  ],
+  "checks": [
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite --offline --locked -j1 --lib cuda_runtime -- --include-ignored --nocapture",
+      "environment": "CARGO_TARGET_DIR=D:/Rustlang/rust-target; LINEWISE_CUDA_PROBE_WORKER=<worker below>",
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "duration_seconds": 6.22,
+      "includes_real_gpu_capability_probe": true,
+      "model_inference": false
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite --offline --locked -j1 --test windows_chunk_factory --test windows_chunk_session --test speech_response_binding -- --nocapture",
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1,
+      "ignored_reason": "Explicit native suspended worker identity test not requested for this batch",
+      "coverage": [
+        "historical raw decoder without runtime probe",
+        "complete saved manifest with no model/Python/source",
+        "incomplete historical tasks never switch to a new runtime recipe",
+        "source verification after saving complete raw",
+        "zero-resource/cancellation/close session gates"
+      ]
+    },
+    {
+      "command": "cargo test -p linewise-media --offline --locked -j1 --lib whisper_session -- --nocapture",
+      "exit_code": 0,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 5,
+      "ignored_reason": "One actual model test and four explicit Python protocol-peer tests were not run"
+    },
+    {
+      "command": "cargo clippy -p linewise-bootstrap --features factory-media,factory-sqlite --offline --locked -j1 --lib --tests -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-media --offline --locked -j1 --lib --tests -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "rustfmt --edition 2021 --config skip_children=true --check <four source_files>; git diff --check -- <four source_files>",
+      "exit_code": 0
+    }
+  ],
+  "real_gpu_probe": {
+    "worker": "D:/Projects/Linewise-integration-20261020/target/native-cuda-worker-20261022-01/Release/linewise-whisper-worker.exe",
+    "worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+    "method": "Production require_cuda_worker -> Command --probe-gpu -> media::process::capture -> strict capability verifier",
+    "accepted": {
+      "version": 1,
+      "backend": "cuda",
+      "policy": "cuda-required-v1",
+      "available": true,
+      "code": null
+    },
+    "model_loaded": false,
+    "scope": "This proves Rust capability gate invocation, not transcript quality or complete offline creation"
+  },
+  "retained_failures": [
+    {
+      "stage": "Bootstrap recompile during shared app edits",
+      "exit_code": 1,
+      "reason": "offline_audio module/store_offline_audio not yet written by owning agent",
+      "resolution": "Waited for app file publication; subsequent final compile/tests passed"
+    },
+    {
+      "stage": "New cmd.exe protocol fixture",
+      "attempts": 3,
+      "results": [
+        "6 passed/1 failed",
+        "6 passed/1 failed",
+        "0 passed/1 failed diagnostic"
+      ],
+      "reason": "Fixture expected exit0 empty stdout, but actual capture returned RuntimeFailed(Some(1))",
+      "standalone_diagnostic": "Both creation_flags0 and CREATE_NO_WINDOW produced cmd exit1 with stderr The directory or file cannot be created.; direct PowerShell cmd exit0; exact cause remains unknown",
+      "resolution": "Removed unrelated cmd launch fixture; retained exact empty-receipt parser rejection, actual missing-worker/cancellation checks, and successful real CUDA worker probe through production Rust helper. No production workaround inferred from the cmd failure."
+    },
+    {
+      "stage": "Package-wide cargo fmt --check",
+      "exit_code": 1,
+      "reason": "Reported this patch formatting plus unrelated subtitle_media.rs/ctc_replay.rs differences",
+      "resolution": "Formatted and checked only the four owned source files; no unrelated source reformatted"
+    }
+  ],
+  "limits": [
+    "No real model or transcript inference in this batch.",
+    "No full offline-course/GUI/package/install acceptance.",
+    "No claim that all GPUs are supported.",
+    "Historical completed raw/manifest remains readable; incomplete historical CPU jobs are not silently re-dispatched under CUDA.",
+    "No Dart, queue admission, app/offline, root CTC or native worker source edited by this agent.",
+    "No master merge, release, user database, credentials or brand access; no Git commit by this agent."
+  ],
+  "related_worker_receipt": "validation/native-cuda-worker-real-short-20261022-01.json"
+}

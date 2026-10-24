@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "scope": "FFI close blocking wait moved off async executor; same Session guard and shutdown proof semantics",
+  "source_file": "crates/linewise-ffi/src/bootstrap.rs",
+  "source_sha256": "a40ec284650b1127f95507028d77450e015e76590b91e8315e6e7c5a3e340ec7",
+  "execution": {
+    "evidence": "D:\\Projects\\Linewise-integration-20261020\\target\\ffi-async-close-20261023-01",
+    "steps": [
+      {
+        "name": "rustfmt",
+        "executable": "D:\\Rustlang\\cargo\\bin\\rustfmt.exe",
+        "arguments": [
+          "--edition",
+          "2021",
+          "--config",
+          "skip_children=true",
+          "crates/linewise-ffi/src/bootstrap.rs"
+        ],
+        "started_utc": "2026-10-23T11:34:46.2198326Z",
+        "finished_utc": "2026-10-23T11:34:46.4894600Z",
+        "exit_code": 0
+      },
+      {
+        "name": "session-regression",
+        "executable": "D:\\Rustlang\\cargo\\bin\\cargo.exe",
+        "arguments": [
+          "test",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise_ffi",
+          "--lib",
+          "session_init_failure_is_retryable_duplicate_init_is_idempotent_and_close_releases_db",
+          "--",
+          "--nocapture",
+          "--test-threads=1"
+        ],
+        "started_utc": "2026-10-23T11:34:46.6406922Z",
+        "finished_utc": "2026-10-23T11:36:27.8602593Z",
+        "exit_code": 0
+      },
+      {
+        "name": "ffi-strict",
+        "executable": "D:\\Rustlang\\cargo\\bin\\cargo.exe",
+        "arguments": [
+          "clippy",
+          "--offline",
+          "--locked",
+          "-j1",
+          "-p",
+          "linewise_ffi",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "started_utc": "2026-10-23T11:36:27.8622829Z",
+        "finished_utc": "2026-10-23T11:36:45.9254494Z",
+        "exit_code": 0
+      },
+      {
+        "name": "format-check",
+        "executable": "D:\\Rustlang\\cargo\\bin\\rustfmt.exe",
+        "arguments": [
+          "--check",
+          "--edition",
+          "2021",
+          "--config",
+          "skip_children=true",
+          "crates/linewise-ffi/src/bootstrap.rs"
+        ],
+        "started_utc": "2026-10-23T11:36:45.9295104Z",
+        "finished_utc": "2026-10-23T11:36:46.0299201Z",
+        "exit_code": 0
+      }
+    ],
+    "no_model_or_gui_build": true,
+    "cargo_target": "D:\\Rustlang\\rust-target"
+  },
+  "session_suite_tests_passed": 1,
+  "session_suite_filtered": 17,
+  "includes_real_registered_app_waiter_on_single_executor": true,
+  "failures_preserved": [
+    {
+      "evidence": "target/windows-gpu-offline-long-run-20261023-05/logs/astro-close",
+      "source_commit": "95108b5a48d4620015de7dfc7ece4549e9b7de15",
+      "actual_exit": 1,
+      "error": "The variable cannot be validated because the value @{request_id=01a16883-e368-7744-8615-b4a9a3f01d90; stage_id=833eb75fcb165d6e1d2dacae77d4e71aacda367634ca9f42a7af3dd6ab214fa9; attempt=1; generation=1; state=running; revision=2; record=; record_hash=f6bbe245e992bbe93c98f5c3eef4be0a270c5cd87b829758058e29fe9acaf21a; output_path=\\\\?\\D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-20261023-05-astro-close\\speech\\8364-1792754845299141700-0\\response.json} is not a valid value for the Stage variable.",
+      "wm_close_messages_sent": 0,
+      "cleanup_kills": [
+        {
+          "reason": "explicit cleanup after recorded normal-exit opportunity",
+          "exit_observed": true,
+          "at_utc": "2026-10-23T11:28:00.7236875+00:00",
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-05\\runtime\\linewise_app.exe",
+          "actual_exit": -1,
+          "start_token": "filetime:01dd62e16a790ec1",
+          "pid": 8364
+        }
+      ],
+      "seed_unchanged": true,
+      "closed_snapshot": "target/windows-gpu-offline-long-run-20261023-05/logs/astro-close/after-failed-close.json"
+    },
+    {
+      "evidence": "target/windows-gpu-offline-long-run-20261023-05b/logs/astro-close",
+      "source_commit": "95108b5a48d4620015de7dfc7ece4549e9b7de15",
+      "actual_exit": 1,
+      "error": "GUI OS process did not exit within 30 seconds of actual WM_CLOSE",
+      "wm_close_messages_sent": 1,
+      "cleanup_kills": [
+        {
+          "at_utc": "2026-10-23T11:31:51.4616336+00:00",
+          "start_token": "filetime:01dd62e1de6402c0",
+          "reason": "explicit cleanup after recorded normal-exit opportunity",
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-run-20261023-05b\\runtime\\linewise_app.exe",
+          "actual_exit": -1,
+          "pid": 25104,
+          "exit_observed": true
+        }
+      ],
+      "seed_unchanged": true,
+      "closed_snapshot": "target/windows-gpu-offline-long-run-20261023-05b/logs/astro-close/after-failed-close.json"
+    }
+  ],
+  "actual_fixed_dll_wm_close_not_run": true,
+  "checkpoint_63_accepted": false,
+  "no_dependency_or_schema_change": true
+}

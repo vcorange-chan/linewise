@@ -98,6 +98,7 @@ fn selected_speech_uses_existing_queue_without_local_model_and_replays_without_d
             language: "en".into(),
         },
         config: WhisperConfig {
+            offline_alignment: None,
             runtime: None,
             executable: "".into(),
             ffmpeg: "".into(),
@@ -209,6 +210,7 @@ fn cloud_admission_persists_provider_and_model_in_job_command() {
                     language: "en".into(),
                 },
                 config: WhisperConfig {
+                    offline_alignment: None,
                     runtime: None,
                     executable: "".into(),
                     ffmpeg: "".into(),
@@ -274,6 +276,7 @@ fn replace_services_refreshes_admission_and_same_uuid_conflicts_after_switch() {
             language: "en".into(),
         },
         config: WhisperConfig {
+            offline_alignment: None,
             runtime: None,
             executable: "".into(),
             ffmpeg: "".into(),
@@ -350,6 +353,7 @@ mod decode_admission {
 
     fn config(root: &Path) -> WhisperConfig {
         WhisperConfig {
+            offline_alignment: None,
             runtime: None,
             executable: "".into(),
             ffmpeg: "".into(),
@@ -638,6 +642,7 @@ mod doubao_recipe_recovery {
                 language: "en".into(),
             },
             config: WhisperConfig {
+                offline_alignment: None,
                 runtime: None,
                 executable: "".into(),
                 ffmpeg: "".into(),

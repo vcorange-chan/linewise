@@ -1,7 +1,11 @@
 //! 原生媒体工厂：业务静音决策在 app/core，这里仅执行本地 IO 并回读验收。
 use linewise_app::App;
-use linewise_core::{cachekey::content_hash, execution::MediaAssets};
+use linewise_core::{
+    cachekey::content_hash,
+    execution::{AcousticMediaIdentity, MediaAssets},
+};
 use linewise_media::{
+    checksum::file_sha256,
     process::ProcessControl,
     runtime::MediaRuntime,
     wav::{self, PcmWavRenderer},
@@ -39,29 +43,144 @@ pub(crate) fn complete_prepared_media(
     app: &App,
     course: &linewise_app::workspace::CourseView,
 ) -> Result<(), linewise_app::AppError> {
+    complete_prepared_media_with(app, course, render_pcm_assets)
+}
+fn complete_prepared_media_with<F>(
+    app: &App,
+    course: &linewise_app::workspace::CourseView,
+    render: F,
+) -> Result<(), linewise_app::AppError>
+where
+    F: FnOnce(
+        &App,
+        &str,
+        &Path,
+        &Path,
+        &ProcessControl,
+    ) -> Result<MediaAssets, PreparedMediaFailure>,
+{
     let Some(assets) = app.media_assets(&course.material_id)? else {
         // Subtitle-only and reading courses have no audio to manufacture.
         return Ok(());
     };
+    let original = verified_original_media(app, &assets)?;
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    let plan = app.audio_plan(&course.material_id)?;
+    if assets.contract.mute_spans == plan
+        && file_sha256(Path::new(&assets.clean_audio_path), &control)
+            .ok()
+            .as_deref()
+            == Some(assets.rendered_sha256.as_str())
+        && wav::verify_rendered(
+            Path::new(&assets.clean_audio_path),
+            &assets.contract,
+            &control,
+        )
+        .is_ok()
+    {
+        app.check_cancelled()?;
+        return Ok(());
+    }
     let pcm = Path::new(&assets.raw_audio_path);
     let root = pcm
         .parent()
         .and_then(Path::parent)
         .ok_or_else(|| completion_error(app, "invalid retained media directory".into()))?;
-    let source = assets
-        .source_media_path
-        .as_deref()
-        .unwrap_or(&assets.raw_audio_path);
-    complete_audio_media(
-        app,
-        &linewise_app::contract::CommandResult {
-            material_id: course.material_id.clone(),
-            sentence_count: course.sentences.len(),
-        },
-        pcm,
-        Path::new(source),
-        root,
-    )
+    let rendered =
+        render(app, &course.material_id, pcm, root, &control).and_then(|mut rendered| {
+            let hash = file_sha256(Path::new(&rendered.raw_audio_path), &control)
+                .map_err(|error| optional_media_failure(app, error))?;
+            if hash != original.rendered_sha256 {
+                return Err(optional_media_failure(app, "copied original PCM changed"));
+            }
+            rendered.source_media_path = assets.source_media_path.clone();
+            Ok(rendered)
+        });
+    match rendered {
+        Ok(rendered) => {
+            app.check_cancelled()?;
+            // A storage error is never an optional manufacturing failure.
+            app.register_media(&rendered)
+        }
+        Err(PreparedMediaFailure::Required(error)) => Err(error),
+        Err(PreparedMediaFailure::Optional(_)) => {
+            app.check_cancelled()?;
+            if verified_original_media(app, &assets)? != original {
+                return Err(completion_error(
+                    app,
+                    "retained original PCM changed".into(),
+                ));
+            }
+            app.retain_original_prepared_media(&assets, &original)
+        }
+    }
+}
+
+fn verified_original_media(
+    app: &App,
+    assets: &MediaAssets,
+) -> Result<MediaAssets, linewise_app::AppError> {
+    app.check_cancelled()?;
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    let pcm = Path::new(&assets.raw_audio_path);
+    let info = wav::inspect(pcm).map_err(|error| completion_error(app, error.to_string()))?;
+    if info.frames != assets.contract.source_pcm_samples
+        || info.sample_rate_hz != assets.contract.sample_rate_hz
+        || !assets.contract.verify_length_unchanged()
+        || !assets.contract.verify_mute_spans()
+        || info.duration_ms() == 0
+        || info.duration_ms() > 14_400_000
+        || app
+            .course(&assets.material_id)?
+            .sentences
+            .iter()
+            .any(|sentence| sentence.end_ms.is_none_or(|end| end > info.duration_ms()))
+    {
+        return Err(completion_error(
+            app,
+            "retained original media timeline differs".into(),
+        ));
+    }
+    let hash =
+        file_sha256(pcm, &control).map_err(|error| completion_error(app, error.to_string()))?;
+    if let Some(identity) = &assets.acoustic_media_identity {
+        let expected = acoustic_identity_with_pcm_hash(app, &assets.material_id, hash.clone())
+            .map_err(|error| completion_error(app, error))?;
+        if identity != &expected {
+            return Err(completion_error(
+                app,
+                "retained original media evidence differs".into(),
+            ));
+        }
+    }
+    let mut original = assets.clone();
+    original.clean_audio_path = original.raw_audio_path.clone();
+    original.rendered_sha256 = hash;
+    original.contract.mute_spans.spans.clear();
+    // inspect checked the complete PCM container/frames and the hash read the
+    // entire file. With no mute spans there are no processed samples to verify.
+    app.check_cancelled()?;
+    Ok(original)
+}
+
+enum PreparedMediaFailure {
+    Required(linewise_app::AppError),
+    Optional(String),
+}
+impl PreparedMediaFailure {
+    fn message(self) -> String {
+        match self {
+            Self::Required(error) => error.to_string(),
+            Self::Optional(message) => message,
+        }
+    }
+}
+fn optional_media_failure(app: &App, error: impl std::fmt::Display) -> PreparedMediaFailure {
+    if app.cancellation_token().is_cancelled() {
+        PreparedMediaFailure::Required(linewise_app::AppError::Cancelled)
+    } else {
+        PreparedMediaFailure::Optional(error.to_string())
+    }
 }
 fn directory(root: &Path, id: &str) -> Result<PathBuf, String> {
     let stamp = std::time::SystemTime::now()
@@ -169,39 +288,96 @@ pub fn attach_pcm(
     root: &Path,
     control: &ProcessControl,
 ) -> Result<MediaAssets, String> {
-    let info = wav::inspect(pcm).map_err(message)?;
+    let assets =
+        render_pcm_assets(app, id, pcm, root, control).map_err(PreparedMediaFailure::message)?;
+    app.register_media(&assets).map_err(message)?;
+    Ok(assets)
+}
+fn render_pcm_assets(
+    app: &App,
+    id: &str,
+    pcm: &Path,
+    root: &Path,
+    control: &ProcessControl,
+) -> Result<MediaAssets, PreparedMediaFailure> {
+    use linewise_app::AppError;
+    use PreparedMediaFailure::Required;
+    app.check_cancelled().map_err(Required)?;
+    let info =
+        wav::inspect(pcm).map_err(|error| Required(completion_error(app, error.to_string())))?;
     if info.duration_ms() == 0 || info.duration_ms() > 14_400_000 {
-        return Err("audio must be at most four hours".into());
+        return Err(Required(AppError::Invalid(
+            "audio must be at most four hours".into(),
+        )));
     }
-    let course = app.course(id).map_err(message)?;
+    let course = app.course(id).map_err(Required)?;
     if course.reading_only {
-        return Err("reading draft needs verified alignment before audio playback".into());
+        return Err(Required(AppError::Invalid(
+            "reading draft needs verified alignment before audio playback".into(),
+        )));
     }
     if course
         .sentences
         .iter()
         .any(|s| s.end_ms.is_none_or(|end| end > info.duration_ms()))
     {
-        return Err("audio is shorter than subtitle timeline".into());
+        return Err(Required(AppError::Invalid(
+            "audio is shorter than subtitle timeline".into(),
+        )));
     }
-    let spans = app.audio_plan(id).map_err(message)?;
-    let folder = directory(root, id)?;
+    let spans = app.audio_plan(id).map_err(Required)?;
+    let folder = directory(root, id).map_err(|error| optional_media_failure(app, error))?;
     let raw = folder.join("raw.wav");
     let clean = folder.join("clean.wav");
     // 自持副本，外部文件改名/权限回收不影响本地课程。
-    let mut input = std::fs::File::open(pcm).map_err(message)?;
+    let mut input = std::fs::File::open(pcm).map_err(|error| optional_media_failure(app, error))?;
     let mut output = std::fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(&raw)
-        .map_err(message)?;
-    io::copy(&mut input, &mut output).map_err(message)?;
-    output.flush().map_err(message)?;
-    output.sync_all().map_err(message)?;
+        .map_err(|error| optional_media_failure(app, error))?;
+    io::copy(&mut input, &mut output).map_err(|error| optional_media_failure(app, error))?;
+    output
+        .flush()
+        .map_err(|error| optional_media_failure(app, error))?;
+    output
+        .sync_all()
+        .map_err(|error| optional_media_failure(app, error))?;
     drop(output);
-    let report = PcmWavRenderer::render(&raw, &clean, &spans, 30, control).map_err(message)?;
-    wav::verify_rendered(&clean, &report.contract, control).map_err(message)?;
+    let report = PcmWavRenderer::render(&raw, &clean, &spans, 30, control)
+        .map_err(|error| optional_media_failure(app, error))?;
+    wav::verify_rendered(&clean, &report.contract, control)
+        .map_err(|error| optional_media_failure(app, error))?;
+    let previous = app.media_assets(id).map_err(Required)?;
+    let identity = previous
+        .as_ref()
+        .filter(|previous| {
+            previous.acoustic_boundaries.is_some() && previous.acoustic_media_identity.is_some()
+        })
+        .map(|_| acoustic_media_identity(app, id, &raw, control))
+        .transpose()
+        .map_err(|error| Required(completion_error(app, error)))?;
+    let retained = previous.as_ref().filter(|previous| {
+        identity.is_some()
+            && previous.acoustic_media_identity == identity
+            && previous.contract.sample_rate_hz == report.contract.sample_rate_hz
+            && previous.contract.source_pcm_samples == report.contract.source_pcm_samples
+            && previous.contract.verify_length_unchanged()
+            && previous.acoustic_boundaries.as_ref().is_some_and(|ranges| {
+                ranges
+                    .validate(
+                        report
+                            .contract
+                            .source_pcm_samples
+                            .saturating_mul(1000)
+                            .div_ceil(u64::from(report.contract.sample_rate_hz)),
+                    )
+                    .is_ok()
+            })
+    });
     let assets = MediaAssets {
+        acoustic_media_identity: retained.and(identity),
+        acoustic_boundaries: retained.and_then(|previous| previous.acoustic_boundaries.clone()),
         source_media_path: None,
         material_id: id.into(),
         raw_audio_path: raw.to_string_lossy().into_owned(),
@@ -209,8 +385,33 @@ pub fn attach_pcm(
         rendered_sha256: report.file_sha256,
         contract: report.contract,
     };
-    app.register_media(&assets).map_err(message)?;
     Ok(assets)
+}
+
+/// Bind the owned original PCM and immutable original material, excluding the
+/// mutable analyses/choices/mute plan. Re-rendering silence keeps this identity;
+/// a different source, word clock or sentence mapping does not.
+pub(crate) fn acoustic_media_identity(
+    app: &App,
+    id: &str,
+    pcm: &Path,
+    control: &ProcessControl,
+) -> Result<AcousticMediaIdentity, String> {
+    acoustic_identity_with_pcm_hash(app, id, file_sha256(pcm, control).map_err(message)?)
+}
+pub(crate) fn acoustic_identity_with_pcm_hash(
+    app: &App,
+    id: &str,
+    pcm_sha256: String,
+) -> Result<AcousticMediaIdentity, String> {
+    let material = app
+        .material(id)
+        .map_err(message)?
+        .ok_or("material missing")?;
+    Ok(AcousticMediaIdentity {
+        pcm_sha256,
+        material_evidence_hash: content_hash(&serde_json::to_vec(&material).map_err(message)?),
+    })
 }
 pub fn attach_media(
     app: &App,
@@ -265,3 +466,11 @@ pub fn attach_video_source(
     app.register_media(&assets).map_err(message)?;
     Ok(assets)
 }
+
+#[cfg(all(test, feature = "factory-sqlite"))]
+#[path = "media_acoustic_tests.rs"]
+mod acoustic_tests;
+
+#[cfg(all(test, feature = "factory-sqlite"))]
+#[path = "media_fallback_tests.rs"]
+mod fallback_tests;

@@ -1,0 +1,57 @@
+{
+  "scope": "Independent saved-course library and same-frame navigation fix",
+  "baseline_progress": "63/65",
+  "unique_validated_cases": 11,
+  "new_cases": 7,
+  "existing_shell_cases": 4,
+  "evidence": "target/course-library-ui-20261024-07/final.json",
+  "failures_preserved": [
+    "course-library-ui-20261024-01",
+    "course-library-ui-20261024-02",
+    "course-library-ui-20261024-03",
+    "course-library-ui-20261024-05",
+    "course-library-ui-20261024-06"
+  ],
+  "facts": [
+    "Independent courses root uses existing saved library, not processing queue history",
+    "Task deletion preserves existing course access; reading drafts clearly grouped",
+    "Open and rename share existing controller implementation; original import entry reuses same list widget",
+    "New courses shortcut7; existing1-6 and editing protection preserved; 320px long-name layout covered",
+    "Palette submit/up/down callbacks use current search results even before next frame"
+  ],
+  "not_claimed": [
+    "Course deletion",
+    "Hosted service or training",
+    "New package or installed app acceptance"
+  ],
+  "source_hashes": [
+    {
+      "path": "apps/linewise_app/lib/src/pages/import_page.dart",
+      "sha256": "2e322434ce7115d649c89b0336080c252c91d979a03ee18eb670e8c552d0a5d3"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/pages/courses_page.dart",
+      "sha256": "22633e9b71c8a774e866090e16112730628c76715edb4f8796870360ea99cd04"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/course_library.dart",
+      "sha256": "8c76142d81ce28be941692da5e5508cbac1f317c2fc5580dda7eb2d03ebbba69"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/shell/nav_model.dart",
+      "sha256": "5dc67c67f7a90949c15c16afbc53a1898c4e33b4794ff8ebf75d91d59a398c63"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/shell/shell_scaffold.dart",
+      "sha256": "5c04effe7c30652866e07a50b3b0c97dfcd616480edb1bd00214872116909608"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/shell/command_palette.dart",
+      "sha256": "5a615c898fd1ccf16d3b73c197435fab265ac92de4f760cc9d7b12f211760987"
+    },
+    {
+      "path": "apps/linewise_app/test/course_library_test.dart",
+      "sha256": "e672af41134ed956d455e2ed91bfbbb424a3ff25c3acd2437ef9eef715d230df"
+    }
+  ]
+}

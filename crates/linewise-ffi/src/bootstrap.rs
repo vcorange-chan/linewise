@@ -320,7 +320,29 @@ pub async fn open(path: String) -> anyhow::Result<()> {
     Ok(())
 }
 pub async fn close() -> anyhow::Result<()> {
-    let mut session_guard = session().lock().await;
+    use flutter_rust_bridge::BaseAsyncRuntime;
+
+    // Retain the same namespace guard across shutdown/reopen. Blocking joins
+    // cannot run on an async worker: a stopped App waiter must be polled there
+    // before its registration can drop and let shutdown finish.
+    let session_guard = session().lock().await;
+    crate::frb_generated::FLUTTER_RUST_BRIDGE_HANDLER
+        .async_runtime()
+        .spawn(async move {
+            flutter_rust_bridge::spawn_blocking_with(
+                move || close_locked(session_guard),
+                crate::frb_generated::FLUTTER_RUST_BRIDGE_HANDLER.thread_pool(),
+            )
+            .await
+            .map_err(|error| anyhow::anyhow!("session close worker failed: {error}"))?
+        })
+        .await
+        .map_err(|error| anyhow::anyhow!("session close dispatch failed: {error}"))?
+}
+
+fn close_locked(
+    mut session_guard: futures::lock::MutexGuard<'static, Option<Session>>,
+) -> anyhow::Result<()> {
     let closing = session_guard.take();
     *processing_reader()
         .lock()
@@ -936,6 +958,51 @@ mod tests {
         assert!(processing_handle().is_ok());
         close().await.unwrap();
     }
+    fn verify_close_yields_to_a_registered_waiter_on_one_async_executor(path: &str) {
+        // One actual executor polls BOTH futures. The previous synchronous
+        // shutdown blocks that executor before the waiter can drop its real
+        // app_call registration. The deadline only fails a hung regression;
+        // it never releases ownership or pretends shutdown has completed.
+        let path = format!("{path}.single-async-close");
+        let (finished, observed) = std::sync::mpsc::channel();
+        let caller = std::thread::spawn(move || {
+            futures::executor::block_on(async {
+                use futures::FutureExt;
+                open(path.clone()).await.unwrap();
+                let old = processing_handle().unwrap();
+                let inspection = old.app();
+                let held = inspection.lock().await;
+                let mut writing = Box::pin(workspace_command(
+                    r#"{"set_learning_settings":{"request_id":"019a0000-0000-7000-8000-000000000957","desired_retention":0.8,"now_ms":100}}"#.into(),
+                ));
+                // This poll has entered lock_app, registered the real caller,
+                // and parked on held. Nothing here supplies a fake completion.
+                assert!(writing.as_mut().now_or_never().is_none());
+                let (writing, closing) = futures::join!(writing, close());
+                assert!(writing.unwrap_err().to_string().contains("stopped"));
+                closing.unwrap();
+                assert!(session().lock().await.is_none());
+                assert!(old.lock_app().await.is_err());
+                drop(held);
+                // The rejected call cannot leak into this reopened namespace.
+                open(path).await.unwrap();
+                let settings: serde_json::Value = serde_json::from_str(
+                    &workspace_command(r#"{"learning_settings":{}}"#.into())
+                        .await
+                        .unwrap(),
+                )
+                .unwrap();
+                assert!((settings["desired_retention"].as_f64().unwrap() - 0.9).abs() < 0.00001);
+                close().await.unwrap();
+            });
+            finished.send(()).unwrap();
+        });
+        observed
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .expect("close must yield so an admitted App waiter can really exit");
+        caller.join().unwrap();
+    }
+
     #[test]
     fn session_init_failure_is_retryable_duplicate_init_is_idempotent_and_close_releases_db() {
         futures::executor::block_on(async {
@@ -1064,6 +1131,7 @@ mod tests {
             verify_captured_app_waiter_cannot_write_after_close_and_other_db_reopen(&path).await;
             verify_close_drains_legacy_capture_and_new_database_resets_cancel(&path).await;
             verify_shutdown_error_is_reported_but_proven_exit_allows_close_and_reopen(&path).await;
+            verify_close_yields_to_a_registered_waiter_on_one_async_executor(&path);
         });
     }
 }

@@ -1,6 +1,10 @@
 #pragma once
 // Shared bounded PCM/inference engine. Platform adapters own IO and exit proof.
 #include <whisper.h>
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+#include <ggml-cuda.h>
+#include "gpu_backend.hpp"
+#endif
 #include "../android/src/main/cpp/native_response.hpp"
 #include <algorithm>
 #include <array>
@@ -60,11 +64,26 @@ constexpr AllocationMetric allocation_metrics[] = {
 };
 using AllocationValues = std::array<double, sizeof(allocation_metrics) / sizeof(allocation_metrics[0])>;
 thread_local AllocationValues *active_allocation_values = nullptr;
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+thread_local CudaInitializationEvidence *active_cuda_initialization = nullptr;
+bool probe_cuda_device() {
+    if (ggml_backend_cuda_get_device_count() <= 0) return false;
+    ggml_backend_t backend = ggml_backend_cuda_init(0);
+    if (!backend) return false;
+    const bool available = ggml_backend_is_cuda(backend);
+    ggml_backend_free(backend);
+    return available;
+}
+#endif
 
 // Never log raw Whisper messages. Only exact numeric allocation lines from the
 // pinned implementation are admitted, without paths, audio or transcript text.
 void capture_allocation(ggml_log_level, const char *text, void *) noexcept {
-    if (!active_allocation_values || !text) return;
+    if (!text) return;
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+    if (active_cuda_initialization) active_cuda_initialization->observe(text);
+#endif
+    if (!active_allocation_values) return;
     for (size_t index = 0; index < active_allocation_values->size(); ++index) {
         const char *prefix = allocation_metrics[index].prefix;
         const size_t length = std::strlen(prefix);
@@ -86,8 +105,22 @@ void capture_allocation(ggml_log_level, const char *text, void *) noexcept {
 struct AllocationCapture {
     AllocationValues values;
     AllocationValues *previous;
-    AllocationCapture() : previous(active_allocation_values) { values.fill(-1); active_allocation_values = &values; }
-    ~AllocationCapture() { active_allocation_values = previous; }
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+    CudaInitializationEvidence cuda_evidence;
+    CudaInitializationEvidence *previous_cuda = nullptr;
+#endif
+    AllocationCapture() : previous(active_allocation_values) {
+        values.fill(-1); active_allocation_values = &values;
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+        previous_cuda = active_cuda_initialization; active_cuda_initialization = &cuda_evidence;
+#endif
+    }
+    ~AllocationCapture() {
+        active_allocation_values = previous;
+#ifdef LINEWISE_WINDOWS_CUDA_REQUIRED
+        active_cuda_initialization = previous_cuda;
+#endif
+    }
     std::string json() const {
         std::ostringstream output; output.imbue(std::locale::classic()); output << '{';
         bool first = true;

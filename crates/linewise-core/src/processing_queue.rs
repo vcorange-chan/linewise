@@ -40,6 +40,7 @@ impl NewProcessingJob {
                         c.len() == 1
                             && (c.contains_key("native_audio_source")
                                 || c.contains_key("native_text_file")
+                                || c.contains_key("offline_native_text_file")
                                 || c.contains_key("native_subtitle_media"))
                     })
             })
@@ -150,10 +151,28 @@ pub struct QueueSnapshot {
     pub jobs: Vec<ProcessingJob>,
     pub queue_depth: u64,
 }
+/// Display-only current-course notice. It grants no action or evidence of
+/// dispatch, completion, acoustic accuracy or successful optional processing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseCompletionNotice {
+    pub affected_sentences: u64,
+}
+pub fn course_completion_notice(
+    state: TaskLifecycle,
+    affected_sentences: u64,
+) -> Option<CourseCompletionNotice> {
+    (state == TaskLifecycle::Completed && affected_sentences > 0)
+        .then_some(CourseCompletionNotice { affected_sentences })
+}
+
 /// Status queries never carry saved source bytes or business result bodies.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProcessingJobSummary {
+    /// Current linked course only; old job receipts and identities stay frozen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completion_notice: Option<CourseCompletionNotice>,
     #[serde(default)]
     pub display_name: String,
     #[serde(default)]
@@ -238,12 +257,67 @@ pub struct JobDisplay {
     pub hidden: bool,
 }
 
+/// A narrow, durable per-file cleanup entry after queue deletion. It carries
+/// no command text, title, failure or business result.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobCleanupFile {
+    pub path: String,
+    pub owned_root: String,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobPurgePlan {
+    pub request_id: String,
+    pub retained_shared_evidence: bool,
+    pub cleanup_files: Vec<JobCleanupFile>,
+}
+
 pub fn normalize_display_name(value: &str) -> Result<String, &'static str> {
     let name = value.trim();
     if name.is_empty() || name.chars().count() > 255 || name.chars().any(char::is_control) {
         return Err("metadata.invalid_display_name");
     }
     Ok(name.to_owned())
+}
+/// Allocate a display-only default filename without changing existing labels.
+/// The last extension is retained; colliding defaults receive 1, 2, ... before
+/// that extension. Names are compared exactly as the UI displays them.
+pub fn unique_default_display_name(
+    default_name: &str,
+    occupied_names: &[String],
+) -> Result<String, &'static str> {
+    let name = normalize_display_name(default_name)?;
+    let occupied = occupied_names
+        .iter()
+        .map(String::as_str)
+        .collect::<std::collections::BTreeSet<_>>();
+    if !occupied.contains(name.as_str()) {
+        return Ok(name);
+    }
+    let (stem, extension) = name
+        .rsplit_once('.')
+        .filter(|(stem, extension)| !stem.is_empty() && !extension.is_empty())
+        .map_or((name.as_str(), String::new()), |(stem, extension)| {
+            (stem, format!(".{extension}"))
+        });
+    let extension_chars = extension.chars().count();
+    for number in 1..=u64::MAX {
+        let suffix = number.to_string();
+        let room = 255usize
+            .checked_sub(extension_chars + suffix.len())
+            .ok_or("metadata.display_name_exhausted")?;
+        let candidate = format!(
+            "{}{}{}",
+            stem.chars().take(room).collect::<String>(),
+            suffix,
+            extension
+        );
+        if !occupied.contains(candidate.as_str()) {
+            return Ok(candidate);
+        }
+    }
+    Err("metadata.display_name_exhausted")
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -327,6 +401,7 @@ mod tests {
     use super::*;
     fn queue_summary(seq: u64, state: TaskLifecycle) -> ProcessingJobSummary {
         ProcessingJobSummary {
+            completion_notice: None,
             display_name: format!("course-{seq}.mp4"),
             requires_native_runtime: false,
             request_id: format!("job-{seq}"),
@@ -341,6 +416,47 @@ mod tests {
             failure: None,
             allowed_actions: Vec::new(),
         }
+    }
+
+    #[test]
+    fn completion_notice_only_describes_completed_current_course_and_is_optional() {
+        assert_eq!(course_completion_notice(TaskLifecycle::Completed, 0), None);
+        assert_eq!(
+            course_completion_notice(TaskLifecycle::Completed, 3),
+            Some(CourseCompletionNotice {
+                affected_sentences: 3,
+            })
+        );
+        for state in [
+            TaskLifecycle::Queued,
+            TaskLifecycle::Active,
+            TaskLifecycle::Restoring,
+            TaskLifecycle::AwaitingRetry,
+            TaskLifecycle::NeedsManual,
+            TaskLifecycle::Interrupted,
+            TaskLifecycle::Cancelling,
+            TaskLifecycle::Cancelled,
+        ] {
+            assert_eq!(course_completion_notice(state, 3), None);
+        }
+        let healthy = queue_summary(1, TaskLifecycle::Completed);
+        let legacy = serde_json::to_vec(&healthy).unwrap();
+        assert_eq!(
+            legacy.as_slice(),
+            br#"{"display_name":"course-1.mp4","requires_native_runtime":false,"request_id":"job-1","operation":"subtitle","enqueue_seq":1,"state":"completed","stage":null,"revision":1,"generation":0,"cancel_requested":false,"created_at_ms":0,"failure":null,"allowed_actions":[]}"#
+        );
+        assert!(!String::from_utf8(legacy.clone())
+            .unwrap()
+            .contains("completion_notice"));
+        let decoded: ProcessingJobSummary = serde_json::from_slice(&legacy).unwrap();
+        assert_eq!(decoded.completion_notice, None);
+        assert_eq!(serde_json::to_vec(&decoded).unwrap(), legacy);
+        let mut partial = healthy;
+        partial.completion_notice = course_completion_notice(partial.state, 3);
+        assert_eq!(
+            serde_json::to_value(partial).unwrap()["completion_notice"],
+            serde_json::json!({"affected_sentences":3})
+        );
     }
 
     #[test]
@@ -606,5 +722,82 @@ mod tests {
             transition(S::Queued, QueueTransition::RequestCancel),
             Ok(S::Cancelled)
         );
+    }
+}
+
+#[cfg(test)]
+mod default_name_tests {
+    use super::unique_default_display_name;
+    fn names(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| (*value).to_owned()).collect()
+    }
+    #[test]
+    fn default_names_keep_filename_then_increment_before_last_extension() {
+        assert_eq!(
+            unique_default_display_name("file.mp4", &[]).unwrap(),
+            "file.mp4"
+        );
+        assert_eq!(
+            unique_default_display_name("file.mp4", &names(&["file.mp4", "file1.mp4"])).unwrap(),
+            "file2.mp4"
+        );
+        assert_eq!(
+            unique_default_display_name("archive.tar.gz", &names(&["archive.tar.gz"])).unwrap(),
+            "archive.tar1.gz"
+        );
+    }
+    #[test]
+    fn default_names_skip_reserved_custom_labels_and_reuse_the_first_gap() {
+        assert_eq!(
+            unique_default_display_name(
+                "lecture.wav",
+                &names(&["lecture.wav", "lecture2.wav", "unrelated"])
+            )
+            .unwrap(),
+            "lecture1.wav"
+        );
+        assert_eq!(
+            unique_default_display_name("lecture1.wav", &names(&["lecture1.wav"])).unwrap(),
+            "lecture11.wav"
+        );
+    }
+    #[test]
+    fn default_names_handle_unicode_dotfiles_and_extensionless_inputs() {
+        for (name, expected) in [
+            ("中文 🎧.wav", "中文 🎧1.wav"),
+            (".env", ".env1"),
+            ("lecture", "lecture1"),
+            ("trailing.", "trailing.1"),
+        ] {
+            assert_eq!(
+                unique_default_display_name(name, &[name.into()]).unwrap(),
+                expected
+            );
+        }
+        assert_eq!(
+            unique_default_display_name("  实验课.mp4  ", &[]).unwrap(),
+            "实验课.mp4"
+        );
+    }
+    #[test]
+    fn default_names_reserve_suffix_space_without_splitting_unicode_or_extension() {
+        let name = format!("{}.wav", "界".repeat(251));
+        let assigned = unique_default_display_name(&name, std::slice::from_ref(&name)).unwrap();
+        assert_eq!(assigned.chars().count(), 255);
+        assert!(assigned.ends_with("1.wav"));
+        assert!(assigned.starts_with(&"界".repeat(250)));
+    }
+    #[test]
+    fn default_names_keep_existing_validation_and_never_mutate_occupied_labels() {
+        let occupied = names(&["file.mp4", "file1.mp4"]);
+        let before = occupied.clone();
+        assert_eq!(
+            unique_default_display_name("file.mp4", &occupied).unwrap(),
+            "file2.mp4"
+        );
+        assert_eq!(occupied, before);
+        for bad in ["".into(), "  ".into(), "bad\nname".into(), "界".repeat(256)] {
+            assert!(unique_default_display_name(&bad, &[]).is_err());
+        }
     }
 }

@@ -1,0 +1,67 @@
+{
+  "scope": "Atomic local course/learning deletion and permanent replay protection",
+  "schema": 22,
+  "schema_changed": false,
+  "baseline_progress": "63/65",
+  "unique_validated_cases": 119,
+  "core_new": 2,
+  "storage_complete": 117,
+  "strict": [
+    "Core all-targets",
+    "Storage all-targets"
+  ],
+  "evidence": "target/course-removal-validation-20261024-01/",
+  "first_failures": [],
+  "facts": [
+    "One transaction removes target course, same-ID reading draft, sentence/analysis/translation/choices, learning/practice/review/wrong-words/bookmarks and relation edges",
+    "Independent revision courses and shared provider/native/ASR evidence retained",
+    "Exact related terminal jobs require CAS and verified native stop; active work is explicitly busy",
+    "Structured result identities and exact practice IDs retire old processing/learning/bookmark/publication UUIDs",
+    "Permanent delete receipt is read before current course/tasks/files; old delete replay preserves new reimport",
+    "Reuse existing request registry and cleanup manifest; no schema migration or new queue",
+    "Unknown external media ownership is reported retained, not guessed"
+  ],
+  "not_claimed": [
+    "App/GUI/Runtime integration",
+    "All external or legacy unowned media removed",
+    "New SDK package, installation or hosted service"
+  ],
+  "source_hashes": [
+    {
+      "path": "crates/linewise-core/src/course_deletion.rs",
+      "sha256": "60dbd08be05312415a7110f449dc9115e081bf228141207f17ecb7a242cf8345"
+    },
+    {
+      "path": "crates/linewise-core/src/lib.rs",
+      "sha256": "73dbc0d51d723db92e716bbf23301f15dc5d4a8067e8f4859194f3002e4bc7a2"
+    },
+    {
+      "path": "crates/linewise-core/src/ports.rs",
+      "sha256": "f8f515fcb7356225c5e2546d96616f47ab2a3bf637dac090462da8e3cf113fe6"
+    },
+    {
+      "path": "crates/linewise-storage/src/course_deletion.rs",
+      "sha256": "e32b43fc6cece3e7e63d67d9ee132f7486967fc2e86d36bc5c41d5c28b801745"
+    },
+    {
+      "path": "crates/linewise-storage/src/job_purge.rs",
+      "sha256": "074d540417c5924227ef25e187ce025753517b86ad015a97d586d18012c5e7e0"
+    },
+    {
+      "path": "crates/linewise-storage/src/learning.rs",
+      "sha256": "bac3202dfdf1e03b7f561860d7fba11fe788dd4016cfeb042f9eebf651ceebfa"
+    },
+    {
+      "path": "crates/linewise-storage/src/confirmed_timing_course.rs",
+      "sha256": "1a82e05f2d01304212cf6941a1e48fed631ed0e137802ca14a8a90e5c5a7c374"
+    },
+    {
+      "path": "crates/linewise-storage/src/sqlite.rs",
+      "sha256": "5e2255198e22c2aa592c85307dfca2b919cf71599e696edbd975c015b9339760"
+    },
+    {
+      "path": "crates/linewise-storage/tests/course_deletion.rs",
+      "sha256": "94ae2f266b6b94768e6f9a5b509ebfc6c24a7a5fe08a4530156365cfa2acab07"
+    }
+  ]
+}

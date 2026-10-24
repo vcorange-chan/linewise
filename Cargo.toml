@@ -22,6 +22,9 @@ license = "Apache-2.0 OR MIT"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 
+# SQLite runtime version is shared by production storage and database tests.
+rusqlite = { version = "=0.39.0", features = ["fallible_uint"] }
+
 # 文本边界（core validate：span 不切 grapheme cluster）
 unicode-segmentation = "1"
 

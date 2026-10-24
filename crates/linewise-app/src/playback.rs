@@ -5,6 +5,8 @@ use linewise_core::{
     playback::{AudioTrack, PlaybackMode},
 };
 use serde::{Deserialize, Serialize};
+mod audition;
+pub use audition::AuditionMedia;
 pub(crate) struct PlaybackSession {
     state: linewise_core::playback::PlaybackState,
     course: crate::workspace::CourseView,
@@ -25,6 +27,27 @@ pub struct PlaybackReader {
     sessions: std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<String, PlaybackSession>>>,
 }
 impl PlaybackReader {
+    pub(crate) fn commit_course_removal(
+        &self,
+        material_id: &str,
+        commit: impl FnOnce() -> Result<linewise_core::course_deletion::CourseRemovalOutcome, AppError>,
+    ) -> Result<linewise_core::course_deletion::CourseRemovalOutcome, AppError> {
+        // The established lock order is playback session, then storage. No
+        // asynchronous or native call runs while this short guard is held.
+        let mut sessions = self
+            .sessions
+            .lock()
+            .map_err(|_| AppError::Invalid("playback state unavailable".into()))?;
+        let result = commit()?;
+        if !result.replayed {
+            if let Some(session) = sessions.get_mut(material_id) {
+                session.invalidated = true;
+                session.state.playing = false;
+                session.generation = next_generation();
+            }
+        }
+        Ok(result)
+    }
     pub fn command_if_cached(
         &self,
         material_id: &str,
@@ -37,6 +60,9 @@ impl PlaybackReader {
         let Some(session) = sessions.get_mut(material_id) else {
             return Ok(None);
         };
+        if audition::is_alignment_audition(material_id) {
+            audition::validate_cached_intent(&intent)?;
+        }
         if session.invalidated {
             if !matches!(
                 intent,
@@ -135,6 +161,11 @@ impl App {
         &self,
         request: SavePlaybackRequest,
     ) -> Result<linewise_core::playback::PlaybackBookmark, AppError> {
+        if audition::is_alignment_audition(&request.material_id) {
+            return Err(AppError::Invalid(
+                "alignment audition has no saved learning progress".into(),
+            ));
+        }
         crate::workspace::valid_command(&request.request_id, request.now_ms)?;
         let fingerprint = linewise_core::cachekey::content_hash(
             &serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?,
@@ -156,6 +187,16 @@ impl App {
             .start_ms
             .zip(course.sentences[index].end_ms)
             .ok_or_else(|| AppError::Invalid("reading draft has no playback progress".into()))?;
+        let evidence = linewise_core::acoustic_boundary::TimeRange {
+            start_ms: start,
+            end_ms: end,
+        };
+        let assets = self.stores.materials.media_assets(&request.material_id)?;
+        let range = assets
+            .as_ref()
+            .and_then(|assets| assets.acoustic_boundaries.as_ref())
+            .map_or(evidence, |boundaries| boundaries.playback_for(evidence));
+        let (start, end) = (range.start_ms, range.end_ms);
         let mut bookmark = linewise_core::playback::PlaybackBookmark {
             material_id: request.material_id,
             sentence_id: request.sentence_id,
@@ -265,6 +306,12 @@ impl App {
         material_id: &str,
         intent: PlaybackIntent,
     ) -> Result<PlaybackView, AppError> {
+        if audition::is_alignment_audition(material_id) {
+            return self
+                .playback_reader()
+                .command_if_cached(material_id, intent)?
+                .ok_or_else(|| AppError::Invalid("alignment audition is closed".into()));
+        }
         let mut sessions = self
             .playback
             .lock()
@@ -291,9 +338,20 @@ impl App {
                 .sentences
                 .iter()
                 .map(|s| {
-                    s.start_ms.zip(s.end_ms).ok_or_else(|| {
-                        AppError::Invalid("sentence has no verified timeline".into())
-                    })
+                    s.start_ms
+                        .zip(s.end_ms)
+                        .map(|(start_ms, end_ms)| {
+                            let evidence =
+                                linewise_core::acoustic_boundary::TimeRange { start_ms, end_ms };
+                            let range = assets
+                                .as_ref()
+                                .and_then(|a| a.acoustic_boundaries.as_ref())
+                                .map_or(evidence, |a| a.playback_for(evidence));
+                            (range.start_ms, range.end_ms)
+                        })
+                        .ok_or_else(|| {
+                            AppError::Invalid("sentence has no verified timeline".into())
+                        })
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             state.position_ms = bounds[0].0;
@@ -465,9 +523,10 @@ fn apply_cached(
         play_until_ms: path
             .as_ref()
             .and_then(|_| state.play_until_ms(&session.bounds)),
-        progress_dirty: explicit_progress
-            || prior_sentence != state.sentence_index
-            || (was_playing && !state.playing),
+        progress_dirty: !audition::is_alignment_audition(material_id)
+            && (explicit_progress
+                || prior_sentence != state.sentence_index
+                || (was_playing && !state.playing)),
         source_path,
         material_id: material_id.into(),
         sentence_id: sentence.sentence_id.clone(),
@@ -547,6 +606,7 @@ mod mode_contract_tests {
         PlaybackSession {
             state: PlaybackState::new(),
             course: CourseView {
+                source_coverage: None,
                 display_name: "Fixture".into(),
                 reading_only: false,
                 reading_notice: None,
@@ -555,6 +615,8 @@ mod mode_contract_tests {
                 sentences,
             },
             assets: Some(MediaAssets {
+                acoustic_media_identity: None,
+                acoustic_boundaries: None,
                 source_media_path: None,
                 material_id: "c".into(),
                 raw_audio_path: "raw.wav".into(),

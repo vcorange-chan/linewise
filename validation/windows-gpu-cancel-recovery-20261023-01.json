@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "status": "real_gpu_multichunk_cancel_and_same_uuid_crash_suffix_resume_passed",
+  "accepted_checkpoint": 20,
+  "production_commit": "7acaac6f8f0133e50dfb8a80eeb9aef3859aa3d2",
+  "compiled_gui_source": "7a1a2a25343374f4612b3bbf2cc990e85c72c541",
+  "zip_sha256": "e8f4d17acbd1db578b7bc63517a2c2d818baa02a7da31afe8fd09cdb86019e68",
+  "actual_ffi_sha256": "a4473a3d64117aed0e3ed96ce8a68f8eec5e22b66beb32dfe7375b76e8fd0213",
+  "worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+  "model_sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+  "audio_sha256": "81fcd96fde5c019aa7315b5afebf5d0c59e48c9d95d27647ae8dbd1d580d291e",
+  "sample_seconds": 75,
+  "chunk_seconds": 30,
+  "phases": [
+    {
+      "phase": "cancel-first",
+      "pid": 29140,
+      "actual_exit": 0,
+      "external_kill_expected": false,
+      "external_kill_performed": false,
+      "started": "2026-10-23T09:21:21.5009975+00:00",
+      "elapsed_seconds": 15.3369741,
+      "available_at_start": 4283490304,
+      "low_memory_exception_applied": false,
+      "remaining_native_pids": [],
+      "gui_status": "passed",
+      "bound_runner_exit_observed": true
+    },
+    {
+      "phase": "cancel-reopen",
+      "pid": 21828,
+      "actual_exit": 0,
+      "external_kill_expected": false,
+      "external_kill_performed": false,
+      "started": "2026-10-23T09:21:37.4898987+00:00",
+      "elapsed_seconds": 4.0989448,
+      "available_at_start": 4428386304,
+      "low_memory_exception_applied": false,
+      "remaining_native_pids": [],
+      "gui_status": "passed",
+      "bound_runner_exit_observed": false
+    },
+    {
+      "phase": "crash-first",
+      "pid": 3824,
+      "actual_exit": -1,
+      "external_kill_expected": true,
+      "external_kill_performed": true,
+      "started": "2026-10-23T09:21:42.2737663+00:00",
+      "elapsed_seconds": 12.0656698,
+      "available_at_start": 4420567040,
+      "low_memory_exception_applied": false,
+      "remaining_native_pids": [],
+      "gui_status": "awaiting_external_kill",
+      "bound_runner_exit_observed": true
+    },
+    {
+      "phase": "crash-resume",
+      "pid": 8460,
+      "actual_exit": 0,
+      "external_kill_expected": false,
+      "external_kill_performed": false,
+      "started": "2026-10-23T09:21:54.9482954+00:00",
+      "elapsed_seconds": 9.248557,
+      "available_at_start": 4410097664,
+      "low_memory_exception_applied": false,
+      "remaining_native_pids": [],
+      "gui_status": "passed",
+      "bound_runner_exit_observed": false
+    }
+  ],
+  "cancel": {
+    "request_id": "01a16810-c077-796b-9282-cc0757e9b739",
+    "retained_chunks": 2,
+    "terminal": "cancelled",
+    "all_native_stopped": true
+  },
+  "crash_resume": {
+    "request_id": "01a16811-1196-7e73-94c5-d8d83b2d0ff1",
+    "observed_prefix": 1,
+    "prefix_after_kill": 1,
+    "recovered_prefix": 1,
+    "new_suffix_indexes": [
+      1,
+      2
+    ],
+    "all_native_stopped": true,
+    "downstream_state": "completed",
+    "downstream_stage": "resegment",
+    "downstream_failure": null,
+    "course_completed": true,
+    "scope": "ASR protocol; no full-course quality acceptance"
+  },
+  "verification": {
+    "actual_exit": 0,
+    "status": "passed",
+    "checks": [
+      {
+        "check": "outer_four_phases",
+        "status": "passed",
+        "detail": {
+          "production_commit": "7acaac6f8f0133e50dfb8a80eeb9aef3859aa3d2",
+          "zip_sha256": "e8f4d17acbd1db578b7bc63517a2c2d818baa02a7da31afe8fd09cdb86019e68",
+          "phases": [
+            {
+              "phase": "cancel-first",
+              "pid": 29140,
+              "actual_exit": 0,
+              "external_kill_expected": false,
+              "external_kill_performed": false,
+              "timed_out": false,
+              "started": "2026-10-23T09:21:21.5009975+00:00",
+              "available_at_start": 4283490304,
+              "cleanup_termination": false,
+              "start_token": "filetime:01dd62cfde1c5f40",
+              "remaining_native_pids": [],
+              "elapsed_seconds": 15.3369741,
+              "low_memory_exception_applied": false,
+              "native_exit_evidence": [
+                {
+                  "pid": 13504,
+                  "exit_observed": true,
+                  "start_token": "filetime:01dd62cfe446a3c2",
+                  "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise-whisper-worker.exe",
+                  "actual_exit": 1
+                }
+              ],
+              "bound_runner_exit_observed": true,
+              "bound_runner_pid": 13504,
+              "snapshot_actual_exit": 0,
+              "gui_status": "passed"
+            },
+            {
+              "phase": "cancel-reopen",
+              "pid": 21828,
+              "actual_exit": 0,
+              "external_kill_expected": false,
+              "external_kill_performed": false,
+              "timed_out": false,
+              "started": "2026-10-23T09:21:37.4898987+00:00",
+              "available_at_start": 4428386304,
+              "cleanup_termination": false,
+              "start_token": "filetime:01dd62cfe7a2a6c8",
+              "remaining_native_pids": [],
+              "elapsed_seconds": 4.0989448,
+              "low_memory_exception_applied": false,
+              "native_exit_evidence": [],
+              "bound_runner_exit_observed": false,
+              "bound_runner_pid": null,
+              "snapshot_actual_exit": 0,
+              "gui_status": "passed"
+            },
+            {
+              "phase": "crash-first",
+              "pid": 3824,
+              "actual_exit": -1,
+              "external_kill_expected": true,
+              "external_kill_performed": true,
+              "timed_out": false,
+              "started": "2026-10-23T09:21:42.2737663+00:00",
+              "available_at_start": 4420567040,
+              "cleanup_termination": false,
+              "start_token": "filetime:01dd62cfea7cad20",
+              "remaining_native_pids": [],
+              "elapsed_seconds": 12.0656698,
+              "low_memory_exception_applied": false,
+              "native_exit_evidence": [],
+              "bound_runner_exit_observed": true,
+              "bound_runner_pid": 24740,
+              "snapshot_actual_exit": 0,
+              "gui_status": "awaiting_external_kill"
+            },
+            {
+              "phase": "crash-resume",
+              "pid": 8460,
+              "actual_exit": 0,
+              "external_kill_expected": false,
+              "external_kill_performed": false,
+              "timed_out": false,
+              "started": "2026-10-23T09:21:54.9482954+00:00",
+              "available_at_start": 4410097664,
+              "cleanup_termination": false,
+              "start_token": "filetime:01dd62cff20a858f",
+              "remaining_native_pids": [],
+              "elapsed_seconds": 9.248557,
+              "low_memory_exception_applied": false,
+              "native_exit_evidence": [
+                {
+                  "pid": 30820,
+                  "exit_observed": true,
+                  "start_token": "filetime:01dd62cff48ad59f",
+                  "path": "D:\\Projects\\Linewise-integration-20261020\\apps\\linewise_app\\build\\windows\\x64\\runner\\Release\\linewise-whisper-worker.exe",
+                  "actual_exit": 1
+                }
+              ],
+              "bound_runner_exit_observed": false,
+              "bound_runner_pid": null,
+              "snapshot_actual_exit": 0,
+              "gui_status": "passed"
+            }
+          ]
+        }
+      },
+      {
+        "check": "cancel_cold_terminal",
+        "status": "passed",
+        "detail": {
+          "request_id": "01a16810-c077-796b-9282-cc0757e9b739",
+          "retained_chunks": 2,
+          "terminal": "cancelled",
+          "all_native_stopped": true
+        }
+      },
+      {
+        "check": "crash_same_uuid_suffix",
+        "status": "passed",
+        "detail": {
+          "request_id": "01a16811-1196-7e73-94c5-d8d83b2d0ff1",
+          "observed_prefix": 1,
+          "prefix_after_kill": 1,
+          "recovered_prefix": 1,
+          "new_suffix_indexes": [
+            1,
+            2
+          ],
+          "all_native_stopped": true,
+          "downstream_state": "completed",
+          "downstream_stage": "resegment",
+          "downstream_failure": null,
+          "course_completed": true,
+          "scope": "ASR protocol; no full-course quality acceptance"
+        }
+      }
+    ],
+    "path": "target/windows-gpu-offline-recovery-run-20261023-05/verification-final.json",
+    "sha256": "65a7fa687a5df788c39f52ba0e29403f7ff7d8a827153019af00d7a9bd4774fd"
+  },
+  "execution": "target/windows-gpu-offline-recovery-run-20261023-05/execution.json",
+  "evidence_scope": [
+    "Actual private full Flutter shell settings/import/action controls, fixed packaged FFI/worker, real GPU Whisper, SQLite/WAL and separate OS processes.",
+    "Cancel at committed prefix1 preserves2 complete chunks, actual native Stopped/exit, no Resume for terminal Cancelled after normal cold reopening.",
+    "External owned process-tree termination occurs with incomplete prefix1; cold GUI observes Interrupted and explicitly resumes original UUID.",
+    "Old command/input/plan/receipt/raw hashes and files retain identity; recovered attempt publishes only suffix indexes1,2, final manifest and one completed course.",
+    "Normal cancel/reopen/resume GUI processes exit0; intentional crash exits-1; no leftover owned native process."
+  ],
+  "historical_cloud_protocol_evidence": {
+    "scope": "Previously accepted real GUI/HTTP loopback protocol tests, not newly tested vendor quality.",
+    "receipts": [
+      {
+        "path": "validation/windows-visible-queue-b114cdd-20261019-01.json",
+        "sha256": "68d48ba227ae14a988839860c3dbab1e1dde330fd07e2f5a426f1b3660b9e4f1"
+      },
+      {
+        "path": "validation/windows-visible-queue-8d220142-user-session-20261019-01.json",
+        "sha256": "b4e98d49e353aa15df3ac965a85ec0e1791e1c92a4cb5d945d02b179966d7256"
+      }
+    ],
+    "unknown_result_not_resent_on_resume_or_cold_reopen": true,
+    "saved_http400_details_survive_user_resume_and_reopen": true
+  },
+  "retained_failures": [
+    {
+      "path": "target/windows-gpu-offline-recovery-run-20261022-02/execution.json",
+      "actual_exit": 1,
+      "cause": "Developer monitor compared extended and ordinary Windows paths literally; normalized comparison fixed."
+    },
+    {
+      "path": "target/windows-gpu-offline-recovery-run-20261023-03/execution.json",
+      "actual_exit": 1,
+      "cause": "PowerShell JSON date conversion changed evidence strings; telemetry/control round trips missed active crash window."
+    },
+    {
+      "path": "target/windows-gpu-offline-recovery-run-20261023-04/execution.json",
+      "actual_exit": 1,
+      "cause": "Monitor read an empty image path after native process exit; model-free live/exit/path checks added before05."
+    }
+  ],
+  "helper_fixes": [
+    "Normalize Windows extended paths while retaining PID/start-token/image/parent ownership.",
+    "Preserve exact timestamp strings with ConvertFrom-Json -DateKind String.",
+    "Remove WMI/global-process/nvidia-smi round trips from armed crash window; verify exact runner still live before external kill.",
+    "Treat observed process exit as exit, not an empty-path fault; retain exact process handles and recheck actual exit."
+  ],
+  "limits": [
+    "Source0199ef0 coarse fallback is not in the fixed7aca package used here.",
+    "One75s/base-q5_1/RTX4060 short run; not long-media/parallel-play/resource release qualification.",
+    "Completed course state is observed, but no new manual hearing, TXT/CTC or word playback acceptance.",
+    "No formal database, installation, published release, cloud credentials or remote API changed.",
+    "Old whole-window hang cause remains unproven; checkpoint63 is not closed by normal exits here."
+  ],
+  "progress": {
+    "before": "60/65",
+    "after": "61/65",
+    "percent": 93.8,
+    "newly_closed": [
+      20
+    ],
+    "remaining": [
+      21,
+      33,
+      62,
+      63
+    ],
+    "published_cloud_baseline": "59/65 unchanged by this batch"
+  }
+}

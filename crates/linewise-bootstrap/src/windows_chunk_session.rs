@@ -61,6 +61,13 @@ impl WindowsChunkSessionIo {
             gates: Mutex::default(),
         }
     }
+    /// Explicit GPU-only runtime; does not start IO or probe CUDA at construction.
+    pub fn cuda_required(config: WhisperChunkConfig) -> Self {
+        Self {
+            runtime: WhisperChunkRuntime::cuda_required(config),
+            gates: Mutex::default(),
+        }
+    }
     pub fn recipe_hash(&self) -> String {
         self.runtime.recipe_hash()
     }
@@ -271,6 +278,26 @@ impl ChunkSessionIo for WindowsChunkSessionIo {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cuda_runtime_adapter_constructs_without_io_or_reusing_cpu_recipe() {
+        let config = WhisperChunkConfig {
+            worker_executable: "Z:/nonexistent-linewise/worker.exe".into(),
+            worker_sha256: "49e907719fa53f1b00e43d8721620f42979c31117ed46daa3fadf320aef94b4e"
+                .into(),
+            model_path: "Z:/nonexistent-linewise/model.bin".into(),
+            threads: 1,
+        };
+        let cpu = WindowsChunkSessionIo::new(config.clone());
+        let cuda = WindowsChunkSessionIo::cuda_required(config);
+        assert!(lock(&cpu.gates).entries.is_empty());
+        assert!(lock(&cuda.gates).entries.is_empty());
+        assert_eq!(
+            cpu.recipe_hash(),
+            "3b4106a3f885c34e40389b16362ab54fd0c34fdddf28f0c16716494ec59b76ea"
+        );
+        assert_ne!(cpu.recipe_hash(), cuda.recipe_hash());
+    }
     use linewise_core::{
         cachekey::content_hash,
         native_stage::{NativeFileRef, NativeStageOperation},

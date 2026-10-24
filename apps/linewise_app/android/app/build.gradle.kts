@@ -4,19 +4,6 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Explicit development package for one Profile-only resource diagnostic.
-// Default/Release builds retain the product application ID and signing rules.
-val cloudMemoryPackage = providers.gradleProperty("linewiseCloudMemoryPackage").orNull
-if (cloudMemoryPackage != null) {
-    require(cloudMemoryPackage == "dev.linewise.linewise_app.cloudmemory") {
-        "Unknown cloud-memory diagnostic package"
-    }
-    require(gradle.startParameter.taskNames.isNotEmpty() &&
-        gradle.startParameter.taskNames.all { it.substringAfterLast(':') == "assembleProfile" }) {
-        "The cloud-memory application ID is only allowed for explicit assembleProfile"
-    }
-}
-
 android {
     namespace = "dev.linewise.linewise_app"
     compileSdk = flutter.compileSdkVersion
@@ -29,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = cloudMemoryPackage ?: "dev.linewise.linewise_app"
+        applicationId = "dev.linewise.linewise_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

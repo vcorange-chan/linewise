@@ -1,0 +1,78 @@
+{
+  "date": "2026-10-22",
+  "status": "source_controls_passed_not_model_attribution_or_production_integration",
+  "branch": "codex/native-integration-20261020",
+  "purpose": "Expose exact CTC evidence failure without changing acceptance policy; prepare pure English sentence spans for later offline integration",
+  "sources": [
+    {
+      "path": "crates/linewise-media/src/ctc.rs",
+      "sha256": "d794c07c1c4d77748642efca2b5010959f2de8398a1b9070f94fc1f609330a8d"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_onnx.rs",
+      "sha256": "3ecdc2df8c29389ab0fcfbbcac3b1347e7abfb3efaefa0883f5deeb5a3723e95"
+    },
+    {
+      "path": "crates/linewise-media/tests/ctc_contract.rs",
+      "sha256": "f02b55503a7f7173287d15ea6ec17fcb6e22012426e1f4911fb1a82ac21d93d5"
+    },
+    {
+      "path": "crates/linewise-core/src/offline_sentences.rs",
+      "sha256": "f4eb86c513df90f0dfcc1b1f2c17183c579cb52a752eac694210832108ea8860"
+    },
+    {
+      "path": "crates/linewise-core/src/lib.rs",
+      "sha256": "854908478f9e1ea62aa172958542e72a341d6f12eee883f42d76a3ae08726b4d"
+    }
+  ],
+  "root_checks": [
+    {
+      "command": "cargo test --offline --locked -p linewise-media --features ctc-onnx --test ctc_contract --test ctc_onnx_contract -j 1",
+      "ctc_contract_passed": 15,
+      "actual_exit": 0,
+      "tool_receipt": "77352a",
+      "ctc_onnx_contract_passed": 12
+    },
+    {
+      "command": "cargo clippy --offline --locked -p linewise-media --features ctc-onnx --all-targets -j 1 -- -D warnings",
+      "actual_exit": 0,
+      "tool_receipt": "403a6a"
+    },
+    {
+      "command": "git diff --check",
+      "actual_exit": 0,
+      "tool_receipt": "19b587"
+    }
+  ],
+  "delegated_core_checks": [
+    {
+      "command": "cargo test --offline --locked -p linewise-core offline_sentences --lib -j 1",
+      "failed": 0,
+      "origin": "offline_sentences subagent actual check report",
+      "passed": 13
+    },
+    {
+      "command": "cargo clippy --offline --locked -p linewise-core --all-targets -j 1 -- -D warnings",
+      "actual_exit": 0,
+      "origin": "offline_sentences subagent actual check report"
+    }
+  ],
+  "different_related_cases": 40,
+  "preserved_failures": [
+    "First root CTC test build exited1 because SectionEvidence has no PartialEq; corrected test to compare path score and final serialized subtitle, then27passed",
+    "Core initial12passed; added numeric-reference regression first failed1, fixed Fig./Eq./No. behavior and final13passed"
+  ],
+  "policy": "MIN_WORD_CONFIDENCE0.5 and legacy CtcError/AlignmentResponse JSON fields unchanged; default observer is no-op; finite scores and word/frame indices only, no text/path/audio",
+  "ctc_new_api": "align_segments_raw_detailed returns raw plus optional numeric EvidenceRejection; existing caller retains original raw bytes. Permanent sidecar/developer capture integration still pending",
+  "sentence_api": "english_sentence_spans -> contiguous UTF8 source spans with terminal punctuation vs unpunctuated tail, recipe english-offline-sentences-v1; no callers yet",
+  "historical_new_lead": "validation/natural-text-fallback-20261018-01.json records same20.16s WAV/TXT also failed oldPython reference with ctc_evidence_below_threshold. This does not prove model cause",
+  "attribution": "UNKNOWN pending specific failure evidence; do not lower threshold or claim model/algorithm/wiring root cause",
+  "resource_limit": "Historical exact GGML/ONNX/natural WAV caches missing. Latest host free memory about1.7GiB; no model started",
+  "model_inference": false,
+  "cloud_requests": 0,
+  "installed": false,
+  "merged_to_master": false,
+  "gui_built": false,
+  "progress": "Original59/65 and listening5/5 unchanged",
+  "weekly_usage": "last read48%used,52%remaining; stop at25%remaining, reserve28%for handoff"
+}

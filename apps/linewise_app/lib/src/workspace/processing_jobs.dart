@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../shell/nav_model.dart';
 import 'controller.dart';
+import 'alignment_review.dart';
 import 'media_configuration_failure.dart';
 import 'ui.dart';
 
@@ -14,7 +17,7 @@ const processingStageNames = {
   'rewrite': '整理文稿',
   'mute': '准备学习音频',
   'translate': '翻译',
-  'export': '导出课程',
+  'export': '导出学习数据',
 };
 
 const _names = {
@@ -37,6 +40,75 @@ const _states = {
   'completed': '已完成',
   'cancelled': '已停止',
 };
+
+String? _displayName(Map<String, dynamic> job) => switch (job['display_name']) {
+  final String name when name.isNotEmpty => name,
+  _ => null,
+};
+
+/// Each card reads only its own durable projection. Session events have no job
+/// identity, so their percentages/completion messages cannot describe this job.
+class _JobProgress extends StatelessWidget {
+  const _JobProgress(this.job);
+  final Map<String, dynamic> job;
+
+  static const _running = {
+    'asr': '正在语音识别',
+    'segment': '正在划句',
+    'refill': '正在核对词语时间',
+    'resegment': '正在拆分长句',
+    'rewrite': '正在清洗文稿',
+    'mute': '正在准备学习音频',
+    'translate': '正在翻译',
+    'export': '正在导出学习数据',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final stage = job['stage'] == null
+        ? '尚无工序记录'
+        : '最后记录工序：${processingStageNames[job['stage']] ?? '其他处理工序'}';
+    final message = switch (job['state']) {
+      'active' => _running[job['stage']] ?? '正在处理，等待工序记录',
+      'restoring' => '正在恢复任务 · $stage',
+      'cancelling' => '正在停止任务 · $stage',
+      'queued' => '等待开始处理',
+      'completed' =>
+        job['completion_notice'] is Map ? '课程已保存，部分处理未完成' : '处理完成，结果已保存',
+      'cancelled' => '任务已停止 · $stage',
+      'interrupted' => '任务已中断 · $stage',
+      'awaiting_retry' => '等待继续 · $stage',
+      'needs_manual' => '处理未完成 · $stage',
+      _ => '进度待确认',
+    };
+    final running = const [
+      'active',
+      'restoring',
+      'cancelling',
+    ].contains(job['state']);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            message,
+            key: ValueKey('job-progress-status-${job['request_id']}'),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        if (running) ...[
+          const SizedBox(height: 8),
+          LinearProgressIndicator(
+            key: ValueKey('job-progress-${job['request_id']}'),
+            semanticsLabel: message,
+          ),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+}
 
 /// Labels only. All task actions come from the Rust allowed_actions projection.
 class ProcessingJobsPanel extends StatelessWidget {
@@ -67,7 +139,7 @@ class ProcessingJobsPanel extends StatelessWidget {
       if (workspace.queueNotice case final message?) Text(message),
       if (workspace.queueBlocker case final blocker?)
         Text(
-          '任务 ${blocker['enqueue_seq']}「${blocker['display_name']}」${_states[blocker['state']] ?? '等待处理'}，后续任务尚未开始。请在该任务卡片选择可用操作。',
+          '「${_displayName(blocker) ?? '待处理素材'}」${_states[blocker['state']] ?? '等待处理'}，后续任务尚未开始。请在该任务卡片选择可用操作。',
           key: const ValueKey('queue-blocker'),
         ),
       for (final job in workspace.processingJobs)
@@ -85,10 +157,16 @@ class ProcessingJobsPanel extends StatelessWidget {
                     key: ValueKey('job-name-${job['request_id']}'),
                     style: const TextStyle(fontSize: 17),
                   ),
-                Text(
-                  '任务 ${job['enqueue_seq']} · ${_names[job['operation']] ?? '本机处理'}',
-                ),
+                Text(_names[job['operation']] ?? '本机处理'),
                 Text(_states[job['state']] ?? '状态待确认'),
+                _JobProgress(job),
+                if (job['completion_notice'] case {
+                  'affected_sentences': final num count,
+                })
+                  Text(
+                    '当前课程有$count个片段保留原版或需复查，可先使用已有成果。',
+                    key: ValueKey('job-completion-notice-${job['request_id']}'),
+                  ),
                 Text(
                   job['stage'] == null
                       ? '尚无工序记录'
@@ -100,22 +178,28 @@ class ProcessingJobsPanel extends StatelessWidget {
                   const Text('停止请求已保存，等待实际处理结束。'),
                 if (job['failure'] is Map)
                   Text(
-                    MediaConfigurationFailure.fromNativeMessage(
-                          job['failure']['code'] as String? ?? '',
-                        )?.message ??
-                        (job['failure']['kind'] == 'ambiguous'
-                            ? '结果未知，需核对原任务。原记录保留，继续原任务只核对已有结果。'
-                            : job['stage'] == 'asr'
-                            ? '语音识别未完成。原任务与已保存的结果保留，请检查音频、识别服务或本地引擎配置。'
-                            : '原任务记录保留，请核对服务设置或继续原任务查看结果。'),
+                    job['failure']['code'] == 'storage.database_corrupt'
+                        ? '本地任务资料无法读取，素材仍保留。请先恢复本地资料，再查看原任务。'
+                        : MediaConfigurationFailure.fromNativeMessage(
+                                job['failure']['code'] as String? ?? '',
+                              )?.message ??
+                              (job['failure']['kind'] == 'ambiguous'
+                                  ? '结果未知，需核对原任务。原记录保留，继续原任务只核对已有结果。'
+                                  : job['stage'] == 'asr'
+                                  ? '语音识别未完成。原任务与已保存的结果保留，请检查音频、识别服务或本地引擎配置。'
+                                  : '原任务记录保留，请核对服务设置或继续原任务查看结果。'),
                   ),
                 if (workspace.technicalDetails)
-                  if (job['failure'] case {'details': final Map details})
+                  if (job['failure'] case {'details': final Map details}
+                      when job['failure']['code'] != 'storage.database_corrupt')
                     Column(
                       key: ValueKey('provider-failure-${job['request_id']}'),
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('任务 ${job['enqueue_seq']} · 服务返回'),
+                        Text(switch (_displayName(job)) {
+                          final name? => '$name · 服务返回',
+                          _ => '服务返回',
+                        }),
                         Text(
                           [
                             if (details['http_status'] case final int status
@@ -139,6 +223,22 @@ class ProcessingJobsPanel extends StatelessWidget {
                   spacing: 10,
                   runSpacing: 8,
                   children: [
+                    if (Platform.isWindows &&
+                        job['operation'] == 'text_file' &&
+                        job['requires_native_runtime'] == true)
+                      OutlinedButton(
+                        key: ValueKey('alignment-review-${job['request_id']}'),
+                        onPressed: workspace.ready && !workspace.closing
+                            ? () => showAlignmentReview(
+                                context,
+                                workspace,
+                                job['request_id'] as String,
+                                onCourseOpened: () =>
+                                    nav?.push(ShellPageId.review),
+                              )
+                            : null,
+                        child: const Text('查看对齐候选'),
+                      ),
                     if ((job['allowed_actions'] as List? ?? []).contains(
                       'rename',
                     ))

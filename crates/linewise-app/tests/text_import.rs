@@ -75,6 +75,7 @@ fn aligned() -> serde_json::Value {
         ],
     };
     serde_json::to_value(TextAlignmentResponse {
+        acoustic_boundaries: None,
         status: TextAlignmentStatus::Aligned,
         subtitle: Some(subtitle),
         reason: None,
@@ -244,4 +245,40 @@ fn native_alignment_transport_errors_never_publish_reading_while_legacy_policy_i
             }
         }
     }
+}
+
+#[test]
+fn legacy_text_fingerprint_and_completion_bytes_are_frozen() {
+    let stores = SqliteStores::memory().unwrap();
+    let idempotency = stores.idempotency.clone();
+    let provider = response(serde_json::json!({"sentences":["Hello."," World."]}));
+    let aligner = response(aligned());
+    let mut app = App::new(stores, provider.clone());
+    let input = request("Hello. World.");
+    let source_hash = content_hash(&input.source);
+    let audio_hash = input.audio_hash.as_ref().unwrap();
+    let identity=format!("{{\"version\":1,\"source_hash\":\"{source_hash}\",\"language\":\"en\",\"audio_hash\":\"{audio_hash}\",\"audio_duration_ms\":1500,\"audio_present\":true,\"segment_provider\":\"text-contract\",\"alignment_provider\":\"text-contract\"}}");
+    let fingerprint = content_hash(identity.as_bytes());
+    let result =
+        futures::executor::block_on(app.process_text(input.clone(), Some(aligner), 100)).unwrap();
+    assert_eq!(
+        app.material(&result.material_id)
+            .unwrap()
+            .unwrap()
+            .processing_fingerprint,
+        fingerprint
+    );
+    let replay = idempotency
+        .begin_processing(
+            &input.idempotency_key,
+            &fingerprint,
+            "text-contract",
+            None,
+            101,
+        )
+        .unwrap();
+    let expected =
+        format!("{{\"material_id\":\"{source_hash}\",\"sentence_count\":2}}").into_bytes();
+    assert_eq!(replay, linewise_core::ports::IdemBegin::Replayed(expected));
+    assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
 }

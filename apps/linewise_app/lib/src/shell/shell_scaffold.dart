@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../bridge/commands.dart';
 import '../bridge/bridge.dart';
+import '../pages/courses_page.dart';
 import '../pages/import_page.dart';
 import '../pages/progress_page.dart';
 import '../pages/recall_page.dart';
@@ -21,7 +22,7 @@ import 'command_palette.dart';
 import 'nav_model.dart';
 import 'widgets.dart';
 
-/// 壳骨架：左轨（6 页）+ 面包屑顶栏 + 视图区 + 状态栏。
+/// 壳骨架：左轨 + 面包屑顶栏 + 视图区 + 状态栏。
 ///
 /// 导航红线 2：栈深 ≤ 2——一级页互为平级，跨页跳转（演示路径）只入
 /// 一层；Android 返回键（PopScope）与 Esc 同效，至多一次回到上级。
@@ -149,9 +150,8 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused &&
-        _workspace?.playback?['playing'] == true) {
-      unawaited(_workspace!.pauseForLifecycle());
+    if (state == AppLifecycleState.paused) {
+      unawaited(_workspace?.pauseForLifecycle());
     }
   }
 
@@ -174,7 +174,7 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
   }
 
   Widget _buildFrame() {
-    // 快捷键：1–6 切页（左轨同序）、Esc 返回（与 Android 返回键同效，红线 2）、
+    // 快捷键：原 1–6 切页保留，7 打开课程；Esc 返回（与 Android 返回键同效，红线 2）、
     // ⌘K / Ctrl+K 命令面板。全部为导航转发，无业务。
     final bindings = <ShortcutActivator, VoidCallback>{
       const SingleActivator(LogicalKeyboardKey.digit1): () =>
@@ -189,6 +189,8 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
           _nav.selectRoot(ShellPageId.recall),
       const SingleActivator(LogicalKeyboardKey.digit6): () =>
           _nav.selectRoot(ShellPageId.settings),
+      const SingleActivator(LogicalKeyboardKey.digit7): () =>
+          _nav.selectRoot(ShellPageId.courses),
       const SingleActivator(LogicalKeyboardKey.escape): _handleBack,
       const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
           setState(() => _paletteOpen = !_paletteOpen),
@@ -238,6 +240,7 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
               LogicalKeyboardKey.digit4,
               LogicalKeyboardKey.digit5,
               LogicalKeyboardKey.digit6,
+              LogicalKeyboardKey.digit7,
               LogicalKeyboardKey.arrowLeft,
               LogicalKeyboardKey.arrowRight,
             }.contains(key.trigger),
@@ -384,6 +387,7 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
   // Every page consumes the same WorkspaceScope; navigation stays in the shell.
   Widget _buildPage() => switch (_nav.current) {
     ShellPageId.import => ImportPage(nav: _nav),
+    ShellPageId.courses => CoursesPage(nav: _nav),
     ShellPageId.progress => ProgressPage(bridge: _bridge, nav: _nav),
     ShellPageId.review => ReviewPage(nav: _nav),
     ShellPageId.study => const StudyPage(),
@@ -407,7 +411,9 @@ class _Rail extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           child: SizedBox(
-            height: constraints.maxHeight < 430 ? 430 : constraints.maxHeight,
+            height: constraints.maxHeight < 112 + ShellPageId.values.length * 48
+                ? (112 + ShellPageId.values.length * 48).toDouble()
+                : constraints.maxHeight,
             child: Column(
               children: [
                 const SizedBox(height: 10),

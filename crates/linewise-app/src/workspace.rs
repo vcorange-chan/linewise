@@ -46,6 +46,8 @@ pub struct SetLearningSettingsRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CourseSummary {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_coverage: Option<linewise_core::execution::NativeSentenceCoverageSummary>,
     #[serde(default)]
     pub display_name: String,
     pub reading_only: bool,
@@ -75,6 +77,8 @@ pub struct SentenceView {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CourseView {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_coverage: Option<linewise_core::execution::NativeSentenceCoverageSummary>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub display_name: String,
     pub reading_only: bool,
@@ -113,6 +117,7 @@ pub enum WorkspaceCommand {
         intent: crate::playback::PlaybackIntent,
     },
     Library {},
+    RemoveCourse(linewise_core::course_deletion::RemoveMyCourseRequest),
     RenameCourse {
         material_id: String,
         display_name: String,
@@ -179,7 +184,19 @@ pub(crate) fn course_from_snapshot(
                 has_ungrounded: analysis
                     .and_then(|a| a.script.as_ref())
                     .is_some_and(|script| script.ops.iter().any(|op| op.grounded == Some(false))),
-                fallback_reason: analysis.and_then(|a| a.fallback_reason.clone()),
+                fallback_reason: {
+                    let existing = analysis.and_then(|a| a.fallback_reason.clone());
+                    if sentence.fidelity == linewise_core::SplitFidelity::Degraded {
+                        let notice =
+                            "本段按原始范围保留为粗块，句界或逐词定位待确认；仍可播放原始范围。";
+                        Some(match existing {
+                            Some(reason) => format!("{notice}\n{reason}"),
+                            None => notice.to_owned(),
+                        })
+                    } else {
+                        existing
+                    }
+                },
                 diff: analysis
                     .and_then(|a| a.script.as_ref())
                     .map(|script| linewise_core::guard::token_diff(&sentence.raw_text, script))
@@ -211,6 +228,7 @@ pub(crate) fn course_from_snapshot(
         })
         .collect();
     Ok(CourseView {
+        source_coverage: None,
         display_name: String::new(),
         reading_only: false,
         reading_notice: None,
@@ -256,6 +274,7 @@ impl App {
             .list()?
             .iter()
             .map(|m| CourseSummary {
+                source_coverage: None,
                 display_name: String::new(),
                 reading_only: false,
                 material_id: m.material_id.clone(),
@@ -268,6 +287,7 @@ impl App {
         for draft in self.stores.materials.list_reading()? {
             if !material_ids.contains(&draft.material_id) {
                 library.push(CourseSummary {
+                    source_coverage: None,
                     display_name: String::new(),
                     reading_only: true,
                     material_id: draft.material_id,
@@ -278,6 +298,11 @@ impl App {
         }
         library.sort_by(|a, b| a.material_id.cmp(&b.material_id));
         for (index, course) in library.iter_mut().enumerate() {
+            course.source_coverage = self
+                .stores
+                .materials
+                .course_provenance(&course.material_id)?
+                .map(|p| p.summary());
             course.display_name = self
                 .stores
                 .materials
@@ -306,6 +331,7 @@ impl App {
                     .get_reading(id)?
                     .ok_or_else(|| AppError::Invalid("course not found".into()))?;
                 return Ok(CourseView {
+                    source_coverage: None,
                     display_name: self
                         .stores
                         .materials
@@ -313,8 +339,13 @@ impl App {
                         .unwrap_or_else(|| "课程".into()),
                     reading_only: true,
                     reading_notice: Some(
-                        "尚无可靠的音频定位，当前为阅读稿。原文已保留，可配置对齐后重新处理。"
-                            .into(),
+                        if draft.reason == linewise_core::execution::ReadingReason::SentenceSource {
+                            "这里保留全部原文；可播放内容另存为句级课程，未对齐部分仍可在此阅读。"
+                                .into()
+                        } else {
+                            "尚无可靠的音频定位，当前为阅读稿。原文已保留，可配置对齐后重新处理。"
+                                .into()
+                        },
                     ),
                     material_id: draft.material_id.clone(),
                     language: draft.language,
@@ -345,6 +376,20 @@ impl App {
     }
     /// Names are live presentation metadata, never immutable review receipts.
     pub(crate) fn named_course(&self, mut course: CourseView) -> Result<CourseView, AppError> {
+        course.source_coverage = self
+            .stores
+            .materials
+            .course_provenance(&course.material_id)?
+            .map(|p| p.summary());
+        if let Some(coverage) = &course.source_coverage {
+            course.reading_notice = Some(format!(
+                "{}/{}句可播放，含{}个粗块；{}句待对齐。完整原文保留在原稿中；逐词时间未核定。",
+                coverage.playable_source_sentence_count,
+                coverage.source_sentence_count,
+                coverage.coarse_unit_count,
+                coverage.source_sentence_count - coverage.playable_source_sentence_count
+            ));
+        }
         course.display_name = self
             .stores
             .materials
@@ -584,6 +629,9 @@ impl App {
                 display_name,
             } => serde_json::to_value(self.rename_course(&material_id, &display_name)?),
             WorkspaceCommand::Library {} => serde_json::to_value(self.library()?),
+            WorkspaceCommand::RemoveCourse(request) => {
+                serde_json::to_value(self.remove_my_course(request)?)
+            }
             WorkspaceCommand::Course { material_id } => {
                 serde_json::to_value(self.course(&material_id)?)
             }

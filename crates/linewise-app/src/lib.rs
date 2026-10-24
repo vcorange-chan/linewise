@@ -3,17 +3,24 @@
 pub mod audio_import;
 pub mod cancellation;
 pub mod contract;
+pub mod course_deletion;
 pub mod executor;
 pub mod file_commands;
 mod grouping;
 mod local_provider;
+pub mod offline_audio;
 pub mod playback;
 pub mod preparation;
 pub mod processing_progress;
 pub mod review;
+mod sentence_boundary_course;
 pub mod study;
 pub mod text_import;
+pub mod timing_confirmation;
+pub mod timing_course;
 pub mod workspace;
+
+pub use local_provider::local_request_identity_candidates;
 
 use contract::{AppEvent, CommandResult, Event, ProcessSubtitleRequest, SentenceGrouping};
 use linewise_core::{
@@ -178,6 +185,9 @@ impl App {
     }
     /// Trusted local composition roots share the same durable native/chunk
     /// repositories; no platform implementation or public mutation API here.
+    pub fn material_repo(&self) -> Arc<dyn linewise_core::ports::MaterialRepo> {
+        self.stores.materials.clone()
+    }
     pub fn native_stage_repo(&self) -> Arc<dyn linewise_core::ports::NativeStageRepo> {
         self.stores.native_stages.clone()
     }
@@ -336,8 +346,8 @@ impl App {
         if let IdemBegin::Replayed(bytes) =
             self.begin_import_command(key, fingerprint, operation, now_ms)?
         {
-            let result = serde_json::from_slice(&bytes)
-                .map_err(|e| AppError::Invalid(e.to_string()))?;
+            let result =
+                serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()))?;
             complete(self, &result)?;
             return Ok(Some(result));
         }
@@ -366,9 +376,28 @@ impl App {
         raw: Subtitle,
         derived: Subtitle,
     ) -> Result<CommandResult, AppError> {
+        self.group_and_store_with_timing(source_hash, fingerprint, raw, derived, vec![])
+            .await
+    }
+    async fn group_and_store_with_timing(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        mut derived: Subtitle,
+        degraded_ranges: Vec<std::ops::Range<u64>>,
+    ) -> Result<CommandResult, AppError> {
         self.check_cancelled()?;
         if raw.cues.is_empty() {
             return Err(AppError::Invalid("no subtitle cues".into()));
+        }
+        for cue in &mut derived.cues {
+            if degraded_ranges
+                .iter()
+                .any(|range| cue.start_ms < range.end && range.start < cue.end_ms)
+            {
+                cue.words.clear();
+            }
         }
         let linear = linearize(&derived)
             .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
@@ -392,7 +421,14 @@ impl App {
         .await?;
         // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
         self.check_cancelled()?;
-        self.store_grouped(source_hash, fingerprint, raw, linear, grouping)
+        self.store_grouped(
+            source_hash,
+            fingerprint,
+            raw,
+            linear,
+            grouping,
+            degraded_ranges,
+        )
     }
     /// 已确认分组的共用落地路径；TXT对齐后不再次付费分组。
     fn store_grouped(
@@ -401,9 +437,20 @@ impl App {
         fingerprint: &str,
         raw: Subtitle,
         linear: Subtitle,
-        grouping: SentenceGrouping,
+        grouping: grouping::CueGrouping,
+        degraded_ranges: Vec<std::ops::Range<u64>>,
     ) -> Result<CommandResult, AppError> {
-        self.store_confirmed_grouping(source_hash, fingerprint, raw, linear, grouping, true)
+        self.store_grouping_with_quality(
+            source_hash,
+            fingerprint,
+            raw,
+            linear,
+            grouping,
+            offline_audio::SentenceStoragePolicy::LegacyResegment {
+                report_segment: true,
+                degraded_ranges,
+            },
+        )
     }
     /// TXT has already completed Segment and Refill. Its shared storage tail
     /// starts at Resegment, without reporting Segment backwards again.
@@ -415,7 +462,17 @@ impl App {
         linear: Subtitle,
         grouping: SentenceGrouping,
     ) -> Result<CommandResult, AppError> {
-        self.store_confirmed_grouping(source_hash, fingerprint, raw, linear, grouping, false)
+        self.store_confirmed_grouping(
+            source_hash,
+            fingerprint,
+            raw,
+            linear,
+            grouping,
+            offline_audio::SentenceStoragePolicy::LegacyResegment {
+                report_segment: false,
+                degraded_ranges: vec![],
+            },
+        )
     }
     fn store_confirmed_grouping(
         &mut self,
@@ -424,13 +481,34 @@ impl App {
         raw: Subtitle,
         linear: Subtitle,
         grouping: SentenceGrouping,
-        report_segment: bool,
+        policy: offline_audio::SentenceStoragePolicy,
+    ) -> Result<CommandResult, AppError> {
+        self.store_grouping_with_quality(
+            source_hash,
+            fingerprint,
+            raw,
+            linear,
+            grouping::CueGrouping {
+                groups: grouping.groups,
+                uncertain_boundaries: vec![],
+            },
+            policy,
+        )
+    }
+    fn store_grouping_with_quality(
+        &mut self,
+        source_hash: &str,
+        fingerprint: &str,
+        raw: Subtitle,
+        linear: Subtitle,
+        grouping: grouping::CueGrouping,
+        policy: offline_audio::SentenceStoragePolicy,
     ) -> Result<CommandResult, AppError> {
         linewise_core::validate::validate_subtitle(&linear)
             .map_err(|e| AppError::Invalid(format!("subtitle validation: {e:?}")))?;
         let sentences = segment_cues(&linear.cues, &grouping.groups)
             .map_err(|e| AppError::Invalid(e.to_string()))?;
-        if report_segment {
+        if policy.report_segment() {
             self.emit(Event::TaskStageChanged {
                 stage: Stage::Segment,
                 percent: 100,
@@ -440,8 +518,66 @@ impl App {
             stage: Stage::Resegment,
             percent: 0,
         })?;
-        let sentences =
-            resegment(&linear.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?;
+        let sentences = match policy {
+            offline_audio::SentenceStoragePolicy::LegacyResegment {
+                ref degraded_ranges,
+                ..
+            } if grouping.uncertain_boundaries.is_empty() && degraded_ranges.is_empty() => {
+                resegment(&linear.cues, &sentences).map_err(|e| AppError::Invalid(e.to_string()))?
+            }
+            offline_audio::SentenceStoragePolicy::LegacyResegment {
+                degraded_ranges, ..
+            } => {
+                let mut retained = Vec::new();
+                for sentence in sentences {
+                    if grouping.uncertain_boundaries.iter().any(|&boundary| {
+                        (sentence.first_cue_index as usize) < boundary
+                            && boundary <= sentence.last_cue_index as usize
+                    }) || degraded_ranges
+                        .iter()
+                        .any(|range| sentence.start_ms < range.end && range.start < sentence.end_ms)
+                    {
+                        let mut coarse = sentence;
+                        coarse.fidelity = linewise_core::SplitFidelity::Degraded;
+                        coarse.words.clear();
+                        retained.push(coarse);
+                    } else {
+                        retained.extend(
+                            resegment(&linear.cues, &[sentence])
+                                .map_err(|e| AppError::Invalid(e.to_string()))?,
+                        );
+                    }
+                }
+                for (id, sentence) in retained.iter_mut().enumerate() {
+                    sentence.id = id as u64;
+                }
+                retained
+            }
+            offline_audio::SentenceStoragePolicy::PreserveEnglishSentencesV1 {
+                degraded_sentences,
+                degraded_ranges,
+                ..
+            } => {
+                let mut sentences = sentences;
+                for index in degraded_sentences {
+                    let sentence = sentences.get_mut(index).ok_or_else(|| {
+                        AppError::Invalid("offline coarse block identity changed".into())
+                    })?;
+                    sentence.fidelity = linewise_core::SplitFidelity::Degraded;
+                    sentence.words.clear();
+                }
+                for sentence in &mut sentences {
+                    if degraded_ranges
+                        .iter()
+                        .any(|range| sentence.start_ms < range.end && range.start < sentence.end_ms)
+                    {
+                        sentence.fidelity = linewise_core::SplitFidelity::Degraded;
+                        sentence.words.clear();
+                    }
+                }
+                sentences
+            }
+        };
         self.emit(Event::TaskStageChanged {
             stage: Stage::Resegment,
             percent: 100,

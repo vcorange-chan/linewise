@@ -1,0 +1,134 @@
+{
+  "whole_interrupted_target_passed": false,
+  "new_queue_cases": "Two new cases printed ok in bootstrap-v2-queue-fixed-fixture.log (target exit101 because capability case failed); only that failed case was rerun with the five capability scenarios and returned0.",
+  "source_files": [
+    {
+      "path": "crates/linewise-core/src/native_stage.rs",
+      "sha256": "18a68a001f2211258894fc98aad9e674301c1af57bc0f0963e1ee8996b4c7ddc"
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_evaluation.rs",
+      "sha256": "05860f1c5601590e2d3ad5dd559315b6409f32b1849aeb1b542283b6459aa4cb"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/lib.rs",
+      "sha256": "d6c3dee9fee0cbf0ed4b7c40ca52c3df445f6b02718a260f25c9c120645d7faa"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_audio.rs",
+      "sha256": "9362d713752c25aec4ba8b218eb87a1ac0a152f0da080a78fc2f45b466ca1485"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_alignment.rs",
+      "sha256": "d64e797026171a5e787f0862f2367028213d43514aa8f3be62ed776333ec17db"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_alignment_report.rs",
+      "sha256": "15484e36be3c0479527b3509e03203de1f60498855cd7dbfe06b5c7261fd9481"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_sentence_boundary_report.rs",
+      "sha256": "3a30ac331d0c043a4d53f7e925755c26d8d2e007050b0899eba5791b3954f5fe"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_queue.rs",
+      "sha256": "11410680102bf1fde8e82fb2621aae8f5404cc8d67d7370144488683297fab66"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/windows_ctc_platform.rs",
+      "sha256": "76a6a104522605b7da2c9cbf09ac94561830cfcc90368fe3018982e23bd814fb"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/native_alignment.rs",
+      "sha256": "ac1bc05d104c4b66f5e28b4b278d49d55551616f56d6a8d751872f9f109aa337"
+    }
+  ],
+  "schema_version": 1,
+  "notes": [
+    "Native source content digests change new runtime recipe identities; no hardcoded old recipe hashes.",
+    "Optional VAD inference codes use the existing Core planner with zero observation frames, no fabricated quiet; fatal source/model/IO faults preserve completed CTC but remain errors.",
+    "V2 completion calls only the shared atomic App method; no old attach/finish callback.",
+    "V1 saved report/review/confirmation readers skip V2 instead of reinterpreting it.",
+    "No real zero-width CTC sample was run. Low-confidence existing word evidence is diagnostic, never promoted to word timing."
+  ],
+  "source_head": "20f8abe907670be369269feb3260b203086222f0",
+  "first_failures": [
+    "format-first-failure.log",
+    "bootstrap-native-alignment.log",
+    "bootstrap-v2-queue-fixed-fixture.log"
+  ],
+  "frozen_at": "2026-10-24T02:38:31.0611884+10:00",
+  "claims": {
+    "sdk_build": false,
+    "old_none_v1_json_preserved": true,
+    "ctc_word_evidence_unchanged": true,
+    "real_player": false,
+    "human_listening": false,
+    "git_written": false,
+    "real_models_run": false,
+    "old_saved_raw_replay": true
+  },
+  "scope": "controlled Windows English explicit TXT sentence boundaries V2",
+  "unique_test_cases": 34,
+  "interrupted_target": "bootstrap-native-alignment.log exited -1 after verified PID 34552 was stopped: new fixture missed replace_provider; 17 old cases individually printed ok, two new cases failed, one new case waited. This run is not a successful whole target.",
+  "diff_exit": 0,
+  "format_exit": 0,
+  "checks": [
+    {
+      "started_at": "2026-10-24T02:27:27.9605419+10:00",
+      "step": "core-native-contracts",
+      "exit": 0,
+      "ended_at": "2026-10-24T02:28:00.0207937+10:00"
+    },
+    {
+      "started_at": "2026-10-24T02:28:39.2566963+10:00",
+      "exit": 0,
+      "ended_at": "2026-10-24T02:30:01.9761388+10:00",
+      "step": "bootstrap-v2-originals"
+    },
+    {
+      "started_at": "2026-10-24T02:32:26.0956215+10:00",
+      "exit": 0,
+      "ended_at": "2026-10-24T02:32:37.4265908+10:00",
+      "step": "bootstrap-v2-originals-classified"
+    },
+    {
+      "started_at": "2026-10-24T02:32:37.4856377+10:00",
+      "exit": -1,
+      "ended_at": "2026-10-24T02:33:44.2287914+10:00",
+      "step": "bootstrap-native-alignment"
+    },
+    {
+      "step": "bootstrap-v2-queue-fixed-fixture",
+      "started_at": "2026-10-24T02:34:04.6636766+10:00",
+      "exit": 101,
+      "ended_at": "2026-10-24T02:34:10.8029344+10:00"
+    },
+    {
+      "ended_at": "2026-10-24T02:35:04.960569+10:00",
+      "exit": 0,
+      "started_at": "2026-10-24T02:34:54.7238559+10:00",
+      "step": "bootstrap-v2-missing-capability-fixed"
+    },
+    {
+      "ended_at": "2026-10-24T02:36:15.1306643+10:00",
+      "exit": 0,
+      "started_at": "2026-10-24T02:35:46.3315586+10:00",
+      "step": "bootstrap-production-strict"
+    },
+    {
+      "step": "bootstrap-production-strict-final",
+      "exit": 0,
+      "started_at": "2026-10-24T02:37:45.2399003+10:00",
+      "ended_at": "2026-10-24T02:37:53.9991291+10:00"
+    },
+    {
+      "ended_at": "2026-10-24T02:36:28.6318953+10:00",
+      "exit": 0,
+      "started_at": "2026-10-24T02:36:15.1731005+10:00",
+      "step": "core-strict"
+    }
+  ],
+  "root_recorded_utc": "2026-10-23T16:39:28.9561893+00:00",
+  "raw_evidence_root": "target/native-sentence-bootstrap-v2-20261024-01"
+}

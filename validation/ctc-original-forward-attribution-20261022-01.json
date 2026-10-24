@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "branch": "codex/native-integration-20261020",
+  "purpose": "Separate original acoustic model inference from ONNX export/runtime and Rust decoder hypotheses",
+  "execution": {
+    "schema_version": 1,
+    "started": "2026-10-22T20:20:14.870677+10:00",
+    "ended": "2026-10-22T20:20:31.1084141+10:00",
+    "elapsed_seconds": 16.2377661,
+    "actual_exit": 0,
+    "available_at_start": 4351328256,
+    "default_startup_minimum_bytes": 3758096384.0,
+    "model_count": 1,
+    "concurrent_builds": 0,
+    "whisper_inference": false,
+    "cuda_reference_only": true,
+    "formal_workspace_opened": false
+  },
+  "numerical_comparison": {
+    "schema_version": 1,
+    "status": "measured",
+    "elapsed_seconds": 13.280999999999949,
+    "torch": "2.7.0+cu128",
+    "torchaudio": "2.7.0+cu128",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "waveform_normalization": "none",
+    "input_samples": 322560,
+    "full_torch_frames": 1007,
+    "compared_frames": 1000,
+    "classes": 29,
+    "audio_sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+    "checkpoint_sha256": "488fd4f16de84438ffc945334278c1b9fb9b7159a806c1080b16111a958c945d",
+    "onnx_capture_sha256": "b6ff41b501eaaa7a585f62f280cf8d6e9adec04f842ecc17cc2f3c87fd022553",
+    "torch_capture_sha256": "940a79deb29354901d4a56dfd331b5f51a78c1e30511e5d9094a0dd44d63506f",
+    "max_absolute_log_probability_difference": 0.002166748046875,
+    "mean_absolute_log_probability_difference": 0.00015849272313062102,
+    "argmax_mismatched_frame_count": 0,
+    "argmax_mismatched_frames": [],
+    "gpu_peak_allocated_bytes": 644182016,
+    "gpu_peak_reserved_bytes": 683671552,
+    "scope": "Exact same audio and checkpoint; compare first ONNX read window retained 1000 frames against Torch full-window output. Remaining 7 ONNX seam frames are excluded because their window context differs.",
+    "quality_acceptance": false,
+    "threshold_changed": false,
+    "runtime_python_required": false
+  },
+  "same_whisper_text_decoder_replay": {
+    "rejected_word": {
+      "normalized": "ANYWAYS",
+      "original": "Anyways"
+    },
+    "torch_rejection": {
+      "confidence": 0.2222490618696611,
+      "end_frame": 11,
+      "end_ms": 222,
+      "minimum_confidence": 0.5,
+      "predicate": "below_minimum_confidence",
+      "section_frame_end": 1007,
+      "section_frame_start": 0,
+      "sentence_index": 0,
+      "stage": "align_section",
+      "start_frame": 0,
+      "start_ms": 2,
+      "word_index": 0
+    },
+    "model_inference": false,
+    "target_words": 42,
+    "onnx_rejection": {
+      "confidence": 0.2222486433947779,
+      "end_frame": 11,
+      "end_ms": 222,
+      "minimum_confidence": 0.5,
+      "predicate": "below_minimum_confidence",
+      "section_frame_end": 1007,
+      "section_frame_start": 0,
+      "sentence_index": 0,
+      "stage": "align_section",
+      "start_frame": 0,
+      "start_ms": 2,
+      "word_index": 0
+    },
+    "actual_exit": 0,
+    "reference_text_modified": false,
+    "frames": 1007
+  },
+  "sampled_resources": {
+    "not_a_complete_peak_guarantee": true,
+    "minimum_available_bytes": 3542892544,
+    "maximum_working_set_bytes": 975110144,
+    "count": 7,
+    "sample_interval_seconds": 2
+  },
+  "reproducibility": {
+    "private_logs": "target/ctc-forward-compare-20261022-01",
+    "developer_script_sha256": "949b27ad0c6e945c518e2ce456176a866042a27e7e44680d9869c5656ce4037d",
+    "arguments": [
+      "target/ctc-natural-diagnostic-20261022-01/input/audio.wav",
+      "target/offline-assets-20261022-01/wav2vec2_fairseq_base_ls960_asr_ls960.pth",
+      "target/ctc-natural-diagnostic-20261022-01/capture-01",
+      "A fresh existing output directory"
+    ],
+    "developer_script": "scripts/compare-ctc-forward.py",
+    "original_decoder_command": "ctc_replay <output>/torch-capture target/ctc-natural-diagnostic-20261022-01/replay-whisper-sentences.json <new-output.json>"
+  },
+  "conclusion": [
+    "For this identical input/checkpoint the first 1000 frames have zero argmax differences between original CUDA Torch and captured native ONNX output",
+    "Replaying the actual 42-word Whisper transcript still rejects the same first word in both outputs at approximately 0.222 below unchanged 0.5",
+    "The first-word rejection is not unique to ONNX export/runtime and is not solely a reference-versus-Whisper tail text mismatch",
+    "Prior exact-probability Rust/TorchAudio decoder parity remains separate supporting evidence",
+    "Input cropping, accent and intrinsic model evidence remain possible causes; this diagnostic does not prove one of them"
+  ],
+  "limitations": [
+    "This is one 20.16-second natural sample, not universal model correctness or successful CTC course acceptance",
+    "Remaining seven ONNX seam frames use different context and are excluded from numerical forward comparison",
+    "No numerical equivalence tolerance or new quality threshold was invented",
+    "Python/Torch only used for developer reference; packaged client native runtime still requires neither",
+    "No Whisper rerun, cloud request, concurrent build, long inference, formal workspace, install or main merge"
+  ]
+}

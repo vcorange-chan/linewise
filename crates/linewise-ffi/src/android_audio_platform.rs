@@ -53,6 +53,9 @@ fn current() -> Result<NativeExecutionProcesses, String> {
     })
 }
 impl NativeAudioPlatform for AndroidAudioPlatform {
+    fn supports_acoustic_boundaries(&self) -> bool {
+        cfg!(target_os = "android")
+    }
     fn decode_port(&self) -> Result<Arc<dyn NativeStagePort>, String> {
         AndroidNativeStagePort::registered()
             .map(|p| Arc::new(p) as Arc<dyn NativeStagePort>)
@@ -104,16 +107,19 @@ impl NativeAudioPlatform for AndroidAudioPlatform {
                 content_hash(include_bytes!("../../linewise-media/src/ctc.rs")),
                 content_hash(include_bytes!("../../linewise-media/src/ctc_pcm.rs")),
                 content_hash(include_bytes!("../../linewise-media/src/ctc_onnx.rs")),
+                content_hash(include_bytes!("../../linewise-media/src/vad_onnx.rs")),
+                content_hash(include_bytes!("../../linewise-core/src/acoustic_boundary.rs")),
                 content_hash(include_bytes!("native_ctc.rs")),
                 content_hash(include_bytes!("../../linewise-media/android/src/main/kotlin/dev/linewise/media/LocalCtc.kt")),
                 content_hash(include_bytes!("../../linewise-media/android/src/main/kotlin/dev/linewise/media/LocalSpeechCall.kt")),
                 content_hash(include_bytes!("../../linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageRunner.kt")),
                 content_hash(include_bytes!("../../linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageWire.kt")),
+                content_hash(include_bytes!("../../linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageCoordinator.kt")),
                 content_hash(include_bytes!("../../../apps/linewise_app/android/app/src/main/kotlin/dev/linewise/linewise_app/NativeMediaChannel.kt")),
                 content_hash(include_bytes!("../../../apps/linewise_app/android/app/build.gradle.kts")),
             ];
             Ok(content_hash(&serde_json::to_vec(&(
-                "android-ort1.22.0-api22-ctc-original-txt-v1",
+                "android-ort1.22.0-api22-ctc-original-txt-optional-silero-v2",
                 "official-aar-sha256:04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2",
                 linewise_media::ctc_onnx::decoder_identity(),
                 linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID,

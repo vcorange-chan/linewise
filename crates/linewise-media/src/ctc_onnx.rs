@@ -1,9 +1,10 @@
 //! Explicit, dynamically loaded ORT CTC adapter. Never downloads a runtime or
 //! model. `inspect_model` does not load ORT or allocate a model-sized buffer.
-//! Existing Python alignment remains the default and retains its identity.
+//! Native execution and legacy Python replay retain distinct identities.
 use crate::{
     alignment::{AlignmentResponse, AlignmentStatus},
     ctc,
+    ctc_evaluation::{CompleteAlignmentEvaluation, EvaluationBinding, EvaluationPcmBinding},
 };
 use linewise_core::Subtitle;
 use ort::{
@@ -80,6 +81,23 @@ impl From<ctc::CtcError> for OnnxCtcError {
     }
 }
 pub type Result<T> = std::result::Result<T, OnnxCtcError>;
+
+/// Business response stays byte-compatible; numeric failure evidence can be
+/// persisted separately by the existing native output owner.
+#[derive(Debug)]
+pub struct AlignmentAttempt {
+    pub raw: Vec<u8>,
+    pub evidence_rejection: Option<ctc::EvidenceRejection>,
+}
+
+/// Explicit full evidence alongside the unchanged strict business response.
+/// Neither a complete report nor a low-score list is a sentence acceptance.
+#[derive(Debug)]
+pub struct EvaluatedAlignmentAttempt {
+    pub strict: AlignmentAttempt,
+    pub complete_evaluation: Option<CompleteAlignmentEvaluation>,
+    pub evaluation_failure: Option<String>,
+}
 fn invalid<T>(reason: &'static str) -> Result<T> {
     Err(OnnxCtcError::Invalid(reason))
 }
@@ -337,7 +355,9 @@ fn tensor_descriptor(file: &mut File, start: u64, end: u64) -> Result<TensorDesc
                                         }
                                         Ok(())
                                     })?;
-                                    if !seen || (!symbolic && value == Some(0)) {
+                                    // A dimension with neither oneof field is an anonymous unknown axis.
+                                    // Keep it as None, while explicit zero remains unsupported.
+                                    if !symbolic && value == Some(0) {
                                         return invalid("ctc_onnx_invalid_dimension");
                                     }
                                     dims.push(value);
@@ -480,7 +500,10 @@ pub fn inspect_model(path: &Path, expected_hash: Option<&str>) -> Result<Inspect
         || input.dimensions != [Some(1), None]
         || output.name != "logits"
         || output.element_type != 1
-        || output.dimensions != [Some(1), None, Some(29)]
+        || !matches!(
+            output.dimensions.as_slice(),
+            [None | Some(1), None, Some(29)]
+        )
     {
         return invalid("ctc_onnx_incompatible_io");
     }
@@ -527,6 +550,128 @@ pub fn decoder_identity() -> String {
     format!("{DECODER_RECIPE_VERSION}:{}", sha(include_bytes!("ctc.rs")))
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct InspectedSileroModel {
+    pub format: &'static str,
+    pub model_sha256: String,
+    pub model_bytes: u64,
+}
+/// Reuses the bounded ONNX container reader. Import checks do not initialize ORT.
+/// Operator support/actual probability shape are checked only by explicit use.
+pub fn inspect_silero_model(
+    path: &Path,
+    expected_hash: Option<&str>,
+) -> Result<InspectedSileroModel> {
+    if expected_hash.is_some_and(|hash| !is_sha(hash)) {
+        return invalid("silero_invalid_expected_sha256");
+    }
+    let mut file = File::open(path)?;
+    let bytes = file.metadata()?.len();
+    if bytes == 0 || bytes > 32 * 1024 * 1024 {
+        return invalid("silero_model_size_unsupported");
+    }
+    let (mut graph, mut ir, mut opset) = (None, None, None);
+    fields(&mut file, 0, bytes, |file, field| {
+        match field.number {
+            1 if field.wire == 0 && ir.replace(field.value).is_some() => {
+                return invalid("silero_duplicate_ir");
+            }
+            7 if field.wire == 2 && graph.replace((field.start, field.end)).is_some() => {
+                return invalid("silero_duplicate_graph");
+            }
+            8 if field.wire == 2 => {
+                if opset.is_some() {
+                    return invalid("silero_multiple_opsets_unsupported");
+                }
+                let (mut domain, mut version) = (String::new(), None);
+                fields(file, field.start, field.end, |file, value| {
+                    match value.number {
+                        1 => domain = text(file, value)?,
+                        2 if value.wire == 0 => version = Some(value.value),
+                        _ => return invalid("silero_invalid_opset"),
+                    }
+                    Ok(())
+                })?;
+                if !domain.is_empty() || !matches!(version, Some(16 | 17)) {
+                    return invalid("silero_unsupported_opset");
+                }
+                opset = version;
+            }
+            20 | 25 => return invalid("silero_training_or_functions_unsupported"),
+            _ => {}
+        }
+        Ok(())
+    })?;
+    if !matches!(ir, Some(7..=10)) || opset.is_none() {
+        return invalid("silero_unsupported_ir_or_opset");
+    }
+    let (start, end) = graph.ok_or(OnnxCtcError::Invalid("silero_graph_missing"))?;
+    scan_tensors(&mut file, start, end, Container::Graph, 0)?;
+    let (mut inputs, mut outputs) = (BTreeMap::new(), BTreeMap::new());
+    fields(&mut file, start, end, |file, field| {
+        if field.number == 11 || field.number == 12 {
+            if field.wire != 2 {
+                return invalid("silero_invalid_graph_io");
+            }
+            let tensor = tensor_descriptor(file, field.start, field.end)?;
+            let values = if field.number == 11 {
+                &mut inputs
+            } else {
+                &mut outputs
+            };
+            if values.insert(tensor.name.clone(), tensor).is_some() {
+                return invalid("silero_duplicate_io");
+            }
+        }
+        Ok(())
+    })?;
+    fn descriptor(
+        values: &BTreeMap<String, TensorDescriptor>,
+        name: &str,
+        element_type: u64,
+        dims: &[u64],
+    ) -> bool {
+        values.get(name).is_some_and(|tensor| {
+            tensor.element_type == element_type
+                && tensor.dimensions.len() == dims.len()
+                && tensor
+                    .dimensions
+                    .iter()
+                    .zip(dims)
+                    .all(|(actual, expected)| actual.is_none_or(|actual| actual == *expected))
+        })
+    }
+    if inputs.len() != 3
+        || outputs.len() != 2
+        || !descriptor(&inputs, "input", 1, &[1, 576])
+        || !descriptor(&inputs, "state", 1, &[2, 1, 128])
+        || !descriptor(&inputs, "sr", 7, &[])
+        || !descriptor(&outputs, "output", 1, &[1, 1])
+        || !descriptor(&outputs, "stateN", 1, &[2, 1, 128])
+    {
+        return invalid("silero_incompatible_io");
+    }
+    file.seek(SeekFrom::Start(0))?;
+    let mut digest = Sha256::new();
+    let mut buffer = [0; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        digest.update(&buffer[..read]);
+    }
+    let model_sha256 = format!("{:x}", digest.finalize());
+    if expected_hash.is_some_and(|hash| !hash.eq_ignore_ascii_case(&model_sha256)) {
+        return invalid("silero_model_identity_changed");
+    }
+    Ok(InspectedSileroModel {
+        format: "silero-onnx-16k-recurrent-v1",
+        model_sha256,
+        model_bytes: bytes,
+    })
+}
+
 #[derive(Default, Clone)]
 pub struct CtcCancellation {
     inner: Arc<CancellationInner>,
@@ -543,6 +688,9 @@ impl CtcCancellation {
     pub fn is_cancelled(&self) -> bool {
         self.inner.requested.load(Ordering::Acquire)
     }
+    pub(crate) fn shared_flag(&self) -> Arc<AtomicBool> {
+        self.inner.requested.clone()
+    }
     /// Only requests termination. The caller must still wait for align/open to
     /// return and for Session ownership to be dropped before claiming native exit.
     pub fn cancel(&self) -> Result<()> {
@@ -557,14 +705,14 @@ impl CtcCancellation {
         }
         Ok(())
     }
-    fn check(&self) -> Result<()> {
+    pub(crate) fn check(&self) -> Result<()> {
         if self.is_cancelled() {
             Err(OnnxCtcError::Cancelled)
         } else {
             Ok(())
         }
     }
-    fn register(&self, options: Arc<RunOptions>) -> Result<RunRegistration<'_>> {
+    pub(crate) fn register(&self, options: Arc<RunOptions>) -> Result<RunRegistration<'_>> {
         let mut guard = self
             .inner
             .active
@@ -578,7 +726,7 @@ impl CtcCancellation {
         Ok(RunRegistration { cancel: self })
     }
 }
-struct RunRegistration<'a> {
+pub(crate) struct RunRegistration<'a> {
     cancel: &'a CtcCancellation,
 }
 impl Drop for RunRegistration<'_> {
@@ -607,6 +755,41 @@ struct RuntimeBinding {
     ready: bool,
 }
 static LOADED_RUNTIME: OnceLock<Mutex<Option<RuntimeBinding>>> = OnceLock::new();
+/// CTC and VAD share one process-wide explicitly selected native library.
+pub(crate) fn initialize_runtime(library: &Path) -> Result<String> {
+    let (path, runtime_sha256) = resolve_runtime_library(library)?;
+    let text = path
+        .to_str()
+        .ok_or(OnnxCtcError::Invalid("ctc_onnx_runtime_path_not_utf8"))?;
+    let mut selected = LOADED_RUNTIME
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+        .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_loader_lock_poisoned"))?;
+    if selected
+        .as_ref()
+        .is_some_and(|old| old.path != path || old.runtime_sha256 != runtime_sha256)
+    {
+        return invalid("ctc_onnx_runtime_already_bound_to_other_library");
+    }
+    if selected.as_ref().is_some_and(|old| !old.ready) {
+        return invalid("ctc_onnx_runtime_initialization_previously_failed");
+    }
+    if selected.is_none() {
+        *selected = Some(RuntimeBinding {
+            path: path.clone(),
+            runtime_sha256: runtime_sha256.clone(),
+            ready: false,
+        });
+        let committed = std::panic::catch_unwind(|| ort::init_from(text).commit())
+            .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_runtime_load_failed"))?
+            .map_err(ort_error)?;
+        if !committed {
+            return invalid("ctc_onnx_runtime_initialized_outside_adapter");
+        }
+        selected.as_mut().unwrap().ready = true;
+    }
+    Ok(runtime_sha256)
+}
 impl OnnxCtcRuntime {
     /// Cancellation before open performs zero model/runtime IO; during synchronous
     /// ORT construction it is observed after construction, then Session is dropped.
@@ -617,41 +800,7 @@ impl OnnxCtcRuntime {
         }
         let model = inspect_model(&config.model_path, Some(&config.expected_model_sha256))?;
         cancel.check()?;
-        let (path, runtime_sha256) = resolve_runtime_library(&config.runtime_library)?;
-        let text = path
-            .to_str()
-            .ok_or(OnnxCtcError::Invalid("ctc_onnx_runtime_path_not_utf8"))?;
-        {
-            let mut selected = LOADED_RUNTIME
-                .get_or_init(|| Mutex::new(None))
-                .lock()
-                .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_loader_lock_poisoned"))?;
-            if selected
-                .as_ref()
-                .is_some_and(|old| old.path != path || old.runtime_sha256 != runtime_sha256)
-            {
-                return invalid("ctc_onnx_runtime_already_bound_to_other_library");
-            }
-            if selected.as_ref().is_some_and(|old| !old.ready) {
-                return invalid("ctc_onnx_runtime_initialization_previously_failed");
-            }
-            if selected.is_none() {
-                // ort rc10's dynamic loader may panic for missing symbols/version mismatch.
-                // Catch at this explicit load boundary; do not let it escape the native port.
-                *selected = Some(RuntimeBinding {
-                    path: path.clone(),
-                    runtime_sha256: runtime_sha256.clone(),
-                    ready: false,
-                });
-                let committed = std::panic::catch_unwind(|| ort::init_from(text).commit())
-                    .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_runtime_load_failed"))?
-                    .map_err(ort_error)?;
-                if !committed {
-                    return invalid("ctc_onnx_runtime_initialized_outside_adapter");
-                }
-                selected.as_mut().unwrap().ready = true;
-            }
-        }
+        let runtime_sha256 = initialize_runtime(&config.runtime_library)?;
         cancel.check()?;
         let session = Session::builder()
             .map_err(ort_error)?
@@ -669,16 +818,20 @@ impl OnnxCtcRuntime {
         {
             return invalid("ctc_onnx_runtime_io_mismatch");
         }
-        for (kind, expected) in [
-            (&session.inputs[0].input_type, vec![1, -1]),
-            (&session.outputs[0].output_type, vec![1, -1, 29]),
+        for (kind, output) in [
+            (&session.inputs[0].input_type, false),
+            (&session.outputs[0].output_type, true),
         ] {
             match kind {
                 ValueType::Tensor {
                     ty: TensorElementType::Float32,
                     shape,
                     ..
-                } if shape.as_ref() == expected.as_slice() => {}
+                } if if output {
+                    valid_output_metadata(shape.as_ref())
+                } else {
+                    shape.as_ref() == [1, -1]
+                } => {}
                 _ => return invalid("ctc_onnx_runtime_io_mismatch"),
             }
         }
@@ -725,9 +878,7 @@ impl OnnxCtcRuntime {
             .try_extract_tensor::<f32>()
             .map_err(ort_error)?;
         let frames = (samples.len() - 400) / 320 + 1;
-        if shape.as_ref() != [1, frames as i64, 29] || values.len() != frames * 29 {
-            return invalid("ctc_onnx_output_shape_mismatch");
-        }
+        validate_output_shape(shape.as_ref(), values.len(), frames)?;
         let values = logits_to_log_probabilities(values)?;
         drop(output);
         drop(registration);
@@ -735,6 +886,18 @@ impl OnnxCtcRuntime {
         // its completed raw response belongs to the shared durable executor.
         Ok(values)
     }
+}
+
+// Exporters may leave the declared output batch symbolic. Each actual run is
+// still a single supplied waveform and must return exactly [1, frames, 29].
+fn valid_output_metadata(shape: &[i64]) -> bool {
+    matches!(shape, [1 | -1, -1, 29])
+}
+fn validate_output_shape(shape: &[i64], values: usize, frames: usize) -> Result<()> {
+    if shape != [1, frames as i64, 29] || values != frames * 29 {
+        return invalid("ctc_onnx_output_shape_mismatch");
+    }
+    Ok(())
 }
 
 /// Stable FP32 log-softmax. Reject non-finite logits instead of manufacturing
@@ -761,6 +924,9 @@ pub struct EmissionWindow {
     pub read_start: u64,
     pub read_end: u64,
 }
+/// A bounded first-pass block; caller owns persistence and its privacy policy.
+pub type EmissionCapture<'a> = dyn FnMut(EmissionWindow, u64, &[f32]) -> std::io::Result<()> + 'a;
+
 pub fn emission_windows(total_samples: u64) -> Result<Vec<EmissionWindow>> {
     if !(400..=14_400 * 16_000).contains(&total_samples) {
         return invalid("ctc_onnx_audio_duration_unsupported");
@@ -837,45 +1003,89 @@ impl OnnxCtcRuntime {
     /// retained as a completed raw response; cancellation before completion is Err.
     /// There is no detached watcher; RunOptions registration ends after Run returns.
     pub fn align_segments_raw(
-        mut self,
+        self,
         audio: &Path,
         sentences: &[String],
         language: &str,
         cancel: &CtcCancellation,
     ) -> Result<Vec<u8>> {
-        let response = match self.align(audio, sentences, language, cancel) {
-            Ok(subtitle) => AlignmentResponse {
-                status: AlignmentStatus::Aligned,
-                subtitle: Some(subtitle),
-                reason: None,
+        self.align_segments_raw_detailed(audio, sentences, language, cancel)
+            .map(|attempt| attempt.raw)
+    }
+
+    pub fn align_segments_raw_detailed(
+        self,
+        audio: &Path,
+        sentences: &[String],
+        language: &str,
+        cancel: &CtcCancellation,
+    ) -> Result<AlignmentAttempt> {
+        self.align_segments_raw_captured(audio, sentences, language, cancel, &mut |_, _, _| Ok(()))
+    }
+
+    /// Explicit developer capture only: first-pass, retained global-grid log
+    /// probabilities. Normal calls use a no-op and perform no diagnostic IO.
+    /// Capture errors are errors of this explicit diagnostic invocation.
+    pub fn align_segments_raw_captured(
+        mut self,
+        audio: &Path,
+        sentences: &[String],
+        language: &str,
+        cancel: &CtcCancellation,
+        capture: &mut EmissionCapture<'_>,
+    ) -> Result<AlignmentAttempt> {
+        let mut evidence_rejection = None;
+        let result = self.align(
+            audio,
+            sentences,
+            language,
+            cancel,
+            &mut |failure| {
+                evidence_rejection = Some(failure);
             },
-            Err(OnnxCtcError::Cancelled) => return Err(OnnxCtcError::Cancelled),
-            Err(error) => {
-                let unsupported = matches!(
-                    error,
-                    OnnxCtcError::Alignment(
-                        ctc::CtcError::EmptySegment
-                            | ctc::CtcError::CharactersNotInModel
-                            | ctc::CtcError::ReliableAnchorUnavailable
-                            | ctc::CtcError::RemainingAudioHasNoTextAnchor
-                            | ctc::CtcError::UnsupportedLanguage
-                            | ctc::CtcError::WindowWorkingSetExceeded
-                    )
-                );
-                AlignmentResponse {
-                    status: if unsupported {
-                        AlignmentStatus::Unsupported
-                    } else {
-                        AlignmentStatus::Failed
-                    },
-                    subtitle: None,
-                    reason: Some(error.code().into()),
-                }
-            }
-        };
-        let raw = serde_json::to_vec(&response)?;
+            capture,
+        );
+        let attempt = alignment_attempt(result, evidence_rejection)?;
         drop(self);
-        Ok(raw)
+        Ok(attempt)
+    }
+
+    /// Explicit review evidence only. Reuses the same inference windows and one
+    /// DP per section, collecting later legal words after the first low score.
+    /// Hard failures produce no complete report; cancellation still returns Err.
+    pub fn align_segments_raw_evaluated(
+        mut self,
+        audio: &Path,
+        sentences: &[String],
+        language: &str,
+        cancel: &CtcCancellation,
+    ) -> Result<EvaluatedAlignmentAttempt> {
+        let mut evaluation = EvaluationRun::new(EvaluationArtifacts {
+            model_sha256: self.model.model_sha256.clone(),
+            model_recipe_sha256: self.model.recipe_sha256.clone(),
+            runtime_sha256: self.runtime_sha256.clone(),
+            alignment_identity: self.recipe_identity()?,
+        });
+        let labels = self.model.recipe.labels.clone();
+        let mut evidence_rejection = None;
+        let result = align_with_inference(
+            audio,
+            sentences,
+            language,
+            cancel,
+            &labels,
+            &mut |samples, cancel| self.infer(samples, cancel),
+            AlignmentCallbacks {
+                observe: &mut |failure| {
+                    evidence_rejection.get_or_insert(failure);
+                },
+                capture: &mut |_, _, _| Ok(()),
+                evaluation: Some(&mut evaluation),
+            },
+        );
+        let attempt = evaluated_attempt(result, evidence_rejection, evaluation)?;
+        drop(self);
+        Ok(attempt)
     }
     fn align(
         &mut self,
@@ -883,121 +1093,380 @@ impl OnnxCtcRuntime {
         sentences: &[String],
         language: &str,
         cancel: &CtcCancellation,
+        observe: &mut dyn FnMut(ctc::EvidenceRejection),
+        capture: &mut EmissionCapture<'_>,
     ) -> Result<Subtitle> {
-        cancel.check()?;
-        if !crate::alignment::CtcAlignmentRuntime::supports_language(language) {
-            return Err(ctc::CtcError::UnsupportedLanguage.into());
+        let labels = self.model.recipe.labels.clone();
+        align_with_inference(
+            audio,
+            sentences,
+            language,
+            cancel,
+            &labels,
+            &mut |samples, cancel| self.infer(samples, cancel),
+            AlignmentCallbacks {
+                observe,
+                capture,
+                evaluation: None,
+            },
+        )
+    }
+}
+
+struct EvaluationArtifacts {
+    model_sha256: String,
+    model_recipe_sha256: String,
+    runtime_sha256: String,
+    alignment_identity: String,
+}
+struct EvaluationRun {
+    artifacts: EvaluationArtifacts,
+    report: Option<CompleteAlignmentEvaluation>,
+    failure: Option<String>,
+}
+impl EvaluationRun {
+    fn new(artifacts: EvaluationArtifacts) -> Self {
+        Self {
+            artifacts,
+            report: None,
+            failure: None,
         }
-        let labels = self
-            .model
-            .recipe
-            .labels
-            .iter()
-            .map(String::as_str)
-            .collect::<Vec<_>>();
-        let vocabulary = ctc::Vocabulary::english(&labels)?;
-        let plan = ctc::TextPlan::english(sentences, &vocabulary)?;
-        let info = crate::wav::inspect(audio).map_err(media_error)?;
-        // Validate duration before kernel/read allocations; original PCM need not be
-        // mono16k. Resampling is an independently versioned bounded global lattice.
+    }
+}
+type WindowInference<'a> = dyn FnMut(&[f32], &CtcCancellation) -> Result<Vec<f32>> + 'a;
+struct AlignmentCallbacks<'a, 'capture> {
+    observe: &'a mut dyn FnMut(ctc::EvidenceRejection),
+    capture: &'a mut EmissionCapture<'capture>,
+    evaluation: Option<&'a mut EvaluationRun>,
+}
+pub(crate) struct EvaluationPcmSource {
+    file: File,
+    info: crate::wav::WavInfo,
+    sha256: String,
+    bytes: u64,
+}
+impl EvaluationPcmSource {
+    pub(crate) fn reader(&self) -> Result<crate::ctc_pcm::Pcm16kReader> {
+        crate::ctc_pcm::Pcm16kReader::from_file(self.file.try_clone()?).map_err(media_error)
+    }
+
+    pub(crate) fn binding(
+        &self,
+        output_samples_16k: u64,
+        emission_frames: u64,
+    ) -> EvaluationPcmBinding {
+        EvaluationPcmBinding {
+            sha256: self.sha256.clone(),
+            bytes: self.bytes,
+            sample_rate_hz: self.info.sample_rate_hz,
+            channels: self.info.channels,
+            frames: self.info.frames,
+            output_samples_16k,
+            emission_frames,
+        }
+    }
+
+    pub(crate) fn open(path: &Path, cancel: &CtcCancellation) -> Result<Self> {
+        cancel.check()?;
+        let mut file = File::open(path)?;
+        let info = crate::wav::inspect_file(&mut file).map_err(media_error)?;
         if info.frames == 0 || info.frames > u64::from(info.sample_rate_hz) * 14_400 {
             return invalid("ctc_onnx_audio_duration_unsupported");
         }
+        let bytes = file.metadata()?.len();
+        let sha256 = hash_pcm_handle(&mut file, Some(cancel))?;
+        Ok(Self {
+            file,
+            info,
+            sha256,
+            bytes,
+        })
+    }
+    pub(crate) fn finish(
+        mut self,
+        output_samples_16k: u64,
+        emission_frames: u64,
+    ) -> Result<EvaluationPcmBinding> {
+        // Hash the very same read handle, not a reopened path. Only this explicit
+        // report does bounded-buffer pre/post PCM hashing; model/runtime hashes
+        // are reused from the already verified session. No course copy is made.
+        if self.file.metadata()?.len() != self.bytes
+            || hash_pcm_handle(&mut self.file, None)? != self.sha256
+        {
+            return invalid("ctc_onnx_evaluation_pcm_changed");
+        }
+        Ok(self.binding(output_samples_16k, emission_frames))
+    }
+}
+fn hash_pcm_handle(file: &mut File, cancel: Option<&CtcCancellation>) -> Result<String> {
+    file.seek(SeekFrom::Start(0))?;
+    let mut hash = Sha256::new();
+    let mut buffer = [0; 64 * 1024];
+    loop {
+        if let Some(cancel) = cancel {
+            cancel.check()?;
+        }
+        let count = file.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buffer[..count]);
+    }
+    Ok(format!("{:x}", hash.finalize()))
+}
+fn align_section_for_run(
+    plan: &ctc::TextPlan,
+    section: ctc::Section,
+    emissions: &ctc::Emissions<'_>,
+    callbacks: &mut AlignmentCallbacks<'_, '_>,
+    rejections: &mut Vec<ctc::EvidenceRejection>,
+) -> Result<ctc::SectionEvidence> {
+    if callbacks.evaluation.is_none() {
+        return Ok(ctc::align_section_observed(
+            plan,
+            section,
+            emissions,
+            callbacks.observe,
+        )?);
+    }
+    let evaluation = ctc::evaluate_section(plan, section, emissions)?;
+    for rejection in evaluation.rejections {
+        if rejections.is_empty() {
+            (callbacks.observe)(rejection);
+        }
+        rejections.push(rejection);
+    }
+    Ok(evaluation.evidence)
+}
+fn alignment_attempt(
+    result: Result<Subtitle>,
+    evidence_rejection: Option<ctc::EvidenceRejection>,
+) -> Result<AlignmentAttempt> {
+    let response = match result {
+        Ok(subtitle) => AlignmentResponse {
+            acoustic_boundaries: None,
+            status: AlignmentStatus::Aligned,
+            subtitle: Some(subtitle),
+            reason: None,
+        },
+        Err(OnnxCtcError::Cancelled) => return Err(OnnxCtcError::Cancelled),
+        Err(error) => {
+            let unsupported = matches!(
+                error,
+                OnnxCtcError::Alignment(
+                    ctc::CtcError::EmptySegment
+                        | ctc::CtcError::CharactersNotInModel
+                        | ctc::CtcError::ReliableAnchorUnavailable
+                        | ctc::CtcError::RemainingAudioHasNoTextAnchor
+                        | ctc::CtcError::UnsupportedLanguage
+                        | ctc::CtcError::WindowWorkingSetExceeded
+                )
+            );
+            AlignmentResponse {
+                acoustic_boundaries: None,
+                status: if unsupported {
+                    AlignmentStatus::Unsupported
+                } else {
+                    AlignmentStatus::Failed
+                },
+                subtitle: None,
+                reason: Some(error.code().into()),
+            }
+        }
+    };
+    Ok(AlignmentAttempt {
+        raw: serde_json::to_vec(&response)?,
+        evidence_rejection,
+    })
+}
+fn evaluated_attempt(
+    result: Result<Subtitle>,
+    first_rejection: Option<ctc::EvidenceRejection>,
+    mut evaluation: EvaluationRun,
+) -> Result<EvaluatedAlignmentAttempt> {
+    if matches!(result, Err(OnnxCtcError::Cancelled)) {
+        return Err(OnnxCtcError::Cancelled);
+    }
+    if evaluation.report.is_none() && evaluation.failure.is_none() {
+        evaluation.failure = result.as_ref().err().map(|error| error.code().into());
+    }
+    // A later evaluation-only failure must not replace the original strict
+    // first-low rejection. Its own cause stays separate; no report is returned.
+    let strict_result = if first_rejection.is_some_and(|failure| {
+        failure.predicate == ctc::EvidencePredicate::BelowMinimumConfidence
+            && failure
+                .confidence
+                .is_some_and(|score| score.is_finite() && (0.0..=1.0).contains(&score))
+    }) {
+        Err(ctc::CtcError::EvidenceBelowThreshold.into())
+    } else {
+        result
+    };
+    Ok(EvaluatedAlignmentAttempt {
+        strict: alignment_attempt(strict_result, first_rejection)?,
+        complete_evaluation: evaluation.report,
+        evaluation_failure: evaluation.failure,
+    })
+}
+fn align_with_inference(
+    audio: &Path,
+    sentences: &[String],
+    language: &str,
+    cancel: &CtcCancellation,
+    labels: &[String],
+    infer: &mut WindowInference<'_>,
+    mut callbacks: AlignmentCallbacks<'_, '_>,
+) -> Result<Subtitle> {
+    cancel.check()?;
+    if !crate::alignment::CtcAlignmentRuntime::supports_language(language) {
+        return Err(ctc::CtcError::UnsupportedLanguage.into());
+    }
+    let labels = labels.iter().map(String::as_str).collect::<Vec<_>>();
+    let vocabulary = ctc::Vocabulary::english(&labels)?;
+    let plan = ctc::TextPlan::english(sentences, &vocabulary)?;
+    let mut bound_pcm = if callbacks.evaluation.is_some() {
+        Some(EvaluationPcmSource::open(audio, cancel)?)
+    } else {
+        None
+    };
+    let info = if let Some(source) = &bound_pcm {
+        source.info.clone()
+    } else {
+        crate::wav::inspect(audio).map_err(media_error)?
+    };
+    // Validate duration before kernel/read allocations; original PCM need not be
+    // mono16k. Resampling is an independently versioned bounded global lattice.
+    if info.frames == 0 || info.frames > u64::from(info.sample_rate_hz) * 14_400 {
+        return invalid("ctc_onnx_audio_duration_unsupported");
+    }
+    cancel.check()?;
+    let mut reader = if let Some(source) = &mut bound_pcm {
+        crate::ctc_pcm::Pcm16kReader::from_file(source.file.try_clone()?).map_err(media_error)?
+    } else {
+        crate::ctc_pcm::Pcm16kReader::open(audio).map_err(media_error)?
+    };
+    cancel.check()?;
+    let control =
+        crate::process::ProcessControl::from_shared_cancel(Arc::clone(&cancel.inner.requested));
+    let windows = emission_windows(reader.frames())?;
+    let frames_expected = (reader.frames() - 400) / 320 + 1;
+    let short = frames_expected <= ctc::MAX_SECTION_FRAMES as u64;
+    let mut greedy = ctc::GreedyWords::new(&vocabulary);
+    let mut short_values = Vec::new();
+    let mut frame_count = 0u64;
+    for window in &windows {
         cancel.check()?;
-        let mut reader = crate::ctc_pcm::Pcm16kReader::open(audio).map_err(media_error)?;
-        cancel.check()?;
-        let control =
-            crate::process::ProcessControl::from_shared_cancel(Arc::clone(&cancel.inner.requested));
-        let windows = emission_windows(reader.frames())?;
-        let frames_expected = (reader.frames() - 400) / 320 + 1;
-        let short = frames_expected <= ctc::MAX_SECTION_FRAMES as u64;
-        let mut greedy = ctc::GreedyWords::new(&vocabulary);
-        let mut short_values = Vec::new();
-        let mut frame_count = 0u64;
+        let samples = reader
+            .read_window(window.read_start, window.read_end, &control)
+            .map_err(media_error)?;
+        let values = infer(&samples, cancel)?;
+        let retained = retained(*window, &values, frame_count)?;
+        if retained.is_empty() {
+            continue;
+        }
+        let emissions = ctc::Emissions::new(&retained, &vocabulary, frame_count)?;
+        (callbacks.capture)(*window, frame_count, &retained)?;
+        frame_count += emissions.frames() as u64;
+        if short {
+            short_values.extend_from_slice(&retained);
+        } else {
+            greedy.push(&emissions)?;
+        }
+    }
+    if frame_count != frames_expected {
+        return invalid("ctc_onnx_frame_coverage_mismatch");
+    }
+    let sections = ctc::plan_sections(
+        &plan,
+        &if short { Vec::new() } else { greedy.finish() },
+        frame_count,
+    )?;
+    let mut evidence = Vec::with_capacity(sections.len());
+    let mut rejections = Vec::new();
+    if short {
+        evidence.push(align_section_for_run(
+            &plan,
+            sections[0],
+            &ctc::Emissions::new(&short_values, &vocabulary, 0)?,
+            &mut callbacks,
+            &mut rejections,
+        )?);
+    } else {
+        // Second pass uses identical 20s+1s model context, not independent 60s
+        // inferences. At most one alignment section's logits remain resident.
+        let mut section_index = 0;
+        let mut pending = Vec::new();
+        let mut base = 0;
         for window in &windows {
             cancel.check()?;
             let samples = reader
                 .read_window(window.read_start, window.read_end, &control)
                 .map_err(media_error)?;
-            let values = self.infer(&samples, cancel)?;
-            let retained = retained(*window, &values, frame_count)?;
-            if retained.is_empty() {
-                continue;
-            }
-            let emissions = ctc::Emissions::new(&retained, &vocabulary, frame_count)?;
-            frame_count += emissions.frames() as u64;
-            if short {
-                short_values.extend_from_slice(&retained);
-            } else {
-                greedy.push(&emissions)?;
-            }
-        }
-        if frame_count != frames_expected {
-            return invalid("ctc_onnx_frame_coverage_mismatch");
-        }
-        let sections = ctc::plan_sections(
-            &plan,
-            &if short { Vec::new() } else { greedy.finish() },
-            frame_count,
-        )?;
-        let mut evidence = Vec::with_capacity(sections.len());
-        if short {
-            evidence.push(ctc::align_section(
-                &plan,
-                sections[0],
-                &ctc::Emissions::new(&short_values, &vocabulary, 0)?,
-            )?);
-        } else {
-            // Second pass uses identical 20s+1s model context, not independent 60s
-            // inferences. At most one alignment section's logits remain resident.
-            let mut section_index = 0;
-            let mut pending = Vec::new();
-            let mut base = 0;
-            for window in &windows {
-                cancel.check()?;
-                let samples = reader
-                    .read_window(window.read_start, window.read_end, &control)
-                    .map_err(media_error)?;
-                let values = self.infer(&samples, cancel)?;
-                let retained = retained(*window, &values, base)?;
-                let chunk_frames = retained.len() / 29;
-                let mut offset = 0;
-                while offset < chunk_frames {
-                    let section = *sections.get(section_index).ok_or(OnnxCtcError::Invalid(
-                        "ctc_onnx_second_pass_coverage_mismatch",
-                    ))?;
-                    let needed = usize::try_from(section.frame_end - (base + offset as u64))
-                        .map_err(|_| {
-                            OnnxCtcError::Invalid("ctc_onnx_second_pass_coverage_mismatch")
-                        })?;
-                    let take = needed.min(chunk_frames - offset);
-                    pending.extend_from_slice(&retained[offset * 29..(offset + take) * 29]);
-                    offset += take;
-                    if base + offset as u64 == section.frame_end {
-                        evidence.push(ctc::align_section(
-                            &plan,
-                            section,
-                            &ctc::Emissions::new(&pending, &vocabulary, section.frame_start)?,
-                        )?);
-                        pending.clear();
-                        section_index += 1;
-                    }
+            let values = infer(&samples, cancel)?;
+            let retained = retained(*window, &values, base)?;
+            let chunk_frames = retained.len() / 29;
+            let mut offset = 0;
+            while offset < chunk_frames {
+                let section = *sections.get(section_index).ok_or(OnnxCtcError::Invalid(
+                    "ctc_onnx_second_pass_coverage_mismatch",
+                ))?;
+                let needed = usize::try_from(section.frame_end - (base + offset as u64))
+                    .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_second_pass_coverage_mismatch"))?;
+                let take = needed.min(chunk_frames - offset);
+                pending.extend_from_slice(&retained[offset * 29..(offset + take) * 29]);
+                offset += take;
+                if base + offset as u64 == section.frame_end {
+                    evidence.push(align_section_for_run(
+                        &plan,
+                        section,
+                        &ctc::Emissions::new(&pending, &vocabulary, section.frame_start)?,
+                        &mut callbacks,
+                        &mut rejections,
+                    )?);
+                    pending.clear();
+                    section_index += 1;
                 }
-                base += chunk_frames as u64;
             }
-            if section_index != sections.len() || !pending.is_empty() || base != frame_count {
-                return invalid("ctc_onnx_second_pass_coverage_mismatch");
-            }
+            base += chunk_frames as u64;
         }
-        // Do not discard a fully completed result because a late cancel arrived
-        // between the final synchronous Run return and raw serialization.
-        Ok(ctc::assemble_subtitle(
-            &plan,
-            &evidence,
-            language,
-            duration_ms(info.frames, info.sample_rate_hz),
-        )?)
+        if section_index != sections.len() || !pending.is_empty() || base != frame_count {
+            return invalid("ctc_onnx_second_pass_coverage_mismatch");
+        }
     }
+    if let (Some(evaluation), Some(source)) = (callbacks.evaluation.as_deref_mut(), bound_pcm) {
+        let result = source.finish(reader.frames(), frame_count).and_then(|pcm| {
+            let binding = EvaluationBinding {
+                language: language.into(),
+                pcm,
+                sentences: sentences.to_vec(),
+                sentences_sha256: sha(&serde_json::to_vec(sentences)?),
+                model_sha256: evaluation.artifacts.model_sha256.clone(),
+                model_recipe_sha256: evaluation.artifacts.model_recipe_sha256.clone(),
+                runtime_sha256: evaluation.artifacts.runtime_sha256.clone(),
+                alignment_identity: evaluation.artifacts.alignment_identity.clone(),
+                decoder_identity: decoder_identity(),
+                resampler_recipe: crate::ctc_pcm::RESAMPLER_RECIPE_ID.into(),
+            };
+            CompleteAlignmentEvaluation::from_sections(binding, &evidence, &rejections)
+                .map_err(|error| OnnxCtcError::Invalid(error.code()))
+        });
+        match result {
+            Ok(report) => evaluation.report = Some(report),
+            Err(error) => evaluation.failure = Some(error.code().into()),
+        }
+    }
+    if !rejections.is_empty() {
+        return Err(ctc::CtcError::EvidenceBelowThreshold.into());
+    }
+    // Do not discard a fully completed result because a late cancel arrived
+    // between the final synchronous Run return and raw serialization.
+    Ok(ctc::assemble_subtitle_observed(
+        &plan,
+        &evidence,
+        language,
+        duration_ms(info.frames, info.sample_rate_hz),
+        callbacks.observe,
+    )?)
 }
 
 /// Pure recipe construction: callers can inspect/import once, then persist a new
@@ -1072,6 +1541,29 @@ fn resolve_runtime_library(path: &Path) -> Result<(PathBuf, String)> {
 mod window_controls {
     use super::*;
     #[test]
+    fn symbolic_batch_metadata_does_not_allow_batched_actual_output() {
+        assert!(valid_output_metadata(&[-1, -1, 29]));
+        assert!(valid_output_metadata(&[1, -1, 29]));
+        for shape in [[2, -1, 29], [-1, -1, 32], [-1, -1, -1]] {
+            assert!(!valid_output_metadata(&shape));
+        }
+        assert!(validate_output_shape(&[1, 10, 29], 290, 10).is_ok());
+        for (shape, length) in [
+            ([2, 10, 29], 580),
+            ([-1, 10, 29], 290),
+            ([1, 9, 29], 261),
+            ([1, 10, 32], 320),
+            ([1, 10, 29], 289),
+        ] {
+            assert_eq!(
+                validate_output_shape(&shape, length, 10)
+                    .unwrap_err()
+                    .code(),
+                "ctc_onnx_output_shape_mismatch"
+            );
+        }
+    }
+    #[test]
     fn centre_crop_counts_real_terminal_frames_including_empty_final_core() {
         for samples in [95 * 16000, 20 * 16000 + 50, 60 * 16000, 400] {
             let mut base = 0;
@@ -1085,6 +1577,348 @@ mod window_controls {
             if samples == 95 * 16000 {
                 assert_eq!(base, 4749);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod evaluation_controls {
+    use super::*;
+    use std::fs::{self, OpenOptions};
+    use std::io::Write;
+    use std::sync::atomic::AtomicU64;
+
+    struct OwnedAudio {
+        path: PathBuf,
+    }
+    impl OwnedAudio {
+        fn new(frames: u32) -> Self {
+            static COUNT: AtomicU64 = AtomicU64::new(0);
+            let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../target/ctc-evaluation-controls");
+            fs::create_dir_all(&root).unwrap();
+            let directory = root.join(format!(
+                "{}-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos(),
+                COUNT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&directory).unwrap();
+            let path = directory.join("controlled.wav");
+            let mut bytes = Vec::new();
+            bytes.extend_from_slice(b"RIFF");
+            bytes.extend_from_slice(&(36 + frames * 2).to_le_bytes());
+            bytes.extend_from_slice(b"WAVEfmt ");
+            bytes.extend_from_slice(&16u32.to_le_bytes());
+            bytes.extend_from_slice(&1u16.to_le_bytes());
+            bytes.extend_from_slice(&1u16.to_le_bytes());
+            bytes.extend_from_slice(&16000u32.to_le_bytes());
+            bytes.extend_from_slice(&32000u32.to_le_bytes());
+            bytes.extend_from_slice(&2u16.to_le_bytes());
+            bytes.extend_from_slice(&16u16.to_le_bytes());
+            bytes.extend_from_slice(b"data");
+            bytes.extend_from_slice(&(frames * 2).to_le_bytes());
+            bytes.resize(44 + frames as usize * 2, 0);
+            OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
+                .unwrap()
+                .write_all(&bytes)
+                .unwrap();
+            Self { path }
+        }
+    }
+    impl Drop for OwnedAudio {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.path);
+            let _ = fs::remove_dir(self.path.parent().unwrap());
+        }
+    }
+    fn artifacts() -> EvaluationArtifacts {
+        EvaluationArtifacts {
+            model_sha256: "b".repeat(64),
+            model_recipe_sha256: "c".repeat(64),
+            runtime_sha256: "d".repeat(64),
+            alignment_identity: "e".repeat(64),
+        }
+    }
+    fn labels() -> Vec<String> {
+        [
+            "-", "|", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O",
+            "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "'",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
+    }
+    enum Fault {
+        None,
+        InvalidEmissions,
+        MutatedSource,
+    }
+    struct ControlledResult {
+        result: Result<Subtitle>,
+        first: Option<ctc::EvidenceRejection>,
+        evaluation: EvaluationRun,
+        inferences: usize,
+        captures: Vec<(EmissionWindow, u64, Vec<f32>)>,
+    }
+    fn run(
+        audio: &OwnedAudio,
+        evaluated: bool,
+        first_probability: f32,
+        fault: Fault,
+    ) -> ControlledResult {
+        let cancel = CtcCancellation::new();
+        let mut evaluation = EvaluationRun::new(artifacts());
+        let labels = labels();
+        let vocabulary =
+            ctc::Vocabulary::english(&labels.iter().map(String::as_str).collect::<Vec<_>>())
+                .unwrap();
+        let windows = emission_windows(21 * 16000).unwrap();
+        let mut inferences = 0;
+        let mut captures = Vec::new();
+        let mut first = None;
+        let result = align_with_inference(
+            &audio.path,
+            &[" A, B!".into()],
+            "en",
+            &cancel,
+            &labels,
+            &mut |samples, _| {
+                let window = windows[inferences];
+                inferences += 1;
+                assert_eq!(samples.len() as u64, window.read_end - window.read_start);
+                let count = (samples.len() - 400) / 320 + 1;
+                let mut values = Vec::with_capacity(count * 29);
+                for frame in 0..count {
+                    let global = window.read_start / 320 + frame as u64;
+                    let (token, probability) = match global {
+                        1 => (vocabulary.token('A').unwrap(), first_probability),
+                        2 => (vocabulary.token('|').unwrap(), 0.99),
+                        1001 => (vocabulary.token('B').unwrap(), 0.95),
+                        _ => (0, 0.99),
+                    };
+                    values.extend((0..29).map(|index| {
+                        if index == token {
+                            probability.ln()
+                        } else {
+                            ((1.0 - probability) / 28.0).ln()
+                        }
+                    }));
+                }
+                if matches!(fault, Fault::InvalidEmissions) {
+                    values[0] = f32::NAN;
+                }
+                if matches!(fault, Fault::MutatedSource) && inferences == 1 {
+                    OpenOptions::new()
+                        .append(true)
+                        .open(&audio.path)
+                        .unwrap()
+                        .write_all(b"mutated")
+                        .unwrap();
+                }
+                Ok(values)
+            },
+            AlignmentCallbacks {
+                observe: &mut |failure| {
+                    first.get_or_insert(failure);
+                },
+                capture: &mut |window, frame, values| {
+                    captures.push((window, frame, values.to_vec()));
+                    Ok(())
+                },
+                evaluation: if evaluated {
+                    Some(&mut evaluation)
+                } else {
+                    None
+                },
+            },
+        );
+        ControlledResult {
+            result,
+            first,
+            evaluation,
+            inferences,
+            captures,
+        }
+    }
+    #[test]
+    fn evaluated_two_window_run_keeps_later_words_without_duplicate_inference_or_changed_strict_raw(
+    ) {
+        let audio = OwnedAudio::new(21 * 16000);
+        let strict = run(&audio, false, 0.2, Fault::None);
+        let evaluated = run(&audio, true, 0.2, Fault::None);
+        assert_eq!(strict.inferences, 2);
+        assert_eq!(evaluated.inferences, 2);
+        assert_eq!(strict.captures, evaluated.captures);
+        assert_eq!(strict.first, evaluated.first);
+        let legacy = alignment_attempt(strict.result, strict.first).unwrap();
+        let attempt =
+            evaluated_attempt(evaluated.result, evaluated.first, evaluated.evaluation).unwrap();
+        assert_eq!(
+            legacy.raw,
+            br#"{"status":"failed","subtitle":null,"reason":"ctc_evidence_below_threshold"}"#
+        );
+        assert_eq!(attempt.strict.raw, legacy.raw);
+        let report = attempt.complete_evaluation.unwrap();
+        report.validate().unwrap();
+        assert_eq!(report.words.len(), 2);
+        assert_eq!(report.words[1].original, "B");
+        assert_eq!(report.rejections.len(), 1);
+        assert_eq!(report.binding.pcm.sha256, hash_file(&audio.path).unwrap());
+        assert_eq!(report.binding.pcm.emission_frames, 1049);
+        assert!(attempt.evaluation_failure.is_none());
+        let decoded: CompleteAlignmentEvaluation =
+            serde_json::from_slice(&serde_json::to_vec(&report).unwrap()).unwrap();
+        decoded.validate().unwrap();
+        assert_eq!(decoded.binding, report.binding);
+        assert_eq!(decoded.words, report.words);
+        assert_eq!(decoded.rejections, report.rejections);
+        assert_eq!(decoded.sections.len(), report.sections.len());
+        for (decoded, original) in decoded.sections.iter().zip(&report.sections) {
+            assert_eq!(
+                (
+                    decoded.word_start,
+                    decoded.word_end,
+                    decoded.frame_start,
+                    decoded.frame_end
+                ),
+                (
+                    original.word_start,
+                    original.word_end,
+                    original.frame_start,
+                    original.frame_end
+                )
+            );
+            // JSON parsing may round the diagnostic f64 path sum by one ULP.
+            assert!(
+                (decoded.path_log_probability - original.path_log_probability).abs()
+                    <= f64::EPSILON * original.path_log_probability.abs().max(1.0)
+            );
+        }
+    }
+    #[test]
+    fn evaluated_normal_success_and_capture_are_byte_identical_to_strict() {
+        let audio = OwnedAudio::new(21 * 16000);
+        let strict = run(&audio, false, 0.95, Fault::None);
+        let evaluated = run(&audio, true, 0.95, Fault::None);
+        assert_eq!(strict.captures, evaluated.captures);
+        let legacy = alignment_attempt(strict.result, strict.first).unwrap();
+        let attempt =
+            evaluated_attempt(evaluated.result, evaluated.first, evaluated.evaluation).unwrap();
+        assert_eq!(legacy.raw, attempt.strict.raw);
+        assert!(attempt.complete_evaluation.unwrap().rejections.is_empty());
+        assert!(attempt.evaluation_failure.is_none());
+        crate::alignment::parse_alignment_response(&attempt.strict.raw, &[" A, B!".into()], "en")
+            .unwrap();
+    }
+    #[test]
+    fn invalid_inference_returns_no_partial_candidate_and_keeps_legacy_failure() {
+        let audio = OwnedAudio::new(21 * 16000);
+        let strict = run(&audio, false, 0.2, Fault::InvalidEmissions);
+        let evaluated = run(&audio, true, 0.2, Fault::InvalidEmissions);
+        assert_eq!(strict.inferences, 1);
+        assert_eq!(evaluated.inferences, 1);
+        let legacy = alignment_attempt(strict.result, strict.first).unwrap();
+        let attempt =
+            evaluated_attempt(evaluated.result, evaluated.first, evaluated.evaluation).unwrap();
+        assert_eq!(legacy.raw, attempt.strict.raw);
+        assert!(attempt.complete_evaluation.is_none());
+        assert_eq!(
+            attempt.evaluation_failure.as_deref(),
+            Some("ctc_invalid_log_probabilities")
+        );
+    }
+    #[test]
+    fn changing_source_bytes_discards_report_without_replacing_first_strict_rejection() {
+        let audio = OwnedAudio::new(21 * 16000);
+        let evaluated = run(&audio, true, 0.2, Fault::MutatedSource);
+        let attempt =
+            evaluated_attempt(evaluated.result, evaluated.first, evaluated.evaluation).unwrap();
+        assert!(attempt.complete_evaluation.is_none());
+        assert_eq!(
+            attempt.evaluation_failure.as_deref(),
+            Some("ctc_onnx_evaluation_pcm_changed")
+        );
+        assert_eq!(
+            attempt.strict.raw,
+            br#"{"status":"failed","subtitle":null,"reason":"ctc_evidence_below_threshold"}"#
+        );
+    }
+    #[test]
+    fn cancellation_and_later_hard_failure_cannot_become_a_confirmable_candidate() {
+        let audio = OwnedAudio::new(21 * 16000);
+        let original = run(&audio, false, 0.2, Fault::None);
+        let failure = original.first.unwrap();
+        let attempt = evaluated_attempt(
+            Err(OnnxCtcError::Invalid("controlled_later_failure")),
+            Some(failure),
+            EvaluationRun::new(artifacts()),
+        )
+        .unwrap();
+        assert!(attempt.complete_evaluation.is_none());
+        assert_eq!(
+            attempt.evaluation_failure.as_deref(),
+            Some("controlled_later_failure")
+        );
+        assert_eq!(attempt.strict.evidence_rejection, Some(failure));
+        assert_eq!(
+            attempt.strict.raw,
+            alignment_attempt(original.result, Some(failure))
+                .unwrap()
+                .raw
+        );
+        assert!(matches!(
+            evaluated_attempt(
+                Err(OnnxCtcError::Cancelled),
+                Some(failure),
+                EvaluationRun::new(artifacts())
+            ),
+            Err(OnnxCtcError::Cancelled)
+        ));
+        let cancel = CtcCancellation::new();
+        cancel.cancel().unwrap();
+        let mut evaluation = EvaluationRun::new(artifacts());
+        let result = align_with_inference(
+            Path::new("must-not-open.wav"),
+            &["A".into()],
+            "en",
+            &cancel,
+            &labels(),
+            &mut |_, _| panic!("Cancelled alignment must not infer"),
+            AlignmentCallbacks {
+                observe: &mut |_| {},
+                capture: &mut |_, _, _| Ok(()),
+                evaluation: Some(&mut evaluation),
+            },
+        );
+        assert!(matches!(result, Err(OnnxCtcError::Cancelled)));
+        assert!(evaluation.report.is_none());
+    }
+    #[test]
+    fn unsupported_and_hard_error_serialization_keep_existing_alignment_response_schema() {
+        for (error, status, reason) in [
+            (
+                ctc::CtcError::CharactersNotInModel,
+                "unsupported",
+                "characters_not_in_installed_model",
+            ),
+            (ctc::CtcError::NoPath, "failed", "ctc_path_unavailable"),
+        ] {
+            let attempt = alignment_attempt(Err(error.into()), None).unwrap();
+            assert_eq!(
+                attempt.raw,
+                format!("{{\"status\":\"{status}\",\"subtitle\":null,\"reason\":\"{reason}\"}}")
+                    .as_bytes()
+            );
+            let response: AlignmentResponse = serde_json::from_slice(&attempt.raw).unwrap();
+            assert!(response.subtitle.is_none());
+            assert!(response.acoustic_boundaries.is_none());
         }
     }
 }

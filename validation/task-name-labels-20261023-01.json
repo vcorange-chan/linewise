@@ -1,0 +1,33 @@
+{
+  "scope": "Name-first processing UI; admission duplicate filename allocation still pending",
+  "evidence": "target/processing-name-labels-20261023-01/execution.json",
+  "checks": {
+    "progress_cases": 24,
+    "affected_queue_cases": 2,
+    "analyze_files": 3,
+    "format_exit": 0
+  },
+  "facts": [
+    "Task row subtitle shows operation without numeric enqueue_seq",
+    "Blocker and vendor result headers use display_name",
+    "Internal UUID/order and full vendor diagnostics retained"
+  ],
+  "not_claimed": [
+    "Duplicate default filename allocation",
+    "New package or native device verification"
+  ],
+  "source_hashes": [
+    {
+      "path": "apps/linewise_app/lib/src/workspace/processing_jobs.dart",
+      "sha256": "ff6e75427b401984282d9c7f32d980c18e499348809285149d0753976a7341a8"
+    },
+    {
+      "path": "apps/linewise_app/test/processing_progress_test.dart",
+      "sha256": "7452d86607a900d8504b0f566e9ec993363b9adfe22d53d4bfb59080a5ad1990"
+    },
+    {
+      "path": "apps/linewise_app/test/processing_queue_test.dart",
+      "sha256": "b9eeb77a215bfc5915139d493b6794cf76563d89ef33b00127a36d299698c6c1"
+    }
+  ]
+}

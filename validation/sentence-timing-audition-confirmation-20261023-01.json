@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "scope": "Controlled saved-CTC audition and explicit immutable human-decision recording; no derived course publication",
+  "branch": "codex/native-integration-20261020",
+  "baseline_confirmation_commit": "90b8428",
+  "progress": {
+    "accepted": 63,
+    "total": 65,
+    "remaining": [
+      21,
+      33
+    ]
+  },
+  "checks": {
+    "app_audition": 6,
+    "bootstrap_native_alignment": 16,
+    "bootstrap_processing_api": 7,
+    "bootstrap_processing_runtime": 18,
+    "flutter_unique": 52,
+    "unique_total": 99,
+    "strict": [
+      "linewise-app all-targets",
+      "linewise-bootstrap all-targets",
+      "linewise-headless all-targets",
+      "7 changed Dart files"
+    ]
+  },
+  "evidence": [
+    "target/sentence-timing-audition-20261023-01/execution.json",
+    "target/alignment-audition-integration-20261023-01/execution.json",
+    "target/alignment-audition-integration-20261023-02/execution.json",
+    "target/alignment-audition-dart-20261023-01/execution.json",
+    "target/alignment-audition-dart-20261023-02/execution.json",
+    "target/alignment-audition-dart-20261023-03/execution.json",
+    "target/alignment-audition-dart-20261023-04/execution.json"
+  ],
+  "preserved_failures": [
+    "Bootstrap first native run: 14 pass, 2 old expected JSON objects omitted additive confirmations=[]; only those expected objects updated and the two cases rerun.",
+    "Dart first 22 cases passed but strict reported 6 style lints; original logs retained and affected checks rerun."
+  ],
+  "verified_behaviour": [
+    "Saved report identity and actual original PCM container hash/geometry verified once when opening; sentence selection reuses cached Rust playback and device.",
+    "Temporary multi-sentence session uses existing Rust state machine and native MediaKit transport; EOF pauses, no course/bookmark write, closed/old callbacks cannot reopen.",
+    "Main playback pauses through the native barrier without waiting for bookmark flush; preview drains on background, main playback and workspace close.",
+    "Explicit listened attestation plus eligible candidate required to accept; reject may be unlistened. No automatic attestation from EOF.",
+    "Exact original UUID/payload/time survives outbox retry; native route bypasses generic worker operation registration.",
+    "Shared command integration confirms cold replay after deleting source/model/PCM, same immutable raw and original ReadingDraft, latest decision by storage order, no new native invocation.",
+    "Changed or missing PCM disables audition only; report and existing decisions remain readable. Word evidence remains unverified."
+  ],
+  "not_claimed": [
+    "Real MediaKit/player acceptance",
+    "Actual human listening confirmation",
+    "New model or API run",
+    "Derived course generation",
+    "Word-level timing acceptance",
+    "New SDK/package/build/install/release",
+    "Formal user database migration"
+  ],
+  "source_hashes": [
+    {
+      "path": "crates/linewise-app/src/timing_confirmation.rs",
+      "sha256": "a5dfcb94958e9491e4d8cc8bd653f36342b606b9b075de7719924827e8b64f95"
+    },
+    {
+      "path": "crates/linewise-app/src/lib.rs",
+      "sha256": "2c9cf8f3728b633b9121610c7cb26f5898f27bb0f10bd5bff3bbc7733858bf3a"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/alignment_audition.rs",
+      "sha256": "968eb38ab98bb14b1070af51d285766ad9a0fe7c4b9f076e8e18b91d415ac2b0"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/lib.rs",
+      "sha256": "48a24a08e16b88effde557acf3a8a69761d6a5ad421d4e74ef5cdaf19a9d4288"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_alignment_report.rs",
+      "sha256": "8dc1a788c60a4cdc1e36779124df935b78bdb42b2bdc17a9989ab636c7fb387a"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_api.rs",
+      "sha256": "85e91caf84d7dbb5e5cbccc6a860cae195178f0c7a0befb0ff0f5bc1d119bb5e"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/processing_runtime.rs",
+      "sha256": "c01d667336d43aec7845c68a6ef58a228011e2b2768aef30abb5f6f0840bddc2"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/native_alignment.rs",
+      "sha256": "87a59b1a501f1306d597d8db8aab6aa2a345c4b78228487865feaf4e4e4a71bd"
+    },
+    {
+      "path": "crates/linewise-app/src/playback.rs",
+      "sha256": "ddc9609eb4ab145c3b6f1a51061a8c71782468b10fa71aeb79d1d913b5af58d8"
+    },
+    {
+      "path": "crates/linewise-app/src/playback/audition.rs",
+      "sha256": "794bd718b76e6d16ff6255731d0a1ed93e4759e54da4be128b5ffef52519661b"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/alignment_audition.dart",
+      "sha256": "62d5a9bc38ea7beb8af60fa3470ee175f1405396ec6c453bc5f6146c55a8b5bc"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/alignment_review.dart",
+      "sha256": "ab7e71193d0b09e44582deb30553c7f06144101571bfb9d1c533f6b5f109745e"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/controller.dart",
+      "sha256": "29488dd9c6a041ae07e5e8cd4e844fa67e0cd127464348adab422b8e824ec52f"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/workspace/platform.dart",
+      "sha256": "8d00fe1702a3e3c6f1f09d657f5f6dd4ed3dc364652fda6b113e47229bc155ac"
+    },
+    {
+      "path": "apps/linewise_app/lib/src/shell/shell_scaffold.dart",
+      "sha256": "5273f05f53306a10ac7fad044cdc44184162a2ef231820e70c97cb73081a0fdf"
+    },
+    {
+      "path": "apps/linewise_app/test/alignment_audition_test.dart",
+      "sha256": "1b179ea81eb934b0b0c433dbedbda9d32291e3003a7835f60c5df23c1721b304"
+    },
+    {
+      "path": "apps/linewise_app/test/alignment_confirmation_widget_test.dart",
+      "sha256": "b140144e675bc8f11e2f21b882f952ece2ac22d9b8939922aa7c1e39303b57a5"
+    }
+  ]
+}

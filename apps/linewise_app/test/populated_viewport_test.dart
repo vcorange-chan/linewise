@@ -135,8 +135,8 @@ void main() {
       ]) {
         final seenSettingsFields = <String>{};
         final expectedSettingsFields = {
-          '完整 chat/completions 地址': 'https://example.invalid/v1',
-          '模型名称':
+          '服务地址': 'https://example.invalid/v1',
+          '模型 ID':
               'organization/a-long-compatible-model-name-with-version-20261018',
           '目标保持率（%）': '93',
           '每日新句': '7',

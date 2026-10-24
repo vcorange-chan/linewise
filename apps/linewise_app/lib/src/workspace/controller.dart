@@ -13,6 +13,7 @@ import 'session_lifetime.dart';
 import 'media_configuration_failure.dart';
 import 'service_availability.dart';
 import 'client_runtime_log.dart';
+import 'alignment_audition.dart';
 
 export 'service_models.dart';
 export 'speech_settings.dart';
@@ -52,6 +53,7 @@ class WorkspaceController extends ChangeNotifier {
     required this.outbox,
     this.onPlayback,
     this.device,
+    this.createAuditionDevice,
     this.loadSecrets,
     this.saveSecrets,
     this.cancelCurrent,
@@ -64,6 +66,10 @@ class WorkspaceController extends ChangeNotifier {
   final RequestOutbox outbox;
   final Future<void> Function(Map<String, dynamic>)? onPlayback;
   final PlaybackDevice? device;
+  final AlignmentAuditionDeviceFactory? createAuditionDevice;
+  AlignmentAudition? _alignmentAudition;
+  int _auditionEpoch = 0;
+  AlignmentAudition? get alignmentAudition => _alignmentAudition;
   final Future<Map<String, String>> Function()? loadSecrets;
   final Future<void> Function(Map<String, String>)? saveSecrets;
   final Future<void> Function()? cancelCurrent;
@@ -146,6 +152,28 @@ class WorkspaceController extends ChangeNotifier {
     'local_alignment_model_path',
     'android_alignment_model_path',
   );
+  String get localAcousticModelPath =>
+      preferences['local_acoustic_model_path'] as String? ?? '';
+
+  /// Explicit UI consent only. Shared Rust validates language, assets and GPU.
+  bool get windowsGpuWhisperSelected {
+    if (!Platform.isWindows || preferences['windows_gpu_offline_v1'] != true) {
+      return false;
+    }
+    final speech = serviceConfig['speech'];
+    final routes = speech is Map ? speech['routes'] : null;
+    final route = routes is Map ? routes['file_asr'] : null;
+    return route is Map && route['kind'] == 'local_whisper';
+  }
+
+  /// UI command selection only; shared Rust resolves the processing policy.
+  bool get windowsLocalTextServicesSelected =>
+      windowsGpuWhisperSelected &&
+      preferences['windows_local_text_services_v1'] == true;
+
+  bool get windowsGpuOfflineSelected =>
+      windowsGpuWhisperSelected && !windowsLocalTextServicesSelected;
+
   String _localModelPath(String key, String oldAndroidKey) {
     if (preferences.containsKey(key)) return preferences[key] as String? ?? '';
     return Platform.isAndroid
@@ -219,6 +247,7 @@ class WorkspaceController extends ChangeNotifier {
       await _calls.run(() => api.open('${root.path}/linewise.sqlite'));
       if (_disposed || closing) return;
       ready = true;
+      unawaited(_retryDeletedTaskDiagnostics());
       _serviceConfigurationLoading = true;
       _serviceConfigurationUncertain = true;
       notice = _configurationLoadingNotice;
@@ -243,6 +272,27 @@ class WorkspaceController extends ChangeNotifier {
       notice = '本地资料暂时无法打开，请重新启动应用。';
     }
     _notify();
+  }
+
+  Future<void> _retryDeletedTaskDiagnostics() async {
+    final log = runtimeLog;
+    if (log is! ClientRuntimeLogTaskCleanup) return;
+    final cleanupLog = log as ClientRuntimeLogTaskCleanup;
+    List<String> requestIds;
+    try {
+      requestIds = await outbox.deletedTaskIds();
+    } catch (_) {
+      return;
+    }
+    for (final requestId in requestIds) {
+      if (_disposed || closing) return;
+      try {
+        await cleanupLog.forgetTask(requestId);
+      } catch (_) {
+        // The existing outbox fence survives for the next startup. Diagnostic
+        // IO must neither delay startup nor change any business outcome.
+      }
+    }
   }
 
   Future<void> reloadServiceSettings() {
@@ -515,6 +565,127 @@ class WorkspaceController extends ChangeNotifier {
     return _calls.run(() => _processingAction(job, action, displayName));
   }
 
+  /// Saved evidence only. This read never submits/resumes a job or journals a write.
+  Future<Map<String, dynamic>> readAlignmentReview(String requestId) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    final value = await _query({
+      'queue_alignment_review': {'request_id': requestId},
+    });
+    if (value is! Map ||
+        value['request_id'] != requestId ||
+        !const {'available', 'not_available'}.contains(value['status'])) {
+      throw const FormatException('Invalid saved alignment review response');
+    }
+    return Map<String, dynamic>.from(value);
+  }
+
+  Future<AlignmentAudition> openAlignmentAudition(
+    Map<String, dynamic> binding,
+    int sentenceIndex,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    final factory = createAuditionDevice;
+    if (factory == null) throw StateError('Audition device unavailable');
+    final previous = _alignmentAudition;
+    if (previous != null &&
+        !previous.closed &&
+        previous.error == null &&
+        jsonEncode(previous.binding) == jsonEncode(binding)) {
+      await previous.select(sentenceIndex);
+      return previous;
+    }
+    final epoch = ++_auditionEpoch;
+    _playbackEpoch++;
+    late final AlignmentAudition owner;
+    owner = AlignmentAudition(
+      binding: Map<String, dynamic>.unmodifiable(binding),
+      query: _query,
+      createDevice: factory,
+      isCurrent: () =>
+          !_disposed &&
+          !closing &&
+          epoch == _auditionEpoch &&
+          identical(_alignmentAudition, owner),
+      pauseMain: () async {
+        await previous?.close();
+        if (!identical(_alignmentAudition, owner) || owner.closed) return;
+        final material = materialId;
+        final value = material == null
+            ? <String, dynamic>{'audio_path': null, 'playing': false}
+            : Map<String, dynamic>.from(
+                await _query({
+                  'playback': {
+                    'material_id': material,
+                    'intent': {'pause': <String, dynamic>{}},
+                  },
+                }) as Map,
+              );
+        if (!identical(_alignmentAudition, owner) || owner.closed) return;
+        if (value['playing'] != false || material != materialId) {
+          throw StateError('Main playback pause was superseded');
+        }
+        // Existing projection application confirms native pause and journals
+        // dirty main progress asynchronously. No bookmark flush is awaited.
+        if (material == null) {
+          await device?.apply(value);
+        } else {
+          await _applyPlayback(value);
+        }
+      },
+    );
+    _alignmentAudition = owner;
+    if (epoch != _auditionEpoch || owner.closed) return owner;
+    await owner.open(sentenceIndex);
+    return owner;
+  }
+
+  Future<void> closeAlignmentAudition() {
+    _auditionEpoch++;
+    final owner = _alignmentAudition;
+    if (owner == null) return Future.value();
+    final closed = owner.close();
+    return closed.then((_) {
+      if (identical(_alignmentAudition, owner)) _alignmentAudition = null;
+    });
+  }
+
+  /// The caller freezes payload/time at the explicit human decision. Reusing
+  /// that payload after failure preserves the existing outbox UUID.
+  Future<Map<String, dynamic>> confirmAlignmentTiming(
+    Map<String, dynamic> payload,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    return Map<String, dynamic>.from(
+      await _write('confirm_sentence_timing', payload) as Map,
+    );
+  }
+
+  /// Only an explicit selection is journaled here. Rust owns eligibility,
+  /// coverage, original audio verification and atomic derived publication.
+  Future<Map<String, dynamic>> createAlignmentCourse(
+    Map<String, dynamic> payload,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    await closeAlignmentAudition();
+    final result = Map<String, dynamic>.from(
+      await _write('create_alignment_course', payload) as Map,
+    );
+    await _calls.run(() => _openAlignmentCourseResult(result));
+    return result;
+  }
+
+  Future<void> _openAlignmentCourseResult(Map<String, dynamic> result) async {
+    final id = result['material_id'];
+    if (id is! String) {
+      throw const FormatException('Missing published course identity');
+    }
+    await _openCourse(id);
+    notice = (result['plan'] as Map?)?['complete_source_coverage'] == true
+        ? '已生成并打开已确认句子课程，原阅读稿保留。'
+        : '已生成并打开节选课程，未选择的内容仍保留在原阅读稿。';
+    _notify();
+  }
+
   Future<void> _processingAction(
     Map<String, dynamic> job,
     String action,
@@ -550,6 +721,27 @@ class WorkspaceController extends ChangeNotifier {
             'expected_revision': job['revision'],
         },
       });
+      if (action == 'delete' && result is Map && result['deleted'] == true) {
+        // The ACK invalidates earlier snapshots before any diagnostic IO. A
+        // failed refresh must not keep the deleted card or its blocker alive.
+        _queueEpoch++;
+        _queueProjection = null;
+        processingJobs = processingJobs
+            .where((job) => job['request_id'] != id)
+            .toList();
+        if (queueBlocker?['request_id'] == id) queueBlocker = null;
+        if (lastSubmittedJobId == id) lastSubmittedJobId = null;
+        _notify();
+        final localClean = await _forgetTaskRecords(id);
+        final cleanupPending =
+            !localClean ||
+            (result['cleanup_pending'] as int? ?? 0) > 0 ||
+            result['cleanup_notice'] != null;
+        notice = cleanupPending
+            ? '任务记录已删除，课程保留；部分临时文件待清理。'
+            : '任务记录和无用临时文件已清除，课程保留。';
+        return;
+      }
       if (action == 'rename' && result is Map) {
         final material =
             result['material_id'] ?? (job['result'] as Map?)?['material_id'];
@@ -574,6 +766,62 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
+  Future<bool> _forgetTaskRecords(String sourceId) async {
+    var clean = true;
+    final requestIds = <String>{sourceId};
+    void collect(Iterable<PendingWrite> requests) {
+      for (final request in requests) {
+        if (request.route != 'confirm_sentence_timing' &&
+            request.route != 'create_alignment_course') {
+          continue;
+        }
+        final binding = request.payload['binding'];
+        if (binding is Map && binding['source_request_id'] == sourceId) {
+          requestIds.add(request.id);
+        }
+      }
+    }
+
+    collect(pending);
+    collect(completedWrites.map((receipt) => receipt.request));
+    // Persisted requests can outlive their page or the previous OS process.
+    // Read both journals; one failed scan must not stop known exact cleanup.
+    try {
+      collect(await outbox.pending());
+    } catch (_) {
+      clean = false;
+    }
+    try {
+      collect((await outbox.completed()).map((receipt) => receipt.request));
+    } catch (_) {
+      clean = false;
+    }
+    pending = pending
+        .where((request) => !requestIds.contains(request.id))
+        .toList();
+    completedWrites = completedWrites
+        .where((receipt) => !requestIds.contains(receipt.request.id))
+        .toList();
+    final log = runtimeLog;
+    for (final requestId in requestIds) {
+      try {
+        if (!await outbox.forgetTask(requestId)) clean = false;
+      } catch (_) {
+        // Shared deletion already committed. Local failures only defer cleanup.
+        clean = false;
+      }
+      if (log is ClientRuntimeLogTaskCleanup) {
+        final cleanupLog = log as ClientRuntimeLogTaskCleanup;
+        try {
+          if (!await cleanupLog.forgetTask(requestId)) clean = false;
+        } catch (_) {
+          clean = false;
+        }
+      }
+    }
+    return clean;
+  }
+
   Future<void> renameCourse(String id, String displayName) {
     if (_disposed || closing) return Future.value();
     return _calls.run(() async {
@@ -589,6 +837,187 @@ class WorkspaceController extends ChangeNotifier {
       }
       _notify();
     });
+  }
+
+  Future<void> removeCourse(String id) {
+    if (!ready || _disposed || closing) return Future.value();
+    return run(() async {
+      PendingWrite? request;
+      // An explicit new deletion may follow a deliberate reimport. Completed
+      // receipts belong to their old operation; only unknown pending work is
+      // reused here. retry(oldRequest) still replays its exact saved receipt.
+      for (final previous in await outbox.pending()) {
+        if (previous.route == 'remove_course' &&
+            previous.payload['material_id'] == id) {
+          request = previous;
+          break;
+        }
+      }
+      final fresh = request == null;
+      request ??= await outbox.begin('remove_course', {
+        'material_id': id,
+        'now_ms': DateTime.now().millisecondsSinceEpoch,
+      });
+      await _dispatch(request, newCourseRemoval: fresh);
+    });
+  }
+
+  Future<void> _releaseCourseMedia(String id, {bool sharedPause = true}) async {
+    if (materialId != id) return;
+    await closeAlignmentAudition();
+    if (materialId != id) return;
+    if (sharedPause && playback != null) {
+      await playbackIntent({'pause': <String, dynamic>{}});
+      if (materialId != id) return;
+      if (playback?['playing'] != false) {
+        throw const NativePauseUnconfirmed();
+      }
+    }
+    _playbackEpoch++;
+    const detached = <String, dynamic>{'audio_path': null, 'playing': false};
+    await device?.apply(detached);
+    await onPlayback?.call(detached);
+    // Pause can queue a final bookmark. Let it settle before removal collects
+    // its exact retired UUIDs, rather than dispatching it after the course dies.
+    await flushPlaybackProgress();
+  }
+
+  Future<dynamic> _dispatchCourseRemoval(
+    PendingWrite request, {
+    required bool fresh,
+  }) async {
+    final id = request.payload['material_id'] as String;
+    final current = course;
+    final previous = await outbox.completion(request);
+    if (fresh && previous == null) await _releaseCourseMedia(id);
+    final value =
+        previous?.result ?? await _calls.run(() => api.write(request));
+    if (value is! Map ||
+        value['effect'] != 'deleted_local' ||
+        value['request'] is! Map ||
+        value['request']['request_id'] != request.id ||
+        value['request']['material_id'] != id ||
+        value['request']['now_ms'] != request.payload['now_ms'] ||
+        value['replayed'] is! bool ||
+        value['retired_request_ids'] is! List ||
+        (value['retired_request_ids'] as List).any((id) => id is! String)) {
+      throw const FormatException('Invalid course removal receipt');
+    }
+    var cleanupPending =
+        (value['cleanup_pending'] as int? ?? 0) > 0 ||
+        value['cleanup_notice'] != null;
+    try {
+      await outbox.finish(request, result: value);
+    } on OutboxCleanupPending catch (error) {
+      _rememberCompletion(error.completion);
+      cleanupPending = true;
+    } on OutboxReceiptNotSaved catch (error) {
+      _rememberCompletion(error.completion);
+      cleanupPending = true;
+    }
+    final retired = (value['retired_request_ids'] as List)
+        .cast<String>()
+        .where((retiredId) => retiredId != request.id)
+        .toSet();
+    _queueEpoch++;
+    _queueProjection = null;
+    processingJobs = processingJobs
+        .where((job) => !retired.contains(job['request_id']))
+        .toList();
+    if (retired.contains(queueBlocker?['request_id'])) queueBlocker = null;
+    if (retired.contains(lastSubmittedJobId)) lastSubmittedJobId = null;
+    _notify();
+    for (final retiredId in retired) {
+      try {
+        if (!await _forgetTaskRecords(retiredId)) cleanupPending = true;
+      } catch (_) {
+        cleanupPending = true;
+      }
+    }
+    List<Map<String, dynamic>>? savedLibrary;
+    try {
+      savedLibrary = (await _query({'library': <String, dynamic>{}}) as List)
+          .cast<Map<String, dynamic>>();
+      library = savedLibrary;
+    } catch (_) {
+      cleanupPending = true;
+    }
+    final reimported = savedLibrary?.any((item) => item['material_id'] == id);
+    // A cached fresh receipt may describe an old deletion followed by a new
+    // import. Only the current library can disambiguate that recovered receipt.
+    final removeProjection =
+        reimported == false ||
+        (reimported == null &&
+            fresh &&
+            previous == null &&
+            value['replayed'] != true);
+    if (removeProjection) {
+      library = library.where((item) => item['material_id'] != id).toList();
+      _unsavedProgress.remove(id);
+      // Some local intents never reached Rust and cannot appear in its retired
+      // UUID list. Clear exact course-bound intents only after confirming that
+      // this deletion did not precede a new import of the same material.
+      try {
+        final localRequests = <PendingWrite>[
+          ...await outbox.pending(),
+          for (final completion in await outbox.completed()) completion.request,
+        ];
+        final localIds = localRequests
+            .where(
+              (item) =>
+                  item.route != 'remove_course' &&
+                  item.payload['material_id'] == id &&
+                  !retired.contains(item.id),
+            )
+            .map((item) => item.id)
+            .toSet();
+        for (final localId in localIds) {
+          if (!await _forgetTaskRecords(localId)) cleanupPending = true;
+        }
+      } catch (_) {
+        cleanupPending = true;
+      }
+      if (materialId == id && identical(course, current)) {
+        try {
+          if (!fresh || previous != null) {
+            // Recovered requests may already have removed shared playback.
+            // The null native projection itself confirms pause before stop.
+            await _releaseCourseMedia(id, sharedPause: false);
+          }
+          course = null;
+          playback = null;
+          score = null;
+        } catch (_) {
+          cleanupPending = true;
+        }
+      }
+      reviews = reviews.where((entry) => entry['material_id'] != id).toList();
+      if (reviewSummary['entries'] case final List entries) {
+        reviewSummary = {
+          ...reviewSummary,
+          'entries': entries
+              .where((entry) => entry is! Map || entry['material_id'] != id)
+              .toList(),
+        };
+      }
+    }
+    try {
+      await refresh();
+      if (queueProcessing) await refreshProcessing();
+    } catch (_) {
+      cleanupPending = true;
+    }
+    notice = reimported == true
+        ? '已确认此前的课程删除；重新导入的课程保留。'
+        : cleanupPending
+        ? '课程已删除，原文件保留；部分本机记录或临时文件待清理。'
+        : '课程及其学习记录已删除，原文件保留。';
+    final retainedFiles = value['retained_unowned_files'];
+    if (retainedFiles is int && retainedFiles > 0) {
+      notice = '$notice 另有 $retainedFiles 个外部或归属未确认的媒体文件保留。';
+    }
+    _notify();
+    return value;
   }
 
   void _applyCourseName(String id, String displayName) {
@@ -663,26 +1092,28 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> openCourse(String id, {String? sentenceId}) async {
-    await run(() async {
-      course = Map<String, dynamic>.from(
-        await _query({
-          'course': {'material_id': id},
-        }) as Map,
-      );
-      score = null;
-      if (readingOnly) {
-        playback = null;
-        await device?.apply({'audio_path': null, 'playing': false});
-        return;
-      }
-      await playbackIntent(
-        sentenceId == null
-            ? {'snapshot': <String, dynamic>{}}
-            : {
-                'select': {'sentence_id': sentenceId},
-              },
-      );
-    });
+    await run(() => _openCourse(id, sentenceId: sentenceId));
+  }
+
+  Future<void> _openCourse(String id, {String? sentenceId}) async {
+    course = Map<String, dynamic>.from(
+      await _query({
+        'course': {'material_id': id},
+      }) as Map,
+    );
+    score = null;
+    if (readingOnly) {
+      playback = null;
+      await device?.apply({'audio_path': null, 'playing': false});
+      return;
+    }
+    await playbackIntent(
+      sentenceId == null
+          ? {'snapshot': <String, dynamic>{}}
+          : {
+              'select': {'sentence_id': sentenceId},
+            },
+    );
   }
 
   Future<void> submit(String input, bool composing) async {
@@ -719,49 +1150,83 @@ class WorkspaceController extends ChangeNotifier {
     String language, {
     String? audioPath,
     String? displayName,
+    String? defaultDisplayName,
+    String? textProcessing,
   }) async {
     await run(() async {
-      final result = await _write(queueProcessing ? 'queue_import' : 'import', {
-        'source_path': path,
-        'language': language,
-        'format': path.split('.').last.toLowerCase(),
-        if (queueProcessing &&
-            !path.toLowerCase().endsWith('.txt') &&
-            audioPath != null &&
-            audioPath.isNotEmpty) ...{
-          'audio_path': audioPath,
-          'subtitle_media_config': {
-            'source_path': audioPath,
-            'job_root': '${root.path}/subtitle-media',
-            'decode': Platform.isWindows
-                ? {
+      final offlineText = isOfflineEnglishTextProcessing(textProcessing);
+      final sentenceBoundariesV2 =
+          textProcessing == offlineEnglishSentenceBoundariesV2;
+      if (textProcessing != null &&
+          (!offlineText ||
+              !Platform.isWindows ||
+              !queueProcessing ||
+              language != 'en' ||
+              !path.toLowerCase().endsWith('.txt'))) {
+        throw const FormatException('本地英文划句仅支持 Windows 的英语 TXT 队列导入。');
+      }
+      final result = await _write(
+        queueProcessing ? 'queue_import' : 'import',
+        {
+          'source_path': path,
+          'language': language,
+          'format': path.split('.').last.toLowerCase(),
+          if (queueProcessing &&
+              !path.toLowerCase().endsWith('.txt') &&
+              audioPath != null &&
+              audioPath.isNotEmpty) ...{
+            'audio_path': audioPath,
+            'subtitle_media_config': {
+              'source_path': audioPath,
+              'job_root': '${root.path}/subtitle-media',
+              'decode': Platform.isWindows
+                  ? {
+                      'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
+                      'ffprobe': runtimePaths['ffprobe_path'],
+                      'job_root': '${root.path}/subtitle-decode',
+                    }
+                  : null,
+            },
+            if (Platform.isAndroid) 'native_subtitle_media': true,
+          },
+          if (path.toLowerCase().endsWith('.txt')) ...{
+            'audio_path': audioPath,
+            if (offlineText) 'text_processing': textProcessing,
+            if (offlineText ||
+                ((Platform.isAndroid || Platform.isWindows) &&
+                    audioPath != null &&
+                    audioPath.isNotEmpty &&
+                    localAlignmentModelPath.isNotEmpty))
+              'native_alignment_config': {
+                'model_path': localAlignmentModelPath,
+                'job_root': '${root.path}/alignment',
+                if (sentenceBoundariesV2)
+                  'evaluation': {
+                    'sentence_boundaries_v2': {
+                      'policy': {
+                        'preferred_margin_ms': 100,
+                        'minimum_quiet_ms': 32,
+                        'speech_threshold_milli': 500,
+                      },
+                    },
+                  }
+                else if (offlineText)
+                  'evaluation': 'complete_words_v1',
+                if (localAcousticModelPath.isNotEmpty)
+                  'acoustic': {'model_path': localAcousticModelPath},
+                if (Platform.isWindows)
+                  'decode': {
                     'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
                     'ffprobe': runtimePaths['ffprobe_path'],
-                    'job_root': '${root.path}/subtitle-decode',
-                  }
-                : null,
+                    'job_root': '${root.path}/alignment-decode',
+                  },
+              },
+            'alignment_config': null,
           },
-          if (Platform.isAndroid) 'native_subtitle_media': true,
         },
-        if (path.toLowerCase().endsWith('.txt')) ...{
-          'audio_path': audioPath,
-          if ((Platform.isAndroid || Platform.isWindows) &&
-              audioPath != null &&
-              audioPath.isNotEmpty &&
-              localAlignmentModelPath.isNotEmpty)
-            'native_alignment_config': {
-              'model_path': localAlignmentModelPath,
-              'job_root': '${root.path}/alignment',
-              if (Platform.isWindows)
-                'decode': {
-                  'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
-                  'ffprobe': runtimePaths['ffprobe_path'],
-                  'job_root': '${root.path}/alignment-decode',
-                },
-            },
-          'alignment_config': null,
-        },
-      }, displayName: displayName);
+        displayName: displayName,
+        defaultDisplayName: defaultDisplayName,
+      );
       if (queueProcessing) {
         await _accepted(result as Map);
         return;
@@ -787,35 +1252,51 @@ class WorkspaceController extends ChangeNotifier {
     String path,
     String language, {
     String? displayName,
+    String? defaultDisplayName,
   }) async {
     await run(() async {
       final queued =
           queueProcessing && (Platform.isWindows || Platform.isAndroid);
-      final result = await _write(queued ? 'queue_audio' : 'import_audio', {
-        'source_path': path,
-        'language': language,
-        if (queued && Platform.isAndroid)
-          'native_config': {
-            'model_path': localWhisperModelPath,
-            'job_root': '${root.path}/speech',
-          }
-        else ...{
-          'android_model_path': localWhisperModelPath,
-          'whisper_config': {
-            'runtime': 'whisper_cpp_v1',
-            'executable': runtimePaths['whisper_executable'] ?? '',
-            'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
-            'model_dir': localWhisperModelPath.isEmpty
-                ? ''
-                : File(localWhisperModelPath).parent.path,
-            'model': localWhisperModelPath.isEmpty
-                ? ''
-                : File(localWhisperModelPath).uri.pathSegments.last,
-            'job_root': '${root.path}/speech',
-            'ffprobe_path': runtimePaths['ffprobe_path'],
+      final result = await _write(
+        queued ? 'queue_audio' : 'import_audio',
+        {
+          'source_path': path,
+          'language': language,
+          if (queued && Platform.isAndroid)
+            'native_config': {
+              'model_path': localWhisperModelPath,
+              'job_root': '${root.path}/speech',
+            }
+          else ...{
+            'android_model_path': localWhisperModelPath,
+            'whisper_config': {
+              'runtime': windowsGpuWhisperSelected
+                  ? (windowsLocalTextServicesSelected
+                        ? 'whisper_cpp_cuda_v1'
+                        : 'whisper_cpp_cuda_offline_v1')
+                  : 'whisper_cpp_v1',
+              'executable': runtimePaths['whisper_executable'] ?? '',
+              'ffmpeg': runtimePaths['ffmpeg_path'] ?? '',
+              'model_dir': localWhisperModelPath.isEmpty
+                  ? ''
+                  : File(localWhisperModelPath).parent.path,
+              'model': localWhisperModelPath.isEmpty
+                  ? ''
+                  : File(localWhisperModelPath).uri.pathSegments.last,
+              'job_root': '${root.path}/speech',
+              'ffprobe_path': runtimePaths['ffprobe_path'],
+              if (windowsGpuOfflineSelected &&
+                  localAlignmentModelPath.isNotEmpty)
+                'offline_alignment': {
+                  'model_path': localAlignmentModelPath,
+                  'job_root': '${root.path}/offline-alignment',
+                },
+            },
           },
         },
-      }, displayName: displayName);
+        displayName: displayName,
+        defaultDisplayName: defaultDisplayName,
+      );
       if (queued) {
         await _accepted(result as Map);
         return;
@@ -828,7 +1309,9 @@ class WorkspaceController extends ChangeNotifier {
       );
       await refresh();
       await playbackIntent({'snapshot': <String, dynamic>{}});
-      notice = '语音文稿已导入，可继续整理与翻译。';
+      notice = windowsGpuOfflineSelected
+          ? 'GPU 英文离线课程已保存，保留原文原声，不翻译。'
+          : '语音文稿已导入，可继续整理与翻译。';
     });
   }
 
@@ -1078,6 +1561,9 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> retry(PendingWrite request) async {
     await run(() async {
       _checkServiceState(request.route);
+      if (request.route == 'create_alignment_course') {
+        await closeAlignmentAudition();
+      }
       final known = await outbox.completion(request);
       if (known == null &&
           !(await outbox.pending()).any((value) => value.id == request.id)) {
@@ -1088,8 +1574,15 @@ class WorkspaceController extends ChangeNotifier {
         return;
       }
       final result = await _dispatch(request);
+      if (request.route == 'remove_course') return;
       if (request.receiptKind == WriteReceiptKind.queueAdmission) {
         await _accepted(result as Map);
+        return;
+      }
+      if (request.route == 'create_alignment_course') {
+        await _openAlignmentCourseResult(
+          Map<String, dynamic>.from(result as Map),
+        );
         return;
       }
       await refresh();
@@ -1117,6 +1610,7 @@ class WorkspaceController extends ChangeNotifier {
     bool preserveQueuedProgress = false,
     void Function()? onIntentPersisted,
     String? displayName,
+    String? defaultDisplayName,
   }) async {
     if (!preserveQueuedProgress) _calls.check();
     _checkServiceState(route);
@@ -1127,6 +1621,7 @@ class WorkspaceController extends ChangeNotifier {
           ? WriteReceiptKind.queueAdmission
           : WriteReceiptKind.businessResult,
       displayName: displayName,
+      defaultDisplayName: defaultDisplayName,
     );
     onIntentPersisted?.call();
     // A bookmark queued before close still gets its own durable intent. It
@@ -1135,7 +1630,13 @@ class WorkspaceController extends ChangeNotifier {
     return _dispatch(request);
   }
 
-  Future<dynamic> _dispatch(PendingWrite request) async {
+  Future<dynamic> _dispatch(
+    PendingWrite request, {
+    bool newCourseRemoval = false,
+  }) async {
+    if (request.route == 'remove_course') {
+      return _dispatchCourseRemoval(request, fresh: newCourseRemoval);
+    }
     final previous = await outbox.completion(request);
     final result = previous == null
         ? await _calls.run(() => api.write(request))
@@ -1194,7 +1695,16 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> playbackIntent(Map<String, dynamic> intent) {
     if (_disposed || closing) return Future.value();
-    return _calls.run(() => _playbackIntent(intent));
+    final owner = _alignmentAudition;
+    if (owner == null) return _calls.run(() => _playbackIntent(intent));
+    final epoch = _auditionEpoch;
+    final stopped = owner.close();
+    return _calls.run(() async {
+      await stopped;
+      if (epoch != _auditionEpoch || _disposed || closing) return;
+      if (identical(_alignmentAudition, owner)) _alignmentAudition = null;
+      await _playbackIntent(intent);
+    });
   }
 
   Future<void> _playbackIntent(Map<String, dynamic> intent) async {
@@ -1216,7 +1726,9 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> playbackEvent(PlaybackDeviceEvent event) {
-    if (_disposed || closing) return Future.value();
+    if (_disposed || closing || _alignmentAudition != null) {
+      return Future.value();
+    }
     return _calls.run(() => _playbackEvent(event));
   }
 
@@ -1243,6 +1755,11 @@ class WorkspaceController extends ChangeNotifier {
     await _applyPlayback(value);
   }
 
+  void playbackDiagnostic() {
+    if (_disposed) return;
+    _record(ClientLogEvent.playbackDiagnostic);
+  }
+
   void playbackFailure(Object error) {
     if (_disposed) return;
     _record(
@@ -1264,6 +1781,7 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> _applyPlayback(Map<String, dynamic> value) async {
     if (_disposed || closing) return;
+    final epoch = _playbackEpoch;
     final previous = playback;
     final changed =
         previous == null ||
@@ -1281,7 +1799,7 @@ class WorkspaceController extends ChangeNotifier {
     playback = value;
     await device?.apply(value);
     await onPlayback?.call(value);
-    if (_disposed || closing) return;
+    if (_disposed || closing || epoch != _playbackEpoch) return;
     if (value['progress_dirty'] == true) _savePlaybackLater(value);
     if (changed) _notify();
   }
@@ -1357,7 +1875,9 @@ class WorkspaceController extends ChangeNotifier {
   /// Lifecycle pause must bypass the user-command busy gate: preparation can
   /// run while another course is playing, and background audio must stop now.
   Future<void> pauseForLifecycle() async {
-    if (_disposed || closing || playback == null) return;
+    if (_disposed || closing) return;
+    await closeAlignmentAudition();
+    if (playback == null) return;
     try {
       await playbackIntent({'pause': <String, dynamic>{}});
     } catch (_) {
@@ -1460,6 +1980,7 @@ class WorkspaceController extends ChangeNotifier {
     _record(ClientLogEvent.closeRequested);
     final completion = Completer<void>();
     _closeFuture = completion.future;
+    final auditionClose = closeAlignmentAudition();
     _calls.seal();
     invalidateServiceAvailabilityCheck();
     ready = false;
@@ -1470,7 +1991,7 @@ class WorkspaceController extends ChangeNotifier {
     _eventReconnect?.cancel();
     notice = '正在保存并关闭，请稍候。';
     _notify();
-    _close().then<void>(
+    _close(auditionClose).then<void>(
       (_) => completion.complete(),
       onError: (Object error, StackTrace stack) =>
           completion.completeError(error, stack),
@@ -1478,7 +1999,7 @@ class WorkspaceController extends ChangeNotifier {
     return completion.future;
   }
 
-  Future<void> _close() async {
+  Future<void> _close(Future<void> auditionClose) async {
     try {
       final owner = api;
       final nativeStop = owner is WorkspaceSessionOwner
@@ -1490,6 +2011,7 @@ class WorkspaceController extends ChangeNotifier {
         nativeStop,
         if (stream != null) stream.cancel(),
         _disposeDevice(),
+        auditionClose,
         _calls.drain(),
         flushPlaybackProgress(),
       ]);
@@ -1517,6 +2039,7 @@ class WorkspaceController extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(closeAlignmentAudition());
     invalidateServiceAvailabilityCheck();
     _disposed = true;
     _eventStreamEpoch++;

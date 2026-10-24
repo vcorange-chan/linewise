@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "scope": "Checkpoint62: actual Windows CUDA four-hour natural speech, concurrent full GUI playback, cancellation and resource release",
+  "checkpoint": 62,
+  "accepted": true,
+  "source_commit": "0fb8b4a45b4277e3b8b8564d1d25683fb46a306e",
+  "production_ffi_sha256": "e82b6e63ed95bf415798bcff9666bef7173a5a9bced0db423d7dec08ab4f674c",
+  "worker_sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7",
+  "fixed_build": {
+    "path": "target/gpu-long-fixed-build-20261023-04/execution.json",
+    "sha256": "c6250336e5d3cef8095c9978439573c6ae2766e050f6ce7d9df5ca36efdacc17",
+    "actual_exit": 0,
+    "elapsed_seconds": 208.253075
+  },
+  "runtime_manifest": {
+    "path": "target\\windows-gpu-offline-long-run-20261023-04\\developer-build.json",
+    "sha256": "e9ad0d98e45336bde91ab93f609419ac6600a460ee2934217b78955a257a2478"
+  },
+  "natural_input": {
+    "path": "target/gpu-long-natural-inputs-20261023-04/preparation.json",
+    "sha256": "812393f981b2d4c422c898ed134b76824558f32e5fb2ddfc99ae2973ac666d4f",
+    "duration_seconds": 14400,
+    "composition": "ComputerArchitecture first10000s plus Astro first4400s; distinct natural content, no repeated speech",
+    "single_continuous_classroom": false,
+    "predecoded_source": true
+  },
+  "short_real_regression": {
+    "schema_version": 1,
+    "actual_exit": 0,
+    "request_id": "01a16865-0447-7e9c-a0f8-d8c8e50350ba",
+    "complete_chunks": 3,
+    "full_manifest": true,
+    "course_completed": true,
+    "native_close_completed": true,
+    "active_playback_samples": 1,
+    "reproduced_zero_segment_ms": 7000,
+    "first_coarse_range_ms": [
+      0,
+      12000
+    ],
+    "affected_sentences": 1,
+    "affected_are_degraded_without_words": true,
+    "original_first_response_equal_old_pending94": true,
+    "original_raw_path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-long-20261023-04-short-window94\\speech\\28072-1792752814224446500-0\\chunk-000000.json",
+    "original_raw_sha256": "fc577bbeaf6ea5fb4ab51e64dec649d1ac090a79dbb2887eb9b1b4ec556aedef",
+    "normal_native_suffix_chunks": [
+      1,
+      2
+    ],
+    "published_or_installed": false
+  },
+  "saved_evidence_audit": {
+    "schema_version": 1,
+    "scope": "Independent saved-evidence audit, no new inference; original tool failure retained",
+    "source_commit": "0fb8b4a45b4277e3b8b8564d1d25683fb46a306e",
+    "stages": {
+      "short-window94": {
+        "request_id": "01a16865-0447-7e9c-a0f8-d8c8e50350ba",
+        "tool_actual_exit": 0,
+        "gui_actual_exit": 0,
+        "observer_exit": 0,
+        "tool_status": "passed",
+        "saved_job_state": "completed",
+        "accepted_chunks": 3,
+        "accepted_frames": 1200000,
+        "total_frames": 1200000,
+        "manifest_saved": true,
+        "native_stages_stopped": true,
+        "native_close_completed": true,
+        "playback_overlap_samples": 1,
+        "memory": {
+          "sample_rows": 15,
+          "gui_rows": 13,
+          "worker_rows": 2,
+          "gui_peak_working_bytes": 380788736,
+          "gui_peak_private_bytes": 396873728,
+          "worker_peak_working_bytes": 514572288,
+          "worker_peak_private_bytes": 1584328704,
+          "combined_peak_working_bytes": 889462784,
+          "combined_peak_private_bytes": 1977831424,
+          "round_definition": "Each GUI sample plus following child samples before the next GUI sample",
+          "asr_gui_private_first_fifth_median": 393502720,
+          "asr_gui_private_last_fifth_median": 393502720,
+          "no_general_leak_proof": true
+        },
+        "snapshot_path": "target\\windows-gpu-offline-long-run-20261023-04\\logs\\short-window94\\after.json",
+        "snapshot_sha256": "611354d370b76241a3c9a7f325f8ecab8c1d80b7126bae6c84822ab1fc744a55",
+        "execution_sha256": "a928e4e1aff9bf08e49d50ff4826d1875e474485c74df9fd5ff7dab000f38ffc",
+        "course_completed": true
+      },
+      "four-hour-natural": {
+        "request_id": "01a16866-5351-71b8-99e1-33444c0ad1c4",
+        "tool_actual_exit": 0,
+        "gui_actual_exit": 0,
+        "observer_exit": 0,
+        "tool_status": "passed",
+        "saved_job_state": "completed",
+        "accepted_chunks": 480,
+        "accepted_frames": 230400000,
+        "total_frames": 230400000,
+        "manifest_saved": true,
+        "native_stages_stopped": true,
+        "native_close_completed": true,
+        "playback_overlap_samples": 116,
+        "memory": {
+          "sample_rows": 312,
+          "gui_rows": 171,
+          "worker_rows": 141,
+          "gui_peak_working_bytes": 385871872,
+          "gui_peak_private_bytes": 421900288,
+          "worker_peak_working_bytes": 548093952,
+          "worker_peak_private_bytes": 1606062080,
+          "combined_peak_working_bytes": 933965824,
+          "combined_peak_private_bytes": 2010464256,
+          "round_definition": "Each GUI sample plus following child samples before the next GUI sample",
+          "asr_gui_private_first_fifth_median": 403279872.0,
+          "asr_gui_private_last_fifth_median": 405016576.0,
+          "no_general_leak_proof": true,
+          "asr_worker_private_first_fifth_median": 1581527040.0,
+          "asr_worker_private_last_fifth_median": 1597169664.0,
+          "asr_worker_working_first_fifth_median": 544206848.0,
+          "asr_worker_working_last_fifth_median": 484286464.0
+        },
+        "snapshot_path": "target\\windows-gpu-offline-long-run-20261023-04\\logs\\four-hour-natural\\after.json",
+        "snapshot_sha256": "0d2303c7fa821ecbfbb1897bd240869c08433cea65ddbea21b9f5de86caa14d6",
+        "execution_sha256": "2bc5e5f463c453023ef8ea1677601d0f3601206f1a458f2f2336ff93e9342ac4",
+        "course_completed": true,
+        "natural_audio_seconds": 14400
+      },
+      "astro-cancel": {
+        "request_id": "01a1686b-fcd5-7578-ba6f-96f17d738651",
+        "tool_actual_exit": 1,
+        "gui_actual_exit": 2,
+        "observer_exit": 0,
+        "tool_status": "failed",
+        "saved_job_state": "cancelled",
+        "accepted_chunks": 6,
+        "accepted_frames": 2880000,
+        "total_frames": 73722800,
+        "manifest_saved": false,
+        "native_stages_stopped": true,
+        "native_close_completed": true,
+        "playback_overlap_samples": 2,
+        "memory": {
+          "sample_rows": 38,
+          "gui_rows": 32,
+          "worker_rows": 4,
+          "gui_peak_working_bytes": 385024000,
+          "gui_peak_private_bytes": 403316736,
+          "worker_peak_working_bytes": 511930368,
+          "worker_peak_private_bytes": 1537925120,
+          "combined_peak_working_bytes": 896950272,
+          "combined_peak_private_bytes": 1941241856,
+          "round_definition": "Each GUI sample plus following child samples before the next GUI sample",
+          "asr_gui_private_first_fifth_median": 397004800,
+          "asr_gui_private_last_fifth_median": 403316736,
+          "no_general_leak_proof": true
+        },
+        "snapshot_path": "target\\windows-gpu-offline-long-run-20261023-04\\logs\\astro-cancel\\independent-closed-snapshot.json",
+        "snapshot_sha256": "0f9bfa11d4c68c9b4cfe074170734cce40397b015e914d3079b76d8c88ed8a38",
+        "execution_sha256": "7b153f9c6912134fa8f57db51d74b2ed5affcd797ffc2c9f87245420ce6f5b4e",
+        "independent_cancel_acceptance": true,
+        "original_tool_failure_preserved": true,
+        "tool_failure_cause": "certutil -hashfile rejects the legitimate empty decode.lock; independent standard SHA256 reads it successfully",
+        "empty_decode_lock_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "post_cancel_observations": [
+          {
+            "gui_pid": 14308,
+            "schema_version": 1,
+            "sampled_at_utc": "2026-10-23T11:01:24.7462644+00:00",
+            "private_bytes": 389955584,
+            "signal": "post_cancel_0s",
+            "working_bytes": 372367360,
+            "owned_worker_pids": []
+          },
+          {
+            "gui_pid": 14308,
+            "schema_version": 1,
+            "sampled_at_utc": "2026-10-23T11:01:30.0896423+00:00",
+            "private_bytes": 389914624,
+            "signal": "post_cancel_5s",
+            "working_bytes": 373428224,
+            "owned_worker_pids": []
+          },
+          {
+            "gui_pid": 14308,
+            "schema_version": 1,
+            "sampled_at_utc": "2026-10-23T11:01:39.7189701+00:00",
+            "private_bytes": 392536064,
+            "signal": "post_cancel_15s",
+            "working_bytes": 376180736,
+            "owned_worker_pids": []
+          },
+          {
+            "gui_pid": 14308,
+            "schema_version": 1,
+            "sampled_at_utc": "2026-10-23T11:01:55.3304255+00:00",
+            "private_bytes": 396730368,
+            "signal": "post_cancel_30s",
+            "working_bytes": 380112896,
+            "owned_worker_pids": []
+          }
+        ],
+        "worker_absent_at_all_four_times": true
+      }
+    },
+    "actual_exit": 0,
+    "new_model_runs": 0,
+    "formal_database_opened": false,
+    "installed": false,
+    "published": false,
+    "remaining_limitations": [
+      "Four-hour input is two distinct natural classroom prefixes, not one continuous class",
+      "No human ASR/course quality or TXT/CTC acceptance from this resource test",
+      "Five-minute wall-clock run across480 chunks is not a proof of all future leak-free operation",
+      "Original cancellation GUI tool remains failed; product-state/resource evidence independently accepted"
+    ]
+  },
+  "closed_database_checks": [
+    {
+      "label": "short-window94",
+      "integrity": [
+        "ok"
+      ],
+      "foreign_key_errors": 0
+    },
+    {
+      "label": "four-hour-natural",
+      "integrity": [
+        "ok"
+      ],
+      "foreign_key_errors": 0
+    },
+    {
+      "label": "astro-cancel",
+      "integrity": [
+        "ok"
+      ],
+      "foreign_key_errors": 0
+    }
+  ],
+  "resource_metric_interpretation": "Working set and private committed bytes are separate measurements. This run is not a general proof of zero leaks;400MB remains optimization only.",
+  "original_cancellation_tool_failure": {
+    "kept_failed": true,
+    "tool_actual_exit": 1,
+    "gui_deliberate_exit_code": 2,
+    "observer_actual_exit": 0,
+    "only_gui_error": "Close: Bad state: File SHA256 read failed",
+    "cause": "certutil -hashfile rejects legitimate empty decode.lock, independently readable with standard SHA256",
+    "independent_acceptance": "Cancelled persisted, all native stages stopped, six completed chunks retained; four real time samples contain no native worker; native owner closed and GUI exited without cleanup kill",
+    "no_model_rerun_for_checker_fix": true
+  },
+  "not_accepted_here": [
+    "Checkpoint21 natural TXT complete CTC quality",
+    "Checkpoint33 real TXT word and sentence playback",
+    "Checkpoint63 direct normal Shell close while GPU and real playback bookmark are still pending",
+    "Human ASR/course quality listening"
+  ],
+  "formal_data_modified": false,
+  "installed": false,
+  "published": false,
+  "progress_after": "62/65 =95.4%; published cloud baseline remains59/65"
+}

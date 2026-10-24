@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "checked_utc": "2026-10-24T05:01:04.0435573+10:00",
+  "release_id": 422205808,
+  "tag": "geek-preview-20261024-a7d2c85f",
+  "source_commit": "a7d2c85f91173690ed44e6c1ea183062352a9d40",
+  "url": "https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261024-a7d2c85f",
+  "is_draft": false,
+  "is_prerelease": true,
+  "published_at": "2026-10-23T19:00:49Z",
+  "all_assets_verified_with_github_server_sha256": true,
+  "assets": [
+    {
+      "name": "Linewise-geek-windows-x64-a7d2c85f.zip",
+      "bytes": 593847730,
+      "local_sha256": "75a9485df524b6f84ad65b1d3a1498b7c61097997eec03b84a1bfea1ecbb9c33",
+      "github_digest": "sha256:75a9485df524b6f84ad65b1d3a1498b7c61097997eec03b84a1bfea1ecbb9c33",
+      "state": "uploaded",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261024-a7d2c85f/Linewise-geek-windows-x64-a7d2c85f.zip"
+    },
+    {
+      "name": "Linewise-geek-windows-x64-a7d2c85f-setup.exe",
+      "bytes": 560432081,
+      "local_sha256": "2ddf94da461db95097db5fa7d2a16dd5c9e724b358637765d3cbd981c3723263",
+      "github_digest": "sha256:2ddf94da461db95097db5fa7d2a16dd5c9e724b358637765d3cbd981c3723263",
+      "state": "uploaded",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261024-a7d2c85f/Linewise-geek-windows-x64-a7d2c85f-setup.exe"
+    },
+    {
+      "name": "Linewise-geek-android-a7d2c85f.apk",
+      "bytes": 137975688,
+      "local_sha256": "549fafc6b794230d592dd10aa974ed56fe359b99ab012802e3d539f85957c5a7",
+      "github_digest": "sha256:549fafc6b794230d592dd10aa974ed56fe359b99ab012802e3d539f85957c5a7",
+      "state": "uploaded",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261024-a7d2c85f/Linewise-geek-android-a7d2c85f.apk"
+    },
+    {
+      "name": "SHA256SUMS-a7d2c85f.txt",
+      "bytes": 320,
+      "local_sha256": "6fd1ea7e29a2ffe8c5d9301fda37c4446a45171b48e532a51c7268008c550392",
+      "github_digest": "sha256:6fd1ea7e29a2ffe8c5d9301fda37c4446a45171b48e532a51c7268008c550392",
+      "state": "uploaded",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261024-a7d2c85f/SHA256SUMS-a7d2c85f.txt"
+    }
+  ],
+  "human_listening": false,
+  "notes_explicitly_record_pending_human_listening": true,
+  "overall_progress": "64/65",
+  "old_release_retained": true,
+  "tag_commit_verified": "a7d2c85f91173690ed44e6c1ea183062352a9d40",
+  "unchanged_master_verified": "f236f34f2570769d91c0c64a2fee533dfa1560c7",
+  "retained_old_release_verified": "https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261021-78c4d861",
+  "publication_authorization": "User explicitly requested uploading the not-yet-human-listened packages to GitHub Release"
+}

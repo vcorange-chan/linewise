@@ -82,8 +82,88 @@ int main(int argc, char **argv) {
         refuses([&] { next_chunk_session(11, 0, 16000); }); require(fixture::calls == 1);
         refuses([&] { next_chunk_session(11, 0, 16000); }); require(fixture::calls == 1);
         close_chunk_session(11); require(sessions.empty() && fixture::freed == 1); ++cases;
-        require(cases == 21);
-        std::cout << "NATIVE_SESSION_OK cases=21 models_run=0 registry_empty=true\n";
+        // The first inference completed, but its middle segment has no duration.
+        // Retain every original segment, including evidence after that segment.
+        // Rust owns acceptance/repair; a subsequent native request must not be
+        // rejected merely because the completed raw used failed_projection.
+        scenario = {}; scenario.zero_middle_on = 1; fixture::reset(scenario);
+        open(12, two, 16000, 1, 496000, 0);
+        const auto projected = next_chunk_session(12, 0, 480000);
+        save("session_projection_middle", projected);
+        require(projected.find("\"complete\":true") != std::string::npos &&
+            projected.find("\"failed_projection\":") != std::string::npos &&
+            projected.find("\"index\":1,\"t0_10ms\":10,\"t1_10ms\":10") != std::string::npos &&
+            projected.find("\"index\":2,\"t0_10ms\":20,\"t1_10ms\":30") != std::string::npos &&
+            projected.find("\"text_bytes_hex\":\"2068656c6c6f\"") != std::string::npos);
+        refuses([&] { next_chunk_session(12, 0, 480000); }); require(fixture::calls == 1);
+        fixture::scenario = {};
+        const auto after_projection = next_chunk_session(12, 480000, 496000);
+        save("session_projection_next", after_projection);
+        require(after_projection.find("\"segments\":[") != std::string::npos &&
+            after_projection.find("\"failed_projection\":") == std::string::npos && fixture::calls == 2 &&
+            fixture::loaded == 1 && fixture::freed == 0);
+        close_chunk_session(12); require(fixture::freed == 1 && sessions.empty()); ++cases;
+
+        // Invalid UTF8 remains exact hex, not a fabricated subtitle. Native
+        // completion does not grant Rust permission to accept this evidence.
+        scenario = {}; scenario.invalid_utf8_on = 1; fixture::reset(scenario);
+        open(13, two, 16000, 1, 496000, 0);
+        const auto invalid_utf8 = next_chunk_session(13, 0, 480000);
+        save("session_projection_invalid_utf8", invalid_utf8);
+        require(invalid_utf8.find("\"text_bytes_hex\":\"c328\"") != std::string::npos &&
+            invalid_utf8.find(std::string("\xC3\x28")) == std::string::npos);
+        fixture::scenario = {};
+        save("session_projection_after_invalid_utf8", next_chunk_session(13, 480000, 496000));
+        require(fixture::calls == 2); close_chunk_session(13); ++cases;
+
+        // Signed illegal engine ticks likewise remain raw for Rust to refuse.
+        scenario = {}; scenario.negative_segment_on = 1; fixture::reset(scenario);
+        open(14, two, 16000, 1, 496000, 0);
+        const auto negative = next_chunk_session(14, 0, 480000);
+        save("session_projection_negative_ticks", negative);
+        require(negative.find("\"index\":1,\"t0_10ms\":-1,\"t1_10ms\":10") != std::string::npos);
+        fixture::scenario = {};
+        save("session_projection_after_negative_ticks", next_chunk_session(14, 480000, 496000));
+        require(fixture::calls == 2); close_chunk_session(14); ++cases;
+
+        // Failure while retaining the raw cannot acknowledge the completed
+        // window: neither a duplicate nor a following request may infer again.
+        scenario = {}; scenario.zero_middle_on = 1; scenario.fail_projection_capture_on = 1;
+        fixture::reset(scenario); open(15, two, 16000, 1, 496000, 0);
+        refuses([&] { next_chunk_session(15, 0, 480000); }); require(fixture::calls == 1);
+        fixture::scenario = {};
+        refuses([&] { next_chunk_session(15, 0, 480000); });
+        refuses([&] { next_chunk_session(15, 480000, 496000); }); require(fixture::calls == 1);
+        close_chunk_session(15); require(sessions.empty() && fixture::freed == 1); ++cases;
+
+        scenario = {}; scenario.zero_middle_on = 1; scenario.cancel_after_full = 1;
+        fixture::reset(scenario); open(16, two, 16000, 1, 496000, 0);
+        fixture::cancelled = session_slot(16)->cancelled;
+        const auto late_projection = next_chunk_session(16, 0, 480000);
+        save("session_projection_late_cancel", late_projection);
+        require(late_projection.find("\"cancelled_after_completion\":true") != std::string::npos &&
+            late_projection.find("\"index\":2") != std::string::npos);
+        refuses([&] { next_chunk_session(16, 480000, 496000); }); require(fixture::calls == 1);
+        close_chunk_session(16); ++cases;
+
+        scenario = {}; scenario.fail_on = 1; fixture::reset(scenario);
+        open(17, two, 16000, 1, 496000, 0);
+        refuses([&] { next_chunk_session(17, 0, 480000); });
+        fixture::scenario = {};
+        refuses([&] { next_chunk_session(17, 0, 480000); });
+        refuses([&] { next_chunk_session(17, 480000, 496000); }); require(fixture::calls == 1);
+        close_chunk_session(17); ++cases;
+
+        scenario = {}; scenario.zero_middle_on = 1; scenario.abort_on = 1; scenario.abort_returns_zero = true;
+        fixture::reset(scenario); open(18, two, 16000, 1, 496000, 0);
+        fixture::cancelled = session_slot(18)->cancelled;
+        refuses([&] { next_chunk_session(18, 0, 480000); });
+        fixture::cancelled->store(false); fixture::scenario = {};
+        refuses([&] { next_chunk_session(18, 480000, 496000); }); require(fixture::calls == 1);
+        close_chunk_session(18); require(sessions.empty() && fixture::freed == 1); ++cases;
+
+        require(cases == 28);
+        std::cout << "NATIVE_SESSION_OK cases=28 models_run=0 registry_empty=true\n";
         return 0;
     } catch (const std::exception &error) { std::cerr << "NATIVE_SESSION_FAILED " << error.what() << '\n'; return 1; }
 }

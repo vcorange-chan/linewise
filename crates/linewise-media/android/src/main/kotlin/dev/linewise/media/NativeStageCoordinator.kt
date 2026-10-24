@@ -5,11 +5,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Private platform transport types; no business rules or subtitle parsing. */
 internal data class StageFile(val path: String, val sha256: String, val byteLen: Long)
+/** Policy is opaque Rust JSON; Kotlin only verifies the referenced input file. */
+internal data class StageAcoustic(val model: StageFile, val json: String)
 internal sealed class StageOperation {
     data class Decode(val source: StageFile) : StageOperation()
     data class Transcribe(val pcm: StageFile, val model: StageFile, val language: String) : StageOperation()
     data class Align(val pcm: StageFile, val model: StageFile, val language: String,
-                     val sentences: List<String>) : StageOperation()
+                     val sentences: List<String>, val acoustic: StageAcoustic? = null) : StageOperation()
 }
 internal data class StagePermit(val keyJson: String, val outputPath: String, val operation: StageOperation,
                                 val admissionGeneration: Long? = null)

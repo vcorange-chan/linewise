@@ -67,4 +67,30 @@ void main() {
       expect(failure.toString(), isNot(contains('key')));
     }
   });
+  test('GPU failure wording follows only exact Rust probe codes', () {
+    for (final code in [
+      'native.cuda_unavailable',
+      'native.cuda_worker_unsupported',
+      'native.cuda_worker_unavailable',
+      'native.cuda_probe_timeout',
+      'native.cuda_probe_failed',
+      'native.cuda_probe_io_failed',
+      'native.cuda_probe_response_invalid',
+    ]) {
+      final failure = MediaConfigurationFailure.fromNativeMessage(
+        '$code\n\nStack backtrace:\nprivate/model/key',
+      )!;
+      expect(failure.code, code);
+      expect(failure.message, contains('GPU'));
+      expect(failure.message, contains('设置'));
+      expect(failure.message, isNot(contains('private')));
+    }
+    for (final text in [
+      'GPU unavailable: private/model/key',
+      'failed: native.cuda_unavailable',
+      'native.cuda_unavailable\nprivate/model/key',
+    ]) {
+      expect(MediaConfigurationFailure.fromNativeMessage(text), isNull);
+    }
+  });
 }

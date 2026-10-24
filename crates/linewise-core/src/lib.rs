@@ -17,11 +17,13 @@
 
 #![forbid(unsafe_code)]
 
+pub mod acoustic_boundary;
 pub mod asr_chunks;
 pub mod basic_cleanup;
 pub mod cache;
 pub mod cachekey;
 pub mod consent;
+pub mod course_deletion;
 pub mod dispatch_audit;
 pub mod edit_script;
 pub mod execution;
@@ -34,6 +36,7 @@ pub mod linearize;
 pub mod lww;
 pub mod mute;
 pub mod native_stage;
+pub mod offline_sentences;
 pub mod parse;
 pub mod playback;
 pub mod playback_text;
@@ -43,6 +46,10 @@ pub mod processing_queue;
 pub mod resegment;
 pub mod scoring;
 pub mod segmentation;
+pub mod sentence_boundary_v2;
+pub mod sentence_timing_confirmation;
+pub mod sentence_timing_course;
+pub mod sentence_timing_review;
 pub mod study;
 pub mod subtitle;
 pub mod task;

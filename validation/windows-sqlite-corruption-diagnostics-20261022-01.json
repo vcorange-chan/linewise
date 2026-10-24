@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "scope": "Typed physical SQLite corruption diagnostic, not database recovery",
+  "changes": [
+    "Only DatabaseCorrupt/NotADatabase native error codes produce fixed internal storage.sqlite_corrupt marker",
+    "Only exact marker projects Manual/storage.database_corrupt; future-schema/other data errors retain prior behavior",
+    "Progress card gives local data recovery guidance, no provider configuration or automatic resend advice"
+  ],
+  "checks": {
+    "rust_actual_exit": 0,
+    "storage_durability": 3,
+    "bootstrap_projection": 5,
+    "flutter_progress": 22,
+    "flutter_failed": 0,
+    "dart_analyze_issues": 0,
+    "storage_corruption": 4,
+    "storage_all_targets_clippy": 0,
+    "bootstrap_all_targets_clippy": 0
+  },
+  "rust_execution": "target/windows-sqlite-corruption-diagnostics-20261022-01/execution.json",
+  "flutter_log": "target/windows-sqlite-corruption-diagnostics-20261022-01/flutter-progress.log",
+  "analysis_log": "target/windows-sqlite-corruption-diagnostics-20261022-01/dart-analysis.log",
+  "schema_changed": false,
+  "dependency_upgraded": false,
+  "production_database_repaired": false,
+  "installed": false,
+  "published": false,
+  "remaining": [
+    "Current installed corrupted data remains preserved and unrepaired",
+    "Root cause of missing pages unknown; old SQLite WAL-reset exposure is a separate upgrade concern",
+    "No original request replay or new external request"
+  ]
+}

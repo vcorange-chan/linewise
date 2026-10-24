@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "status": "tool_fix_static_checks_passed_device_rerun_pending",
+  "created_utc": "2026-10-23T17:55:42.507842+00:00",
+  "scope": "Android developer private course-management root guard only; production path_provider and formal user data unchanged",
+  "source_base_commit": "b191396a7f4ad113efb5f4c61b8ff0def5edaf59",
+  "original_entry_sha256": "7afc61478fa618058af5f03acab542689be5ed78c07781492c83b2e624d45da4",
+  "entry": {
+    "path": "apps/linewise_app/tool/course_management_native_validation.dart",
+    "bytes": 31736,
+    "sha256": "26b43a41423e412168cca5fd0154c57ab274821bf3267f02f187c9a5069e06e3"
+  },
+  "change": "Resolve both existing app support/target and requested.parent, then require exact normalized equality; retain existing target and non-symlink/private-root restrictions.",
+  "observed_failure": {
+    "pid": 7707,
+    "exception": "Bad state: Android proof root must belong to this app support directory",
+    "stage": "before Rust/HTTP/SQLite initialization and before tool watchdog",
+    "first_attempt03": {
+      "path": "target/android-course-management-20261024-01/attempt-03/first-execution.json",
+      "bytes": 694,
+      "sha256": "9842245887deb7b088f0c78254bf24397f7dda4551fe5be33586f3f34287ad22"
+    },
+    "startup_log": {
+      "path": "target/android-course-management-20261024-01/attempt-03/first-target-logcat.log",
+      "bytes": 130,
+      "sha256": "498f6712123f3e9965cad114aad4f02703ae2a6b004963f26d41fb9ff872a8be"
+    },
+    "readlink_observation": {
+      "path": "target/android-course-management-20261024-01/android-path-alias-observation.json",
+      "bytes": 1297,
+      "sha256": "efdbe07f4b91ce1234d35334881ab5b4d30141d2bc59cce8d28ee10294025ba7"
+    },
+    "cleanup": {
+      "path": "target/android-course-management-20261024-01/failed-private-process-cleanup.json",
+      "bytes": 109200,
+      "sha256": "f290080fd062cf2e5d57d6cbb75e62505434d4ee4388589b9cd9675f34825f97"
+    },
+    "cleanup_is_successful_workspace_close": false
+  },
+  "validation": {
+    "format_exit": 0,
+    "strict_analysis": {
+      "path": "target/android-course-management-20261024-01/root-guard-analyze-01.log",
+      "bytes": 73,
+      "sha256": "61625ca88cd05b971ee908b0ffd2381efc47e642dd6f6966d606d4f6a82598fa"
+    },
+    "strict_analysis_exit": {
+      "path": "target/android-course-management-20261024-01/root-guard-analyze-exit-01.json",
+      "bytes": 68,
+      "sha256": "d105ac5718645c03d1f8eaaf2390ca864f30c9f0d0c051ce4071aac14f270a07"
+    }
+  },
+  "limitations": [
+    "No successful Android first/reopen run established by this receipt.",
+    "Canonical directory identity must still be checked by actual rebuilt Android tool.",
+    "Current installed developer entry must be restored to normal main after private tests.",
+    "No model, external business API, formal SQLite, settings or credentials accessed."
+  ]
+}

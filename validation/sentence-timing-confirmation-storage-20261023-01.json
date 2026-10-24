@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-23",
+  "baseline_commit": "9efa2530a90fb76f30997a5ea54a397781ea38e3",
+  "status": "confirmation_core_storage_verified_app_ui_audition_still_in_progress",
+  "scope": "Independent integration branch; only private test databases; released package/formal data unchanged",
+  "storage_schema": 21,
+  "implementation": {
+    "confirmation_recipe": "sentence-timing-confirmation-v1",
+    "record": "exact command UUID, source UUID, report hash, PCM container hash, sentence-array hash, review recipe, sentence index/range, accept/reject, listening declaration, timestamp",
+    "accept": "requires explicit listened=true and eligible exact candidate; never verifies word timing",
+    "reject": "may have listened=false; cannot be presented as listened acceptance",
+    "history": "append-only in storage sequence order; later explicit new UUID can change choice; latest fold only same complete binding",
+    "immutable_receipt": "same UUID same input returns exact permanent original result, changed input conflicts",
+    "ttl": "permanent confirmation receipt checked before generic 24h TTL; generic/file/processing reuse cannot seize confirmed UUID",
+    "atomicity": "confirmation row and global completed idempotency receipt in one SQLite transaction; failure leaves no half record",
+    "migration": "0021 only adds table/index; preserves prior raw, commands, reading drafts and outcomes; future schema rejected",
+    "no_material_raw_choice_or_strict_changes": true
+  },
+  "checks": {
+    "unique_core_cases_passed": 8,
+    "unique_storage_cases_passed": 54,
+    "storage_target_counts": [
+      4,
+      14,
+      5,
+      24,
+      5,
+      2
+    ],
+    "core": {
+      "command": "cargo test --offline --locked -j1 -p linewise-core --lib sentence_timing_confirmation::tests",
+      "started_utc": "2026-10-23T13:21:39.2805980Z",
+      "finished_utc": "2026-10-23T13:21:50.1641572Z",
+      "actual_exit": 0
+    },
+    "storage": {
+      "command": "cargo test --offline --locked -j1 -p linewise-storage --test sentence_timing_confirmations --test text_memory_upgrade --test native_stage --test processing_queue --test file_commands --test processing_context",
+      "started_utc": "2026-10-23T13:22:02.4267820Z",
+      "finished_utc": "2026-10-23T13:22:35.8441825Z",
+      "actual_exit": 0
+    },
+    "strict": {
+      "command": "cargo clippy --offline --locked -j1 -p linewise-storage --all-targets -- -D warnings",
+      "started_utc": "2026-10-23T13:23:29.3625635Z",
+      "finished_utc": "2026-10-23T13:23:39.1086958Z",
+      "actual_exit": 0
+    }
+  },
+  "source_sha256": {
+    "crates/linewise-core/src/lib.rs": "329a8a4a9648fe64fee5e2ff5a5517da565c81b7c5bcf5eaf18e52d0fe9f1930",
+    "crates/linewise-core/src/ports.rs": "05f634625aa21d0c12410e24c78de954814fab63f820f3ed5c6c34b608fc3c4a",
+    "crates/linewise-core/src/sentence_timing_confirmation.rs": "cf86f9430eb8d75ddbd3a42cab7093dd6b2c7f1bce0f2b4a943c2531c9fb88a1",
+    "crates/linewise-storage/migrations/0021.sql": "c959472cb601bf5efd0c8a4896e82d2f0c3364cc77dadf74771a9db8b83ce9ee",
+    "crates/linewise-storage/src/file_commands.rs": "f8766ea6089cead2c2551951e4a05f211002cb6b19b7230ee8a7149adba03026",
+    "crates/linewise-storage/src/sqlite.rs": "a7d4f0a8bfe15e0c04141c2c2ea72e8d297e99b63ed90ceb0386b91c9cbc4486",
+    "crates/linewise-storage/src/sentence_timing_confirmations.rs": "0a7b42365949f9775b61df86049103c773086450e78de210e109a878bf4cd173",
+    "crates/linewise-storage/tests/native_stage.rs": "3b20cdbb0ec21c62f3bf791110b3297ccc1566aac4ba3335ed7cdb6bd29801fb",
+    "crates/linewise-storage/tests/processing_queue.rs": "2a00b87914b38d696c2d77c77c46dc350c61d0d852d3c2c16d5b51a32c9f0733",
+    "crates/linewise-storage/tests/text_memory_upgrade.rs": "f2904dc577280968e3b8096abb6fa1956853d478c371a81d789dd79d2b49bda7",
+    "crates/linewise-storage/tests/sentence_timing_confirmations.rs": "16cd1abb9cb337b1a726805523812d28db4fdbd86cac460df18e7fb7ee3cbf3d"
+  },
+  "preserved_failure": {
+    "receipt": "target/sentence-confirmation-validation-20261023-01/storage-strict-first.execution.json",
+    "actual_exit": 101,
+    "reason": "core equivalent nested if style; collapsed condition only, final strict0; passed semantic tests not repeated"
+  },
+  "boundaries": {
+    "model_inference": false,
+    "http_requests": 0,
+    "sdk_execution": false,
+    "formal_database_access": false,
+    "actual_human_listening": false,
+    "app_and_ui_completion_claimed": false,
+    "course_derivation_implemented": false,
+    "progress": "63/65 unchanged; #21 and #33 open"
+  }
+}

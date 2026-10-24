@@ -38,6 +38,7 @@ fn result(
     id: &str,
     fingerprint: &str,
 ) -> Result<Option<Vec<u8>>, StorageError> {
+    super::job_purge::assert_not_deleted(connection, id)?;
     let old: Option<(String, Vec<u8>)> = connection
         .query_row(
             "SELECT fingerprint,result FROM learning_results WHERE event_id=?1",
@@ -83,6 +84,7 @@ impl LearningRepo for SqliteStores {
     ) -> Result<linewise_core::playback::PlaybackBookmark, StorageError> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
+        super::job_purge::assert_not_deleted(&tx, request_id)?;
         let envelope: Option<(String, Option<Vec<u8>>)> = tx
             .query_row(
                 "SELECT fingerprint,result FROM idempotency_keys WHERE key=?1",
@@ -119,8 +121,27 @@ impl LearningRepo for SqliteStores {
             ));
         }
         let sentence: linewise_core::Sentence = serde_json::from_str(&sentence).map_err(corrupt)?;
-        if next.position_ms < sentence.start_ms
-            || next.position_ms > sentence.end_ms
+        let media: Option<String> = tx
+            .query_row(
+                "SELECT json FROM material_media WHERE material_id=?1",
+                [&material_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        let media: Option<linewise_core::execution::MediaAssets> = media
+            .map(|json| serde_json::from_str(&json).map_err(corrupt))
+            .transpose()?;
+        let evidence = linewise_core::acoustic_boundary::TimeRange {
+            start_ms: sentence.start_ms,
+            end_ms: sentence.end_ms,
+        };
+        let range = media
+            .as_ref()
+            .and_then(|assets| assets.acoustic_boundaries.as_ref())
+            .map_or(evidence, |boundaries| boundaries.playback_for(evidence));
+        if next.position_ms < range.start_ms
+            || next.position_ms > range.end_ms
             || !(0..=253_402_214_400_000).contains(&next.updated_at)
         {
             return Err(corrupt("invalid bookmark position or clock"));

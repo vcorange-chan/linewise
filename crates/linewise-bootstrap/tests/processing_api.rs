@@ -9,6 +9,9 @@ use std::sync::{
     Arc,
 };
 fn runtime() -> ProcessingRuntime {
+    runtime_with_path().0
+}
+fn runtime_with_path() -> (ProcessingRuntime, std::path::PathBuf) {
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let root = std::env::temp_dir().join(format!(
         "linewise-queue-api-{}-{}-{}",
@@ -20,13 +23,13 @@ fn runtime() -> ProcessingRuntime {
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&root).unwrap();
-    ProcessingRuntime::start(
-        assemble(
-            defaults::sqlite(root.join("state.sqlite"), Arc::new(UnconfiguredProvider)).unwrap(),
-        ),
+    let database = root.join("state.sqlite");
+    let runtime = ProcessingRuntime::start(
+        assemble(defaults::sqlite(&database, Arc::new(UnconfiguredProvider)).unwrap()),
         "api-fixture".into(),
     )
-    .unwrap()
+    .unwrap();
+    (runtime, database)
 }
 #[test]
 fn shared_queue_transport_replays_result_without_echoing_input_payload() {
@@ -181,7 +184,7 @@ fn every_queue_response_projects_shared_allowed_actions_and_resume_keeps_origina
 
 #[test]
 fn named_admission_and_metadata_commands_share_course_title_without_dispatch_or_identity_change() {
-    let mut runtime = runtime();
+    let (mut runtime, database) = runtime_with_path();
     let handle = runtime.handle();
     let key = "019a0000-0000-7000-8000-000000000905";
     let invoke = |value: Value| -> Value {
@@ -222,7 +225,7 @@ fn named_admission_and_metadata_commands_share_course_title_without_dispatch_or_
     assert_eq!(ack, json!({"material_id":id,"display_name":"课程名称"}));
     assert_eq!(
         invoke(json!({"queue_get":{"request_id":key}}))["display_name"],
-        "课程名称"
+        "听力 🎧"
     );
     let invalid = processing_api::command(
         &handle,
@@ -231,22 +234,64 @@ fn named_admission_and_metadata_commands_share_course_title_without_dispatch_or_
     assert!(invalid
         .unwrap_err()
         .contains("metadata.invalid_display_name"));
-    assert_eq!(
-        invoke(json!({"queue_delete":{"request_id":key,"expected_revision":done.revision}})),
-        json!({"request_id":key,"hidden":true})
-    );
+    assert_eq!(handle.get(key).unwrap().unwrap().command, frozen);
+    let removed =
+        invoke(json!({"queue_delete":{"request_id":key,"expected_revision":done.revision}}));
+    assert_eq!(removed["request_id"], key);
+    assert_eq!(removed["deleted"], true);
+    assert_eq!(removed["cleanup_pending"], 0);
     assert!(invoke(json!({"queue_snapshot":{}}))["jobs"]
         .as_array()
         .unwrap()
         .is_empty());
-    let replay = invoke(request);
-    assert_eq!(replay["hidden"], true);
-    assert_eq!(replay["display_name"], "课程名称");
-    assert_eq!(handle.get(key).unwrap().unwrap().command, frozen);
-    assert_eq!(handle.get(key).unwrap().unwrap().revision, done.revision);
+    assert!(handle.get(key).unwrap().is_none());
+    assert!(processing_api::command(&handle, &request.to_string())
+        .unwrap_err()
+        .contains("job_deleted"));
+    let repeated =
+        invoke(json!({"queue_delete":{"request_id":key,"expected_revision":done.revision}}));
+    assert_eq!(repeated["deleted"], true);
+    let sql = rusqlite::Connection::open(&database).unwrap();
+    for table in [
+        "processing_jobs",
+        "processing_job_metadata",
+        "processing_commands",
+        "file_commands",
+        "idempotency_keys",
+    ] {
+        let column = if table == "idempotency_keys" {
+            "key"
+        } else {
+            "request_id"
+        };
+        let count: i64 = sql
+            .query_row(
+                &format!("SELECT COUNT(*) FROM {table} WHERE {column}=?1"),
+                [key],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 0, "deleted task must not remain in {table}");
+    }
+    drop(sql);
     assert_eq!(held.library().unwrap().len(), 1);
     drop(held);
     runtime.shutdown().unwrap();
+    let mut reopened = ProcessingRuntime::start(
+        assemble(defaults::sqlite(&database, Arc::new(UnconfiguredProvider)).unwrap()),
+        "deleted-reopen".into(),
+    )
+    .unwrap();
+    let handle = reopened.handle();
+    assert!(handle.get(key).unwrap().is_none());
+    assert!(processing_api::command(&handle, &request.to_string())
+        .unwrap_err()
+        .contains("job_deleted"));
+    let app = futures::executor::block_on(handle.lock_app()).unwrap();
+    assert_eq!(app.library().unwrap().len(), 1);
+    assert_eq!(app.course(&id).unwrap().display_name, "课程名称");
+    drop(app);
+    reopened.shutdown().unwrap();
 }
 
 #[test]
@@ -297,5 +342,129 @@ fn snapshot_names_blocking_original_job_without_dispatching_queued_follower() {
     assert_eq!(snapshot["queue_depth"], 0);
     assert_eq!(snapshot.get("blocked_by"), Some(&Value::Null));
     assert_eq!(handle.get(head).unwrap().unwrap().revision, paused.revision);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn completed_get_does_not_read_an_unrelated_corrupt_failure_or_rewrite_receipt() {
+    let (mut runtime, database) = runtime_with_path();
+    let handle = runtime.handle();
+    let completed_key = "019a0000-0000-7000-8000-000000000921";
+    let unrelated_key = "019a0000-0000-7000-8000-000000000922";
+    let invoke = |value: Value| -> Value {
+        serde_json::from_str(
+            &processing_api::command(&handle, &value.to_string())
+                .unwrap()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    invoke(json!({"queue_submit": {
+        "command":{"text":{"request":{
+            "idempotency_key":completed_key,
+            "source":b"A usable retained reading lesson.".to_vec(),
+            "language":"en", "audio_path":null, "audio_hash":null,
+            "audio_duration_ms":null
+        }}},
+        "now_ms":100
+    }}));
+    let completed = futures::executor::block_on(handle.wait(completed_key)).unwrap();
+    assert_eq!(completed.state, linewise_core::TaskLifecycle::Completed);
+    let original_get = invoke(json!({"queue_get":{"request_id":completed_key}}));
+    let original_result = completed.result.clone().unwrap();
+    assert_eq!(
+        original_get["result"],
+        serde_json::from_slice::<Value>(&original_result).unwrap()
+    );
+    assert!(original_get.get("completion_notice").is_none());
+
+    invoke(json!({"queue_submit":{
+        "command":{"subtitle":{"request":{
+            "idempotency_key":unrelated_key,
+            "source":b"1\n00:00:00,000 --> 00:00:01,000\nUnconfigured fixture.\n".to_vec(),
+            "format":"srt", "language":"en", "media_duration_ms":null
+        }}},
+        "now_ms":101
+    }}));
+    let unrelated = futures::executor::block_on(handle.wait(unrelated_key)).unwrap();
+    assert!(matches!(
+        unrelated.state,
+        linewise_core::TaskLifecycle::NeedsManual | linewise_core::TaskLifecycle::AwaitingRetry
+    ));
+    let sql = rusqlite::Connection::open(&database).unwrap();
+    let original_business: Vec<u8> = sql
+        .query_row(
+            "SELECT result FROM processing_commands WHERE request_id=?1",
+            [completed_key],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(original_business, original_result);
+    sql.execute(
+        "UPDATE processing_jobs SET failure=?1 WHERE request_id=?2",
+        rusqlite::params![
+            b"{PRIVATE-UNRELATED-BROKEN-FAILURE".as_slice(),
+            unrelated_key
+        ],
+    )
+    .unwrap();
+    // The existing list remains strict about broken job metadata. Reading a
+    // completed result must not depend on decoding another job's failure.
+    assert!(processing_api::command(&handle, r#"{"queue_snapshot":{}}"#).is_err());
+    let get_after = invoke(json!({"queue_get":{"request_id":completed_key}}));
+    assert_eq!(get_after, original_get);
+    let after = handle.get(completed_key).unwrap().unwrap();
+    assert_eq!(after, completed);
+    assert_eq!(after.result.unwrap(), original_result);
+    let business_after: Vec<u8> = sql
+        .query_row(
+            "SELECT result FROM processing_commands WHERE request_id=?1",
+            [completed_key],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(business_after, original_business);
+    drop(sql);
+    runtime.shutdown().unwrap();
+}
+
+#[test]
+fn default_filename_metadata_allocates_unique_names_but_replays_original_assignment() {
+    let mut runtime = runtime();
+    let handle = runtime.handle();
+    let app = handle.app();
+    let held = futures::executor::block_on(app.lock());
+    let request = |number: u32| {
+        json!({"queue_submit":{
+        "command":{"text":{"request":{
+            "idempotency_key":format!("019a0000-0000-7000-8000-{number:012}"),
+            "source":b"Local reading text.".to_vec(),"language":"en",
+            "audio_path":null,"audio_hash":null,"audio_duration_ms":null}}},
+        "now_ms":100,"default_display_name":"Lecture.mp4"}})
+    };
+    let invoke = |value: Value| -> Value {
+        serde_json::from_str(
+            &processing_api::command(&handle, &value.to_string())
+                .unwrap()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    let first = invoke(request(950));
+    let second = invoke(request(951));
+    let third = invoke(request(952));
+    assert_eq!(first["display_name"], "Lecture.mp4");
+    assert_eq!(second["display_name"], "Lecture1.mp4");
+    assert_eq!(third["display_name"], "Lecture2.mp4");
+    let mut retry = request(951);
+    retry["queue_submit"]["default_display_name"] = "Changed during retry.mp4".into();
+    let replay = invoke(retry);
+    assert_eq!(replay["request_id"], second["request_id"]);
+    assert_eq!(replay["display_name"], second["display_name"]);
+    let mut conflicting = request(953);
+    conflicting["queue_submit"]["display_name"] = "Custom".into();
+    assert!(processing_api::command(&handle, &conflicting.to_string()).is_err());
+    assert_eq!(handle.overview().unwrap().jobs.len(), 3);
+    drop(held);
     runtime.shutdown().unwrap();
 }

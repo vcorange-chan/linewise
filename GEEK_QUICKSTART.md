@@ -1,32 +1,6 @@
 # OMP 极客版：安装与首次制课
 
-当前发布范围是云制课、媒体学习、文字/语音听写和复习；Windows、Android 共用 Rust 业务，极客版直接连接用户配置的第三方服务，无需 OMP 服务端。已安装的d98版本曾在两端保留资料更新；本机两端当前均已保留资料更新到78c4d861；Windows日志导出/重开通过，Android日志查看通过、SAF导出待补验，下文保留此前安装记录。实际进度见 [进度](PROGRESS.md)，既有安装证据见 [两端实际更新记录](validation/d98-data-preserving-install-20261020-01.json)。本机模型与原生 TXT 强制对齐仍在独立分支，不阻挡本轮使用，也不把设置入口可见当作模型验收通过。
-
-## 最新可用补丁（78c4d861：两端已保数据更新）
-
-GitHub下载：[预发布页面](https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261021-78c4d861)（当前私有仓库，需有访问权限）；页面包含Windows安装器、便携ZIP、Android APK与SHA256SUMS.txt。下方本机链接保留供本机使用。
-
-Windows：[安装程序](C:/Users/1/Documents/OMP/releases/geek-20261021-78c4d861/OMP-geek-windows-x64-78c4d861-setup.exe)／[便携ZIP](C:/Users/1/Documents/OMP/releases/geek-20261021-78c4d861/OMP-geek-windows-x64-78c4d861.zip)；Android：[APK](C:/Users/1/Documents/OMP/releases/geek-20261021-78c4d861/OMP-geek-android-78c4d861.apk)。
-
-本补丁新增本机运行日志，入口为「设置→数据与隐私→查看运行日志／导出运行日志」；无语音结束为普通提示且保留输入。99个不同相关用例、最终全app分析及两端包检查通过。Windows随后已保数据安装并实际通过日志查看、原生导出、正常OS退出0及冷重开日志留存；Android也已保数据更新、普通COLD启动及日志查看通过，SAF导出/返回App未签收；实际仍在系统保存窗口，待后续补验。详见[交付证据](validation/client-runtime-log-release-78c4d861-20261021-01.json)。旧3cfe包与下列已验安装保留。
-
-## 上一诊断补丁（3cfe6db0，保留）
-
-Windows：[安装程序](C:/Users/1/Documents/OMP/releases/geek-20261021-3cfe6db0/OMP-geek-windows-x64-3cfe6db0-setup.exe)／[便携ZIP](C:/Users/1/Documents/OMP/releases/geek-20261021-3cfe6db0/OMP-geek-windows-x64-3cfe6db0.zip)；Android：[APK](C:/Users/1/Documents/OMP/releases/geek-20261021-3cfe6db0/OMP-geek-android-3cfe6db0.apk)。
-
-本补丁增加固定故障诊断码与关闭失败时的已观察诊断保留；85项相关回归和新包实际DLL桥接1项通过，两端包组件已核验。本批没有安装或新人工试听，也没有复现旧卡死根因；原已验安装状态列在下一节。详见[交付证据](validation/runtime-diagnostic-release-3cfe6db0-20261021-01.json)。该包不含上方78c4d861新增的本机日志；完整商业壳仍不在本轮范围。
-
-## 此前已验安装补丁（保留历史）
-
-| 用途 | 当前补丁文件 |
-|---|---|
-| Windows 推荐安装包 | [afb09ebf 安装程序](C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf/OMP-geek-windows-x64-afb09ebf-setup.exe) |
-| Android 更新包 | [fe097aa4 APK](C:/Users/1/Documents/OMP/releases/geek-20261020-fe097aa4/OMP-geek-android-fe097aa4.apk) |
-| Windows 便携包 | [afb09ebf ZIP](C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf/OMP-geek-windows-x64-afb09ebf.zip) |
-
-Windows 包加入了程序主动退出崩溃修复；两端补丁包含豆包文件词时间的空白占位兼容。两端已按本轮更新记录安装到上述版本，无需因本轮文档补正再次安装。以后更新时先正常关闭OMP，再沿原目录覆盖安装；Android不要清除应用数据。包已生成与设备已更新仍分别记录。
-
-Windows 完整客户端的合成大音频上传、播放并行、取消及冷重开已补验；这不是四小时自然语音识别质量验收。详情见 [Windows 补丁交付](validation/windows-exit-patch-afb09ebf-delivery-20261021-01.json)、[Android 沿用补丁](validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json) 和 [当前剩余工作](validation/releases/remaining-current.md)。
+当前发布范围是云制课、媒体学习、文字/语音听写和复习；Windows、Android 共用 Rust 业务，极客版直接连接用户配置的第三方服务，无需 OMP 服务端。最新d98补丁已在两端保留资料更新，见 [进度](PROGRESS.md) 和 [两端实际更新记录](validation/d98-data-preserving-install-20261020-01.json)。本机模型与原生 TXT 强制对齐仍在独立分支，不阻挡本轮使用，也不把设置入口可见当作模型验收通过。
 
 ## 安装与更新
 
@@ -82,10 +56,6 @@ Android 使用 App 的系统媒体解码能力，不需要查找 FFmpeg、FFprob
 
 任务绑定受理时的输入及服务身份。修改服务后，旧任务可能要求明确处理，不通过偷偷切换供应商或反复新建请求绕过恢复规则。
 
-如果提示「处理引擎已停止」，按提示正常关闭并重新打开。若出现「关闭尚未完成」，保留错误信息并使用「重试关闭」；重开后查看原任务允许的操作，不必反复新建课程。该恢复路径已用受控存储故障验证，旧整窗卡死根因仍在追踪。
-
 ## 当前验收边界
 
 当前固定进度仍按 PROGRESS.md 的 65 项记录；补丁安装、受控本机协议测试、真实供应商调用和人工试听分别留证。本机离线、原生 TXT 对齐及部分长素材/完整流程项目仍未签收，不能用候选包生成或模拟成功代替。
-
-本轮更新证据：[Android 保留资料更新](validation/android-fe097aa4-data-preserving-update-20261021-01.json)、[Windows 已装组件及旧课重开](validation/windows-afb09ebf-installed-reopen-20261021-01.json)。Windows 经正常桌面入口打开能看到两份原课程；工具直接启动的空目录差异另记，不据此认定资料丢失。用户已确认新版声音正常、句末自然停住、听写输入文字保留。

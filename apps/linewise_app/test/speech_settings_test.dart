@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/pages/settings_page.dart';
+import 'package:linewise_app/src/pages/import_page.dart';
+import 'package:linewise_app/src/shell/nav_model.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/ui.dart';
@@ -183,6 +185,7 @@ void main() {
     'removing a selected speech service detaches fields and clears its route',
     (tester) async {
       final controller = _Controller(_CatalogApi());
+      controller.preferences['windows_gpu_offline_v1'] = true;
       await _show(tester, controller);
       final card = _key('speech-profile-file');
       await tester.ensureVisible(card);
@@ -198,6 +201,9 @@ void main() {
       final speech = controller.saved!['speech'] as Map;
       expect((speech['profiles'] as List).map((p) => p['id']), ['live']);
       expect(speech['routes']['file_asr'], {'kind': 'local_whisper'});
+      if (Platform.isWindows) {
+        expect(controller.savedPreferences!['windows_gpu_offline_v1'], isFalse);
+      }
       expect(speech['routes']['dictation_asr'], {
         'kind': 'cloud',
         'profile_id': 'live',
@@ -362,4 +368,153 @@ void main() {
       );
     },
   );
+  testWidgets(
+    'Windows local route requires explicit GPU offline confirmation and cloud clears it',
+    (tester) async {
+      final controller = _Controller(_CatalogApi());
+      (controller.serviceConfig['speech'] as Map)['routes']['file_asr'] = {
+        'kind': 'local_whisper',
+      };
+      await _show(tester, controller);
+      final confirm = _key('windows-gpu-offline-confirm');
+      expect(tester.widget<CheckboxListTile>(confirm).value, isFalse);
+      expect(find.textContaining('不翻译，保留原文原声'), findsOneWidget);
+      await tester.ensureVisible(confirm);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(tester.widget<CheckboxListTile>(confirm).value, isTrue);
+      final field = find.descendant(
+        of: _key('speech-route-file_asr'),
+        matching: find.byType(DropdownButton<String>),
+      );
+      tester.widget<DropdownButton<String>>(field).onChanged!('profile:file');
+      await tester.pumpAndSettle();
+      expect(confirm, findsNothing);
+      await tester.ensureVisible(_key('save-settings'));
+      await tester.tap(_key('save-settings'));
+      await tester.pumpAndSettle();
+      expect(controller.saved!['speech']['routes']['file_asr'], {
+        'kind': 'cloud',
+        'profile_id': 'file',
+      });
+      expect(controller.savedPreferences!['windows_gpu_offline_v1'], isFalse);
+      tester.widget<DropdownButton<String>>(field).onChanged!('__local__');
+      await tester.pumpAndSettle();
+      expect(tester.widget<CheckboxListTile>(confirm).value, isFalse);
+      await tester.ensureVisible(confirm);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('save-settings'));
+      await tester.tap(_key('save-settings'));
+      await tester.pumpAndSettle();
+      expect(controller.savedPreferences!['windows_gpu_offline_v1'], isTrue);
+      expect(controller.saved!['speech']['routes']['file_asr'], {
+        'kind': 'local_whisper',
+      });
+      expect((controller.api as _CatalogApi).configureCalls, 0);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  testWidgets(
+    'Windows offline import shows the selected mode and settings link without starting work',
+    (tester) async {
+      final api = _CatalogApi();
+      final controller = _Controller(api);
+      (controller.serviceConfig['speech'] as Map)['routes']['file_asr'] = {
+        'kind': 'local_whisper',
+      };
+      controller.preferences['windows_gpu_offline_v1'] = true;
+      final nav = ShellNav();
+      addTearDown(controller.dispose);
+      addTearDown(nav.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: WorkspaceScope(
+              notifier: controller,
+              child: ImportPage(nav: nav),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('GPU 英文离线 · 不翻译 · 保留原文原声'), findsOneWidget);
+      expect(find.text('尚未导入本地语音识别模型，请先到设置导入并保存。'), findsOneWidget);
+      final settings = _key('audio-import-settings');
+      await tester.ensureVisible(settings);
+      await tester.tap(settings);
+      await tester.pumpAndSettle();
+      expect(nav.current, ShellPageId.settings);
+      expect(api.configureCalls, 0);
+      expect(api.catalogCalls, 0);
+      expect(controller.lastSubmittedJobId, isNull);
+    },
+    skip: !Platform.isWindows,
+  );
+
+  testWidgets('GPU ASR and text service policy save and reopen independently', (
+    tester,
+  ) async {
+    final controller = _Controller(_CatalogApi());
+    (controller.serviceConfig['speech'] as Map)['routes']['file_asr'] = {
+      'kind': 'local_whisper',
+    };
+    controller.preferences['windows_gpu_offline_v1'] = true;
+    await _show(tester, controller);
+    final field = find.descendant(
+      of: _key('windows-local-text-policy'),
+      matching: find.byType(DropdownButton<String>),
+    );
+    expect(tester.widget<DropdownButton<String>>(field).value, 'original');
+    tester.widget<DropdownButton<String>>(field).onChanged!('services');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<CheckboxListTile>(_key('windows-gpu-offline-confirm'))
+          .value,
+      isTrue,
+    );
+    await tester.ensureVisible(_key('save-settings'));
+    await tester.tap(_key('save-settings'));
+    await tester.pumpAndSettle();
+    expect(controller.savedPreferences!['windows_gpu_offline_v1'], isTrue);
+    expect(
+      controller.savedPreferences!['windows_local_text_services_v1'],
+      isTrue,
+    );
+    expect(controller.saved!['routes']['group_fragments'], 'chat');
+    expect(controller.saved!['speech']['routes']['file_asr'], {
+      'kind': 'local_whisper',
+    });
+    final restored = _Controller(_CatalogApi())
+      ..preferences = Map.from(controller.savedPreferences!)
+      ..serviceConfig = Map.from(controller.saved!);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _show(tester, restored);
+    final restoredField = find.descendant(
+      of: _key('windows-local-text-policy'),
+      matching: find.byType(DropdownButton<String>),
+    );
+    expect(
+      tester.widget<DropdownButton<String>>(restoredField).value,
+      'services',
+    );
+    expect(
+      tester
+          .widget<CheckboxListTile>(_key('windows-gpu-offline-confirm'))
+          .value,
+      isTrue,
+    );
+    expect((restored.api as _CatalogApi).configureCalls, 0);
+    tester.view.physicalSize = const Size(430, 900);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      _key('windows-local-text-policy'),
+      280,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 40,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  }, skip: !Platform.isWindows);
 }

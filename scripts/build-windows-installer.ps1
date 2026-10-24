@@ -1,4 +1,4 @@
-﻿# Compile an already validated Windows payload; never installs or launches it.
+# Compile an already validated Windows payload; never installs or launches it.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$PayloadDir,
@@ -23,12 +23,12 @@ foreach ($relative in @($AppExecutable, 'omp-setup.exe',
     }
 }
 if (!$ProductName) {
-    $ProductName = if ($ProductFlavor -eq 'Geek') { 'OMP 极客版' } else { 'OMP' }
+    $ProductName = if ($ProductFlavor -eq 'Geek') { 'Linewise 极客版' } else { 'Linewise' }
 }
 if (!$ArtifactTag) { $ArtifactTag = $Version }
 $flavor = $ProductFlavor.ToLowerInvariant()
 $output = [IO.Path]::GetFullPath($OutputDir)
-$baseName = "OMP-$flavor-windows-x64-$ArtifactTag-setup"
+$baseName = "Linewise-$flavor-windows-x64-$ArtifactTag-setup"
 $artifact = Join-Path $output "$baseName.exe"
 $receipt = Join-Path $output "$baseName.json"
 foreach ($existing in @($artifact, $receipt)) {

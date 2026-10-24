@@ -121,6 +121,7 @@ fn audio(files: &Files, pcm: PathBuf, id: &str) -> ProcessingCommand {
             language: "en".into(),
         },
         config: WhisperConfig {
+            offline_alignment: None,
             runtime: None,
             executable: "".into(),
             ffmpeg: "".into(),

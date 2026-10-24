@@ -9,7 +9,7 @@ use futures::{
 };
 use linewise_app::{contract::EventLog, playback::PlaybackReader, App};
 use linewise_core::{
-    ports::ProcessingQueueRepo,
+    ports::{MaterialRepo, NativeStageRepo, ProcessingQueueRepo},
     processing_queue::{
         ProcessingAction, ProcessingJob, QueueOverview, QueueSnapshot, WorkerLease,
     },
@@ -94,6 +94,8 @@ struct SharedState {
     shutdown: Arc<AtomicBool>,
     app: Arc<AsyncMutex<App>>,
     repo: Arc<dyn ProcessingQueueRepo>,
+    native_stages: Arc<dyn NativeStageRepo>,
+    materials: Arc<dyn MaterialRepo>,
     cancellation: linewise_app::cancellation::CancellationToken,
     events: Arc<EventLog>,
     playback: PlaybackReader,
@@ -205,6 +207,8 @@ impl ProcessingRuntime {
             dictation: Default::default(),
             shutdown,
             repo: app.processing_queue_repo(),
+            native_stages: app.native_stage_repo(),
+            materials: app.material_repo(),
             cancellation: app.cancellation_token(),
             events: app.event_log(),
             playback: app.playback_reader(),
@@ -289,6 +293,7 @@ impl Drop for ProcessingRuntime {
 }
 
 fn drive(mut worker: ProcessingWorker, shared: Arc<SharedState>) {
+    crate::task_deletion::resume_pending_cleanup(shared.repo.as_ref());
     let mut exit = WorkerExit {
         shared: shared.clone(),
         normal: false,
@@ -543,6 +548,15 @@ impl ProcessingHandle {
         }
         Ok(overview)
     }
+    pub fn completion_notice(
+        &self,
+        key: &str,
+    ) -> Result<Option<linewise_core::processing_queue::CourseCompletionNotice>, String> {
+        self.shared
+            .repo
+            .completion_notice(key)
+            .map_err(|_| "queue completion notice unavailable".into())
+    }
     /// A stale result receipt must not advertise capabilities from a newer
     /// revision. Projection is advisory; every mutation still performs its CAS.
     pub fn actions_for(&self, job: &ProcessingJob) -> Result<Vec<ProcessingAction>, String> {
@@ -567,6 +581,156 @@ impl ProcessingHandle {
             .get(key)
             .map_err(|_| "queue job unavailable".into())
     }
+    /// Reads immutable evidence through the store, without waiting for App's
+    /// processing mutex or constructing any native/provider execution object.
+    pub fn alignment_review(
+        &self,
+        request_id: &str,
+    ) -> Result<crate::native_alignment_report::SavedAlignmentReview, String> {
+        use linewise_core::sentence_timing_confirmation::{
+            current_confirmations, TimingReviewBinding,
+        };
+        if self
+            .shared
+            .repo
+            .is_deleted(request_id)
+            .map_err(|error| error.to_string())?
+        {
+            return Err("metadata.job_deleted".into());
+        }
+        let mut result = crate::native_alignment_report::saved_review(
+            self.shared.native_stages.as_ref(),
+            request_id,
+        )?;
+        if let (Some(report), Some(pcm), Some(sentences), Some(review)) = (
+            &result.report_sha256,
+            &result.pcm_sha256,
+            &result.sentences_sha256,
+            &result.review,
+        ) {
+            let binding = TimingReviewBinding {
+                source_request_id: request_id.into(),
+                report_sha256: report.clone(),
+                pcm_sha256: pcm.clone(),
+                sentences_sha256: sentences.clone(),
+                review_recipe: review.recipe.clone(),
+            };
+            let records = self
+                .shared
+                .materials
+                .sentence_timing_confirmations(request_id)
+                .map_err(|error| error.to_string())?;
+            result.confirmations = current_confirmations(&records, &binding);
+        }
+        Ok(result)
+    }
+    pub fn open_alignment_audition(
+        &self,
+        request: crate::alignment_audition::OpenAlignmentAudition,
+    ) -> Result<crate::alignment_audition::AlignmentAudition, String> {
+        if self
+            .shared
+            .repo
+            .is_deleted(&request.binding.source_request_id)
+            .map_err(|error| error.to_string())?
+        {
+            return Err("metadata.job_deleted".into());
+        }
+        crate::alignment_audition::open(
+            self.shared.native_stages.as_ref(),
+            &self.shared.playback,
+            request,
+            &ProcessControl::from_shared_cancel(self.shared.shutdown.clone()),
+        )
+    }
+    pub fn alignment_audition_intent(
+        &self,
+        id: &str,
+        intent: linewise_app::playback::PlaybackIntent,
+    ) -> Result<linewise_app::playback::PlaybackView, String> {
+        if !id.starts_with("alignment-audition:") {
+            return Err("invalid alignment audition identity".into());
+        }
+        self.shared
+            .playback
+            .command_if_cached(id, intent)
+            .map_err(|error| error.to_string())?
+            .ok_or_else(|| "alignment audition closed".into())
+    }
+    pub fn select_alignment_audition(
+        &self,
+        id: &str,
+        index: usize,
+    ) -> Result<linewise_app::playback::PlaybackView, String> {
+        self.shared
+            .playback
+            .select_alignment_audition(id, index)
+            .map_err(|error| error.to_string())
+    }
+    pub fn close_alignment_audition(&self, id: &str) -> Result<(), String> {
+        self.shared
+            .playback
+            .close_alignment_audition(id)
+            .map_err(|error| error.to_string())
+    }
+    pub fn confirm_alignment_timing(
+        &self,
+        request: linewise_core::sentence_timing_confirmation::ConfirmSentenceTimingRequest,
+    ) -> Result<linewise_core::sentence_timing_confirmation::SentenceTimingConfirmation, String>
+    {
+        if self
+            .shared
+            .repo
+            .is_deleted(&request.binding.source_request_id)
+            .map_err(|error| error.to_string())?
+        {
+            return Err("metadata.job_deleted".into());
+        }
+        crate::alignment_audition::confirm(
+            self.shared.native_stages.as_ref(),
+            self.shared.materials.as_ref(),
+            request,
+        )
+    }
+    pub fn remove_course(
+        &self,
+        request: linewise_core::course_deletion::RemoveMyCourseRequest,
+    ) -> Result<linewise_app::course_deletion::CourseRemovalView, String> {
+        let outcome = {
+            // Snapshot typed targets and commit while new admissions are fenced;
+            // neither the long-running App mutex nor platform IO is awaited here.
+            let mut control = self
+                .shared
+                .control
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            running(&control)?;
+            let result = crate::course_deletion::commit(
+                self.shared.materials.as_ref(),
+                self.shared.repo.as_ref(),
+                &self.shared.playback,
+                request,
+            )?;
+            notify(&self.shared, &mut control);
+            result
+        };
+        Ok(crate::course_deletion::finish_cleanup(
+            self.shared.repo.as_ref(),
+            outcome,
+        ))
+    }
+    pub fn create_alignment_course(
+        &self,
+        request: linewise_core::sentence_timing_course::CreateSentenceTimingCourseRequest,
+    ) -> Result<linewise_core::ports::TimingCoursePublicationReceipt, String> {
+        crate::alignment_course::create(
+            self.shared.native_stages.as_ref(),
+            self.shared.materials.as_ref(),
+            self.shared.repo.as_ref(),
+            request,
+            &ProcessControl::from_shared_cancel(self.shared.shutdown.clone()),
+        )
+    }
     pub fn enqueue(
         &self,
         command: ProcessingCommand,
@@ -582,6 +746,38 @@ impl ProcessingHandle {
         source_control: &ProcessControl,
         display_name: Option<&str>,
     ) -> Result<ProcessingJob, String> {
+        self.enqueue_with_names(command, now, source_control, display_name, None)
+    }
+    pub fn enqueue_with_names(
+        &self,
+        command: ProcessingCommand,
+        now: i64,
+        source_control: &ProcessControl,
+        display_name: Option<&str>,
+        default_display_name: Option<&str>,
+    ) -> Result<ProcessingJob, String> {
+        if self
+            .shared
+            .repo
+            .is_deleted(command.request_id())
+            .map_err(|error| error.to_string())?
+        {
+            return Err("metadata.job_deleted".into());
+        }
+        if display_name.is_some() && default_display_name.is_some() {
+            return Err("metadata.ambiguous_display_name".into());
+        }
+        let default_display_name = default_display_name
+            .map(str::to_owned)
+            .or_else(|| {
+                display_name
+                    .is_none()
+                    .then(|| command.default_display_name())
+                    .flatten()
+            })
+            .map(|name| linewise_core::processing_queue::normalize_display_name(&name))
+            .transpose()
+            .map_err(str::to_owned)?;
         let display_name = display_name
             .map(linewise_core::processing_queue::normalize_display_name)
             .transpose()
@@ -625,16 +821,21 @@ impl ProcessingHandle {
         if copy.is_cancelled() || source_control.is_cancelled() {
             return Err("queue admission cancelled".into());
         }
-        let result = self
-            .shared
-            .repo
-            .enqueue_named(
+        let result = match default_display_name.as_deref() {
+            Some(name) => self.shared.repo.enqueue_default_named(
+                prepared.command(),
+                None,
+                name,
+                material_id.as_deref(),
+            ),
+            None => self.shared.repo.enqueue_named(
                 prepared.command(),
                 None,
                 display_name.as_deref(),
                 material_id.as_deref(),
-            )
-            .map_err(|_| "queue admission conflicted or could not be saved")?;
+            ),
+        }
+        .map_err(|_| "queue admission conflicted or could not be saved")?;
         notify(&self.shared, &mut control);
         Ok(result)
     }
@@ -666,6 +867,28 @@ impl ProcessingHandle {
             .repo
             .rename(key, display_name)
             .map_err(|_| "queue rename conflicted or could not be saved")?;
+        notify(&self.shared, &mut control);
+        Ok(result)
+    }
+    pub fn delete_task(
+        &self,
+        key: &str,
+        revision: u64,
+    ) -> Result<crate::task_deletion::TaskDeletionReport, String> {
+        {
+            let control = self
+                .shared
+                .control
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            running(&control)?;
+        }
+        let result = crate::task_deletion::delete(self.shared.repo.as_ref(), key, revision)?;
+        let mut control = self
+            .shared
+            .control
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         notify(&self.shared, &mut control);
         Ok(result)
     }

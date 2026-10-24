@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "batch": "natural-txt-v2-playback-tool-failure-scene",
+  "base_commit": "349b66310007dd96fd91e00236237136a08d3edc",
+  "scope": "Only private GUI tool diagnostics; production, wait predicate and timeout unchanged",
+  "tool": "apps/linewise_app/tool/natural_txt_playback_validation.dart",
+  "tool_sha256": "363c577cd46f64be679d518d07a63e8c90715da53532ce2cff46afa86d332f78",
+  "preserved_runtime_failure": {
+    "proof": "target/natural-txt-ui-native-20261024-02/proof.json",
+    "proof_sha256": "d3cb8de8d3f16bcb398168f3bd5e16dbf158f3742454118d1f860e491fd56f6d",
+    "pid": 11184,
+    "parent_observed_exit_code": 2,
+    "error": "Actual course tile did not finish navigating to the rendered Study controls",
+    "native_close_completed": true,
+    "workspace_close": "completed",
+    "known_native_trace": "Reached native pause_confirmed/open/range/track/seek; old tool lacked actual nav/busy/notice/native readback, so root cause remains undetermined"
+  },
+  "changes": [
+    "capture GlobalKey and actual MediaKitDevice remain accessible to main catch",
+    "course_open_wait records nav/material/ready/busy/play_found/play_enabled/source_found/source_enabled separately",
+    "failure_scene records actual navigation, controller state/notice/playback, rendered texts and actual control keys/enabled state before shutdown",
+    "failure screenshot is captured in the same private root as PHASE-failure.png; capture errors never replace original failure",
+    "failure_native uses existing sample plus independent path/track-list/time-pos/pause/audio-codec reads; each has a two-second diagnostic timeout, never an acceptance gate",
+    "failure_audio_path reports Uri.file of actual audio path and a comparison without extended prefix; neither source path nor player request is modified"
+  ],
+  "windows_uri_probe": {
+    "execution": {
+      "command": "dart C:/Users/1/Documents/OMP/working/windows-offline-20261022/windows_uri_file_probe.dart",
+      "exit_code": 0,
+      "started_utc": "2026-10-23T17:33:24.128437Z",
+      "ended_utc": "2026-10-23T17:33:25.2436282Z",
+      "probe_sha256": "4ab71b8748ded16ca8c423a8f36d5f28c23cf5ac2a36525bdd10a415ccf0cc12"
+    },
+    "actual_output": {
+      "platform_is_windows": true,
+      "normal_path": "D:\\fixture\\audio.wav",
+      "normal_uri": "file:///D:/fixture/audio.wav",
+      "extended_path": "\\\\?\\D:\\fixture\\audio.wav",
+      "extended_uri": "file:///D:/fixture/audio.wav",
+      "scope": "URI conversion only; no file opened, player or model loaded"
+    },
+    "conclusion": "Current Windows Dart Uri.file normalizes the extended prefix to the same normal file URI. Prefix alone does not substantiate the proposed UNC failure."
+  },
+  "checks": [
+    {
+      "receipt": "target/natural-txt-playback-tool-failure-scene-20261024-02/format.execution.json",
+      "execution": {
+        "command": "dart format tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:33:25.2982231Z",
+        "ended_utc": "2026-10-23T17:33:26.8933017Z"
+      }
+    },
+    {
+      "receipt": "target/natural-txt-playback-tool-failure-scene-20261024-02/analyze.execution.json",
+      "execution": {
+        "command": "dart analyze --fatal-infos tool/natural_txt_playback_validation.dart",
+        "exit_code": 0,
+        "started_utc": "2026-10-23T17:33:26.9119709Z",
+        "ended_utc": "2026-10-23T17:33:30.7620112Z",
+        "source_sha256_before": "363c577cd46f64be679d518d07a63e8c90715da53532ce2cff46afa86d332f78",
+        "source_sha256_after": "363c577cd46f64be679d518d07a63e8c90715da53532ce2cff46afa86d332f78"
+      }
+    }
+  ],
+  "intermediate_check": "target/natural-txt-playback-tool-failure-scene-20261024-01 also passed before the parent requested additional bounded native diagnostics",
+  "new_check_failures": [],
+  "not_executed": [
+    "New GUI run or artificial nav.push",
+    "Production fix",
+    "SDK/AOT/package build",
+    "Models/API requests",
+    "106 already-passed cases"
+  ],
+  "acceptance_boundary": "Diagnostic preparation only. Original GUI failures retained; no real playback, listening or new business success claimed."
+}

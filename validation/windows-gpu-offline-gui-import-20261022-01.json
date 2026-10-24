@@ -1,0 +1,460 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-22",
+  "branch": "codex/native-integration-20261020",
+  "scope": "Actual fresh Windows English GPU offline GUI course and second-process cold reopen",
+  "execution": {
+    "schema_version": 1,
+    "started": "2026-10-22T21:09:38.3996239+10:00",
+    "ended": "2026-10-22T21:11:15.2800973+10:00",
+    "elapsed_seconds": 96.8804824,
+    "actual_exit": 0,
+    "error": null,
+    "build_exit": 0,
+    "tool_source_commit": "6d6223d730b5ee4de1ca7ee3ec9cd6919db02781",
+    "production_source_commit": "0e27205eaf14605bec261053ba04095e0dcae9e9",
+    "zip_sha256": "f163ca3ce68068702a4c168a6f081516b1202d84d38e378947506510dc832b1f",
+    "phases": [
+      {
+        "phase": "first",
+        "pid": 8700,
+        "actual_exit": 0,
+        "timed_out": false,
+        "started": "2026-10-22T21:10:38.7929616+10:00",
+        "elapsed_seconds": 25.9801244,
+        "available_at_start": 3180666880
+      },
+      {
+        "phase": "reopen",
+        "pid": 14320,
+        "actual_exit": 0,
+        "timed_out": false,
+        "started": "2026-10-22T21:11:05.187572+10:00",
+        "elapsed_seconds": 10.0831821,
+        "available_at_start": 3523821568
+      }
+    ],
+    "workspace": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01",
+    "formal_workspace_opened": false,
+    "installer_executed": false,
+    "cloud_credentials_loaded": false,
+    "low_memory_scope": "User-approved serial short model window; this GUI performs only the fixed20.16s GPU sample, then reopen without inference",
+    "concurrent_builds_or_models": false
+  },
+  "inputs": {
+    "dll": {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-run-20261022-01\\artifacts\\linewise_ffi.dll",
+      "sha256": "9ace6df4882baed394001865d8f3dbb2d6c894db9a4cdba66b2160d0bfa580b0"
+    },
+    "worker": {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-run-20261022-01\\artifacts\\linewise-whisper-worker.exe",
+      "sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014"
+    },
+    "model": {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\offline-assets-20261022-01\\ggml-base-q5_1.bin",
+      "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    },
+    "audio": {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\ctc-natural-diagnostic-20261022-01\\input\\audio.wav",
+      "sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf"
+    }
+  },
+  "actual_runtime_recipe": {
+    "backend_policy": "cuda-required-v1",
+    "device": "cuda",
+    "engine_recipe_hash": "671f36972b5e6146f8ccd1d002b05bfdaf3ead5ef1f55dca7cf7f430fe396460",
+    "format": "windows-asr-recipe-v2",
+    "model": {
+      "byte_len": 59707625,
+      "path": "\\\\?\\D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01\\models\\01a1634e-6d44-79f1-92d1-3a097296c356-ggml-base-q5_1.bin",
+      "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    },
+    "runtime": "whisper_cpp_cuda_offline_v1",
+    "sentence_recipe": "english-offline-sentences-v1",
+    "threads": 1,
+    "worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014"
+  },
+  "phases": [
+    {
+      "phase": "first",
+      "pid": 8700,
+      "status": "passed",
+      "ready": true,
+      "errors": [],
+      "import_admission_count": 1,
+      "inference_requested": true,
+      "jobs_before": [],
+      "jobs_after": [
+        {
+          "allowed_actions": [
+            "rename",
+            "delete"
+          ],
+          "cancel_requested": false,
+          "created_at_ms": 1792667450907,
+          "display_name": "GPU offline GUI import - 20.16s",
+          "enqueue_seq": 1,
+          "failure": null,
+          "generation": 1,
+          "operation": "audio_source",
+          "request_id": "01a1634e-7e1b-7eb8-a5fb-9e6ca280706d",
+          "requires_native_runtime": false,
+          "revision": 5,
+          "stage": "resegment",
+          "state": "completed"
+        }
+      ],
+      "job_transitions": [
+        {
+          "allowed_actions": [
+            "cancel",
+            "rename"
+          ],
+          "cancel_requested": false,
+          "created_at_ms": 1792667450907,
+          "display_name": "GPU offline GUI import - 20.16s",
+          "enqueue_seq": 1,
+          "failure": null,
+          "generation": 1,
+          "operation": "audio_source",
+          "request_id": "01a1634e-7e1b-7eb8-a5fb-9e6ca280706d",
+          "requires_native_runtime": false,
+          "revision": 2,
+          "stage": "asr",
+          "state": "active"
+        },
+        {
+          "allowed_actions": [
+            "rename",
+            "delete"
+          ],
+          "cancel_requested": false,
+          "created_at_ms": 1792667450907,
+          "display_name": "GPU offline GUI import - 20.16s",
+          "enqueue_seq": 1,
+          "failure": null,
+          "generation": 1,
+          "operation": "audio_source",
+          "request_id": "01a1634e-7e1b-7eb8-a5fb-9e6ca280706d",
+          "requires_native_runtime": false,
+          "revision": 5,
+          "stage": "resegment",
+          "state": "completed"
+        }
+      ],
+      "material_id": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+      "sentence_count": 3,
+      "sentences": [
+        {
+          "sentence_id": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf:0-0:0",
+          "start_ms": 0,
+          "end_ms": 4880
+        },
+        {
+          "sentence_id": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf:1-1:0",
+          "start_ms": 4880,
+          "end_ms": 12480
+        },
+        {
+          "sentence_id": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf:2-2:0",
+          "start_ms": 12480,
+          "end_ms": 20040
+        }
+      ],
+      "original_text_retained": true,
+      "original_audio_retained": true,
+      "translations": 0,
+      "second_sentence_audio_clock_ms": [
+        4921,
+        5142
+      ],
+      "native_pause": "yes",
+      "paused_mode_trace": [
+        {
+          "mode": "intensive",
+          "sentence_index": 1,
+          "position_ms": 5701,
+          "playing": false
+        },
+        {
+          "mode": "continuous",
+          "sentence_index": 1,
+          "position_ms": 5701,
+          "playing": false
+        },
+        {
+          "mode": "intensive",
+          "sentence_index": 1,
+          "position_ms": 5701,
+          "playing": false
+        }
+      ],
+      "media": {
+        "selected_source": {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01/imports/01a1634e-78ff-7ec3-8ca1-14832872ef64-audio.wav",
+          "sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+          "bytes": 645198
+        },
+        "raw_audio": {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01\\linewise.sqlite.inputs\\01a1634e-7e1b-7eb8-a5fb-9e6ca280706d\\media\\3852416ff1674117d7497412235ca97bd838b7186fd0bfdc87bff562e79cf649-1792667455943303600/raw.wav",
+          "sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+          "bytes": 645198
+        },
+        "playback_audio": {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01\\linewise.sqlite.inputs\\01a1634e-7e1b-7eb8-a5fb-9e6ca280706d\\media\\3852416ff1674117d7497412235ca97bd838b7186fd0bfdc87bff562e79cf649-1792667455943303600\\clean.wav",
+          "sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+          "bytes": 645198
+        }
+      },
+      "speech_files_after": [
+        {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01/speech\\8700-1792667454321323200-0\\chunk-000000.json",
+          "bytes": 4247,
+          "sha256": "65b4a23cb908a7301109f328f48cc4ce84c963c8c2def0cc2d7ff50511ec8fd9"
+        },
+        {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01/speech\\8700-1792667454321323200-0\\response.json",
+          "bytes": 255,
+          "sha256": "d6529d6adb8d155e6af341a929a03bbba3cbe8eee793d0f33b99f8d1b2fc2573"
+        },
+        {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01/speech\\recipe-31539c532b2f8353d31354b74074a5c62d548232e8c0c1bdd936fe363ed09427.json",
+          "bytes": 637,
+          "sha256": "31539c532b2f8353d31354b74074a5c62d548232e8c0c1bdd936fe363ed09427"
+        }
+      ],
+      "native_close_completed": true,
+      "app_exit_response": "exit",
+      "workspace_close": "completed",
+      "credentials_loaded": false,
+      "external_requests": 0,
+      "external_request_basis": "no cloud profiles/routes/credentials; no remote discovery; native local GPU admission (not a process network capture)",
+      "ctc_configured": false,
+      "ctc_success_claimed": false,
+      "human_listening": "not_performed"
+    },
+    {
+      "phase": "reopen",
+      "pid": 14320,
+      "status": "passed",
+      "ready": true,
+      "errors": [],
+      "import_admission_count": 0,
+      "inference_requested": false,
+      "jobs_before": [
+        {
+          "allowed_actions": [
+            "rename",
+            "delete"
+          ],
+          "cancel_requested": false,
+          "created_at_ms": 1792667450907,
+          "display_name": "GPU offline GUI import - 20.16s",
+          "enqueue_seq": 1,
+          "failure": null,
+          "generation": 1,
+          "operation": "audio_source",
+          "request_id": "01a1634e-7e1b-7eb8-a5fb-9e6ca280706d",
+          "requires_native_runtime": false,
+          "revision": 5,
+          "stage": "resegment",
+          "state": "completed"
+        }
+      ],
+      "jobs_after": [
+        {
+          "allowed_actions": [
+            "rename",
+            "delete"
+          ],
+          "cancel_requested": false,
+          "created_at_ms": 1792667450907,
+          "display_name": "GPU offline GUI import - 20.16s",
+          "enqueue_seq": 1,
+          "failure": null,
+          "generation": 1,
+          "operation": "audio_source",
+          "request_id": "01a1634e-7e1b-7eb8-a5fb-9e6ca280706d",
+          "requires_native_runtime": false,
+          "revision": 5,
+          "stage": "resegment",
+          "state": "completed"
+        }
+      ],
+      "job_transitions": [],
+      "material_id": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+      "sentence_count": 3,
+      "sentences": [
+        {
+          "sentence_id": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf:0-0:0",
+          "start_ms": 0,
+          "end_ms": 4880
+        },
+        {
+          "sentence_id": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf:1-1:0",
+          "start_ms": 4880,
+          "end_ms": 12480
+        },
+        {
+          "sentence_id": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf:2-2:0",
+          "start_ms": 12480,
+          "end_ms": 20040
+        }
+      ],
+      "original_text_retained": true,
+      "original_audio_retained": true,
+      "translations": 0,
+      "second_sentence_audio_clock_ms": [
+        4971,
+        5194
+      ],
+      "native_pause": "yes",
+      "paused_mode_trace": [
+        {
+          "mode": "intensive",
+          "sentence_index": 1,
+          "position_ms": 5740,
+          "playing": false
+        },
+        {
+          "mode": "continuous",
+          "sentence_index": 1,
+          "position_ms": 5740,
+          "playing": false
+        },
+        {
+          "mode": "intensive",
+          "sentence_index": 1,
+          "position_ms": 5740,
+          "playing": false
+        }
+      ],
+      "media": {
+        "selected_source": {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01/imports/01a1634e-78ff-7ec3-8ca1-14832872ef64-audio.wav",
+          "sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+          "bytes": 645198
+        },
+        "raw_audio": {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01\\linewise.sqlite.inputs\\01a1634e-7e1b-7eb8-a5fb-9e6ca280706d\\media\\3852416ff1674117d7497412235ca97bd838b7186fd0bfdc87bff562e79cf649-1792667455943303600/raw.wav",
+          "sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+          "bytes": 645198
+        },
+        "playback_audio": {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01\\linewise.sqlite.inputs\\01a1634e-7e1b-7eb8-a5fb-9e6ca280706d\\media\\3852416ff1674117d7497412235ca97bd838b7186fd0bfdc87bff562e79cf649-1792667455943303600\\clean.wav",
+          "sha256": "27979933939398dabb549001e28a51f06eaa2c22a31f1c4a0da6c3d233a475bf",
+          "bytes": 645198
+        }
+      },
+      "speech_files_after": [
+        {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01/speech\\8700-1792667454321323200-0\\chunk-000000.json",
+          "bytes": 4247,
+          "sha256": "65b4a23cb908a7301109f328f48cc4ce84c963c8c2def0cc2d7ff50511ec8fd9"
+        },
+        {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01/speech\\8700-1792667454321323200-0\\response.json",
+          "bytes": 255,
+          "sha256": "d6529d6adb8d155e6af341a929a03bbba3cbe8eee793d0f33b99f8d1b2fc2573"
+        },
+        {
+          "path": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-gpu-offline-import-20261022-01/speech\\recipe-31539c532b2f8353d31354b74074a5c62d548232e8c0c1bdd936fe363ed09427.json",
+          "bytes": 637,
+          "sha256": "31539c532b2f8353d31354b74074a5c62d548232e8c0c1bdd936fe363ed09427"
+        }
+      ],
+      "native_close_completed": true,
+      "app_exit_response": "exit",
+      "workspace_close": "completed",
+      "credentials_loaded": false,
+      "external_requests": 0,
+      "external_request_basis": "no cloud profiles/routes/credentials; no remote discovery; native local GPU admission (not a process network capture)",
+      "ctc_configured": false,
+      "ctc_success_claimed": false,
+      "human_listening": "not_performed"
+    }
+  ],
+  "requirement_audit": {
+    "combined_with_previously_signed_cloud_chain": true,
+    "inherited_baseline_sha256": "6777c974653499d55485b8462cad6a8b3ee93abf4473e48387adce38507e2565",
+    "independent_read_only_review": "gpu_delivery checked both actual proof files and scoped #19; no other checkpoint closed",
+    "inherited_baseline_commit": "f236f34f2570769d91c0c64a2fee533dfa1560c7",
+    "checkpoint": 19,
+    "inherited_baseline_path": "validation/releases/remaining-current.md",
+    "cumulative_candidate_completed": 60,
+    "total": 65,
+    "untouched_open_checkpoints": [
+      20,
+      21,
+      33,
+      62,
+      63
+    ],
+    "published_cloud_completed": 59,
+    "remaining_local_gui_part": "passed"
+  },
+  "sampled_resources": {
+    "minimum_available_bytes": 2809671680.0,
+    "maximum_gui_working_bytes": 390561792.0,
+    "count": 26,
+    "scope": "GUI process one-second samples only; excludes worker peak and does not certify long-course memory"
+  },
+  "evidence": [
+    {
+      "path": "target/windows-gpu-offline-import-20261022-01/proof.json",
+      "bytes": 75970,
+      "sha256": "923d04b5bebf1c5c76d01041d37f286d7caddf6030dcff2e0a81d92b2d804f24"
+    },
+    {
+      "path": "target/windows-gpu-offline-import-run-20261022-01/execution.json",
+      "bytes": 1369,
+      "sha256": "adbcf5f242bb5096dd1f49a15d9c8f92b6292bed33859d56641968f30e2463ec"
+    },
+    {
+      "path": "target/windows-gpu-offline-import-run-20261022-01/memory.csv",
+      "bytes": 2385,
+      "sha256": "d41c7e09825c5f7b9ba331c3317e30e52a7e04247973a12c764c104f41501528"
+    },
+    {
+      "path": "target/windows-gpu-offline-import-run-20261022-01/build.stdout.log",
+      "bytes": 133,
+      "sha256": "e932b4080e5998bd9b238b63f31bb3c02a83f8ebcd881685dca814fbd6dfe309"
+    },
+    {
+      "path": "target/windows-gpu-offline-import-run-20261022-01/build.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "target/windows-gpu-offline-import-run-20261022-01/first.stdout.log",
+      "bytes": 2060,
+      "sha256": "e461a43fd68ff47e94d7e62b1073090c632db8c42b7233fe3eb1bd112c146a16"
+    },
+    {
+      "path": "target/windows-gpu-offline-import-run-20261022-01/first.stderr.log",
+      "bytes": 134,
+      "sha256": "d057cc3292153d1658c1b2e6b222c1dac3fac376a84fde6d39cc55843fe25bdc"
+    },
+    {
+      "path": "target/windows-gpu-offline-import-run-20261022-01/reopen.stdout.log",
+      "bytes": 1198,
+      "sha256": "31f2e173130cf300cd03b7ca68fa0b06c04b9a9ebbb41a3d5985985c75c38481"
+    },
+    {
+      "path": "target/windows-gpu-offline-import-run-20261022-01/reopen.stderr.log",
+      "bytes": 134,
+      "sha256": "d057cc3292153d1658c1b2e6b222c1dac3fac376a84fde6d39cc55843fe25bdc"
+    }
+  ],
+  "boundaries": [
+    "Production DLL/worker came from fixed0e27205e ZIP; developer target source6d6223d only changes test entry, no default workspace",
+    "Actual Settings widgets, GPU consent, model stream import/save, course confirmation, queue, output, playback and normal ShellPage exit used",
+    "File picker supplied real selected bytes, so native OS chooser interaction is not newly accepted",
+    "No model/provider response, progress, course, SQLite seed or translation fixture used",
+    "20.16-second single chunk on current RTX4060 Laptop/sm89; no long/multi-chunk, cancellation, video, universal GPU or human hearing claim",
+    "CTC not configured or invoked because existing Whisper cue edges support these sentence boundaries; no TXT success claimed",
+    "No cloud profiles or credentials; zero external model requests based on explicit local configuration/guards, not packet capture",
+    "No installation, main merge/push, formal schema19 user workspace or published package changed",
+    "Only #19 closed in cumulative integration evidence; #20/#21/#33/#62/#63 and historical hearing5/5 unchanged"
+  ]
+}

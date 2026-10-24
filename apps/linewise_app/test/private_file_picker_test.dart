@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
+import 'package:linewise_app/src/workspace/queue_transport.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
 import 'package:linewise_app/src/pages/import_page.dart';
 import 'package:linewise_app/src/shell/nav_model.dart';
@@ -80,15 +81,17 @@ class _UnusedApi implements WorkspaceApi {
 }
 
 class _ImportSubmissionWorkspace extends WorkspaceController {
-  _ImportSubmissionWorkspace(Directory directory)
-    : super(
-        api: _UnusedApi(),
-        root: directory,
-        outbox: RequestOutbox(
-          Directory('${directory.path}/outbox'),
-          newId: () => 'unused',
-        ),
-      ) {
+  _ImportSubmissionWorkspace(
+    Directory directory, {
+    super.queueProcessing = false,
+  }) : super(
+         api: _UnusedApi(),
+         root: directory,
+         outbox: RequestOutbox(
+           Directory('${directory.path}/outbox'),
+           newId: () => 'unused',
+         ),
+       ) {
     ready = true;
   }
   final submissions = <Map<String, dynamic>>[];
@@ -100,6 +103,8 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
     String language, {
     String? audioPath,
     String? displayName,
+    String? defaultDisplayName,
+    String? textProcessing,
   }) async {
     submissions.add({
       'route': 'subtitle',
@@ -107,6 +112,8 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
       'language': language,
       'audio_path': audioPath,
       'display_name': displayName,
+      'default_display_name': ?defaultDisplayName,
+      'text_processing': ?textProcessing,
     });
     await pendingSubmission?.future;
   }
@@ -116,12 +123,14 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
     String path,
     String language, {
     String? displayName,
+    String? defaultDisplayName,
   }) async {
     submissions.add({
       'route': 'audio',
       'path': path,
       'language': language,
       'display_name': displayName,
+      'default_display_name': ?defaultDisplayName,
     });
     await pendingSubmission?.future;
   }
@@ -138,16 +147,18 @@ class _ImportSubmissionWorkspace extends WorkspaceController {
 
 Future<void> _reveal(WidgetTester tester, Finder target) async {
   if (target.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(
-      target,
-      160,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const ValueKey('workspace-scroll')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    final scrollable = find
+        .descendant(
+          of: find.byKey(const ValueKey('workspace-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final position = tester.state<ScrollableState>(scrollable).position;
+    position.jumpTo(position.minScrollExtent);
+    await tester.pump();
+    if (target.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(target, 160, scrollable: scrollable);
+    }
   }
   await tester.ensureVisible(target);
   await tester.pump();
@@ -287,6 +298,9 @@ void main() {
   testWidgets(
     'import name defaults to original selection and remains editable before submission',
     (tester) async {
+      workspace.dispose();
+      final controller = _ImportSubmissionWorkspace(root);
+      workspace = controller;
       final nav = ShellNav();
 
       try {
@@ -316,6 +330,15 @@ void main() {
         await _choose(tester, 'choose-media', '已选择音视频：另一个视频.mp4');
         expect(tester.widget<TextField>(field).controller!.text, '我修改的课程名');
         expect(nav.current, ShellPageId.import);
+        final start = find.byKey(const ValueKey('start-course'));
+        await _reveal(tester, start);
+        await tester.tap(start);
+        await tester.pumpAndSettle();
+        expect(controller.submissions.single['display_name'], '我修改的课程名');
+        expect(
+          controller.submissions.single.containsKey('default_display_name'),
+          false,
+        );
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         nav.dispose();
@@ -388,7 +411,8 @@ void main() {
           expect(controller.submissions, hasLength(1));
           final submitted = controller.submissions.single;
           expect(submitted['route'], withSubtitle ? 'subtitle' : 'audio');
-          expect(submitted['display_name'], 'lesson.wav');
+          expect(submitted['display_name'], isNull);
+          expect(submitted['default_display_name'], 'lesson.wav');
           expect(submitted['language'], 'en');
           if (withSubtitle) {
             expect(submitted['path'], endsWith('-unrelated-transcript.vtt'));
@@ -453,7 +477,8 @@ void main() {
           expect(captured['route'], 'subtitle');
           expect(captured['path'], endsWith('-$filename'));
           expect(captured['audio_path'], isNull);
-          expect(captured['display_name'], filename);
+          expect(captured['display_name'], isNull);
+          expect(captured['default_display_name'], filename);
           expect(nav.current, ShellPageId.progress);
           final primary = find.byKey(const ValueKey('start-course'));
           await _reveal(tester, primary);
@@ -469,6 +494,174 @@ void main() {
           debugDefaultTargetPlatformOverride = null;
         }
       },
+    );
+  }
+
+  testWidgets(
+    'document custom name survives reselecting an original file and stays explicit',
+    (tester) async {
+      workspace.dispose();
+      final controller = _ImportSubmissionWorkspace(root);
+      workspace = controller;
+      final nav = ShellNav();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: WorkspaceScope(
+                notifier: controller,
+                child: ImportPage(nav: nav),
+              ),
+            ),
+          ),
+        );
+        await _reveal(
+          tester,
+          find.byKey(const ValueKey('document-only-import')),
+        );
+        await tester.tap(find.text('仅导入字幕或文稿'));
+        await tester.pumpAndSettle();
+        picker.selected = _SelectedFile('原始文稿.txt', [72, 105]);
+        await _choose(tester, 'choose-document-only', '仅文稿已选择：原始文稿.txt');
+        final field = find.byKey(const ValueKey('document-only-display-name'));
+        await _reveal(tester, field);
+        await tester.enterText(field, '用户命名文稿');
+        picker.selected = _SelectedFile('另一份原始文稿.txt', [65, 66]);
+        await _choose(tester, 'choose-document-only', '仅文稿已选择：另一份原始文稿.txt');
+        expect(tester.widget<TextField>(field).controller!.text, '用户命名文稿');
+        final submit = find.byKey(const ValueKey('submit-document-only'));
+        await _reveal(tester, submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(controller.submissions.single['display_name'], '用户命名文稿');
+        expect(
+          controller.submissions.single.containsKey('default_display_name'),
+          false,
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        nav.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
+
+  for (final (documentOnly, processingMode) in [
+    (false, offlineEnglishTextProcessing),
+    (true, offlineEnglishTextProcessing),
+    (false, offlineEnglishSentenceBoundariesV2),
+    (true, offlineEnglishSentenceBoundariesV2),
+  ]) {
+    testWidgets(
+      'Windows TXT $processingMode ${documentOnly ? 'document-only' : 'paired-media'} choice is explicit and stays local when changing language',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        workspace.dispose();
+        final controller = _ImportSubmissionWorkspace(
+          root,
+          queueProcessing: true,
+        );
+        controller.preferences['windows_gpu_offline_v1'] = true;
+        workspace = controller;
+        final nav = ShellNav();
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: WorkspaceScope(
+                  notifier: controller,
+                  child: ImportPage(nav: nav),
+                ),
+              ),
+            ),
+          );
+          if (documentOnly) {
+            await _reveal(
+              tester,
+              find.byKey(const ValueKey('document-only-import')),
+            );
+            await tester.tap(find.text('仅导入字幕或文稿'));
+            await tester.pumpAndSettle();
+          } else {
+            picker.selected = _SelectedFile('lesson.wav', [1, 2, 3]);
+            await _choose(tester, 'choose-media', '已选择音视频：lesson.wav');
+          }
+          picker.selected = _SelectedFile('lesson.txt', [72, 105, 46]);
+          await _choose(
+            tester,
+            documentOnly ? 'choose-document-only' : 'choose-subtitle',
+            documentOnly ? '仅文稿已选择：lesson.txt' : '已选择字幕或文稿：lesson.txt',
+          );
+          final mode = find.byKey(
+            ValueKey(
+              documentOnly
+                  ? 'document-text-processing'
+                  : 'course-text-processing',
+            ),
+          );
+          await _reveal(tester, mode);
+          expect(
+            tester.widget<DropdownButtonFormField<String>>(mode).initialValue,
+            'configured',
+          );
+          expect(controller.submissions, isEmpty);
+          tester.widget<DropdownButtonFormField<String>>(mode).onChanged!(
+            processingMode,
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.textContaining(
+              processingMode == offlineEnglishTextProcessing
+                  ? '否则保存为阅读稿'
+                  : '缺少音频或模型时保存为阅读稿',
+            ),
+            findsOneWidget,
+          );
+          expect(controller.submissions, isEmpty);
+
+          final language = find.byKey(const ValueKey('import-language'));
+          await _reveal(tester, language);
+          tester.widget<DropdownButtonFormField<String>>(language).onChanged!(
+            'zh',
+          );
+          await tester.pumpAndSettle();
+          final submit = find.byKey(
+            ValueKey(documentOnly ? 'submit-document-only' : 'start-course'),
+          );
+          await _reveal(tester, submit);
+          expect(tester.widget<ButtonStyleButton>(submit).onPressed, isNull);
+          expect(find.text('本地文稿划句仅支持英语，请切换原文语言或处理方式。'), findsOneWidget);
+          expect(controller.submissions, isEmpty);
+
+          await _reveal(tester, language);
+          tester.widget<DropdownButtonFormField<String>>(language).onChanged!(
+            'en',
+          );
+          await tester.pumpAndSettle();
+          await _reveal(tester, submit);
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          final sent = controller.submissions.single;
+          expect(sent['text_processing'], processingMode);
+          expect(sent['language'], 'en');
+          expect(sent['path'], endsWith('-lesson.txt'));
+          expect(
+            sent['audio_path'],
+            documentOnly ? isNull : endsWith('-lesson.wav'),
+          );
+          expect(nav.current, ShellPageId.progress);
+          expect(tester.takeException(), isNull);
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          nav.dispose();
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+      skip: !Platform.isWindows,
     );
   }
 
@@ -608,6 +801,41 @@ void main() {
       expect(await File(windowsPath!).readAsBytes(), selected.bytes);
     },
   );
+
+  test('optional VAD selection uses the shared inspector and keeps failed imports private', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    var valid = false;
+    var inspections = 0;
+    final selected = _SelectedFile('silero.onnx', [8, 9, 10, 11]);
+    picker.selected = selected;
+    api.inspect = (command) async {
+      expect(command.keys, ['inspect_silero_model']);
+      final path = (command['inspect_silero_model'] as Map)['path'] as String;
+      expect(path, endsWith('.part'));
+      expect(await File(path).readAsBytes(), selected.bytes);
+      inspections++;
+      if (!valid) throw const FormatException('silero_incompatible_io');
+      return {'format': 'silero-onnx-16k-recurrent-v1'};
+    };
+    await expectLater(
+      pickPrivateAcousticModel(workspace),
+      throwsFormatException,
+    );
+    expect(await Directory('${root.path}/models').list().toList(), isEmpty);
+    valid = true;
+    final path = await pickPrivateAcousticModel(workspace);
+    expect(inspections, 2);
+    expect(picker.requestedType, FileType.custom);
+    expect(await File(path!).readAsBytes(), selected.bytes);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final androidPath = await pickPrivateAcousticModel(workspace);
+    expect(picker.requestedType, FileType.any);
+    expect(picker.requestedExtensions, isNull);
+    expect(inspections, 3);
+    expect(androidPath, isNot(path));
+    expect(await File(androidPath!).readAsBytes(), selected.bytes);
+    expect(await File(path).readAsBytes(), selected.bytes);
+  });
 
   test(
     'Windows retains custom extension filters for subtitle and both models',

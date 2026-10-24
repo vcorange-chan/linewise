@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-10-21T17:57:30.4651009+00:00",
+  "date": "2026-10-22",
+  "status": "windows_cuda_worker_link_and_backend_probe_passed",
+  "branch": "codex/native-integration-20261020",
+  "original_exec_session": 55131,
+  "source_context_at_start": "ecbc0d31252c5a4be409acdea3dd22cec2217969",
+  "vendor_pin": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
+  "compile_inputs": [
+    {
+      "path": "crates/linewise-media/native-whisper/CMakeLists.txt",
+      "bytes": 2500,
+      "sha256": "c41b355ca0e7e27247bb07d27ee2b5595fe40201936d7d8a9ea76c2b05cc2015"
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/worker.cpp",
+      "bytes": 9258,
+      "sha256": "250dafec2307ee905e69a9cf89c60c94fc87ab3cb542fa5bc658b4f746de4628"
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/shared_engine.hpp",
+      "bytes": 12861,
+      "sha256": "9105ef335452b565da15312c137f417e1e1e5b0232bc7a0bedf601e17f7a40d4"
+    },
+    {
+      "path": "crates/linewise-media/native-whisper/gpu_backend.hpp",
+      "bytes": 1287,
+      "sha256": "3fef1d39903eba1aa1b47ab30fab6fc331c45f07d56d446cf72186bb9af0fa49"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_session.hpp",
+      "bytes": 13764,
+      "sha256": "6e5ca5d1dac2a3f787b904d92b458620796348dc329e3e314a5387774d83964f"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/cpp/native_response.hpp",
+      "bytes": 2491,
+      "sha256": "be6047b59085527103adc2ad34c6e553cac9d307854c8f2cf6137626db796b2e"
+    }
+  ],
+  "compile_inputs_unchanged": true,
+  "vendor_tracked_sources_unchanged": true,
+  "source_identity_note": "Tracked commit context plus exact six source SHA-256 identities; other agents may commit unrelated files while this build runs",
+  "cuda_toolkit": "13.4.59",
+  "cmake": "4.4.4",
+  "msvc": "14.44.35207",
+  "target_cuda_architecture": "89",
+  "other_gpu_compatibility_claimed": false,
+  "parallel_jobs": 1,
+  "nvcc_threads": 1,
+  "configure_actual_exit": 0,
+  "build_actual_exit": 0,
+  "build_elapsed_seconds": 3068.064,
+  "observed_max_build_tree_working_bytes": 1843929088,
+  "observed_max_build_tree_private_bytes": 1562951680,
+  "observed_min_available_bytes": 1070456832,
+  "memory_sample_count": 1262,
+  "memory_scope": "Observed owned-process ancestry samples; short-lived processes and between-sample peaks may be missed",
+  "worker": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261022-01\\Release\\linewise-whisper-worker.exe",
+  "worker_bytes": 39360000,
+  "worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+  "pe_images": [
+    {
+      "name": "linewise-whisper-worker.exe",
+      "bytes": 39360000,
+      "sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+      "machine": 34404,
+      "optional_header_magic": 523,
+      "normal_imports": [
+        "bcrypt.dll",
+        "cublas64_13.dll",
+        "KERNEL32.dll",
+        "ADVAPI32.dll"
+      ],
+      "delay_imports": []
+    },
+    {
+      "name": "cublas64_13.dll",
+      "bytes": 54942320,
+      "sha256": "1119dbca0a808e0c8850bb4221e330daf0b5ddb348d62d37b6ac533854723df9",
+      "machine": 34404,
+      "optional_header_magic": 523,
+      "normal_imports": [
+        "cublasLt64_13.dll",
+        "KERNEL32.dll"
+      ],
+      "delay_imports": []
+    },
+    {
+      "name": "cublasLt64_13.dll",
+      "bytes": 492752496,
+      "sha256": "0f5bc315fef706b5626248ebd74e8a48a9e82fa2f0cad38330f5f70984913107",
+      "machine": 34404,
+      "optional_header_magic": 523,
+      "normal_imports": [
+        "KERNEL32.dll"
+      ],
+      "delay_imports": []
+    }
+  ],
+  "redistributed_dependencies": [
+    {
+      "name": "cublas64_13.dll",
+      "source": "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.4\\bin\\x64\\cublas64_13.dll",
+      "sha256": "1119dbca0a808e0c8850bb4221e330daf0b5ddb348d62d37b6ac533854723df9",
+      "bytes": 54942320
+    },
+    {
+      "name": "cublasLt64_13.dll",
+      "source": "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.4\\bin\\x64\\cublasLt64_13.dll",
+      "sha256": "0f5bc315fef706b5626248ebd74e8a48a9e82fa2f0cad38330f5f70984913107",
+      "bytes": 492752496
+    }
+  ],
+  "cuda_notice": {
+    "path": "D:\\Projects\\Linewise-integration-20261020\\target\\native-cuda-worker-20261022-01\\Release\\notices\\cuda\\EULA.txt",
+    "sha256": "7771f1ef8e9300ba175cf58e9dcc1df55d9dd82d3fc960c4c6db0c66354e418c"
+  },
+  "positive_probe": {
+    "case": "positive",
+    "started": "2026-10-22T03:55:49.2089969+10:00",
+    "ended": "2026-10-22T03:55:52.6195552+10:00",
+    "owned_pid": 2696,
+    "actual_exit": 0,
+    "expected_exit": 0,
+    "response": {
+      "available": true,
+      "backend": "cuda",
+      "code": null,
+      "policy": "cuda-required-v1",
+      "version": 1
+    },
+    "contract_matched": true,
+    "worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+    "worker_unchanged": true,
+    "child_path": "System32 only",
+    "cuda_mask": "inherited",
+    "system_path_changed": false,
+    "model_inference": false,
+    "probe_scope": "CUDA backend/device initialization only; not model loading or inference"
+  },
+  "no_device_probe": {
+    "case": "no-device",
+    "started": "2026-10-22T03:56:01.895863+10:00",
+    "ended": "2026-10-22T03:56:02.7621879+10:00",
+    "owned_pid": 8336,
+    "actual_exit": 3,
+    "expected_exit": 3,
+    "response": {
+      "available": false,
+      "backend": "cuda",
+      "code": "native.cuda_unavailable",
+      "policy": "cuda-required-v1",
+      "version": 1
+    },
+    "contract_matched": true,
+    "worker_sha256": "1cf5a6829334dd9e23815c6289b04eb10d1c4dccc2866dcf718b7ddbfbf85014",
+    "worker_unchanged": true,
+    "child_path": "System32 only",
+    "cuda_mask": "owned process only: CUDA_VISIBLE_DEVICES=-1",
+    "system_path_changed": false,
+    "model_inference": false,
+    "probe_scope": "CUDA backend/device initialization only; not model loading or inference"
+  },
+  "small_control_receipt": "target/native-gpu-controls-20261022-01/summary.json",
+  "raw_receipts": [
+    "configure-01.exit.json",
+    "build-01.exit.json",
+    "source-before.json",
+    "source-after.json",
+    "pe-dependencies.json",
+    "probe-positive.json",
+    "probe-no-device.json"
+  ],
+  "system_environment_modified": false,
+  "model_inference": false,
+  "gui_or_flutter_build": false,
+  "installer_built": false,
+  "installed": false,
+  "published_artifacts_modified": false,
+  "weekly_used_percent": 50,
+  "weekly_remaining_percent": 50,
+  "remaining": [
+    "Actual Whisper GPU model inference and word timing acceptance",
+    "Rust new CUDA identity and offline pipeline integration acceptance",
+    "Final native GUI/package/installation acceptance"
+  ],
+  "limits": [
+    "GPU probe establishes backend initialization only, not neural inference or model output quality",
+    "No CTC model, natural audio, Android, GUI or installer was run",
+    "PE scan covers normal/delay imports; computed LoadLibrary paths not comprehensively enumerated",
+    "Initial sm89 candidate does not establish support for all NVIDIA, AMD or Intel GPUs"
+  ],
+  "receipt_generation_failure": "Initial summary PowerShell DateTime auto-conversion caused duration0; corrected by parsing original UTC strings with DateKind String. Original compile/probe receipts unchanged; no rebuild or re-probe."
+}

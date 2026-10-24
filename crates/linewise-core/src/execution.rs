@@ -76,6 +76,8 @@ pub enum ReadingReason {
     SegmentationFailed,
     AlignmentUnavailable,
     AlignmentFailed,
+    /// Complete original text retained alongside an automatic playable excerpt.
+    SentenceSource,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -88,9 +90,135 @@ pub struct ReadingDraft {
     pub sentences: Vec<String>,
     pub reason: ReadingReason,
 }
+
+/// Persistent source coverage of an automatically produced sentence course.
+/// This is not a listening confirmation and never verifies word clocks.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeSentenceCourseProvenance {
+    pub recipe: String,
+    pub source_request_id: String,
+    pub source_reading_id: String,
+    pub source_hash: String,
+    pub report_sha256: String,
+    pub pcm_sha256: String,
+    pub sentences_sha256: String,
+    pub duration_ms: u64,
+    pub source_sentence_count: usize,
+    pub playable_source_sentence_count: usize,
+    pub complete_source_coverage: bool,
+    pub units: Vec<NativeSentenceUnitCoverage>,
+    pub word_timing_verified: bool,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeSentenceUnitCoverage {
+    pub sentence_start: usize,
+    pub sentence_end: usize,
+    pub course_sentence_index: Option<usize>,
+    pub kind: crate::sentence_boundary_v2::BoundaryKindV2,
+    pub playback: Option<crate::acoustic_boundary::TimeRange>,
+    pub issues: Vec<crate::sentence_boundary_v2::BoundaryIssueV2>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeSentenceCoverageSummary {
+    pub source_reading_id: String,
+    pub source_sentence_count: usize,
+    pub playable_source_sentence_count: usize,
+    pub playable_unit_count: usize,
+    pub coarse_unit_count: usize,
+    pub complete_source_coverage: bool,
+    pub word_timing_verified: bool,
+}
+impl NativeSentenceCourseProvenance {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        use crate::sentence_boundary_v2::{BoundaryKindV2, SENTENCE_BOUNDARY_RECIPE_V2};
+        let hash = |value: &str| value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit());
+        if self.recipe != SENTENCE_BOUNDARY_RECIPE_V2
+            || !valid_request_id(&self.source_request_id)
+            || [
+                &self.source_reading_id,
+                &self.source_hash,
+                &self.report_sha256,
+                &self.pcm_sha256,
+                &self.sentences_sha256,
+            ]
+            .iter()
+            .any(|v| !hash(v))
+            || self.word_timing_verified
+            || self.duration_ms == 0
+            || self.source_sentence_count == 0
+            || self.units.is_empty()
+        {
+            return Err("invalid native sentence provenance identity");
+        }
+        let (mut source, mut playable, mut index, mut previous_end) = (0, 0, 0, 0);
+        for unit in &self.units {
+            if unit.sentence_start != source
+                || unit.sentence_end <= source
+                || unit.sentence_end > self.source_sentence_count
+                || (unit.kind == BoundaryKindV2::Unresolved) != unit.playback.is_none()
+            {
+                return Err("invalid native sentence coverage partition");
+            }
+            match (unit.course_sentence_index, unit.playback) {
+                (Some(actual), Some(range))
+                    if actual == index
+                        && range.start_ms < range.end_ms
+                        && range.start_ms >= previous_end
+                        && range.end_ms <= self.duration_ms =>
+                {
+                    index += 1;
+                    playable += unit.sentence_end - unit.sentence_start;
+                    previous_end = range.end_ms;
+                }
+                (None, None) => {}
+                _ => return Err("invalid native sentence playable coverage"),
+            }
+            source = unit.sentence_end;
+        }
+        if source != self.source_sentence_count
+            || playable != self.playable_source_sentence_count
+            || self.complete_source_coverage != (playable == source)
+        {
+            return Err("native sentence coverage total differs");
+        }
+        Ok(())
+    }
+    pub fn summary(&self) -> NativeSentenceCoverageSummary {
+        use crate::sentence_boundary_v2::BoundaryKindV2;
+        NativeSentenceCoverageSummary {
+            source_reading_id: self.source_reading_id.clone(),
+            source_sentence_count: self.source_sentence_count,
+            playable_source_sentence_count: self.playable_source_sentence_count,
+            playable_unit_count: self.units.iter().filter(|u| u.playback.is_some()).count(),
+            coarse_unit_count: self
+                .units
+                .iter()
+                .filter(|u| {
+                    u.playback.is_some()
+                        && (u.sentence_end - u.sentence_start > 1
+                            || !matches!(
+                                u.kind,
+                                BoundaryKindV2::Acoustic | BoundaryKindV2::ReliableCtc
+                            ))
+                })
+                .count(),
+            complete_source_coverage: self.complete_source_coverage,
+            word_timing_verified: false,
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MediaAssets {
+    /// Local projection identity, sealed only after checking the saved Align
+    /// artifact and its PCM. Not part of the model response or request identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic_media_identity: Option<AcousticMediaIdentity>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acoustic_boundaries: Option<crate::acoustic_boundary::AcousticBoundaries>,
     #[serde(default)]
     pub source_media_path: Option<String>,
     pub material_id: String,
@@ -98,6 +226,20 @@ pub struct MediaAssets {
     pub clean_audio_path: String,
     pub rendered_sha256: String,
     pub contract: crate::mute::ProcessedAudioContract,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AcousticMediaIdentity {
+    pub pcm_sha256: String,
+    pub material_evidence_hash: String,
+}
+impl AcousticMediaIdentity {
+    pub fn validate(&self) -> bool {
+        [&self.pcm_sha256, &self.material_evidence_hash]
+            .iter()
+            .all(|hash| hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+    }
 }
 
 /// 一次请求身份内的最后持久步骤，响应引用必须由真实字节验证。

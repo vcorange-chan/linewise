@@ -141,6 +141,21 @@ Future<void> _showControl(WidgetTester tester, Finder target) async {
   await tester.pump();
 }
 
+void _expectResultColor(
+  WidgetTester tester,
+  int index, {
+  required bool hasError,
+}) {
+  final status = find.byKey(ValueKey('settings-service-check-status-$index'));
+  final errorColor = Theme.of(tester.element(status)).colorScheme.error;
+  for (final part in ['status', 'details']) {
+    final text = tester.widget<Text>(
+      find.byKey(ValueKey('settings-service-check-$part-$index')),
+    );
+    expect(text.style?.color, hasError ? errorColor : isNull);
+  }
+}
+
 void main() {
   test('failed saved-service checks log structured evidence without undoing the save', () async {
     final parent = await Directory('build/test-service-check-log')
@@ -303,12 +318,14 @@ void main() {
       expect(find.text('文字服务 · primary · text-example'), findsOneWidget);
       expect(find.text('用途：翻译、整理句子'), findsOneWidget);
       expect(find.text('检查通过：文字服务响应正常'), findsOneWidget);
+      _expectResultColor(tester, 0, hasError: false);
       await _showControl(
         tester,
         find.byKey(const ValueKey('settings-service-check-1')),
       );
       expect(find.text('用途：听写答题语音输入'), findsOneWidget);
       expect(find.text('检查失败：供应商拒绝此凭据'), findsOneWidget);
+      _expectResultColor(tester, 1, hasError: true);
       expect(
         find.textContaining('HTTP 401 · invalid_key · 请求编号 fixture-request'),
         findsOneWidget,
@@ -319,6 +336,7 @@ void main() {
       );
       expect(find.text('用途：文件制课识别'), findsOneWidget);
       expect(find.text('尚未验证：仅确认连接，识别效果未验证'), findsOneWidget);
+      _expectResultColor(tester, 2, hasError: true);
       await _showControl(
         tester,
         find.byKey(const ValueKey('settings-service-check-3')),
@@ -327,6 +345,15 @@ void main() {
       expect(find.text('用途：整理句子'), findsOneWidget);
       expect(find.textContaining('以下文字用途尚未选择服务'), findsOneWidget);
       expect(find.text('settings.operation_not_configured'), findsOneWidget);
+      _expectResultColor(tester, 3, hasError: true);
+      await _showControl(tester, find.byKey(const ValueKey('save-settings')));
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const ValueKey('save-settings')))
+            .onPressed,
+        isNotNull,
+        reason: 'Failed or unverified services must not prevent another save',
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       expect(workspace.serviceAvailabilityResults, isEmpty);

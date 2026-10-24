@@ -1,35 +1,36 @@
 # 六阶段进度
 
-> 2026-10-21 用户要求推送并创建GitHub Release，已将master的60个待推送提交推至def963a8a24c1753296cfcf05cf97fa003a03cac，并创建固定标签geek-preview-20261021-78c4d861（标签提交def963a8a24c1753296cfcf05cf97fa003a03cac，安装包构建源码78c4d861046169eaeb47034823cb901d3cea40f2，二者之间无运行代码变化）。预发布已实际发布、draft=false/prerelease=true；Windows安装器、便携ZIP、Android APK及仅含这三包的SHA256SUMS.txt共4附件，服务器SHA-256/大小/上传状态逐项核同本地，说明正文核同已提交文件。仓库保持PRIVATE，仅获授权账号可访问。发布链接：https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261021-78c4d861 。未重建、未操作设备、未调用模型，原59/65与人工5/5不变；Android SAF导出及旧Windows卡死根因等既有开放项继续保留。用户前述暂停边界继续生效，本批仅发布及记录，随后停止开发。正式回执见validation/linewise-github-prerelease-20261021-01.json。
+- **2026-10-24 本期六阶段收口：65/65（100%，仅指用户确认的本期范围）。** 用户已逐项试听自然TXT四单元并确认首尾完整、不串句、不自行重播，最后合并两原句的粗块整段正常；窗口正常收尾、原件和基础表不变。用户随后明确“本期以句级收口，逐词留后续”，登记ADR-CODEX-14，关闭#33本期句级部分；精确词时间/逐词高亮未通过、仍关闭且留后续，不作无证100%能力承诺。a7d2c85f已在GitHub预发布，包代码及摘要不变，不重建、不覆盖安装；master仍f236f34f。实际验收限已测素材/设备与后端；Android开发证书、正常新包未覆盖正式资料、历史工具失败及依赖源码对应限制继续公开。见validation/natural-txt-human-listening-20261024-01.json和validation/geek-six-phase-completion-audit-20261024-01.json。
 
-> 2026-10-21 按用户要求完成GitHub预发布说明并准备暂停：两端现均保数据更新78c4d861。Windows日志原生导出/OS退出0/冷重开跨会话留存已验；Android安装/普通COLD Ready/7旧课及日志查看通过，SAF导出尝试1与返回尝试1保留，最终仍DocumentsUI文件名框、PID10311；唯一普通am start命令0不等于返回成功，导出/返回后重读均未签收，已停设备操作。预发布说明列附件SHA、安装使用、可用能力与延期/已知问题，未推送、未创建GitHub Release或改仓库可见性。本轮无运行源码再改/SDK再构建/新模型或服务请求；仍59/65、人工5/5。下次明确恢复后先处理Android系统保存窗口与导出验收；本机/TXT继续按既有下一版裁定，不自动重启。见validation/releases/linewise-geek-78c4d861-prerelease.md及两端本轮收条。
+- **2026-10-24 用户授权的新候选已公开到GitHub预发布，仍64/65。** 发布geek-preview-20261024-a7d2c85f，固定构建源码a7d2c85f；Windows安装包/便携ZIP、Android APK及SHA256SUMS四文件均已上传，GitHub服务器SHA-256与本地已验包摘要一致。说明明确自然TXT人工试听待完成、逐词时间未核定，不以发布冒充验收通过。旧78c4d861预发布保留，master仍f236f34f，未合并或执行安装。见validation/github-prerelease-a7d2c85f-20261024-01.json及validation/releases/geek-preview-20261024-a7d2c85f.md；下载：https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261024-a7d2c85f 。
 
-> 2026-10-21 Windows已保数据更新78c4d861且真实日志验收通过：安装器实际0、55个应用payload逐SHA同固定ZIP；正常Explorer启动与冷重开均Ready、原两课程及两文字服务卡片可见，未保存配置或重发识别。真实日志预览和原生保存对话框导出668B/3条JSONL，字段白名单通过；新进程正常UI关窗实际OS0，冷重开7条可见日志跨2会话并保留原启动记录。首次UIA赋值未提交路径、预期路径审计exit1照留，键盘重试找到正确文件且两份字节同，不误报为客户端导出bug。Android仍沿用fe待本轮记录；原59/65、人工5/5不变，见validation/windows-78c4d861-log-install-20261021-01.json。
+- **2026-10-24 a7d2c85f正常两端候选已更新，自动工作收口，仍64/65（98.5%）。** 固定源码含09009aea播放错误分类修复及已通过的两端实际回归。Windows标准ZIP/setup构建210秒，实际68文件、15原生清单组件及FFI/AOT检查通过，FFI仍b8e、GPU worker仍e820、无用户Python依赖；Android标准双ABI APK增量64秒，签名/16KiB门通过，实际原生组件与b619逐字节不变，两ABI正常AOT均已更新。正常包没有安装或发布，master f236f34f及b619旧包不变，平板已恢复原78普通Main。无新增模型或供应商请求，最后人工试听私例仍未打开；句级/粗块试听留到用户方便时，未核定的词时间保持关闭，不冒充逐词通过。见validation/native-v2-client-packages-a7d2c85f-20261024-01.json；下一任务仅validation/tasks/HANDOFF-TXT-V2-LISTEN.md，不重跑模型/SDK/全量回归。
 
-> 2026-10-21 固定78c4d861日志补丁两端已构建核验并交付、未覆盖安装，99项相关回归及最终全app分析通过；Windows58文件全同ZIP且较3cfe仅AOT更新，Android双ABI AOT更新、原生Rust/Whisper/ORT字节不变、同开发签名/ABI/16KiB通过。包位于C:\Users\1\Documents\OMP\releases\geek-20261021-78c4d861。默认极客错误详情保留，新增本机日志查看/导出与无语音普通提示；无新厂商/模型/正式库操作，不代签新GUI/真机或旧卡死根因。官方仓库已核同用户所给Linewise地址，当前私有，未修改可见性或远端发布。原59/65、人工5/5及已验安装afb/fe不变，见validation/client-runtime-log-release-78c4d861-20261021-01.json。
+- **2026-10-24 播放误报修复及两端自动补检通过，仍64/65。** 固定09009aea：恢复性硬解日志仅作诊断，真实整文件退出仍失败，57项关联及真实缺失/损坏文件控制通过；Windows普通/扩展路径同源已归一。Android同MPEG4两条原生错误保留、软件回退后实际画面/声音时钟正常、onError为0、退出0，已保数据恢复原78普通Main。Windows四单元播放/EOF/第2句模式往返与冷重开两进程均0，暂停试听入口正常WM_CLOSE和完整native/workspace收尾0；全文/模型原件/基础表未变，无新增推理。旧隐藏窗口监督失败保留。正常两端候选将从本次收条提交后的固定源码更新，不改master或发布；自然TXT人工试听最后，词时间未核定。见validation/native-playback-failure-classification-20261024-01.json、validation/android-playback-failure-classification-20261024-01.json、validation/natural-txt-native-failure-regression-20261024-01.json及validation/natural-txt-listening-opening-close-20261024-01.json。
 
-> 2026-10-21 日志与无语音提示补丁源码已验、尚未打包：两端共用本地有界JSONL、设置页主动查看/导出、厂商结构字段与本地UUID分开，日志异常不改变业务结果；asr.no_transcript普通提示且保留输入，默认极客详情保留，未来友好展示参数共用。相关定向回归与全app分析通过；不新增厂商请求/模型/正式库操作，不代表旧卡死根因已定。用户确认产品名Linewise及官方仓库，本地origin核同，GitHub当前私有，未改远端或可见性。当前59/65、人工5/5与现成3cfe6db0包不变；见validation/client-runtime-log-source-20261021-01.json。
+- **2026-10-24 本轮自动验收及b61994be正常两端候选已完成，仍64/65。** Windows ZIP/setup与Android双ABI APK标准构建、实际文件/组件摘要、正常主入口及签名/16KiB检查通过；Windows FFI同已通过自然TXT GUI的b8e、GPU worker未重编、不依赖用户Python。Android私例H264两进程实际退出0，课程/学习删除、不再共用raw/clean/视频副本消失、原文件和另一课保留、冷重开不复活，随后已保数据恢复原78普通main。原MPEG4合成样本两条解码错保留，H264对照通过不代表全部编码支持。新正常候选未安装/发布，master不变；剩余自然TXT人工试听按用户要求最后，词时间未核定。见validation/native-v2-client-packages-b61994be-20261024-01.json与validation/course-removal-android-native-20261024-01.json。
 
-> 2026-10-21 固定3cfe6db0两端诊断补丁已构建核验并交付，尚未覆盖安装；复用85项相关回归，新包实际DLL桥接1项通过，Android双ABI/16KiB/同开发签名通过。新EXE仅两处时间戳变化，不称新完整GUI或真机验收。现有已验安装afb/fe保留，原6项未关，总59/65（90.8%）、人工5/5不变。运行日志与商业版友好提示为下一补丁；见validation/runtime-diagnostic-release-3cfe6db0-20261021-01.json。
+- **2026-10-24 自然TXT句级完整链自动验收通过，累计64/65=98.5%。** 真实CTC/Silero已保存的316字课堂稿，在实际Windows Shell/FFI/MediaKit中打开全文与四个播放单元（5原句、1合并粗块）；每个单元时钟推进、原生EOF及共享/原生暂停一致，第2句连续→暂停→逐句→直接播放无需换句，冷重开全文/覆盖不变。两个OS进程均实际退出0，SQLite完整性/业务基础计数/原始模型产物不变，无新增推理。关闭#21；#33的自然TXT人工试听仍按用户要求放最后，逐词时间未核定，不冒充逐词高亮通过。课程列表异步导航已修复，两入口稳定key和14项相关回归通过；旧工具时钟字符串相等误判及前轮失败保留。新正常两端包及Android管理实测仍在进行，不改已发布master。见validation/natural-txt-v2-gui-runtime-20261024-01.json与validation/course-library-context-navigation-20261024-01.json。
 
-> 2026-10-21 故障阶段公开诊断源码已补，尚未打包，59/65不加。Rust以固定类型输出runtime_failure码与说明，进度和关闭失败界面保留最近已观察诊断；运行时18、队列/API12、FFI1及界面54共85项相关回归通过，分析/严格Clippy0。现装Windows afb/Android fe不变；本轮不证明旧卡死根因或新增实机验收。见validation/runtime-failure-public-diagnostic-20261021-01.json。
+- **2026-10-24 e80f5295两端正常管理补丁包已构建并验包，仍63/65。** Windows ZIP/setup实际18组件与清单一致，FFI同b51真实删除验收，正常AOT区别开发工具、GPU worker复用；Android双ABI/16KiB/原生字节及既定开发证书签名通过。未安装/发布，不代签Android删除/真人/新TXT。Windows22相关回归与真实两进程清理证据保留，TXT V2仍在独立分支698fb75待真实运行。另落实用户周剩余<20%停止及模块卡交接规则。见validation/client-management-packages-e80f5295-20261024-01.json和validation/tasks/LOW_TOKEN_HANDOFF.md。
 
-> 当前安装与验收快照（2026-10-21）：总59/65（90.8%），人工试听5/5；Windows afb09ebf与Android fe097aa4均已保留资料更新。Windows安装器55个应用文件逐SHA核同、Android远端APK核同且标准冷启动0；用户确认新版Windows声音、句末自然暂停及听写文字保留三项正常。独立完整Windows壳另验受控存储故障后的切页、关闭失败/重试、原任务重开恢复且不重复派发；两GUI及两peer实际退出均0。测试驱动原两次exit1及修正后的只读审计分开记录，不称一次全绿，也不称原正式整窗卡死根因已定。见validation/windows-worker-fault-gui-recovery-20261021-01.json、两端data-preserving更新记录及validation/releases/remaining-current.md。下文各批“未安装/d98”均为当时状态，不覆盖本条。
+- **2026-10-24 Windows课程真删除实际原生复验通过，仍63/65。** 固定b51dd08私库/真实FFI与MediaKit：视频320×240、音频时钟推进；经课程列表删除后课程/学习消失，受管raw/clean/视频副本三文件均不存在，课程本地pending/completed为0；原文件及另一课不变。两OS进程均正常Shell收尾并退出0，冷重开无复活、0新增合成请求。此前残留书签的原始记录保留；本轮只用本机合成文字服务，不代签模型/试听/Android删除或正常main安装包。见validation/course-removal-windows-native-20261024-02.json。
 
-> 2026-10-21 修复后的Windows云资源补验通过，59/65不增加。独立完整Release实际上传460800044B/6554块，同时执行视频＋clean音轨播放、暂停与1.25倍速；取消等待原件后FIFO结算，首次129秒与冷重开实际OS均0，19份raw及七张请求证据表无变化。Private采样最高430186496B、working410378240B；短空闲未证回基线，400MB非发布门槛。仅合成字节负载，不称4h自然识别；见validation/windows-cloud-resource-client-20261021-01.json。
+> 2026-10-24 新增管理需求：任务真删除源码已完成（SQLite/Rust161、Flutter49）；独立课程列表11项相关验证通过；课程真删除core/SQLite119、App/Runtime30、Flutter20及对应严格检查通过，原文件/其他课程保留，旧删除重放保护重新导入的新课。尚未构建本批安装包或验实际播放器文件释放；这几项及句首尾自动修整不因固定63/65统计而视作完成。见 validation/course-removal-storage-20261024-01.json、validation/course-removal-app-runtime-20261024-01.json、validation/course-removal-client-20261024-01.json 与 Productmanager/docs/课程列表与删除边界-20261024.md。
 
-> 2026-10-21 当前云版多入口与最新回归签收，总59/65=90.8%。当前原生配对304项，加文件ASR首次成功/热冷重放及实时听写两项，共306个不同用例通过；两项本机检查明确延期。首轮缺输出目录及新夹具漏空格的失败均保留，分别定向补正，不称一次整批全绿。结合既有真实云GUI/两端桥接、最新退出修复与Android资源实测关闭#60/#61；不重建未改产品，已装d98不变。下一版本机/TXT及旧整窗卡死根因仍开放，见validation/cloud-client-current-scope-signoff-20261021-01.json与validation/releases/remaining-current.md。
+> **2026-10-23 当前累计能力验收：63/65 = 96.9%。** GPU识别、旧课播放和真实待保存位置并行时，实际WM_CLOSE约1.28秒退出0；另一OS进程冷重开退出0、原11块/收条/派发不变、无自动推理，关闭#63。观察脚本旧阶段信号失败原样保留，独立业务/OS核验0；不把所有历史卡死归为同一原因。仍剩#21 TXT完整对齐、#33 TXT对齐播放。当前发布云基线59/65未改变，正常Windows候选0e998200已构建并核对实际组件，未安装/发布。见[关闭与重开收条](validation/windows-gpu-close-reopen-20261023-01.json)及[当前剩余两项](validation/releases/native-offline-current-20261022.md)。
 
-> 2026-10-21 Windows afb09ebf退出补丁已独立交付未安装：标准Windows入口构建0，50.5秒；原生setup helper复用3.38秒，安装器33.2秒。ZIP58文件同产物，仅EXE/AOT较fe变化；Rust DLL摘要与fe相同，EXE与四模式/完整壳退出测试版本相同。包在C:/Users/1/Documents/OMP/releases/geek-20261021-afb09ebf；Android沿用已交付fe包，不重复构建。旧已装d98和历史包保留，57/65不加。见validation/windows-exit-patch-afb09ebf-delivery-20261021-01.json。
 
-> 2026-10-21 Android目标平板资源补验已通过：同PID八阶段，实际4h合成PCM解码/460.8MB上传与视频播放并行，取消原任务后后继完成、原件保留、前台服务退出，空闲30秒PSS351656KiB（活动观测最大435059KiB），closeSession/worker退出及闭库审计通过。结合既有360/320dp布局，关闭阶段5最后一项，总57/65=87.7%。这是Profile/合成字节负载，非4h自然识别或Release峰值；400MB仍优化目标。见validation/android-cloud-resource-device-20261021-01.json。
+> 2026-10-20 独立整合e888118：云v2/v3兼容与本机能力合并后的39项组合回归/相关strict均通过；首轮依赖编译失败与限定core开发缓存重编记录均保留，1282输入未变。未安装、无模型/真机验收，不增加56/65。见validation/native-integration-sync-20261020-03.json。
 
-> 2026-10-20 fe097aa4两端补丁已构建/核验/独立交付，未安装。新Windows DLL4/0，ZIP58文件全同；Android双FFI更新、其他组件复用、双ABI/16KiB/同开发签名通过；源41项与相关strict保留。见validation/cloud-spacing-patch-fe097aa4-delivery-20261020-01.json。已装d98、总56/65不变，不代签新真机或下一版本机能力。
+> 2026-10-20 独立下一版：原生token→word投影缺陷已受控复现并修复，16项host通过，正常/legacy成功输出字节不变；后续完整Android ARM64适配编译亦通过；无真实模型/设备运行，未安装、不修改当前发布包或替历史15词样本确定根因。见validation/native-token-word-projection-20261020-01.json，总56/65不变。
 
 > 2026-10-20 豆包占位空格修复：新v3解析、旧v2请求/收条兼容及Unknown不重发，41项离线定向通过/strict0；真实原件adapter49词、共享17词，首cue缩合词不匹配仍安全降级。未构建/安装、不自动改旧课，总56/65不变，见validation/doubao-spacing-recipe-20261020-01.json。
 
-当前固定检查点：**59/65 = 90.8%，人工试听5/5。** 下表按已验收检查点统计，条形仅作近似显示；它不是耗时或代码量估计。延期工作保留未勾，不通过删目标抬高百分比。
+以下表格和65项检查点已同步到当前累计验收。2026-10-20冻结时为**56/65 = 86.2%，人工试听5/5**，日期批次记录保留历史事实。 当前已发布云测试版以主仓库 `validation/releases/remaining-current.md` 的 **59/65 = 90.8%** 为准；本分支下一版GPU/CTC的代码、短课和候选包记录不自动增加该计数。 下表按已验收检查点统计，条形仅作近似显示；它不是耗时或代码量估计。延期工作保留未勾，不通过删目标抬高百分比。
 
+
+> 2026-10-20 独立整合补验：实际native-ctc DLL与headless的新TXT缺模型阅读稿、删除外部输入后冷重开重放、同UUID改模型冲突1/0/0；两schema20私库原文摘要/缺模型原因一致且零native阶段/服务派发，Dart分析0。三份README修正旧Python当前指引；正式d98/schema19未动，不代签自然TXT/离线链，仍55/65。见validation/native-text-entry-reading-20261020-01.json。
 
 2026-10-20 d4710b2e诊断补丁：两端标准构建实际0、组件与开发签名核验通过；Windows新DLL取消/恢复/默认启动及19拒20隔离4/0，Android双FFI更新、AOT/Whisper字节复用。包独立交付未安装，当前d98与用户资料未动；仅补固定内部失败阶段记录，不称旧卡死已修，不增加56/65。见[交付记录](validation/diagnostic-patch-d4710b2e-delivery-20261020-01.json)。
 
@@ -79,11 +80,11 @@
 | 阶段 | 已验收 | 百分比 | 进度 |
 |---|---:|---:|---|
 | 1 契约与平台风险 | 11/11 | 100% | ██████████ |
-| 2 真实制课链 | 9/12 | 75% | ███████▌░░ |
-| 3 媒体与播放 | 9/10 | 90% | █████████░ |
+| 2 真实制课链 | 12/12 | 100% | ██████████ |
+| 3 媒体与播放 | 10/10 | 100% | ██████████ |
 | 4 Windows 学习闭环 | 11/11 | 100% | ██████████ |
 | 5 Android 产品化 | 11/11 | 100% | ██████████ |
-| 6 稳定与发布 | 8/10 | 80% | ████████░░ |
+| 6 稳定与发布 | 10/10 | 100% | ██████████ |
 
 ## 1 契约与平台风险
 
@@ -108,9 +109,9 @@
 - [x] 重写格式/规则锁/语义回退业务回归
 - [x] 翻译与内容请求缓存、重放不再次派发
 - [x] 真实进程断点恢复与有证据的用户重试
-- [ ] 配置真实外部服务后的全链调用验收（云ASR主链及Windows本地离线制课；Android本地能力不支持则移除选项）
-- [ ] 取消、恢复及失败重试在实际界面形成闭环（本地30秒chunk前缀续推；云请求按实际证据恢复，不自动重发结果未知请求）
-- [ ] TXT 强制对齐完整链与降级阅读稿
+- [x] 配置真实外部服务后的全链调用验收（云ASR主链及Windows本地离线制课；Android本地能力不支持则移除选项）（本轮Windows原生GPU离线短课已验，见validation/windows-gpu-offline-gui-import-20261022-01.json；云基线保留。）
+- [x] 取消、恢复及失败重试在实际界面形成闭环（本地30秒chunk前缀续推；云请求按实际证据恢复，不自动重发结果未知请求）（本轮75秒真实GPU前缀续推补验，见validation/windows-gpu-cancel-recovery-20261023-01.json。）
+- [x] TXT 强制对齐完整链与降级阅读稿（自然课堂TXT真实CTC/Silero、全文保留、四单元GUI/原生播放及冷重开自动通过；人工试听4/4已签收；精确逐词按ADR-CODEX-14留后续，见validation/natural-txt-human-listening-20261024-01.json）
 - [x] 文件ASR与实时听写独立配置、凭据保存与重启可用（新增；用户配置保存确认、711覆盖更新后两用途和实时模型仍保留，见validation/speech-config-persistence-acceptance-20261018-01.json；服务商新增适配与实际录音另验）
 - [x] OpenAI／ElevenLabs／豆包文件ASR共用模块接入与API可用性：统一输出后复用Whisper制课流程，不逐家重跑全客户端或构建（新增，原建议62–64合并；模块11项合同+共享队列/SQLite及重放3项通过，API可用性由用户确认；不是OMP真实账号整课或最终包验收）
 
@@ -125,7 +126,7 @@
 - [x] 两端实际播放器加载原视频和处理音轨（Windows实际视频+外接clean轨长测及Android已装8d真实视频课程/用户画面声音与模式往返验收；见validation/android-video-device-20261020-01.json，不代签逐词TXT或停止精度）
 - [x] 句末暂停功能与状态一致性验收（ADR-CODEX-05 功能级：不截词不串句+状态无竞态+人工试听；五份用户试听5/5，模式往返/循环临界暂停及原生/入口状态检查见validation/playback-functional-v3-signoff-20261019-01.json；原 engine_boundary_v2 毫秒级口径仅基线，不作为本次证明）
 - [x] 实际 AB 循环和速度切换验收
-- [ ] TXT 对齐后逐词/逐句播放验收
+- [x] TXT 对齐后句级／粗块播放验收（原项“逐词／逐句”；用户2026-10-24以ADR-CODEX-14明确本期句级收口、精确逐词延期。自然课堂四单元人工4/4确认完整、不串句、不重播，正常关闭完成；见validation/natural-txt-human-listening-20261024-01.json。不冒称词级可靠。）
 
 ## 4 Windows 学习闭环
 
@@ -152,7 +153,7 @@
 - [x] Android 本机 ASR 实际运行（历史模拟器JNI：small和base-q5_1跑通15词；保留证据，不要求不支持的目标设备离线兼容）
 - [x] Android 学习/键盘听写/复习/播放完整流程（03真机公开诊断路由；语义夹具、预置模型，未代替模型设置/范围试听或新增麦克风验收）
 - [x] 生命周期、前后台与返回恢复
-- [x] 小屏布局和设备性能验收（当前目标SM-X520：360/320dp布局及云上传/播放/取消资源行为；Profile采样，不外推所有机型或Release峰值）
+- [x] 小屏布局和设备性能验收（继承主仓库f236f34f的59/65云基线，不新增Android本机推理承诺。）
 - [x] Android同等录音界面、权限/生命周期、60秒结束及共用服务模块接线；后续业务复用既有流程（用户确认四项录音交互及后台停止/返回文字保留可编辑，权限拒绝组件分支通过；见validation/android-microphone-functional-signoff-20261019-01.json，不要求三家分别全链验收）
 
 ## 6 稳定与发布
@@ -161,10 +162,10 @@
 - [x] 进程 kill、半事务、未知结果与安全重试恢复
 - [x] 四小时 PCM 流式压力与样本验证
 - [x] 旧 SQLite 升级、学习失败原子回滚和未来版本拒绝
-- [x] 完整业务多入口结果一致性（本轮云版；本机/TXT按已延期项独立验收）
-- [x] 最新 Flutter/原生桥/端到端回归（当前云版按改动影响汇总，未代签下一版本机能力）
-- [ ] 长媒体真实推理与设备内存性能（Windows本地及云主链；Android不支持本地则以云主链验收，不强求手机4h本地推理；400MB仅优化目标）
-- [ ] 完整App取消、异常和重启验收；Windows本地离线可用、Android无可用本地能力时明确离线不可用
+- [x] 完整业务多入口结果一致性（继承59/65云版范围签收；本轮TXT对齐仍由#21/#33单列，见D:/Projects/Linewise/validation/cloud-client-current-scope-signoff-20261021-01.json。）
+- [x] 最新 Flutter/原生桥/端到端回归（继承59/65云版范围签收；本轮FFI修改另经会话回归/strict及真实新DLL关闭重开，见validation/windows-gpu-close-reopen-20261023-01.json。）
+- [x] 长媒体真实推理与设备内存性能（Windows本地及云主链；Android不支持本地则以云主链验收，不强求手机4h本地推理；400MB仅优化目标）（本轮真实4小时自然组合480块/播放并行/取消资源，见validation/windows-gpu-four-hour-and-cancel-20261023-01.json。）
+- [x] 完整App取消、异常和重启验收；Windows本地离线可用、Android无可用本地能力时明确离线不可用（真实GPU取消/中断续推及本轮WM_CLOSE/冷重开通过，见validation/windows-gpu-close-reopen-20261023-01.json；不宣称所有旧卡死已根治。）
 - [x] Windows 最终发布包及启动验证（同源2c5安装程序/ZIP、标准目录安装、Explorer可见启动与正常关闭后冷启动通过；本机交付包，人工试听/完整GUI另列，不声称商店公开发布。见validation/windows-2c5e7a2e-install-and-gui-20261019-01.json及新包接口/EOF收条）
 - [x] Android 最终 APK 及安装验证（同源2c5实际构建、原生/签名守门、保数据更新、已装SHA和默认就绪/前后台返回通过；开发签名，实际录音/试听另列。见validation/android-final-integration-2c5e7a2e-20261019-01.json）
 
