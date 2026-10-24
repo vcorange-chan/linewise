@@ -2,6 +2,10 @@
 use crate::{contract::Event, App, AppError};
 use linewise_core::{
     cachekey::content_hash,
+    course_batches::{
+        CourseBatchStage, MeasuredStageProgress, ProgressBasis, ProgressUnit, StageActivity,
+        StageProgressSink,
+    },
     edit_script::EditScript,
     execution::{valid_request_id, SentenceAnalysis},
     guard::{apply_edit_script, enforce_rule_lock, EquivalenceVerdict, NoProperNouns},
@@ -22,6 +26,50 @@ struct Translation {
     translation: String,
 }
 
+struct PreparationProgress {
+    sink: Option<std::sync::Arc<dyn StageProgressSink>>,
+    total: u64,
+    cleanup: u64,
+    translated: u64,
+    verification_total: u64,
+    verified: u64,
+    verification_failed: bool,
+    translation_failed: bool,
+}
+impl PreparationProgress {
+    fn report(&self, stage: CourseBatchStage, status: StageActivity, completed: u64, total: u64) {
+        if let Some(sink) = &self.sink {
+            sink.report(MeasuredStageProgress {
+                stage,
+                status,
+                basis: ProgressBasis::ReceivedInput,
+                unit: ProgressUnit::Items,
+                completed,
+                total: Some(total),
+                batch: None,
+            })
+        }
+    }
+    fn cleanup(&self, status: StageActivity) {
+        self.report(CourseBatchStage::Cleanup, status, self.cleanup, self.total)
+    }
+    fn translation(&self, status: StageActivity) {
+        self.report(
+            CourseBatchStage::Translation,
+            status,
+            self.translated,
+            self.total,
+        )
+    }
+    fn verification(&self, status: StageActivity) {
+        self.report(
+            CourseBatchStage::Verification,
+            status,
+            self.verified,
+            self.verification_total,
+        )
+    }
+}
 fn optional_cleanup_failure(error: &AppError, verification: bool) -> Option<&'static str> {
     match error {
         AppError::ResponseFormat(_) => Some(if verification {
@@ -149,6 +197,7 @@ impl App {
         &self,
         language: &str,
         sentence: &linewise_core::Sentence,
+        progress: &mut PreparationProgress,
     ) -> Result<(Option<EditScript>, Option<String>), AppError> {
         let reject = |reason: &str| Ok((None, Some(reason.to_owned())));
         // Keep the original request bytes, task identity and saved-raw replay.
@@ -183,13 +232,18 @@ impl App {
         if edited == sentence.raw_text {
             return Ok((Some(script), None));
         }
-        let verdict: EquivalenceVerdict = match self
+        progress.verification_total += 1;
+        progress.verification(StageActivity::WaitingForProvider);
+        let verdict_result: Result<EquivalenceVerdict, AppError> = self
             .recorded(serde_json::json!({
                 "operation":"verify_equivalence", "language":language,
                 "original":sentence.raw_text, "edited":edited
             }))
-            .await
-        {
+            .await;
+        progress.verified += 1;
+        progress.verification_failed |= !matches!(&verdict_result, Ok(EquivalenceVerdict::Pass));
+        progress.verification(StageActivity::Running);
+        let verdict = match verdict_result {
             Ok(verdict) => verdict,
             Err(error) => {
                 self.check_cancelled()?;
@@ -243,52 +297,71 @@ impl App {
         let material = self
             .material(&request.material_id)?
             .ok_or_else(|| AppError::Invalid("course not found".into()))?;
-        let mut prepared = Vec::new();
+        let expose_rewrite = self.active_processing_job()?.is_none_or(|job| {
+            job.stage.is_none_or(|old| {
+                linewise_core::processing_queue::stage_rank(old)
+                    <= linewise_core::processing_queue::stage_rank(Stage::Rewrite)
+            })
+        });
+        let mut progress = PreparationProgress {
+            sink: self.processing_progress_sink(),
+            total: material.sentences.len() as u64,
+            cleanup: 0,
+            translated: 0,
+            verification_total: 0,
+            verified: 0,
+            verification_failed: false,
+            translation_failed: false,
+        };
+        progress.cleanup(StageActivity::Running);
+        progress.translation(StageActivity::Waiting);
+        progress.verification(StageActivity::Waiting);
         for (index, sentence) in material.sentences.iter().enumerate() {
-            let id = &course.sentences[index].sentence_id;
-            let choice = self.sentence_choice(id)?;
-            if let Some(existing) = self.stores.materials.analysis(id)? {
+            self.check_cancelled()?;
+            let id = course.sentences[index].sentence_id.clone();
+            let choice = self.sentence_choice(&id)?;
+            if expose_rewrite {
+                self.emit(Event::TaskStageChanged {
+                    stage: Stage::Rewrite,
+                    percent: (index * 100 / material.sentences.len().max(1)) as u8,
+                })?;
+            }
+
+            let (accepted, fallback, cleaned) = if let Some(existing) =
+                self.stores.materials.analysis(&id)?
+            {
                 let cleaned = crate::review::selected_text(
                     &sentence.raw_text,
                     existing.script.as_ref(),
                     &choice,
                 );
+                progress.cleanup += 1;
+                progress.cleanup(StageActivity::Running);
                 if existing.target_language == request.target_language
                     && existing.translation_source_hash.as_deref()
                         == Some(content_hash(cleaned.as_bytes()).as_str())
                 {
+                    progress.translated += 1;
+                    progress.translation(StageActivity::Running);
                     continue;
                 }
-                prepared.push((
-                    id.clone(),
-                    existing.script,
-                    existing.fallback_reason,
-                    cleaned,
-                ));
-                continue;
-            }
-            self.emit(Event::TaskStageChanged {
-                stage: Stage::Rewrite,
-                percent: (index * 100 / material.sentences.len().max(1)) as u8,
-            })?;
-            let (accepted, fallback) = self.cleanup_candidate(&material.raw.lang, sentence).await?;
-            let cleaned =
-                crate::review::selected_text(&sentence.raw_text, accepted.as_ref(), &choice);
-            prepared.push((id.clone(), accepted, fallback, cleaned));
-        }
-        self.emit(Event::TaskStageChanged {
-            stage: Stage::Rewrite,
-            percent: 100,
-        })?;
-        let total = prepared.len().max(1);
-        for (index, (id, accepted, fallback, cleaned)) in prepared.into_iter().enumerate() {
+                (existing.script, existing.fallback_reason, cleaned)
+            } else {
+                progress.cleanup(StageActivity::WaitingForProvider);
+                let (accepted, fallback) = self
+                    .cleanup_candidate(&material.raw.lang, sentence, &mut progress)
+                    .await?;
+                let cleaned =
+                    crate::review::selected_text(&sentence.raw_text, accepted.as_ref(), &choice);
+                progress.cleanup += 1;
+                progress.cleanup(StageActivity::Running);
+                (accepted, fallback, cleaned)
+            };
+            progress.translation(StageActivity::Running);
             // A deliberate later preparation may finish this translation.
             // Retain cleanup warnings while replacing only our prior notice.
             let fallback = cleanup_fallback_only(fallback);
-            self.emit(Event::TaskStageChanged {
-                stage: Stage::Translate,
-                percent: (index * 100 / total) as u8,
-            })?;
+
             let cache_key = linewise_core::cache::TranslationCacheKey {
                 normalize_algo_version: linewise_core::cachekey::NORMALIZE_ALGO_VERSION,
                 src_lang: material.raw.lang.clone(),
@@ -301,6 +374,7 @@ impl App {
             } else if material.raw.lang == request.target_language {
                 Ok(cleaned.clone())
             } else {
+                progress.translation(StageActivity::WaitingForProvider);
                 self.recorded::<Translation>(serde_json::json!({"operation":"translate","src_lang":material.raw.lang,"tgt_lang":request.target_language,"text":cleaned,"normalize_algo_version":1})).await.map(|response| response.translation)
             };
             let translation = match translation {
@@ -332,6 +406,8 @@ impl App {
                         translation: String::new(),
                         fallback_reason: Some(fallback_reason),
                     })?;
+                    progress.translation_failed = true;
+                    progress.translation(StageActivity::Running);
                     continue;
                 }
             };
@@ -347,7 +423,27 @@ impl App {
                 translation,
                 fallback_reason: fallback,
             })?;
+            progress.translated += 1;
+            progress.translation(StageActivity::Running);
         }
+        progress.cleanup(StageActivity::Completed);
+        progress.verification(if progress.verification_failed {
+            StageActivity::Failed
+        } else {
+            StageActivity::Completed
+        });
+        progress.translation(if progress.translation_failed {
+            StageActivity::Failed
+        } else {
+            StageActivity::Completed
+        });
+        if expose_rewrite {
+            self.emit(Event::TaskStageChanged {
+                stage: Stage::Rewrite,
+                percent: 100,
+            })?;
+        }
+
         self.emit(Event::TaskStageChanged {
             stage: Stage::Translate,
             percent: 100,
