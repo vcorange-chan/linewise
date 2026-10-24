@@ -1,0 +1,109 @@
+{
+  "date": "2026-10-24",
+  "recorded_utc": "2026-10-24T13:10:11.288880+00:00",
+  "repository": "vcorange-chan/linewise",
+  "repository_visibility": "private (explicit user decision)",
+  "release_tag": "v1.0.0",
+  "release_url": "https://github.com/vcorange-chan/linewise/releases/tag/v1.0.0",
+  "release_id": 422736784,
+  "is_draft": false,
+  "is_prerelease": false,
+  "is_latest": true,
+  "tag_commit": "e87f0a089eed168dfbd249d3872b2d1233b32d53",
+  "build_source": "0a8fbd3646fdac09fb3fd387aeaf845564043856",
+  "tag_product_files_match_build_source": true,
+  "internal_app_version": "1.0.0+1",
+  "renamed_verified_assets": [
+    {
+      "name": "Linewise-v1.0.0-windows-x64-setup.exe",
+      "bytes": 560817164,
+      "sha256": "071510c15f0318e59fea170b7893a34065533ef1372ec2d57e29c4f1ac7d4763",
+      "verified_source_name": "Linewise-geek-windows-x64-0a8fbd36-setup.exe"
+    },
+    {
+      "name": "Linewise-v1.0.0-windows-x64-portable.zip",
+      "bytes": 594324880,
+      "sha256": "63d7b9a9f58f57ec6dfa05f916ec32b3f3115a846c388c3f4278fe3ab24ce7df",
+      "verified_source_name": "Linewise-geek-windows-x64-0a8fbd36.zip"
+    },
+    {
+      "name": "Linewise-v1.0.0-android-universal.apk",
+      "bytes": 139617782,
+      "sha256": "a5f2c74f092a73f255c1d7d26357a56cf650028a4fcc8c12c8d847b0393dac18",
+      "verified_source_name": "Linewise-geek-android-0a8fbd36.apk"
+    }
+  ],
+  "checksum_file": "SHA256SUMS.txt",
+  "checksum_sha256": "1d0ea8b1d532e2212b8ef933a86541df9f7e397930b813d9637d469e55fc154c",
+  "github_all_asset_digests_match_local": true,
+  "code_fast_forwarded_to": "master",
+  "remote_branches_remaining": [
+    "master"
+  ],
+  "remote_tags_remaining": [
+    "v1.0.0"
+  ],
+  "remote_releases_remaining": [
+    "v1.0.0"
+  ],
+  "cleanup": {
+    "recorded_utc": "2026-10-24T13:09:03.1194602+00:00",
+    "repository": "vcorange-chan/linewise",
+    "new_release": "v1.0.0",
+    "deleted_remote_branches": [
+      {
+        "name": "codex/fix-doubao-file-cancel-20261024",
+        "sha": "dee03c985f38daf6b0e7eec57e0f24b02146e8bc"
+      },
+      {
+        "name": "codex/merge-latest-20261024",
+        "sha": "f26eda296781e1a2240bcbea5e5c190506dc672e"
+      },
+      {
+        "name": "codex/native-integration-20261020",
+        "sha": "94be87db03c7f82c2a935ab6531f11d917489ab6"
+      },
+      {
+        "name": "codex/native-media-preservation",
+        "sha": "b8fffe40f4a87804337311cfa57b754a691ab3b2"
+      },
+      {
+        "name": "codex/native-offline-next",
+        "sha": "20a36509d412c4fbdbad3eccecbaae0c654f8b9e"
+      },
+      {
+        "name": "codex/native-release-preview",
+        "sha": "67b3fe41f69940eeb7cefa29d0110445c5ee7046"
+      }
+    ],
+    "deleted_remote_tags": [
+      {
+        "name": "geek-preview-20261024-a7d2c85f",
+        "sha": "a7d2c85f91173690ed44e6c1ea183062352a9d40"
+      },
+      {
+        "name": "geek-preview-20261021-78c4d861",
+        "sha": "261b2d83b9d36b914f8844add550c2f5d8cfa846"
+      }
+    ],
+    "deleted_old_releases": [
+      {
+        "assets": 4,
+        "tag": "geek-preview-20261024-a7d2c85f",
+        "id": 422205808
+      },
+      {
+        "assets": 4,
+        "tag": "geek-preview-20261021-78c4d861",
+        "id": 419226323
+      }
+    ],
+    "commit_history_rewritten": false,
+    "local_source_bundle": "source-before-cleanup.bundle",
+    "local_old_refs_retained": true
+  },
+  "local_old_packages_preserved": true,
+  "repo_commit_history_rewritten": false,
+  "runtime_rebuild_for_publishing": false,
+  "remaining_acceptance": "Real long-course batching/cancellation and newly processed sound listening remain user acceptance; publication does not sign them off."
+}

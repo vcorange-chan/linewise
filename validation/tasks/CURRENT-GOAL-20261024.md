@@ -1,5 +1,7 @@
 # 当前补丁交付状态（2026-10-24）
 
+> **最新分发：v1.0.0 已发布到GitHub Release，仓库保持私有。** 规范名称为 `Linewise-v1.0.0-windows-x64-setup.exe`、`Linewise-v1.0.0-windows-x64-portable.zip`、`Linewise-v1.0.0-android-universal.apk`，另有 `SHA256SUMS.txt`。代码已同步master；远程旧预发布、旧附件及已合入临时分支已按用户要求清理，提交历史保留。新包内容仍为已验0a8品牌版，后文旧状态记录由本条更新，实机听感清单继续有效。详见 `validation/github-release-v1.0.0-20261024-01.json`。
+
 > 最新交付：`0a8fbd36` 为基于下述f34业务补丁的品牌图标更新包，Windows应用/安装/卸载及Android启动图标统一，名称Linewise。新包已构建验包；原生业务库与f34字节一致，既有业务证据保留。文件名使用0a8fbd36，详细清单见 `validation/brand-icons-packages-20261024-01.json`。未执行本批安装/卸载，也未发布新的GitHub Release。
 
 本轮代码、定向自动验收、固定源码两端候选构建/验包及正常启动已完成。产品源码固定 `f34f56f668c8d73103a2859f1bfd82f07781bdbe`；后续测试/文档提交不改变包。分支 `codex/inline-batch-preparation-20261024`，保留已发布版、旧63候选和用户资料。本批没有发布新GitHub Release。历史六阶段65/65仅指当时范围。
