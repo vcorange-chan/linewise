@@ -1,6 +1,7 @@
 //! OpenAI-compatible 非流式 HTTP adapter；wire bytes 交给 app 保存后才解包。
 //! 无隐式重试、无重定向、无启动探测。blocking runtime 只在独立线程创建/释放。
 mod batch_text;
+mod json_content;
 mod schedule;
 use crate::{
     config::{
@@ -238,6 +239,11 @@ impl RawProvider for HttpRegistry {
             && content.len() > linewise_core::text_batch::MAX_RESPONSE_BYTES
         {
             return Err("saved batch text response exceeds bounded protocol limit".into());
+        }
+        if operation.is_some_and(|operation| {
+            operation.is_text_batch() || operation == Operation::ReviewBatch
+        }) {
+            return json_content::unwrap_single_json_fence(&content);
         }
         Ok(content)
     }

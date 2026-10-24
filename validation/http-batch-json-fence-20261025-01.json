@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Post-save single JSON code-fence compatibility for explicit versioned HTTP batch operations only",
+  "status": "targeted_tests_and_strict_passed_not_in_running_caf_gui",
+  "incident_scope": "Root observed a complete ReviewBatch response with finish_reason stop and one outer lowercase json code fence. This batch does not copy or modify that real original and does not send another request.",
+  "contract_audit": "RawProvider requires original response preservation before decoding. No prohibition on narrowly adapting this new versioned post-save representation was found. Historical GroupFragments/v1/v2 markdown restrictions and paths are unchanged.",
+  "behavior": {
+    "enabled_operations": [
+      "process_transcript_batch_v1",
+      "rewrite_batch_v1",
+      "translate_batch_v1",
+      "review_batch"
+    ],
+    "legacy": "decode_chat_response and HttpRegistry::decode_response always retain exact message.content bytes. Other/unknown operations decode_response_for retain their prior behavior, including returning fenced or invalid content for downstream validation.",
+    "direct_json": "Complete legal JSON is returned byte-for-byte, including whitespace and ordering. No reserialization, sorting, field insertion or value rewriting.",
+    "fence": "After optional ASCII JSON whitespace outside the frame, exact lowercase ```json followed by LF or CRLF, one complete valid JSON value, and a standalone matching triple-backtick closing line. Return only the inner body bytes unchanged.",
+    "rejected": "Bare/other/case-changed labels, inline or incomplete frames, wrong delimiters, multiple frames, extra JSON values, prefix/suffix prose and invalid inner JSON. No trimming of explanatory text, JSON repair or truncation recovery.",
+    "quoted_backticks": "Backticks inside valid JSON strings are ordinary data and do not falsely count as another outer frame.",
+    "dto": "Only syntax/explicit wrapping is adapted. Existing typed DTO/unknown-field/script/ownership checks remain downstream and unchanged.",
+    "budgets": "Existing new batch 64KiB content budget still checks before unwrapping. ReviewBatch receives no new resource-limit policy in this patch.",
+    "unchanged": "No request bytes, config identity, prompts, endpoint selection, vendor-specific branches, retry, scheduling, cancellation, raw-response storage or business fallback changes."
+  },
+  "files": [
+    "crates/linewise-providers/src/http.rs",
+    "crates/linewise-providers/src/http/json_content.rs",
+    "crates/linewise-providers/tests/http_json_fence_contract.rs"
+  ],
+  "checks": [
+    {
+      "command": "cargo test -p linewise-providers --features http --test http_json_fence_contract --test http_contract",
+      "new_fence_passed": 5,
+      "existing_http_passed": 23,
+      "failed": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-providers --features http --lib --test http_json_fence_contract --test http_contract -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "rustfmt --edition 2021 [three modified/new source/test files]",
+      "exit_code": 0
+    }
+  ],
+  "unique_targeted_tests_passed": 28,
+  "evidence": [
+    "All four allowed operations preserve direct JSON and exact inner bytes from LF/CRLF frames; original envelope and historical decoder content remain unchanged.",
+    "All four allowed operations reject every malformed frame/prose/multiple-frame/internal-JSON case.",
+    "All four historical operations plus unknown operation return exact prior bytes for fenced or invalid content.",
+    "A translation containing quoted backticks remains valid typed JSON; a fenced object with an unknown DTO field is unwrapped unchanged then still rejected by the existing DTO.",
+    "Batch content over its existing size budget is rejected before representation adaptation.",
+    "Existing 23 HTTP contracts continue to pass, including original response retention, thinking roles, unknown/no-retry classes, grouping prompts and canonical routing."
+  ],
+  "runtime": {
+    "cargo_jobs": 1,
+    "target": "D:/Projects/Linewise-integration-20261020/target",
+    "new_fence_tests_network_calls": 0,
+    "existing_http_tests": "synthetic loopback only",
+    "real_api_calls": 0,
+    "model_runs": 0,
+    "real_database_writes": 0,
+    "real_gui_actions": 0,
+    "gui_builds": 0
+  },
+  "not_claimed": [
+    "Actual saved first Kimi ReviewBatch original has not yet been replayed through this new decoder by this agent; Root owns that later offline check.",
+    "Current fixed caf GUI is unchanged.",
+    "No full-course, reviewer semantic-quality, runtime throughput or deployment acceptance."
+  ]
+}
