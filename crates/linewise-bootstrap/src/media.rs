@@ -116,6 +116,145 @@ where
     }
 }
 
+/// The existing audio parent owns all final text/media work. Candidates do
+/// not change live course rows until the matching immutable media is verified.
+pub(crate) async fn complete_automatic_preparation(
+    app: &mut App,
+    result: &linewise_app::contract::CommandResult,
+    spec: &linewise_core::course_batches::CoursePreparationSpec,
+    job: &linewise_core::processing_queue::ProcessingJob,
+) -> Result<(), linewise_app::AppError> {
+    use linewise_app::AppError;
+    use linewise_core::{course_batches::*, execution::PreparedCourseMutation};
+    let report = |app: &App, status, completed| {
+        if let Some(sink) = app.processing_progress_sink() {
+            sink.report(MeasuredStageProgress {
+                stage: CourseBatchStage::Media,
+                status,
+                basis: ProgressBasis::ReceivedInput,
+                unit: ProgressUnit::Items,
+                completed,
+                total: Some(1),
+                batch: None,
+            });
+        }
+    };
+    app.check_cancelled()?;
+    let expected_media = app
+        .media_assets(&result.material_id)?
+        .ok_or_else(|| AppError::Invalid("media.not_prepared".into()))?;
+    // Validating the retained original is mandatory. Optional manufacturing
+    // failure may fall back to it, while corruption/cancellation may not.
+    let original = verified_original_media(app, &expected_media)?;
+    if expected_media.raw_audio_path == expected_media.clean_audio_path
+        && expected_media.contract.mute_spans.spans.is_empty()
+        && original.rendered_sha256 != expected_media.rendered_sha256
+    {
+        return Err(AppError::Invalid(
+            "retained original PCM checksum differs".into(),
+        ));
+    }
+    let mut candidate = app
+        .prepare_course_candidate(&result.material_id, spec)
+        .await?;
+    report(app, StageActivity::Running, 0);
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    let media = if candidate.mute_spans == expected_media.contract.mute_spans
+        && file_sha256(Path::new(&expected_media.clean_audio_path), &control)
+            .ok()
+            .as_deref()
+            == Some(expected_media.rendered_sha256.as_str())
+        && wav::verify_rendered(
+            Path::new(&expected_media.clean_audio_path),
+            &expected_media.contract,
+            &control,
+        )
+        .is_ok()
+    {
+        Ok(expected_media.clone())
+    } else {
+        let pcm = Path::new(&expected_media.raw_audio_path);
+        let root = pcm
+            .parent()
+            .and_then(Path::parent)
+            .ok_or_else(|| AppError::Invalid("invalid retained media directory".into()))?;
+        render_pcm_assets_with_plan(
+            app,
+            &result.material_id,
+            pcm,
+            root,
+            &control,
+            &candidate.course,
+            &candidate.mute_spans,
+            OriginalPcmHandling::ReuseSealed,
+        )
+        .and_then(|mut media| {
+            let hash = file_sha256(Path::new(&media.raw_audio_path), &control)
+                .map_err(|error| optional_media_failure(app, error))?;
+            if hash != original.rendered_sha256 {
+                return Err(optional_media_failure(app, "copied original PCM changed"));
+            }
+            media.source_media_path = expected_media.source_media_path.clone();
+            Ok(media)
+        })
+    };
+    let (next_media, media_fallback) = match media {
+        Ok(media) => (media, false),
+        Err(PreparedMediaFailure::Required(error)) => return Err(error),
+        Err(PreparedMediaFailure::Optional(_)) => {
+            app.check_cancelled()?;
+            if verified_original_media(app, &expected_media)? != original {
+                return Err(AppError::Invalid(
+                    "retained original PCM changed during preparation".into(),
+                ));
+            }
+            candidate =
+                candidate.original_fallback("处理音轨未完成：已保留原文原声，可继续学习")?;
+            (original, true)
+        }
+    };
+    app.check_cancelled()?;
+    let mutation = PreparedCourseMutation {
+        parent_request_id: job.command.request_id.clone(),
+        worker: job
+            .worker
+            .clone()
+            .ok_or_else(|| AppError::Invalid("preparation parent has no owner".into()))?,
+        generation: job.generation,
+        expected: candidate.expected,
+        expected_media,
+        analyses: candidate.analyses,
+        next_media,
+    };
+    match app.publish_prepared_course(&mutation) {
+        Ok(()) => {
+            report(
+                app,
+                if media_fallback {
+                    StageActivity::Failed
+                } else {
+                    StageActivity::Completed
+                },
+                1,
+            );
+        }
+        Err(AppError::Storage(linewise_core::ports::StorageError::Conflict(code)))
+            if matches!(
+                code.as_str(),
+                "prepared_course.snapshot_changed"
+                    | "prepared_course.media_changed"
+                    | "prepared_course.learning_changed"
+            ) =>
+        {
+            // A newer learner decision wins. The saved original/translation
+            // remains usable; optional enhancement never overwrites that choice.
+            report(app, StageActivity::Failed, 0);
+        }
+        Err(error) => return Err(error),
+    }
+    Ok(())
+}
+
 fn verified_original_media(
     app: &App,
     assets: &MediaAssets,
@@ -293,12 +432,42 @@ pub fn attach_pcm(
     app.register_media(&assets).map_err(message)?;
     Ok(assets)
 }
+#[derive(Clone, Copy)]
+enum OriginalPcmHandling {
+    Copy,
+    ReuseSealed,
+}
+
 fn render_pcm_assets(
     app: &App,
     id: &str,
     pcm: &Path,
     root: &Path,
     control: &ProcessControl,
+) -> Result<MediaAssets, PreparedMediaFailure> {
+    let course = app.course(id).map_err(PreparedMediaFailure::Required)?;
+    let spans = app.audio_plan(id).map_err(PreparedMediaFailure::Required)?;
+    render_pcm_assets_with_plan(
+        app,
+        id,
+        pcm,
+        root,
+        control,
+        &course,
+        &spans,
+        OriginalPcmHandling::Copy,
+    )
+}
+#[allow(clippy::too_many_arguments)]
+fn render_pcm_assets_with_plan(
+    app: &App,
+    id: &str,
+    pcm: &Path,
+    root: &Path,
+    control: &ProcessControl,
+    course: &linewise_app::workspace::CourseView,
+    spans: &linewise_core::mute::MuteSpans,
+    original_pcm_handling: OriginalPcmHandling,
 ) -> Result<MediaAssets, PreparedMediaFailure> {
     use linewise_app::AppError;
     use PreparedMediaFailure::Required;
@@ -310,7 +479,6 @@ fn render_pcm_assets(
             "audio must be at most four hours".into(),
         )));
     }
-    let course = app.course(id).map_err(Required)?;
     if course.reading_only {
         return Err(Required(AppError::Invalid(
             "reading draft needs verified alignment before audio playback".into(),
@@ -325,26 +493,33 @@ fn render_pcm_assets(
             "audio is shorter than subtitle timeline".into(),
         )));
     }
-    let spans = app.audio_plan(id).map_err(Required)?;
     let folder = directory(root, id).map_err(|error| optional_media_failure(app, error))?;
-    let raw = folder.join("raw.wav");
     let clean = folder.join("clean.wav");
-    // 自持副本，外部文件改名/权限回收不影响本地课程。
-    let mut input = std::fs::File::open(pcm).map_err(|error| optional_media_failure(app, error))?;
-    let mut output = std::fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(&raw)
-        .map_err(|error| optional_media_failure(app, error))?;
-    io::copy(&mut input, &mut output).map_err(|error| optional_media_failure(app, error))?;
-    output
-        .flush()
-        .map_err(|error| optional_media_failure(app, error))?;
-    output
-        .sync_all()
-        .map_err(|error| optional_media_failure(app, error))?;
-    drop(output);
-    let report = PcmWavRenderer::render(&raw, &clean, &spans, 30, control)
+    let raw = match original_pcm_handling {
+        OriginalPcmHandling::ReuseSealed => pcm.to_path_buf(),
+        OriginalPcmHandling::Copy => {
+            // Legacy callers may still import an external source. New automatic
+            // preparation already owns a sealed PCM and never duplicates it.
+            let raw = folder.join("raw.wav");
+            let mut input =
+                std::fs::File::open(pcm).map_err(|error| optional_media_failure(app, error))?;
+            let mut output = std::fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(&raw)
+                .map_err(|error| optional_media_failure(app, error))?;
+            io::copy(&mut input, &mut output)
+                .map_err(|error| optional_media_failure(app, error))?;
+            output
+                .flush()
+                .map_err(|error| optional_media_failure(app, error))?;
+            output
+                .sync_all()
+                .map_err(|error| optional_media_failure(app, error))?;
+            raw
+        }
+    };
+    let report = PcmWavRenderer::render(&raw, &clean, spans, 30, control)
         .map_err(|error| optional_media_failure(app, error))?;
     wav::verify_rendered(&clean, &report.contract, control)
         .map_err(|error| optional_media_failure(app, error))?;

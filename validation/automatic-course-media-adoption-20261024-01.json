@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-24",
+  "scope": "Automatic final course preparation with atomic same-timeline media adoption",
+  "implementation": {
+    "candidate": "Shared Prepare inner pipeline, isolated analysis/choice snapshot; raw/cache remain durable",
+    "media": "Reuse sealed original PCM; generate a new immutable clean file; no user Python/model run",
+    "publication": "PreparedCourseMutation CAS commits analyses and matching media together; preserves original evidence/choices/learning",
+    "playback": "Preserve absolute position/current sentence/mode/rate/AB/playing; new generation and one pending seek only on actual media/text change",
+    "parent": "All typed audio commands call final preparation when an explicit saved target is present; no new outer UUID/queue",
+    "review": "Optional; default result opens for study"
+  },
+  "checks": [
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-http,factory-sqlite,factory-native-ctc --test audio_media_completion --offline",
+      "passed": 5,
+      "new_cases": 2,
+      "cases": [
+        "single parent imports, rewrites, verifies, translates, renders real WAV; cold completed replay after external source removal makes zero new requests",
+        "real background worker waits in preparation while original course plays; atomic clean adoption preserves sentence/750ms/playing/mode/rate; old generation clock ignored; one seek only"
+      ]
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-http,factory-sqlite,factory-native-ctc --test course_batch_pipeline --offline",
+      "passed": 5,
+      "includes": "early readable translation, only affected boundary revision, cancellation joins, unknown no resend, old recipe unchanged"
+    },
+    {
+      "command": "cargo clippy -p linewise-bootstrap --all-targets --features factory-media,factory-http,factory-sqlite,factory-native-ctc --offline -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo check -p linewise_ffi -p linewise-headless --offline",
+      "exit_code": 0,
+      "corrected_invocation": "Initial hyphenated FFI package name was not a package; actual Cargo package is linewise_ffi. No source defect."
+    }
+  ],
+  "related_evidence": [
+    "validation/prepared-course-atomic-publication-20261024-01.json",
+    "validation/inline-batch-preparation-20261024-01.json"
+  ],
+  "related_commits": [
+    "787f696",
+    "d5620d0",
+    "2ccf28e",
+    "0c56da5"
+  ],
+  "optional_conflicts": "Newer review/media or genuinely changed learned baseline retains current usable course; failed Media measurement is saved. Identity/owner/cancel/delete/corruption errors remain strict.",
+  "verification_limits": [
+    "Controlled providers and real WAV/SQLite/worker; no new live vendor/model experiment",
+    "Client native protocol/race regression is separate from an installed-player physical sound measurement",
+    "Fresh fixed-source candidates, actual component checks and normal startup still required; historical 63c4f6b0 packages kept"
+  ],
+  "goal_complete": false,
+  "real_external_requests": 0,
+  "models_run": 0,
+  "formal_user_data_modified": false
+}

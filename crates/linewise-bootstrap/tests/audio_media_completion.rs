@@ -361,3 +361,192 @@ fn subtitle_only_prepare_does_not_manufacture_media_and_play_is_specific() {
     drop(ingress);
     drop(app);
 }
+
+#[test]
+fn optional_audio_preparation_finishes_text_translation_and_media_in_one_parent() {
+    use linewise_core::course_batches::{CoursePreparationSpec, PreparationTranslationRecipe};
+    let files = Files::new();
+    let pcm = files.wave();
+    let original_bytes = std::fs::read(&pcm).unwrap();
+    let (text, speech) = providers();
+    let (mut app, ingress, mut worker) = open(&files, &text, &speech);
+    let id = "019a0000-0000-7000-8000-000000008401";
+    let mut command = audio(&files, pcm.clone(), id);
+    if let ProcessingCommand::AudioSource { request, .. } = &mut command {
+        request.preparation = Some(CoursePreparationSpec {
+            target_language: "zh".into(),
+            translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+        });
+    }
+    enqueue(&ingress, command.clone());
+    let done = worker.run_next(&mut app).unwrap().unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    let material = result_id(&done);
+    let course = app.course(&material).unwrap();
+    assert_eq!(course.sentences.len(), 1);
+    assert_eq!(course.sentences[0].raw_text, "Um we can hear this.");
+    assert_eq!(course.sentences[0].clean_text, "we can hear this.");
+    assert_eq!(
+        course.sentences[0].translation.as_deref(),
+        Some("Hello translation.")
+    );
+    let assets = app.media_assets(&material).unwrap().unwrap();
+    assert_ne!(assets.raw_audio_path, assets.clean_audio_path);
+    assert!(!assets.contract.mute_spans.spans.is_empty());
+    wav::verify_rendered(
+        Path::new(&assets.clean_audio_path),
+        &assets.contract,
+        &ProcessControl::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        file_sha256(
+            Path::new(&assets.raw_audio_path),
+            &ProcessControl::default()
+        )
+        .unwrap(),
+        content_hash(&original_bytes)
+    );
+    assert_eq!(speech.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        text.calls.load(Ordering::SeqCst),
+        4,
+        "group/cleanup/independent check/translation share one parent"
+    );
+    let before = raw_rows(&files.db());
+    drop(worker);
+    drop(ingress);
+    drop(app);
+    std::fs::remove_file(pcm).unwrap();
+    let (mut app, ingress, mut worker) = open(&files, &text, &speech);
+    let replay = ingress
+        .enqueue(command, 200, &ProcessControl::default())
+        .unwrap();
+    assert_eq!(replay.state, TaskLifecycle::Completed);
+    assert!(worker.run_next(&mut app).unwrap().is_none());
+    assert_eq!(raw_rows(&files.db()), before);
+    assert_eq!(speech.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(text.calls.load(Ordering::SeqCst), 4);
+    assert_eq!(
+        serde_json::to_value(app.course(&material).unwrap()).unwrap(),
+        serde_json::to_value(course).unwrap()
+    );
+}
+
+struct WaitingText {
+    inner: Arc<Responses>,
+    entered: std::sync::mpsc::Sender<()>,
+    release: std::sync::Mutex<Option<futures::channel::oneshot::Receiver<()>>>,
+}
+#[async_trait]
+impl RawProvider for WaitingText {
+    fn identity(&self) -> &str {
+        self.inner.identity()
+    }
+    async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let input: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        if input["operation"] == "rewrite_sentence" {
+            let gate = self.release.lock().unwrap().take();
+            if let Some(gate) = gate {
+                self.entered.send(()).unwrap();
+                let _ = gate.await;
+            }
+        }
+        self.inner.send(task, bytes).await
+    }
+}
+#[test]
+fn background_preparation_replaces_text_audio_together_without_losing_live_playback() {
+    use linewise_app::playback::PlaybackIntent;
+    use linewise_bootstrap::processing_runtime::ProcessingRuntime;
+    use linewise_core::course_batches::{CoursePreparationSpec, PreparationTranslationRecipe};
+    let files = Files::new();
+    let pcm = files.wave();
+    let material = content_hash(&std::fs::read(&pcm).unwrap());
+    let (base_text, speech) = providers();
+    let (entered, read) = std::sync::mpsc::channel();
+    let (release, gate) = futures::channel::oneshot::channel();
+    let text = Arc::new(WaitingText {
+        inner: base_text.clone(),
+        entered,
+        release: std::sync::Mutex::new(Some(gate)),
+    });
+    let mut app = assemble(defaults::sqlite(files.db(), text.clone()).unwrap());
+    app.replace_services(text, Some(speech.clone()));
+    let mut runtime = ProcessingRuntime::start(app, "background-prepared-media".into()).unwrap();
+    let handle = runtime.handle();
+    let id = "019a0000-0000-7000-8000-000000008402";
+    let mut command = audio(&files, pcm, id);
+    if let ProcessingCommand::AudioSource { request, .. } = &mut command {
+        request.preparation = Some(CoursePreparationSpec {
+            target_language: "zh".into(),
+            translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+        });
+    }
+    handle
+        .enqueue(command, 100, &ProcessControl::default())
+        .unwrap();
+    read.recv_timeout(std::time::Duration::from_secs(15))
+        .unwrap();
+    let original = futures::executor::block_on(async {
+        let app = handle.lock_app().await.unwrap();
+        let course = app.course(&material).unwrap();
+        assert_eq!(course.sentences[0].clean_text, "Um we can hear this.");
+        let media = app.media_assets(&material).unwrap().unwrap();
+        assert!(media.contract.mute_spans.spans.is_empty());
+        app.playback(&material, PlaybackIntent::Seek { position_ms: 750 })
+            .unwrap();
+        app.playback(&material, PlaybackIntent::Play {}).unwrap()
+    });
+    release.send(()).unwrap();
+    let done = futures::executor::block_on(handle.wait(id)).unwrap();
+    assert_eq!(done.state, TaskLifecycle::Completed, "{:?}", done.failure);
+    futures::executor::block_on(async {
+        let app = handle.lock_app().await.unwrap();
+        let course = app.course(&material).unwrap();
+        let media = app.media_assets(&material).unwrap().unwrap();
+        assert_eq!(course.sentences[0].clean_text, "we can hear this.");
+        assert!(!media.contract.mute_spans.spans.is_empty());
+        assert_ne!(
+            original.audio_path.as_deref(),
+            Some(media.clean_audio_path.as_str())
+        );
+        let old = app
+            .playback(
+                &material,
+                PlaybackIntent::Clock {
+                    generation: original.generation,
+                    position_ms: 0,
+                },
+            )
+            .unwrap();
+        assert_eq!(old.position_ms, 750);
+        assert_eq!(
+            old.seek_ms, None,
+            "an obsolete observation must not consume the media seek"
+        );
+        let current = app
+            .playback(&material, PlaybackIntent::Snapshot {})
+            .unwrap();
+        assert_eq!(current.position_ms, 750);
+        assert_eq!(current.sentence_id, original.sentence_id);
+        assert_eq!(current.playing, original.playing);
+        assert_eq!(current.mode, original.mode);
+        assert_eq!(current.rate, original.rate);
+        assert_ne!(current.generation, original.generation);
+        assert_eq!(current.seek_ms, Some(750));
+        assert_eq!(
+            current.audio_path.as_deref(),
+            Some(media.clean_audio_path.as_str())
+        );
+        let second = app
+            .playback(&material, PlaybackIntent::Snapshot {})
+            .unwrap();
+        assert_eq!(second.seek_ms, None);
+        assert_eq!(second.position_ms, 750);
+        assert!(second.playing);
+    });
+    assert_eq!(speech.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(base_text.calls.load(Ordering::SeqCst), 4);
+    runtime.shutdown().unwrap();
+}

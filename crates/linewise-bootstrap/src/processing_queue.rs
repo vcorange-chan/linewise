@@ -1193,11 +1193,12 @@ async fn execute_command(
         task_id: None,
         details: None,
     };
+    let preparation = command.audio_preparation().cloned();
     let local_gpu = command
         .audio_identity(app.processing_identity_for(ProcessingOperation::TextMemory))
         .map_err(local_failure)?
         .is_some();
-    match command {
+    let bytes = match command {
         ProcessingCommand::NativeAudioSource { request, config } => {
             let cloud = cloud_for_job(app, file_speech).map_err(local_failure)?;
             serde_json::to_vec(
@@ -1332,7 +1333,15 @@ async fn execute_command(
         code: "invalid_business_result".into(),
         task_id: None,
         details: None,
-    })
+    })?;
+    if let Some(spec) = preparation {
+        let result: linewise_app::contract::CommandResult = serde_json::from_slice(&bytes)
+            .map_err(|_| local_failure("invalid audio result".into()))?;
+        crate::media::complete_automatic_preparation(app, &result, &spec, job)
+            .await
+            .map_err(app_failure)?;
+    }
+    Ok(bytes)
 }
 
 fn offline_alignment_for_job(
