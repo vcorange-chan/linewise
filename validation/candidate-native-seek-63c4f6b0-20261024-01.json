@@ -1,0 +1,123 @@
+{
+  "source_commit": "63c4f6b06a3ce047caf67229dc44d2045624b986",
+  "actual_packaged_dll_sha256": "0ab5f817d3271e08593d65d5bf0c430a1c017f65391c0f9545b65d0c8d3d9fc9",
+  "same_source_headless_sha256": "c1fffaaa75ab22d3ae8bb330ab4e88bed83ec0f0c5a94fde1d4a019d94341cd2",
+  "native_tests": 2,
+  "status": "passed",
+  "physical_sqlite_oracle": {
+    "assets": [
+      {
+        "raw_audio_path": {
+          "path": "D:\\Projects\\Linewise\\apps\\linewise_app\\build\\native-playback-contract\\actual-49dba207\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792833442789542000\\raw.wav",
+          "identity": "f6f0c385f0c34a97:30000000624b5",
+          "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+          "bytes": 64044,
+          "wav": {
+            "frames": 32000,
+            "sample_rate": 16000,
+            "channels": 1,
+            "sample_width": 2
+          }
+        },
+        "clean_audio_path": {
+          "path": "D:\\Projects\\Linewise\\apps\\linewise_app\\build\\native-playback-contract\\actual-49dba207\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792833442789542000\\clean.wav",
+          "identity": "f6f0c385f0c34a97:30000000624b6",
+          "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+          "bytes": 64044,
+          "wav": {
+            "frames": 32000,
+            "sample_rate": 16000,
+            "channels": 1,
+            "sample_width": 2
+          }
+        }
+      },
+      {
+        "raw_audio_path": {
+          "path": "D:\\Projects\\Linewise\\apps\\linewise_app\\build\\native-playback-contract\\actual-49dba207\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792833443064252600\\raw.wav",
+          "identity": "f6f0c385f0c34a97:30000000624ba",
+          "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+          "bytes": 64044,
+          "wav": {
+            "frames": 32000,
+            "sample_rate": 16000,
+            "channels": 1,
+            "sample_width": 2
+          }
+        },
+        "clean_audio_path": {
+          "path": "D:\\Projects\\Linewise\\apps\\linewise_app\\build\\native-playback-contract\\actual-49dba207\\48fd5b8e891e3668e6bc0d16d228ea198df1f7d37ebcb9dc4f60d831c0f832eb-1792833443064252600\\clean.wav",
+          "identity": "f6f0c385f0c34a97:30000000624bb",
+          "sha256": "20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa",
+          "bytes": 64044,
+          "wav": {
+            "frames": 32000,
+            "sample_rate": 16000,
+            "channels": 1,
+            "sample_width": 2
+          }
+        }
+      }
+    ],
+    "dbs": [
+      {
+        "path": "D:\\Projects\\Linewise\\apps\\linewise_app\\build\\native-playback-contract\\actual-49dba207\\ffi.sqlite",
+        "sha256": "b543c19bc5f5534584264fb657588ed4956272f96e41b2fc8ea7895e6723ee06",
+        "counts": {
+          "materials": 1,
+          "sentences": 2,
+          "material_media": 1,
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "raw_responses": 1,
+          "tasks": 1,
+          "dispatch_attempt_audit": 2,
+          "playback_bookmarks": 1,
+          "idempotency_keys": 3,
+          "learning_results": 0
+        },
+        "bookmark_rows": [
+          [
+            "61a42237986815bf4a7fde0bf626e0e82bb0ac8404e9710bdbb9c02ecb6445a5",
+            "{\"material_id\":\"61a42237986815bf4a7fde0bf626e0e82bb0ac8404e9710bdbb9c02ecb6445a5\",\"sentence_id\":\"61a42237986815bf4a7fde0bf626e0e82bb0ac8404e9710bdbb9c02ecb6445a5:1-1:0\",\"position_ms\":1650,\"mode\":\"continuous\",\"pending_mode\":null,\"rate\":1.25,\"updated_at\":1700000001000}"
+          ]
+        ]
+      },
+      {
+        "path": "D:\\Projects\\Linewise\\apps\\linewise_app\\build\\native-playback-contract\\actual-49dba207\\headless.sqlite",
+        "sha256": "91e11b44fed3ab7a6be9563d9d8c67d5f18efb730f76a5ca67010b4a47b39788",
+        "counts": {
+          "materials": 1,
+          "sentences": 2,
+          "material_media": 1,
+          "processing_jobs": 1,
+          "processing_commands": 1,
+          "raw_responses": 1,
+          "tasks": 1,
+          "dispatch_attempt_audit": 2,
+          "playback_bookmarks": 1,
+          "idempotency_keys": 3,
+          "learning_results": 0
+        },
+        "bookmark_rows": [
+          [
+            "61a42237986815bf4a7fde0bf626e0e82bb0ac8404e9710bdbb9c02ecb6445a5",
+            "{\"material_id\":\"61a42237986815bf4a7fde0bf626e0e82bb0ac8404e9710bdbb9c02ecb6445a5\",\"sentence_id\":\"61a42237986815bf4a7fde0bf626e0e82bb0ac8404e9710bdbb9c02ecb6445a5:1-1:0\",\"position_ms\":1650,\"mode\":\"continuous\",\"pending_mode\":null,\"rate\":1.25,\"updated_at\":1700000001000}"
+          ]
+        ]
+      }
+    ]
+  },
+  "fixture_errors": [],
+  "synthetic_grouping_requests": 2,
+  "proven": [
+    "Actual packaged DLL opens isolated current stores, Unicode/precision and durable replay pass.",
+    "FFI/RPC exact seek1750 keeps the second sentence, gap1250 remains unsnapped, pre-seek generation clock is ignored.",
+    "Real retained WAV files and SQLite are independently checked; AB/modes/save/reopen agree across entry points."
+  ],
+  "not_claimed": [
+    "No actual speaker/video output or normal GUI/manual listening acceptance.",
+    "No new production vendor call or model inference.",
+    "No user workspace was opened, installed, upgraded or cleared."
+  ]
+}

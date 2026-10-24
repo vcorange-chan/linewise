@@ -354,6 +354,30 @@ void main() {
             final snapshot = await view('attached-snapshot', {'snapshot': {}});
             expect(snapshot['playing'], isFalse);
             expect(snapshot['audio_track'], 'clean');
+            expect(snapshot['duration_ms'], 2000);
+            final seekSecond = await view('precise-seek-second-sentence', {
+              'seek': {'position_ms': 1750},
+            });
+            expect(seekSecond['position_ms'], 1750);
+            expect(seekSecond['seek_ms'], 1750);
+            expect(seekSecond['sentence_index'], 1);
+            expect(seekSecond['position_in_sentence'], isTrue);
+            expect(seekSecond['playing'], isFalse);
+            final seekGap = await view('precise-seek-gap', {
+              'seek': {'position_ms': 1250},
+            });
+            expect(seekGap['position_ms'], 1250);
+            expect(seekGap['position_in_sentence'], isFalse);
+            final oldClock = await view('clock-before-seek-ignored', {
+              'clock': {
+                'generation': snapshot['generation'],
+                'position_ms': 200,
+              },
+            });
+            expect(oldClock['position_ms'], 1250);
+            await view('seek-back-for-existing-range-tests', {
+              'seek': {'position_ms': 0},
+            });
             final play = await view('continuous-play-success', {'play': {}});
             expect(play['playing'], isTrue);
             expect(play['play_until_ms'], 2000);
