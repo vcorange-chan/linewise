@@ -238,9 +238,9 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <h3>1.2 工序顺序硬约束</h3>
 <div class="constraint">
   <strong>工序顺序硬约束：</strong>
-  无损切句 → min/max 回填 → 二次切分 → 句内重写 → 静音预处理 → 翻译<br>
-  顺序不可颠倒；前三步对原始文本无损，句边界始终由原始文本定。
-  静音预处理在重写之后、翻译之前；<code>grounded</code> 编辑脚本是文本清洗与音频静音的唯一共同事实源。
+  原件保存 → 无损切句/min-max回填/二切 → 可用原文原声；可选整理候选与核对 → 对应版本翻译/媒体准备 → 一致版本采用<br>
+  按数据依赖推进，同批不同句与不同批次均可流水重叠，不固定相隔几句；前三步对原文无损，句边界仍由原文定。
+  <code>grounded</code> 编辑脚本是文本清洗与音频静音的共同事实源；译文依赖对应正文，媒体准备依赖已核对编辑，可并行，但采用时正文、声音和译文必须同版。
   静音只在句内区间，句时间戳仍为原始 min/max，句级高亮/句末暂停逻辑零改动。
 </div>
 </div>
@@ -267,8 +267,8 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 
   <div class="node c-mode">
     <span class="tag">文稿审查页</span> <span style="font-size:.7rem;color:#e67e22;border:1px solid #e67e22;border-radius:3px;padding:1px 4px">仅开源版/极客版与测试版</span><br>
-    只显示清洗版；每句 diff 角标可展开；单句还原；可采纳"推测修正"<br>
-    <span style="font-size:.75rem;color:#888">商业版自动跳过，全自动处理直达学习页</span>
+    学习遇到问题后可进入对应句：原稿/整理稿、译文、句级风险、单句还原<br>
+    <span style="font-size:.75rem;color:#888">所有可用课程默认直达学习；文稿审查为可选支路，无审核门槛</span>
   </div>
   <div class="arrow"></div>
 </div>
@@ -403,5 +403,6 @@ h1{text-align:center;font-size:1.6rem;margin-bottom:6px;color:#1a2a3a}
 <p>批1的ASR原件保存后进入该批文本/媒体步骤，同时继续批2 ASR。批1可靠内容发布后即可学习；随后各批完成即追加同一课程，无需刷新或切课。10分钟是处理窗口，不是强制裁切句子的边界。</p>
 <p>各批内部按&#167;1.2执行，跨批由共享Rust调度和有界背压。保持稳定句身份、全课播放位置、暂停状态和编辑文字；旧事件不覆盖新状态。上传音频时间与已保存ASR覆盖分开；文本等按已获输入计，分母增长可回落并说明。取消保留已提交前缀，实际执行退出后结算；删除撤销旧代次发布权并同步移除列表。课程录音文件ASR不与麦克风实时听写混用，见<a href="ADR-CODEX-15-分批可用课程与真实阶段进度.md">专门ADR</a>。</p>
 </section>
+<section><h2>文稿审查是可选支路，默认直接学习（2026-10-24）</h2><p>制课完成或首批可用后直接可学，不自动跳审查，不以审查确认作为学习门槛。多数用户在学习遇到问题后主动进入对应句的审查；原稿/整理稿、译文和句级风险保留，局部故障不锁住已有可用课程，之后仍可修改。确认按钮仅作主动审查后的返回导航，不提升处理或声音证据。</p></section>
 </body>
 </html>
