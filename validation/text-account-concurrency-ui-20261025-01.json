@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Settings UI for the shared Rust text-account scheduler",
+  "status": "targeted_widget_checks_passed_not_real_provider_or_installer_acceptance",
+  "behavior": {
+    "new_profile": "Explicit max_concurrency 1; user may choose 1 through 4",
+    "legacy_profile": "Missing max_concurrency is shown as legacy default 4 and remains omitted on save",
+    "existing_explicit_profile": "Load, save and reopen retain the explicit value",
+    "business_boundary": "Dart collects the setting; only the shared Rust HTTP transport schedules requests. No functionality-page service checks added."
+  },
+  "checks": [
+    {
+      "command": "flutter test --no-pub test/service_model_picker_test.dart --timeout 30s",
+      "passed": 15,
+      "failed": 0
+    },
+    {
+      "command": "dart analyze lib/src/pages/settings_page.dart test/service_model_picker_test.dart",
+      "exit_code": 0
+    },
+    {
+      "command": "python scripts/check-drift.py",
+      "exit_code": 0,
+      "scope": "23 Markdown/HTML pairs, headings and ADR markers only; not full content equivalence"
+    }
+  ],
+  "retained_test_repairs": [
+    "Initial real filesystem awaits in widget fake time stalled; the test was stopped and filesystem work moved to tester.runAsync.",
+    "The existing fixture inferred Map<String,String> and a list of those maps; adding an integer failed in the test fixture. The new tests clone a dynamic profile list. Product serialization was not weakened."
+  ],
+  "limits": [
+    "Actual Kimi quota remains an account property; a chosen local limit cannot guarantee against other apps sharing that account.",
+    "Original experiment B and its cancelled parent are preserved. Next acceptance must use a new frozen text identity in the same workspace to reuse completed ASR.",
+    "No real API calls, user database edits, package builds or GitHub uploads were made by these tests."
+  ]
+}

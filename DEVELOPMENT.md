@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-25 换位实验两处缺陷定向修复已提交，尚待固定GUI实测。** bd7db4f核对按句隔离候选，11项/strict0；2c018da共用HTTP账号并发与429冷却、生产排队可取消，40项/strict0，新模拟服务Windows非阻塞继承导致的双panic已定位并修夹具，失败证据保留。设置页加载/保存max_concurrency，旧缺字段不补写、新服务默认1可调1–4；15项模型设置UI回归/定向分析0，架构md/html与drift23对标记通过。取消B保留154块，读证据确认文字Some1改变父/课程身份但不改变ASR缓存身份，可在同库正常新建任务复用，不改Cancelled为Active；尚未实际受理新轮，不声称已命中。D仅清无活跃构建的141旧incremental，11.854→16.034GiB，模型/发布包/近一小时缓存保留。见validation/text-account-concurrency-ui-20261025-01.json及对应模块收条。
+
 - **2026-10-25 Kimi主处理/DeepSeek批核对真实换位实验B已中止，不能作为完成耗时比较。** 固定2e3f0d3空库正常GUI导入Astro，20:05:00.470Z受理，约2分03秒ASR完成；第91/154块时已有文字请求，证明实际识别/文字重叠。约14分33秒首批发布106单元但0译文：保存诊断确认212个HTTP429、账号并发1和Retry-After1秒；不同任务未共享账号额度/冷却。4个核对窗106候选含105非空译文，因各窗局部受保护脚本违规被整窗退回；不放宽保护，正改按可归属句隔离。正常UI停止后约20分20秒实际收尾，154块/19原件/首批课程保留、库quick_check ok；没有强杀/改库/重跑识别。见validation/astro-model-role-timing-b-interrupted-20261025-01.json；下一步修共享调度和句级采纳，再先核对ASR缓存正常复用途径。
 
 - **2026-10-25 新整句策略/可选批核对固定2e3f0d3已构建，并实际修复Astro冷加载回0。** 新规则57Rust+62Dart、对应严格检查通过；普通文件ASR与GPU混合的新queue_audio冻结sentence_first_v1，原ASR wire不变，旧None/纯英文离线保留；字幕/一般TXT/文稿新policy未迁移。固定Windows隔离GUI构建492秒、FFI/AOT更新且GPU worker不变；两次实际冷启动分别从末句起点和已结束句末直接Play，正确停4607440/4607675，画面非首帧、不回0、不残留playing。717单元/716译文与媒体哈希不变，1466原件/154块/派发计数不增，integrity ok；旧4646失败证据保留，新收条validation/native-cold-position-gui-2e3f0d3-20261025-01.json。此为共享业务实际GUI复测，非新安装包或人工听感通过；下一步独立空库运行Kimi主处理+DeepSeek批核对并记录阶段耗时。

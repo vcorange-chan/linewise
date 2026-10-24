@@ -21,6 +21,7 @@ class _Profile {
     String key = '',
     this.requestOptions,
     this.timeoutMs = 120000,
+    this.maxConcurrency = 1,
   }) : endpoint = TextEditingController(text: endpoint),
        model = TextEditingController(text: model),
        key = TextEditingController(text: key),
@@ -33,6 +34,7 @@ class _Profile {
   final String credential;
   Map<String, dynamic>? requestOptions;
   final int timeoutMs;
+  int? maxConcurrency;
   final TextEditingController endpoint;
   final TextEditingController model;
   final TextEditingController key;
@@ -209,6 +211,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ? Map<String, dynamic>.from(value['request_options'] as Map)
               : null,
           timeoutMs: value['timeout_ms'] as int? ?? 120000,
+          maxConcurrency: value['max_concurrency'] as int?,
         ),
       );
     }
@@ -296,6 +299,8 @@ class _SettingsPageState extends State<SettingsPage> {
               'model': profile.model.text.trim(),
               'credential_ref': profile.credential,
               'timeout_ms': profile.timeoutMs,
+              if (profile.maxConcurrency != null)
+                'max_concurrency': profile.maxConcurrency,
               if (profile.requestOptions != null)
                 'request_options': profile.requestOptions,
             },
@@ -1125,6 +1130,26 @@ class _SettingsPageState extends State<SettingsPage> {
                       labelText: '服务地址',
                       helperText: '选服务商后自动填写；自定义服务填完整接口地址。',
                     ),
+                  ),
+                  DropdownButtonFormField<int>(
+                    key: ValueKey('service-concurrency-${profile.id}'),
+                    initialValue: profile.maxConcurrency ?? 0,
+                    decoration: const InputDecoration(
+                      labelText: '同时请求数',
+                      helperText: '同一地址和凭据共用额度。账号限流时选1；有更高额度可增加。保存后对新任务生效。',
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 0, child: Text('旧配置默认（最多4个）')),
+                      DropdownMenuItem(value: 1, child: Text('1个')),
+                      DropdownMenuItem(value: 2, child: Text('2个')),
+                      DropdownMenuItem(value: 3, child: Text('3个')),
+                      DropdownMenuItem(value: 4, child: Text('4个')),
+                    ],
+                    onChanged: !available
+                        ? null
+                        : (value) => setState(() {
+                            profile.maxConcurrency = value == 0 ? null : value;
+                          }),
                   ),
                   if (_presetFor(profile)?['id'] == 'deepseek' ||
                       profile.requestOptions?['dialect'] == 'deepseek')

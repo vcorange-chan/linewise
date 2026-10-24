@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/ui.dart';
 
 class _ManualApi implements WorkspaceApi {
+  Map<String, dynamic>? configured;
   @override
   Future<void> open(String _) async {}
 
@@ -16,7 +18,9 @@ class _ManualApi implements WorkspaceApi {
   Future<void> configure(
     Map<String, dynamic> config,
     Map<String, String> secrets,
-  ) async {}
+  ) async {
+    configured = config;
+  }
 
   @override
   Future<dynamic> query(Map<String, dynamic> command) async => <dynamic>[];
@@ -70,10 +74,10 @@ Map<String, dynamic> _models({String source = 'service'}) => {
   ],
 };
 
-WorkspaceController _controller(WorkspaceApi api) {
+WorkspaceController _controller(WorkspaceApi api, {Directory? root}) {
   final controller = WorkspaceController(
     api: api,
-    root: Directory('build/test-service-model-picker'),
+    root: root ?? Directory('build/test-service-model-picker'),
     outbox: RequestOutbox(
       Directory('build/test-service-model-picker/outbox'),
       newId: () => 'unused',
@@ -127,6 +131,101 @@ bool _saveEnabled(WidgetTester tester) =>
     tester.widget<FilledButton>(_key('save-settings')).onPressed != null;
 
 void main() {
+  for (final initialLimit in <int?>[null, 2]) {
+    testWidgets('account concurrency $initialLimit survives save and reopen', (
+      tester,
+    ) async {
+      final parent = Directory('build/test-service-concurrency');
+      final root = (await tester.runAsync(() async {
+        await parent.create(recursive: true);
+        return parent.createTemp('settings-');
+      }))!;
+      addTearDown(() async {
+        await tester.runAsync(() async {
+          final owner = await parent.resolveSymbolicLinks();
+          final target = await root.resolveSymbolicLinks();
+          expect(target.startsWith('$owner${Platform.pathSeparator}'), isTrue);
+          await root.delete(recursive: true);
+        });
+      });
+      final api = _ManualApi();
+      final controller = _controller(api, root: root);
+      addTearDown(controller.dispose);
+      final profile = Map<String, dynamic>.from(
+        controller.serviceConfig['profiles'][0] as Map,
+      );
+      controller.serviceConfig['profiles'] = <Map<String, dynamic>>[profile];
+      if (initialLimit != null) profile['max_concurrency'] = initialLimit;
+      await _show(tester, controller);
+      expect(
+        tester
+            .widget<DropdownButtonFormField<int>>(
+              _key('service-concurrency-saved'),
+            )
+            .initialValue,
+        initialLimit ?? 0,
+      );
+      await tester.runAsync(() async {
+        await tester.tap(_key('save-settings'));
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (controller.busy && DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        expect(controller.busy, isFalse);
+      });
+      await tester.pumpAndSettle();
+      expect(api.configured, isNotNull);
+      final body = await tester.runAsync(
+        () => File('${root.path}/settings.json').readAsString(),
+      );
+      final saved = (jsonDecode(body!) as Map)['services'] as Map;
+      final savedProfile = (saved['profiles'] as List).single as Map;
+      expect(savedProfile['max_concurrency'], initialLimit);
+      expect(savedProfile.containsKey('max_concurrency'), initialLimit != null);
+      await tester.pumpWidget(const SizedBox());
+      final reopened = _controller(_ManualApi(), root: root)
+        ..serviceConfig = Map<String, dynamic>.from(saved);
+      addTearDown(reopened.dispose);
+      await _show(tester, reopened);
+      expect(
+        tester
+            .widget<DropdownButtonFormField<int>>(
+              _key('service-concurrency-saved'),
+            )
+            .initialValue,
+        initialLimit ?? 0,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('new services default to one request and allow a higher quota', (
+    tester,
+  ) async {
+    final controller = _controller(_ManualApi());
+    addTearDown(controller.dispose);
+    controller.serviceConfig['profiles'] = <Map<String, dynamic>>[];
+    controller.serviceConfig['routes'] = <String, dynamic>{};
+    await _show(tester, controller);
+    await tester.tap(find.text('添加服务'));
+    await tester.pumpAndSettle();
+    final concurrency = find.byWidgetPredicate(
+      (widget) =>
+          widget is DropdownButtonFormField<int> &&
+          widget.key.toString().contains('service-concurrency-'),
+    );
+    expect(
+      tester.widget<DropdownButtonFormField<int>>(concurrency).initialValue,
+      1,
+    );
+    await tester.tap(concurrency);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2个').last);
+    await tester.pumpAndSettle();
+    expect(find.text('2个'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('preset and model selection use the optional shared capability', (
     tester,
   ) async {
