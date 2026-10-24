@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "One controlled real Astro window, identical production-V2 input and prompt; only DeepSeek thinking flag differs",
+  "request_builder_source": "588955c",
+  "provider_source": "23ef01e56aec440aa21d1a3de361c38feec3f46b",
+  "request_sha256": "5b262ae3bf9478a198e3c6b0c99e81f9340b5cdf39bb621ccb99435dc2a6c4ca",
+  "atom_count": 24,
+  "request_bytes": 17320,
+  "thinking_disabled": {
+    "elapsed_seconds": 4.6767049,
+    "core_typed_response_valid": false,
+    "result": {
+      "raw_sha256": "d5cd51ac091084d8fe830c82f90dd8b4431f05e312d7f1e0bb052bcedff55340",
+      "finish_reason": "stop",
+      "groups": 8,
+      "nonempty_translations": 8,
+      "usage": {
+        "prompt_tokens": 6511,
+        "completion_tokens": 834,
+        "total_tokens": 7345,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 6511
+      }
+    },
+    "failure": "Every group script was a source-text string instead of EditScript object/null; candidate rejected, no repaired success"
+  },
+  "thinking_enabled": {
+    "elapsed_seconds": 59.254021,
+    "core_typed_response_valid": true,
+    "result": {
+      "raw_sha256": "16e8bf4734d372d83e3e817da031cb03d5e2cd54bf895f0d3fc86b9fb77cfb21",
+      "finish_reason": "stop",
+      "groups": 9,
+      "nonempty_translations": 9,
+      "usage": {
+        "prompt_tokens": 6536,
+        "completion_tokens": 12103,
+        "total_tokens": 18639,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 11496
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 6536
+      }
+    }
+  },
+  "real_send_calls": 2,
+  "automatic_retries": 0,
+  "credentials_logged": false,
+  "non_claims": [
+    "One window does not establish model reliability or whole-course timing",
+    "Core typed/schema/coverage success is not App script acceptance, translation semantics or actual audio range acceptance",
+    "V2 prototype response is not a released package; new V3 optional-field isolation will preserve valid semantic groups without accepting invalid scripts",
+    "Raw transcript/HTTP bodies remain local; source ASR was not rerun"
+  ]
+}
