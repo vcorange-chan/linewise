@@ -2,7 +2,7 @@
 #[path = "candidate_media.rs"]
 mod candidate_media;
 pub(crate) use candidate_media::{
-    complete_prepared_candidate, prepare_candidate_media, CandidateMediaScope,
+    complete_prepared_candidate, prepare_candidate_media, prepare_candidate_media_for_recipe, CandidateMediaScope,
     PreparedCandidateMedia,
 };
 use linewise_app::App;

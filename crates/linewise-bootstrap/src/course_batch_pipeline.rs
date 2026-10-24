@@ -627,12 +627,13 @@ async fn prepare_batch_append(
             analyses: mutation.new_analyses.iter().cloned().map(Some).collect(),
         };
         let candidate = app.prepare_unpublished_batch(expected, spec).await?;
-        let prepared = crate::media::prepare_candidate_media(
+        let prepared = crate::media::prepare_candidate_media_for_recipe(
             app,
             candidate,
             &expected_media,
             crate::media::CandidateMediaScope::AppendOnlyPrefix,
             &spec.target_language,
+            spec.text_batch_recipe,
         )
         .await?;
         app.check_cancelled()?;
@@ -704,12 +705,13 @@ async fn prepare_primary_text_batch(
         &result.candidate.expected.material.sentences,
         plan.sentence_policy,
     );
-    let prepared = crate::media::prepare_candidate_media(
+    let prepared = crate::media::prepare_candidate_media_for_recipe(
         app,
         result.candidate,
         &expected_media,
         crate::media::CandidateMediaScope::AppendOnlyPrefix,
         &spec.target_language,
+        spec.text_batch_recipe,
     )
     .await?;
     app.check_cancelled()?;

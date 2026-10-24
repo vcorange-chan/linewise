@@ -594,3 +594,108 @@ fn candidate_media_checks_unpublished_snapshot_without_live_course_and_cancel_st
         ));
     });
 }
+
+#[test]
+fn batch_media_failure_translates_only_missing_raw_versions_in_bounded_array_and_reopens_without_calls(
+) {
+    use async_trait::async_trait;
+    use linewise_core::text_batch::{BatchTextRecipe, TextBatchCapability};
+    use linewise_providers::{transport::RawProvider, ProviderError};
+    use std::sync::Mutex;
+    struct BatchOnly(Mutex<Vec<serde_json::Value>>);
+    #[async_trait]
+    impl RawProvider for BatchOnly {
+        fn identity(&self) -> &str {
+            "batch-media-fallback-fixture-v1"
+        }
+        fn text_batch_capability(&self, _: bool) -> Option<TextBatchCapability> {
+            Some(TextBatchCapability {
+                joint: true,
+                rewrite: true,
+                translate: true,
+            })
+        }
+        async fn send(&self, _: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            let request: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+            assert_eq!(
+                request["operation"], "translate_batch_v1",
+                "no legacy per-sentence MT during new-recipe fallback"
+            );
+            assert_eq!(request["items"].as_array().unwrap().len(), 1);
+            assert_eq!(request["items"][0]["text"], "Um hello.");
+            self.0.lock().unwrap().push(request);
+            Ok(serde_json::to_vec(&serde_json::json!({"schema_version":1,"items":[{"index":0,"translation":"含语气词的原文译文"}]})).unwrap())
+        }
+    }
+    futures::executor::block_on(async {
+        let mut fixture = Fixture::new();
+        let spec = linewise_app::preparation::CoursePreparationSpec {
+            target_language: "zh".into(),
+            translation_recipe:
+                linewise_app::preparation::PreparationTranslationRecipe::NeighborContextV1,
+            batch_review: None,
+            text_batch_recipe: None,
+        };
+        let candidate = fixture
+            .app
+            .prepare_course_candidate("course", &spec)
+            .await
+            .unwrap();
+        let before = fixture
+            .materials
+            .review_snapshot("course")
+            .unwrap()
+            .unwrap();
+        let provider = Arc::new(BatchOnly(Mutex::new(vec![])));
+        for _ in 0..2 {
+            let app = App::new(
+                SqliteStores::open(fixture.root.join("state.sqlite")).unwrap(),
+                provider.clone(),
+            );
+            let result = candidate_media::prepare_candidate_media_with_recipe(
+                &app,
+                candidate.clone(),
+                &fixture.original,
+                CandidateMediaScope::WholeCourse,
+                "zh",
+                Some(BatchTextRecipe::CueGroupsAndTextV1),
+                |_, _, _, _| {
+                    Err(PreparedMediaFailure::Optional(
+                        "controlled output failure".into(),
+                    ))
+                },
+            )
+            .await
+            .unwrap();
+            assert!(result.media_fallback);
+            assert_eq!(result.media.raw_audio_path, fixture.original.raw_audio_path);
+            assert_eq!(result.media.clean_audio_path, result.media.raw_audio_path);
+            assert_eq!(result.media.rendered_sha256, fixture.original.rendered_sha256);
+            assert_eq!(result.media.contract, fixture.original.contract);
+            assert!(result.candidate.analyses[0].script.is_none());
+            assert_eq!(
+                result.candidate.analyses[0].translation,
+                "含语气词的原文译文"
+            );
+            assert_eq!(
+                result.candidate.analyses[0].translation_source_hash,
+                Some(content_hash(b"Um hello."))
+            );
+            assert_eq!(result.candidate.analyses[1].translation, "再见。");
+            assert_eq!(
+                provider.0.lock().unwrap().len(),
+                1,
+                "same-version cache/raw prevents cold reopen from dispatching again"
+            );
+            assert_eq!(
+                fixture
+                    .materials
+                    .review_snapshot("course")
+                    .unwrap()
+                    .unwrap(),
+                before,
+                "candidate fallback never publishes early"
+            );
+        }
+    });
+}

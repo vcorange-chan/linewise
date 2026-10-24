@@ -308,7 +308,7 @@ impl PreparedCourseCandidate {
             original_analyses,
         })
     }
-    fn snapshot_fallback(&self, reason: &str) -> Result<Self, AppError> {
+    pub(crate) fn snapshot_fallback(&self, reason: &str) -> Result<Self, AppError> {
         let ids = self.expected.material.sentence_ids();
         let analyses = self
             .expected

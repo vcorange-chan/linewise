@@ -395,6 +395,7 @@ impl App {
             rewrite,
             translate,
             clean_ok,
+            report_cleanup: _,
         } = state;
         let all = expected
             .material
@@ -555,6 +556,7 @@ impl App {
             rewrite,
             translate,
             clean_ok,
+            report_cleanup,
         } = state;
         let baseline = work.to_vec();
         for (index, requested) in translate.iter().enumerate() {
@@ -834,17 +836,19 @@ impl App {
             }
         }
         let cleaned = clean_ok.iter().filter(|v| **v).count() as u64;
-        report(
-            self,
-            CourseBatchStage::Cleanup,
-            if cleaned == work.len() as u64 {
-                StageActivity::Completed
-            } else {
-                StageActivity::Failed
-            },
-            cleaned,
-            work.len() as u64,
-        );
+        if report_cleanup {
+            report(
+                self,
+                CourseBatchStage::Cleanup,
+                if cleaned == work.len() as u64 {
+                    StageActivity::Completed
+                } else {
+                    StageActivity::Failed
+                },
+                cleaned,
+                work.len() as u64,
+            );
+        }
         if !spec.target_language.is_empty() {
             let translated = work
                 .iter()

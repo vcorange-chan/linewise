@@ -1455,6 +1455,7 @@ async fn execute_command(
         } => {
             let course = if request.batch_review.is_some() || request.text_batch_recipe.is_some() {
                 let target_language = request.target_language.clone();
+                let text_batch_recipe = request.text_batch_recipe;
                 let parent = job.clone();
                 app.prepare_course_candidate_with_completion(
                     request,
@@ -1466,6 +1467,7 @@ async fn execute_command(
                                 app,
                                 candidate,
                                 &target_language,
+                                text_batch_recipe,
                                 &parent,
                             )
                             .await

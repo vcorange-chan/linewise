@@ -1,0 +1,23 @@
+{
+  "date":"2026-10-25",
+  "scope":"Media-manufacturing fallback for frozen cue_groups_and_text_v1 only",
+  "status":"targeted tests and production-library strict checks passed",
+  "behavior":[
+    "Frozen job/spec recipe reaches the same candidate media gate for new audio batches and explicit Prepare.",
+    "New recipe fallback retains actually selected original or previously published body/media; matching draft, baseline and context cache translations are reused first.",
+    "Only missing matching translations enter the existing bounded TranslateBatch helper; cleanup, review, ASR and per-sentence legacy Translate are not dispatched.",
+    "Media fallback does not project cleanup completed again. A failed MT remains local diagnostic without retagging a different body hash.",
+    "Old None uses the original media-fallback function and request bytes."
+  ],
+  "checks":[
+    {"command":"cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib media::fallback_tests::","passed":10,"new":1,"exit_code":0},
+    {"command":"cargo test -p linewise-app --test batched_text_pipeline","passed":8,"exit_code":0},
+    {"command":"cargo clippy -p linewise-app -p linewise-bootstrap --features linewise-bootstrap/factory-media,linewise-bootstrap/factory-sqlite,linewise-bootstrap/factory-http,linewise-bootstrap/factory-native-ctc --lib -- -D warnings","exit_code":0}
+  ],
+  "new_regression":"Controlled render failure: mismatching clean-version MT for the first sentence is replaced by one TranslateBatch item for the intact raw body; second sentence matching MT is retained; private SQLite reopen adds zero provider calls; live analysis never changes before atomic publication.",
+  "first_failures":[
+    "Initial compile exposed snapshot_fallback private to preparation; made it pub(crate) without changing implementation.",
+    "Test first expected the sealed clean-path alias unchanged; actual safe original fallback correctly selects raw.wav. Fixture now checks raw identity, clean==raw, exact PCM hash and audio contract. No production oracle was weakened."
+  ],
+  "non_claims":["Synthetic provider/private SQLite/actual owned PCM only; no real API, model, GUI or installation acceptance.","Production-library strict check does not claim all-target workspace strict."]
+}

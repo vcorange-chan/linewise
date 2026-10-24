@@ -26,12 +26,25 @@ pub(crate) async fn prepare_candidate_media(
     scope: CandidateMediaScope,
     target_language: &str,
 ) -> Result<PreparedCandidateMedia, AppError> {
-    prepare_candidate_media_with(
+    prepare_candidate_media_for_recipe(app, candidate, expected_media, scope, target_language, None)
+        .await
+}
+
+pub(crate) async fn prepare_candidate_media_for_recipe(
+    app: &App,
+    candidate: PreparedCourseCandidate,
+    expected_media: &MediaAssets,
+    scope: CandidateMediaScope,
+    target_language: &str,
+    recipe: Option<linewise_core::text_batch::BatchTextRecipe>,
+) -> Result<PreparedCandidateMedia, AppError> {
+    prepare_candidate_media_with_recipe(
         app,
         candidate,
         expected_media,
         scope,
         target_language,
+        recipe,
         |app, candidate, root, control| {
             render_pcm_assets_with_plan(
                 app,
@@ -48,12 +61,42 @@ pub(crate) async fn prepare_candidate_media(
     .await
 }
 
+#[cfg(test)]
 pub(super) async fn prepare_candidate_media_with<F>(
+    app: &App,
+    candidate: PreparedCourseCandidate,
+    expected_media: &MediaAssets,
+    scope: CandidateMediaScope,
+    target_language: &str,
+    render: F,
+) -> Result<PreparedCandidateMedia, AppError>
+where
+    F: FnOnce(
+        &App,
+        &PreparedCourseCandidate,
+        &Path,
+        &ProcessControl,
+    ) -> Result<MediaAssets, PreparedMediaFailure>,
+{
+    prepare_candidate_media_with_recipe(
+        app,
+        candidate,
+        expected_media,
+        scope,
+        target_language,
+        None,
+        render,
+    )
+    .await
+}
+
+pub(super) async fn prepare_candidate_media_with_recipe<F>(
     app: &App,
     mut candidate: PreparedCourseCandidate,
     expected_media: &MediaAssets,
     scope: CandidateMediaScope,
     target_language: &str,
+    recipe: Option<linewise_core::text_batch::BatchTextRecipe>,
     render: F,
 ) -> Result<PreparedCandidateMedia, AppError>
 where
@@ -166,14 +209,19 @@ where
             } else {
                 PreparedFallbackBasis::Original
             };
-            let mut fallback = app
-                .prepare_candidate_media_fallback(
+            let reason = "处理音轨未完成：保留当前可用正文、译文和声音版本，可继续学习";
+            let mut fallback = if recipe.is_some() {
+                app.prepare_batch_candidate_media_fallback(
                     &candidate,
                     basis,
                     target_language,
-                    "处理音轨未完成：保留当前可用正文、译文和声音版本，可继续学习",
+                    reason,
                 )
-                .await?;
+                .await?
+            } else {
+                app.prepare_candidate_media_fallback(&candidate, basis, target_language, reason)
+                    .await?
+            };
             let media = if preserve_selected && selected_valid {
                 expected_media.clone()
             } else {
@@ -207,6 +255,7 @@ pub(crate) async fn complete_prepared_candidate(
     app: &App,
     candidate: PreparedCourseCandidate,
     target_language: &str,
+    recipe: Option<linewise_core::text_batch::BatchTextRecipe>,
     job: &ProcessingJob,
 ) -> Result<linewise_app::workspace::CourseView, AppError> {
     let id = candidate.course.material_id.clone();
@@ -214,12 +263,13 @@ pub(crate) async fn complete_prepared_candidate(
     let (candidate, next_media, fallback) = match &expected_media {
         Some(media) => {
             report_media(app, StageActivity::Running, 0);
-            let prepared = prepare_candidate_media(
+            let prepared = prepare_candidate_media_for_recipe(
                 app,
                 candidate,
                 media,
                 CandidateMediaScope::WholeCourse,
                 target_language,
+                recipe,
             )
             .await?;
             (

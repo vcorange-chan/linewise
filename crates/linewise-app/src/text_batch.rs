@@ -44,6 +44,7 @@ struct PurposeState<'a> {
     rewrite: &'a mut [bool],
     translate: &'a mut [bool],
     clean_ok: &'a mut [bool],
+    report_cleanup: bool,
 }
 fn value(input: impl Serialize) -> Result<serde_json::Value, AppError> {
     serde_json::to_value(input)
@@ -418,6 +419,7 @@ impl App {
                 rewrite: &mut rewrite,
                 translate: &mut translate,
                 clean_ok: &mut clean_ok,
+                report_cleanup: true,
             },
             input.spec,
             cap,
@@ -470,6 +472,7 @@ impl App {
                     rewrite: &mut rewrite,
                     translate: &mut translate,
                     clean_ok: &mut clean_ok,
+                    report_cleanup: true,
                 },
                 spec,
             )
@@ -482,12 +485,108 @@ impl App {
                 rewrite: &mut rewrite,
                 translate: &mut translate,
                 clean_ok: &mut clean_ok,
+                report_cleanup: true,
             },
             spec,
             cap,
         )
         .await?;
         self.finish_batch_candidate(expected, work, spec).await
+    }
+    /// New batch recipes keep media-fallback translation bounded as well.
+    /// The selected fallback body is authoritative; never retag a clean MT as raw.
+    pub async fn prepare_batch_candidate_media_fallback(
+        &self,
+        candidate: &PreparedCourseCandidate,
+        basis: crate::preparation::PreparedFallbackBasis,
+        target_language: &str,
+        reason: &str,
+    ) -> Result<PreparedCourseCandidate, AppError> {
+        self.check_cancelled()?;
+        let fallback = match basis {
+            crate::preparation::PreparedFallbackBasis::Original => {
+                candidate.original_fallback(reason)?
+            }
+            crate::preparation::PreparedFallbackBasis::PublishedSnapshot => {
+                candidate.snapshot_fallback(reason)?
+            }
+        };
+        if target_language.is_empty() {
+            return Ok(fallback);
+        }
+        let expected = &fallback.expected;
+        let texts = fallback
+            .course
+            .sentences
+            .iter()
+            .map(|s| s.clean_text.clone())
+            .collect::<Vec<_>>();
+        let mut work = fallback.analyses.clone();
+        let mut translate = vec![false; work.len()];
+        for (i, analysis) in work.iter_mut().enumerate() {
+            let hash = content_hash(texts[i].as_bytes());
+            if analysis.translation_source_hash.as_deref() != Some(hash.as_str()) {
+                analysis.translation.clear();
+                analysis.translation_source_hash = None;
+            }
+            let draft = &candidate.analyses[i];
+            if draft.target_language == target_language
+                && !draft.translation.is_empty()
+                && draft.translation_source_hash.as_deref() == Some(hash.as_str())
+            {
+                analysis.translation = draft.translation.clone();
+                analysis.target_language = target_language.into();
+                analysis.translation_source_hash = Some(hash);
+                continue;
+            }
+            if analysis.target_language == target_language && !analysis.translation.is_empty() {
+                continue;
+            }
+            let before = i.checked_sub(1).map_or("", |j| texts[j].as_str());
+            let after = texts.get(i + 1).map_or("", String::as_str);
+            let key = self.batch_translation_cache_key(
+                &expected.material.raw.lang,
+                target_language,
+                &texts[i],
+                before,
+                after,
+            )?;
+            if let Some(cached) = self.stores.materials.translation(&key)? {
+                analysis.translation = cached;
+                analysis.target_language = target_language.into();
+                analysis.translation_source_hash = Some(hash);
+            } else {
+                translate[i] = true;
+            }
+        }
+        let spec = CoursePreparationSpec {
+            target_language: target_language.into(),
+            translation_recipe: crate::preparation::PreparationTranslationRecipe::NeighborContextV1,
+            batch_review: None,
+            text_batch_recipe: Some(BatchTextRecipe::CueGroupsAndTextV1),
+        };
+        let cap = self
+            .text_batch_capability(true)
+            .unwrap_or(TextBatchCapability {
+                joint: false,
+                rewrite: false,
+                translate: false,
+            });
+        self.complete_purpose_batches(
+            expected,
+            &mut work,
+            PurposeState {
+                rewrite: &mut vec![false; translate.len()],
+                clean_ok: &mut vec![false; translate.len()],
+                translate: &mut translate,
+                report_cleanup: false,
+            },
+            &spec,
+            cap,
+        )
+        .await?;
+        self.check_cancelled()?;
+        fallback.with_reviewed_analyses(work)
     }
     async fn finish_batch_candidate(
         &self,
