@@ -1,0 +1,59 @@
+{
+  "source_commit": "63c4f6b06a3ce047caf67229dc44d2045624b986",
+  "scope": "Fixed-source candidate delivery; no install or GitHub Release publication",
+  "windows_actual_exit": 0,
+  "android_actual_exit": 0,
+  "artifacts": [
+    {
+      "platform": "Windows",
+      "name": "Linewise-geek-windows-x64-63c4f6b0.zip",
+      "bytes": 594123657,
+      "sha256": "15b4d36a6d70b1f2a0f3d648a2c13fe86fa7f1f093a9e8f4dade0b73e9e13e65"
+    },
+    {
+      "platform": "Windows",
+      "name": "Linewise-geek-windows-x64-63c4f6b0-setup.exe",
+      "bytes": 560656558,
+      "sha256": "1617cbe572433afb005a0a72df10d3fd496c254071f9c54b127600f820d1582c"
+    },
+    {
+      "platform": "Android",
+      "name": "Linewise-geek-android-63c4f6b0.apk",
+      "bytes": 139040728,
+      "sha256": "a07b18a3cb3157dd52301bd1ea74454d56f99926f5fac8e984d743bd53a8a8b6"
+    }
+  ],
+  "windows_compile_seconds": 420.7,
+  "windows_total_build_seconds": 724.6101411,
+  "android_total_build_seconds": 1162.0348966,
+  "windows_worker_sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7",
+  "windows_worker_reused_without_cmake": true,
+  "default_loaders_verified": true,
+  "android_signature": {
+    "signature_verified": true,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "debug_signing_certificate": true,
+    "distribution_identity_confirmed": false
+  },
+  "android_abi_and_16k_verified": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "actual_windows_bridge_tests": 2,
+  "native_receipt": "candidate-native-seek-63c4f6b0-20261024-01.json",
+  "frontend_integration_tests": 136,
+  "test_counts_overlap_do_not_sum": true,
+  "installed": false,
+  "user_data_opened": false,
+  "production_vendor_calls_this_build": 0,
+  "model_inference_runs": 0,
+  "still_requires_user_or_runtime_validation": [
+    "New normal GUI interactions and audible seek/Space behavior on the installed candidates",
+    "Android candidate installation/startup on target device",
+    "Actual long Doubao cloud class and observed user-perceived throughput",
+    "The reported post-import delete-button issue was not reproduced in current source; targeted regression passed"
+  ],
+  "processing_boundary": "ASR/grouping batches and explicit Prepare cleanup/translation each overlap internally. Preparation is still explicitly started from Review with the selected target language; no unconfigured auto-translation or target language was invented."
+}
