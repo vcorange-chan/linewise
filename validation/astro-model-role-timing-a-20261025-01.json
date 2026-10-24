@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "experiment": "A: fresh GPU Whisper + DeepSeek processing, historical optional Kimi equivalence route",
+  "source": "AstroTutorial.mp4",
+  "source_duration_ms": 4607675,
+  "started_utc": "2026-10-24T16:46:25.432000+00:00",
+  "first_observed_completed_utc": "2026-10-24T19:02:23.035301+00:00",
+  "elapsed_seconds": 8157.603301,
+  "asr_stage_observed_seconds": 114.78521,
+  "acceptance_to_asr_complete_seconds": 125.203526,
+  "acceptance_to_first_basic_publication_seconds": 979.675934,
+  "blocked_repair_resume_observed_seconds": 2959.026073,
+  "non_blocked_task_observed_seconds": 5198.577228,
+  "repair_intervals": [
+    {
+      "from_utc": "2026-10-24T16:48:32.891484+00:00",
+      "to_utc": "2026-10-24T16:59:46.582143+00:00",
+      "stage": "segment",
+      "seconds": 673.690659
+    },
+    {
+      "from_utc": "2026-10-24T17:12:35.499715+00:00",
+      "to_utc": "2026-10-24T17:13:46.654331+00:00",
+      "stage": "resegment",
+      "seconds": 71.154616
+    },
+    {
+      "from_utc": "2026-10-24T17:14:30.998723+00:00",
+      "to_utc": "2026-10-24T17:18:04.301674+00:00",
+      "stage": "segment",
+      "seconds": 213.302951
+    },
+    {
+      "from_utc": "2026-10-24T17:59:43.251146+00:00",
+      "to_utc": "2026-10-24T18:33:04.128993+00:00",
+      "stage": "resegment",
+      "seconds": 2000.877847
+    }
+  ],
+  "learning_units": 717,
+  "translated_units": 716,
+  "kimi_actual_responses": 0,
+  "model_response_totals": {
+    "deepseek-flash": 1465
+  },
+  "token_totals": {
+    "prompt_tokens": 654394,
+    "completion_tokens": 1356620,
+    "total_tokens": 2011014,
+    "reasoning_tokens": 1293741
+  },
+  "limits": [
+    "GUI timestamps are observed transitions, not a per-provider pure inference stopwatch.",
+    "Blocked intervals include manual decisions, code correction/rebuild/reopen and recovery; nonblocked time still includes network/local IO.",
+    "A retains the historical length split and review conditions. B uses sentence-first and actual optional batch review, so total wall time alone cannot attribute model speed.",
+    "First publication was a usable original prefix, not a claim that its translations or batch review had all completed."
+  ]
+}
