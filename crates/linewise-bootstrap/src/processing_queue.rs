@@ -1481,6 +1481,14 @@ async fn execute_command(
         )
     });
     if let Some(spec) = preparation.filter(|_| !keep_original) {
+        let result: linewise_app::contract::CommandResult = serde_json::from_slice(&bytes)
+            .map_err(|_| local_failure("invalid audio result".into()))?;
+        // New batch mode publishes its reviewed text and matching media at each
+        // append. EOF settles the parent; it must not review the growing course
+        // a second time under a new whole-course request.
+        if reviewed_batches_adopted(app, &result, &spec).map_err(app_failure)? {
+            return Ok(bytes);
+        }
         let mut recovered = if text_history.is_empty() {
             None
         } else {
@@ -1490,13 +1498,47 @@ async fn execute_command(
             )
         };
         let app = recovered.as_mut().unwrap_or(app);
-        let result: linewise_app::contract::CommandResult = serde_json::from_slice(&bytes)
-            .map_err(|_| local_failure("invalid audio result".into()))?;
         crate::media::complete_automatic_preparation(app, &result, &spec, job)
             .await
             .map_err(app_failure)?;
     }
     Ok(bytes)
+}
+
+fn reviewed_batches_adopted(
+    app: &App,
+    result: &linewise_app::contract::CommandResult,
+    spec: &linewise_core::course_batches::CoursePreparationSpec,
+) -> Result<bool, AppError> {
+    if spec.batch_review.is_none() {
+        return Ok(false);
+    }
+    let Some(cursor) = app.course_batch_cursor(&result.material_id)? else {
+        return Ok(false);
+    };
+    if cursor.total_batches == 0 || cursor.next_index != cursor.total_batches {
+        return Ok(false);
+    }
+    let material = app
+        .material(&result.material_id)?
+        .ok_or_else(|| AppError::Invalid("completed batch course missing".into()))?;
+    reviewed_cursor_matches(result, &cursor, &material)
+}
+fn reviewed_cursor_matches(
+    result: &linewise_app::contract::CommandResult,
+    cursor: &linewise_core::course_batch_publication::CourseBatchCursor,
+    material: &linewise_core::execution::Material,
+) -> Result<bool, AppError> {
+    let hash = content_hash(
+        &serde_json::to_vec(material).map_err(|error| AppError::Invalid(error.to_string()))?,
+    );
+    Ok(cursor.total_batches > 0
+        && cursor.next_index == cursor.total_batches
+        && cursor.material_id == result.material_id
+        && cursor.plan_id == material.processing_fingerprint
+        && cursor.sentence_count == material.sentences.len() as u64
+        && result.sentence_count == material.sentences.len()
+        && cursor.prefix_hash == hash)
 }
 
 fn offline_alignment_for_job(
@@ -1975,5 +2017,87 @@ mod response_format_projection_tests {
             assert!(!rendered.contains("private"));assert!(!rendered.contains("sk-do-not-show"));
             assert!(failure.details.unwrap().message.contains("原始响应已保存"));
         }
+    }
+}
+
+#[cfg(all(test, feature = "factory-sqlite"))]
+mod reviewed_batch_completion_tests {
+    use super::*;
+    use linewise_core::{
+        course_batch_publication::CourseBatchCursor, execution::Material, Subtitle, SubtitleCue,
+    };
+    fn fixture() -> (
+        linewise_app::contract::CommandResult,
+        CourseBatchCursor,
+        Material,
+    ) {
+        let raw = Subtitle {
+            lang: "en".into(),
+            cues: vec![SubtitleCue {
+                id: 0,
+                start_ms: 0,
+                end_ms: 1000,
+                end_estimated: false,
+                text: "An already reviewed statement.".into(),
+                words: vec![],
+            }],
+        };
+        let material = Material {
+            material_id: "reviewed-course".into(),
+            source_hash: content_hash(b"source"),
+            processing_fingerprint: content_hash(b"frozen-reviewed-plan"),
+            sentences: linewise_core::segment_cues(&raw.cues, &[vec![0]]).unwrap(),
+            raw: raw.clone(),
+            linear: raw,
+        };
+        let result = linewise_app::contract::CommandResult {
+            material_id: material.material_id.clone(),
+            sentence_count: 1,
+        };
+        let cursor = CourseBatchCursor {
+            parent_request_id: "019a0000-0000-7000-8000-000000009900".into(),
+            plan_id: material.processing_fingerprint.clone(),
+            material_id: material.material_id.clone(),
+            next_index: 2,
+            total_batches: 2,
+            published_until_ms: 1000,
+            source_duration_ms: 1000,
+            sentence_count: 1,
+            prefix_hash: content_hash(&serde_json::to_vec(&material).unwrap()),
+        };
+        (result, cursor, material)
+    }
+    #[test]
+    fn only_exact_complete_published_prefix_can_skip_whole_course_review() {
+        let (result, cursor, material) = fixture();
+        assert!(reviewed_cursor_matches(&result, &cursor, &material).unwrap());
+        let mut partial = cursor.clone();
+        partial.next_index = 1;
+        assert!(!reviewed_cursor_matches(&result, &partial, &material).unwrap());
+        let mut changed = material.clone();
+        changed.processing_fingerprint = content_hash(b"other plan");
+        assert!(!reviewed_cursor_matches(&result, &cursor, &changed).unwrap());
+        let mut damaged = cursor.clone();
+        damaged.prefix_hash = content_hash(b"other prefix");
+        assert!(!reviewed_cursor_matches(&result, &damaged, &material).unwrap());
+    }
+    #[test]
+    fn legacy_and_new_nonbatch_preparation_keep_their_final_candidate_gate() {
+        let app = App::new(
+            linewise_storage::SqliteStores::memory().unwrap(),
+            Arc::new(linewise_providers::transport::UnconfiguredProvider),
+        );
+        let (result, _, _) = fixture();
+        let mut spec = linewise_core::course_batches::CoursePreparationSpec {
+            target_language: "zh".into(),
+            translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+            batch_review: None,
+        };
+        assert!(!reviewed_batches_adopted(&app, &result, &spec).unwrap());
+        spec.batch_review = Some(linewise_core::course_batches::BatchReviewSpec {
+            mode: linewise_core::course_batches::BatchReviewMode::Disabled,
+            thinking_recipe: None,
+        });
+        assert!(!reviewed_batches_adopted(&app, &result, &spec).unwrap());
     }
 }

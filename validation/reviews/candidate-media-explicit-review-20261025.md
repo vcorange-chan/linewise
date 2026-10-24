@@ -38,3 +38,9 @@ The three public queued tests use synthetic recorded services, actual private SQ
 ## Not claimed
 
 This is module/public-queue acceptance using synthetic services. It is not real-vendor recognition/translation acceptance, a new Windows/Android package, device playback, or proof that the separately owned audio append gate is integrated. The current real GUI experiment and published binaries were not modified by these tests. The audio gate must publish each new reviewed batch only once; final media/EOF processing must not re-review an entire growing prefix.
+
+## Follow-up: batch EOF does not repeat full-course review
+
+The queued audio completion adapter now reuses the already adopted batch result only for explicit new review mode and a fully persisted cursor whose material ID, plan fingerprint, sentence counts and complete Material hash match. Legacy `None`, incomplete/mismatched cursors and non-batch preparation retain the final candidate/media gate. An identical completed course reused by an explicitly admitted new parent does not need another review.
+
+Two additional Bootstrap library tests passed in the pipeline agent's same full-native verification run (`reviewed_batch_completion_tests`): exact complete-prefix reuse versus partial/changed prefix, and legacy/new non-batch gate retention. The pipeline owner separately reports its native/public audio-gate tests; those results are not counted again among this module's original 24. Its full-feature library and selected audio-pipeline strict checks also passed with this queue change present. No API, model or installed binary was invoked by these checks.
