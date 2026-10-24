@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Developer-only one-attempt joint text probe; no new production entrypoint",
+  "source": "crates/linewise-providers/examples/probe_text_batch.rs",
+  "default_feature_fix": {
+    "commit": "da51809336505fc584d764db7014d6c094eed0da",
+    "change": "Only #[cfg(feature=\"http\")] on HTTP-only ProviderConfig::text_batch_profile",
+    "checks": [
+      "cargo check -p linewise-providers --no-default-features --lib",
+      "cargo clippy -p linewise-providers --no-default-features --lib --test batched_text_config -- -D warnings"
+    ],
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  "contract": {
+    "cli": "probe_text_batch --request PRIVATE_JSON --config PRIVATE_CONFIG_JSON --output NEW_RAW_FILE",
+    "adapter": "Existing HttpRegistry and EnvSecrets; exact production prompt/options/budgets; one send_detailed invocation, no retry loop",
+    "compact_input": "Read JSON then serde_json::to_vec before send. Pretty whitespace does not consume MAX_INPUT_BYTES, and the production 24576-byte limit is not relaxed.",
+    "one_attempt": "create_new output reservation is synced before send. Existing output, including an empty reservation after timeout/crash, refuses reuse. No auto retry or overwrite.",
+    "save_before_decode": "Write complete returned original HTTP envelope and sync_all before calling production decode_response_for. HTTP failure/unknown has no returned original envelope; stdout reports raw_saved=false and reservation remains.",
+    "validation": "Strict TranscriptBatchResponse deserialization and schema1; core::text_batch::validate_item_indices for ownership/duplicates/missing; all cue indices exactly once in order including tail; nonempty groups; fixed_groups exact when supplied; required/nonrequired translation matches target selection.",
+    "no_fabricated_evidence": "Does not manufacture SubtitleCue timestamps to call a timeline-aware validator; uses the existing pure index ownership helper. Does not persist or apply scripts, media or course records.",
+    "valid_scope": "Envelope/schema/complete cue ownership/fixed groups/translation presence only. Does not establish semantic translation quality, evidence-safe script adoption, timing fidelity, course publication or GUI acceptance.",
+    "stdout": "Only counts, elapsed seconds, raw_saved and valid. Fixed diagnostic codes on stderr; never print credentials/config/content.",
+    "required_features": "http; no-HTTP build has a fixed explanatory exit and cannot dispatch"
+  },
+  "checks": [
+    {
+      "command": "cargo build -p linewise-providers --features http --example probe_text_batch",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-providers --features http --example probe_text_batch",
+      "passed": 3,
+      "failed": 0,
+      "network_calls": 0,
+      "credential_reads": 0,
+      "cases": [
+        "missing final cue/duplicates/unknown/reordered ownership cannot pass",
+        "fixed known course groups cannot be regrouped",
+        "one-attempt reservation never overwrites prior evidence"
+      ]
+    },
+    {
+      "command": "cargo clippy -p linewise-providers --features http --example probe_text_batch -- -D warnings",
+      "exit_code": 0
+    }
+  ],
+  "artifact": {
+    "path": "D:/Projects/Linewise-integration-20261020/target/debug/examples/probe_text_batch.exe",
+    "bytes": 8288256,
+    "sha256": "5FE3A606EF4142A3AC331C903924DDDC8CDA705D0C2A299F1166D093F7095EFF",
+    "target": "existing shared debug target",
+    "jobs": 1
+  },
+  "root_prepared_sample_read_only_metadata": {
+    "cue_count": 24,
+    "text_characters": 1770,
+    "compact_bytes": 16029,
+    "model": "deepseek-flash",
+    "endpoint": "https://api.deepseek.com/chat/completions",
+    "primary_request_options": {
+      "dialect": "deepseek",
+      "thinking": "disabled"
+    },
+    "max_concurrency": 1,
+    "real_source_content_copied_to_git": false
+  },
+  "payload_and_output_cap_limits": [
+    "Production top-level thinking:{type:disabled} is emitted for explicitly configured DeepSeek primary; no extra_body HTTP wrapper.",
+    "ReviewBatch only overrides the explicitly supported DeepSeek dialect to thinking enabled. Kimi with request_options None receives no guessed thinking field; model name alone cannot prove its current thinking mode.",
+    "stream=false, response_format json_object, system+one user message. No guessed max_tokens/max_completion_tokens field.",
+    "Request is bounded, but model output token limits remain the service defaults. JSON mode does not prove schema or completion. Decoder requires exactly one choice and finish_reason stop; length/truncation is invalid with raw preserved, not retried.",
+    "64KiB is a saved decoded-content acceptance budget, not a vendor generation cap. Root should inspect raw finish_reason/usage/content bytes for the real attempt."
+  ],
+  "runtime_by_this_agent": {
+    "real_api_requests": 0,
+    "model_runs": 0,
+    "private_env_injection": false,
+    "real_settings_writes": 0,
+    "real_database_writes": 0,
+    "real_gui_actions": 0
+  },
+  "next_owner": "Root owns private environment injection and the actual Astro sample run. Actual send/quality/throughput evidence is recorded separately by Root; this receipt contains only tool preparation and offline checks."
+}
