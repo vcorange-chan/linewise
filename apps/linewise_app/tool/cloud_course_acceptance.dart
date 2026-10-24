@@ -20,14 +20,34 @@ import 'queue_acceptance_paths.dart';
 
 const _root = String.fromEnvironment('LINEWISE_CLOUD_ACCEPTANCE_ROOT');
 const _dll = String.fromEnvironment('LINEWISE_CLOUD_ACCEPTANCE_DLL');
-const _references = {
+const _settingsFile = String.fromEnvironment(
+  'LINEWISE_CLOUD_ACCEPTANCE_SETTINGS',
+);
+const _allowedReferences = {
   'DEEPSEEK_API_KEY',
   'VOLCENGINE_ARK_API_KEY',
   'VOLCENGINE_SPEECH_API_KEY',
+  'ELEVENLABS_API_KEY',
+  'Kimi_API_KEY',
+  'KIMI_API_KEY',
 };
 
-Future<Map<String, String>> _credentials() async {
-  // Only the three user-approved references enter transient process memory.
+Future<Map<String, String>> _credentials(Map<String, dynamic> services) async {
+  final references = <String>{
+    for (final profile in services['profiles'] as List)
+      (profile as Map)['credential_ref'] as String,
+    for (final profile
+        in (services['speech'] as Map?)?['profiles'] as List? ?? [])
+      for (final reference
+          in ((profile as Map)['credential_refs'] as Map).values)
+        reference as String,
+  };
+  if (!references.every(_allowedReferences.contains)) {
+    throw StateError(
+      'Acceptance configuration uses unapproved credential references',
+    );
+  }
+  // Only the selected user-approved references enter transient process memory.
   // No key is copied into fixture settings, receipts or compilation defines.
   final values = <String, String>{};
   final expression = RegExp(
@@ -37,7 +57,7 @@ Future<Map<String, String>> _credentials() async {
     r'C:\Users\1\Documents\OMP\api-keys.env',
   ).readAsLines()) {
     final match = expression.firstMatch(line);
-    if (match == null || !_references.contains(match[1])) continue;
+    if (match == null || !references.contains(match[1])) continue;
     var value = match[2]!.trim();
     if (value.length >= 2 &&
         ((value.startsWith('"') && value.endsWith('"')) ||
@@ -46,13 +66,23 @@ Future<Map<String, String>> _credentials() async {
     }
     values[match[1]!] = value;
   }
-  if (_references.any((name) => values[name]?.isNotEmpty != true)) {
+  if (references.any((name) => values[name]?.isNotEmpty != true)) {
     throw StateError('Approved credential references are unavailable');
   }
   return values;
 }
 
-Map<String, dynamic> _services() => {
+Map<String, dynamic>? _externalSettings() => _settingsFile.isEmpty
+    ? null
+    : Map<String, dynamic>.from(
+        jsonDecode(File(_settingsFile).readAsStringSync()) as Map,
+      );
+
+Map<String, dynamic> _services() => _settingsFile.isEmpty
+    ? _legacyServices()
+    : Map<String, dynamic>.from(_externalSettings()!['services'] as Map);
+
+Map<String, dynamic> _legacyServices() => {
   'profiles': [
     {
       'id': 'actual-cloud-main',
@@ -109,7 +139,7 @@ Future<void> main() async {
     'pid': pid,
     'root': root.path,
     'dll': dll.path,
-    'scope': 'Real approved short-course services; complete normal GUI in an isolated workspace',
+    'scope': 'Real approved course services; complete normal pages in an isolated workspace; no seeded course',
   });
   runApp(
     MaterialApp(
@@ -125,10 +155,12 @@ Future<void> main() async {
             await settings.writeAsString(
               jsonEncode({
                 'services': services,
-                'preferences': {
-                  'ffmpeg_path': r'C:\Users\1\AppData\Local\Programs\ffmpeg\bin\ffmpeg.exe',
-                  'ffprobe_path': r'C:\Users\1\AppData\Local\Programs\ffmpeg\bin\ffprobe.exe',
-                },
+                'preferences':
+                    _externalSettings()?['preferences'] ??
+                    {
+                      'ffmpeg_path': r'C:\Users\1\AppData\Local\Programs\ffmpeg\bin\ffmpeg.exe',
+                      'ffprobe_path': r'C:\Users\1\AppData\Local\Programs\ffmpeg\bin\ffprobe.exe',
+                    },
               }),
               flush: true,
             );
@@ -153,7 +185,7 @@ Future<void> main() async {
             device: output,
             queueProcessing: true,
             cancelCurrent: api.cancel,
-            loadSecrets: _credentials,
+            loadSecrets: () => _credentials(services),
             outbox: RequestOutbox(
               Directory('${root.path}/outbox'),
               newId: const Uuid().v7,
