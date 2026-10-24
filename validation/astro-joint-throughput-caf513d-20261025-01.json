@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-10-25T09:33:02.111316+10:00",
+  "source_commit": "caf513d03c923373b137c4d25c73ee8bfcf06e5d",
+  "parent_request_id": "01a17036-c35e-7720-bf68-e4c44d8ee190",
+  "material_id": "8a746a1c7cff3fd713b6f9a27cfe204a2ce829141fb90a1dcab30fd7e5e599d0",
+  "state": "completed",
+  "configuration": "GPU Whisper saved ASR reused; DeepSeek fast joint primary; independent review disabled for this completed run",
+  "started_utc": "2026-10-25T09:19:59.582+10:00",
+  "first_course_observed_utc": "2026-10-24T23:20:32.734834Z",
+  "first_course_observed_elapsed_seconds": 33.152834,
+  "completed_observed_utc": "2026-10-24T23:24:13.747269Z",
+  "completion_observed_elapsed_seconds": 254.165269,
+  "raw_cues": 1372,
+  "linear_cues": 1093,
+  "units": 1093,
+  "translated": 1063,
+  "missing_translation": 30,
+  "flagged_under_old_projection": 556,
+  "accepted_nontrivial_cleanup": 0,
+  "full_raw_linear_sentence_text_equal_ignoring_whitespace": true,
+  "asr_source_matches_all_course_raw": true,
+  "sentence_linear_cue_coverage_complete": true,
+  "all_unit_ranges_positive": true,
+  "chunks": 154,
+  "all_chunks_accepted": true,
+  "chunk_hash_bad": [],
+  "asr_evidence_digest": "86c5595ac835633bc2cdc30e5b7adabff12480702c17636b6a2b493d17ed898d",
+  "asr_digest_same_as_before_cached_run": true,
+  "published_batch_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "new_chat_raw_responses": 109,
+  "response_models": {
+    "deepseek-flash": 109
+  },
+  "response_shapes": {
+    "groups,schema_version": 63,
+    "items,schema_version": 45,
+    "invalid_json_content": 1
+  },
+  "usage": {
+    "prompt_tokens": 440629,
+    "completion_tokens": 40458,
+    "total_tokens": 481087
+  },
+  "translation_source_hash_mismatch": [],
+  "media": {
+    "source_media_path": {
+      "bytes": 234202158,
+      "sha256": "4fa0efdf4dba6ba3278849e7c05de8f632eb54dce24bb020283f493b3d90ed9b"
+    },
+    "raw_audio_path": {
+      "bytes": 147445644,
+      "sha256": "863d5996527ebc13bdcaa0c780e28b5ec11481a6b399a9ecd1a6e84c54926841"
+    },
+    "clean_audio_path": {
+      "bytes": 147445644,
+      "sha256": "863d5996527ebc13bdcaa0c780e28b5ec11481a6b399a9ecd1a6e84c54926841"
+    }
+  },
+  "sqlite_quick_check": "ok",
+  "limitations": [
+    "This completed run reuses ASR; actual fresh ASR/text overlap belongs to the prior cancelled parent and its first-text observation.",
+    "Functional batch completion is not complete translation, sentence-quality or human-auditory acceptance.",
+    "User reported units 10..13 need semantic reconnection and excessive review flags; fixes pending in later source.",
+    "Kimi configured-review trial and initial fixture setup failure remain separately retained; no released package changed."
+  ],
+  "fresh_asr_text_overlap": {
+    "observed_utc": "2026-10-25T09:08:12.523623+10:00",
+    "root": "D:\\Projects\\Linewise-integration-20261020\\target\\windows-visible-queue-astro-batched-real-20261025-04",
+    "response": {
+      "raw_rowid": 1,
+      "task_id": "5007e757d7b58e6de5bad230c488c5040278dabe9a47d029fb76c028b70c6319",
+      "response_hash": "92be8415bf4fec8041522801cda89538d45da122654616aee660ef78731480d7",
+      "model": "deepseek-flash",
+      "shape": "groups,schema_version:group_objects=cue_indices,script,translation"
+    },
+    "accepted_asr_chunks_at_first_observation": 28,
+    "expected_asr_chunks": 154,
+    "text_observed_before_complete_asr": true,
+    "asr_in_progress_at_observation": true,
+    "text_and_asr_overlap_observed": true,
+    "asr_plans": {
+      "eaa8df956562aa85dbf4863f2afc241e1d721123d68ad98caac39c12a113dee9": {
+        "stored": 28,
+        "accepted": 28
+      }
+    },
+    "note": "First observer sample containing a saved chat response; not its exact arrival time."
+  },
+  "fresh_parent": "01a1702b-81a8-7a82-afbe-74b7ee6c91fd",
+  "fresh_trial_status": "Cancelled normally after slow configured Kimi review; ASR154 and first primary138MT retained; not a whole-course completed timing",
+  "setup_failure": "Initial private fixture omitted top-level speech; stopped zero-ASR legacy-mode task and saved explicit local GPU route through Settings before real fresh run",
+  "human_feedback": {
+    "source": "User chat 2026-10-25",
+    "sentence_numbers": [
+      3,
+      10,
+      11,
+      12
+    ],
+    "audio": "User reports acceptable audio; not whole-course human acceptance",
+    "segmentation_issue": "User identifies units10..13 as incorrectly divided long speech; raw inspection separates as-well continuation of9, Lastly clause11/12/first part13, and following Now-if sentence",
+    "source_material_id": "8a746a1c7cff3fd713b6f9a27cfe204a2ce829141fb90a1dcab30fd7e5e599d0"
+  }
+}
