@@ -1348,16 +1348,39 @@ async fn execute_command(
         ProcessingCommand::Prepare {
             request,
             translation_recipe,
-        } => serde_json::to_vec(
-            &app.prepare_course_with_recipe_and_completion(
-                request,
-                translation_recipe,
-                now,
-                crate::media::complete_prepared_media,
-            )
-            .await
-            .map_err(app_failure)?,
-        ),
+        } => {
+            let course = if request.batch_review.is_some() {
+                let target_language = request.target_language.clone();
+                let parent = job.clone();
+                app.prepare_course_candidate_with_completion(
+                    request,
+                    translation_recipe,
+                    now,
+                    move |app, candidate| {
+                        Box::pin(async move {
+                            crate::media::complete_prepared_candidate(
+                                app,
+                                candidate,
+                                &target_language,
+                                &parent,
+                            )
+                            .await
+                        })
+                    },
+                )
+                .await
+            } else {
+                app.prepare_course_with_recipe_and_completion(
+                    request,
+                    translation_recipe,
+                    now,
+                    crate::media::complete_prepared_media,
+                )
+                .await
+            }
+            .map_err(app_failure)?;
+            serde_json::to_vec(&course)
+        }
         ProcessingCommand::NativeTextFile { request, config } => serde_json::to_vec(
             &crate::native_alignment::import_text(
                 app,

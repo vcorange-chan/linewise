@@ -25,6 +25,7 @@ enum Reply {
     MissingMatchingTranslation,
     NoChange,
     Cancel,
+    RawTranslationUnknown,
 }
 struct Service {
     reply: Reply,
@@ -52,7 +53,16 @@ impl RawProvider for Service {
                 }
             }
             "verify_equivalence" => serde_json::json!({"verdict":"pass"}),
-            "translate" => serde_json::json!({"translation":"draft translation"}),
+            "translate" => {
+                if matches!(self.reply, Reply::RawTranslationUnknown)
+                    && input["text"].as_str().unwrap().starts_with("um ")
+                {
+                    return Err(ProviderError::Ambiguous {
+                        task_ref: task.into(),
+                    });
+                }
+                serde_json::json!({"translation":"draft translation"})
+            }
             "review_batch" => {
                 assert_eq!(input["review_recipe"], "batch_review_v1");
                 assert_eq!(input["thinking_recipe"], "enabled_v1");
@@ -83,7 +93,7 @@ impl RawProvider for Service {
                         serde_json::json!({"schema_version":1,"corrections":[{"sentence_id":id,"script":keep(raw)}]})
                     }
                     Reply::NoChange => serde_json::json!({"schema_version":1,"corrections":[]}),
-                    Reply::Good | Reply::Cancel => {
+                    Reply::Good | Reply::Cancel | Reply::RawTranslationUnknown => {
                         if matches!(self.reply, Reply::Cancel) {
                             self.cancel.lock().unwrap().as_ref().unwrap().cancel();
                         }
@@ -337,4 +347,160 @@ fn source_only_batch_review_does_not_generate_translation_and_cancel_keeps_revie
         .get(&expected.material.material_id)
         .unwrap()
         .is_none());
+}
+
+#[test]
+fn optional_media_fallback_translates_actual_raw_once_and_keeps_candidate_unchanged() {
+    futures::executor::block_on(async {
+        let (mut app, service, expected, materials, _) = fixture(Reply::NoChange);
+        let candidate = app
+            .prepare_unpublished_batch(
+                expected.clone(),
+                &spec(Some(BatchReviewMode::Disabled), "zh"),
+            )
+            .await
+            .unwrap();
+        let draft = candidate.analyses.clone();
+        let before = calls(&service, "translate");
+        let fallback = app
+            .prepare_candidate_media_fallback(
+                &candidate,
+                linewise_app::preparation::PreparedFallbackBasis::Original,
+                "zh",
+                "render unavailable",
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            fallback.course.sentences[0].clean_text,
+            expected.material.sentences[0].raw_text
+        );
+        assert_eq!(
+            fallback.analyses[0].translation_source_hash,
+            Some(content_hash(
+                expected.material.sentences[0].raw_text.as_bytes()
+            ))
+        );
+        assert_eq!(calls(&service, "translate"), before + 1);
+        assert_eq!(candidate.analyses, draft);
+        app.prepare_candidate_media_fallback(
+            &candidate,
+            linewise_app::preparation::PreparedFallbackBasis::Original,
+            "zh",
+            "render unavailable",
+        )
+        .await
+        .unwrap();
+        assert_eq!(calls(&service, "translate"), before + 1);
+        assert!(materials
+            .get(&expected.material.material_id)
+            .unwrap()
+            .is_none());
+    });
+}
+#[test]
+fn optional_media_unknown_raw_translation_is_not_retried_or_retagged() {
+    futures::executor::block_on(async {
+        let (mut app, service, expected, _, _) = fixture(Reply::RawTranslationUnknown);
+        let candidate = app
+            .prepare_unpublished_batch(expected, &spec(Some(BatchReviewMode::Disabled), "zh"))
+            .await
+            .unwrap();
+        assert!(!candidate.analyses[0].translation.is_empty());
+        let fallback = app
+            .prepare_candidate_media_fallback(
+                &candidate,
+                linewise_app::preparation::PreparedFallbackBasis::Original,
+                "zh",
+                "render unavailable",
+            )
+            .await
+            .unwrap();
+        assert!(fallback.analyses[0].translation.is_empty());
+        assert!(fallback.analyses[0].translation_source_hash.is_none());
+        assert!(fallback.analyses[0]
+            .fallback_reason
+            .as_deref()
+            .unwrap()
+            .contains("本句译文未匹配"));
+        let count = calls(&service, "translate");
+        app.prepare_candidate_media_fallback(
+            &candidate,
+            linewise_app::preparation::PreparedFallbackBasis::Original,
+            "zh",
+            "render unavailable",
+        )
+        .await
+        .unwrap();
+        assert_eq!(calls(&service, "translate"), count);
+    });
+}
+#[test]
+fn stable_published_snapshot_fallback_keeps_matching_clean_translation_without_calls() {
+    futures::executor::block_on(async {
+        let (mut app, service, expected, _, _) = fixture(Reply::NoChange);
+        let mut candidate = app
+            .prepare_unpublished_batch(expected, &spec(Some(BatchReviewMode::Disabled), "zh"))
+            .await
+            .unwrap();
+        candidate.expected.analyses = candidate.analyses.iter().cloned().map(Some).collect();
+        let clean = candidate.course.sentences[0].clean_text.clone();
+        let script = candidate.analyses[0].script.clone();
+        let count = calls(&service, "translate");
+        let fallback = app
+            .prepare_candidate_media_fallback(
+                &candidate,
+                linewise_app::preparation::PreparedFallbackBasis::PublishedSnapshot,
+                "zh",
+                "render unavailable",
+            )
+            .await
+            .unwrap();
+        assert_eq!(fallback.course.sentences[0].clean_text, clean);
+        assert_eq!(fallback.analyses[0].script, script);
+        assert_eq!(
+            fallback.analyses[0].translation,
+            candidate.analyses[0].translation
+        );
+        assert_eq!(calls(&service, "translate"), count);
+    });
+}
+
+#[test]
+fn successful_review_replaces_stale_review_notice_but_preserves_acoustic_warning() {
+    futures::executor::block_on(async {
+        let (mut old_app, _, expected, _, _) = fixture(Reply::Http);
+        let recipe = spec(Some(BatchReviewMode::Configured), "zh");
+        let old = old_app
+            .prepare_unpublished_batch(expected.clone(), &recipe)
+            .await
+            .unwrap();
+        assert!(old.analyses[0]
+            .fallback_reason
+            .as_deref()
+            .unwrap()
+            .contains("批次核对未完成"));
+        let mut restored = expected;
+        restored.analyses = old
+            .analyses
+            .into_iter()
+            .map(|mut a| {
+                a.fallback_reason = Some(format!(
+                    "{}\n句界为粗范围，需试听",
+                    a.fallback_reason.unwrap_or_default()
+                ));
+                Some(a)
+            })
+            .collect();
+        // A newly configured successful reviewer gets its own recorded store.
+        let (mut app, service, _, _, _) = fixture(Reply::NoChange);
+        let next = app
+            .prepare_unpublished_batch(restored, &recipe)
+            .await
+            .unwrap();
+        assert_eq!(calls(&service, "review_batch"), 1);
+        let notice = next.analyses[0].fallback_reason.as_deref().unwrap();
+        assert!(!notice.contains("批次核对未完成"));
+        assert!(notice.contains("句界为粗范围，需试听"));
+    });
 }

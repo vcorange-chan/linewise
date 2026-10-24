@@ -291,7 +291,21 @@ pub(crate) async fn review(
         app.check_cancelled()?;
         match response {
             Ok(response) => match corrections(&draft, start..end, target, response) {
-                Ok(next) => {
+                Ok(mut next) => {
+                    // A new successful review supersedes this phase's old
+                    // failure notice, never acoustic/coarse/cleanup evidence.
+                    for analysis in &mut next {
+                        let retained = analysis
+                            .fallback_reason
+                            .take()
+                            .unwrap_or_default()
+                            .lines()
+                            .filter(|line| !line.starts_with("批次核对未完成："))
+                            .map(str::to_owned)
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        analysis.fallback_reason = (!retained.is_empty()).then_some(retained);
+                    }
                     analyses[start..end].clone_from_slice(&next);
                     reviewed += (end - start) as u64;
                 }

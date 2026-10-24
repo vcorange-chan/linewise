@@ -221,6 +221,18 @@ pub struct PreparedCourseCandidate {
     pub mute_spans: linewise_core::mute::MuteSpans,
     original_analyses: Vec<SentenceAnalysis>,
 }
+#[derive(Clone, Copy)]
+pub enum PreparedFallbackBasis {
+    Original,
+    PublishedSnapshot,
+}
+pub type CandidateCompletion<'a> = std::pin::Pin<
+    Box<
+        dyn std::future::Future<Output = Result<crate::workspace::CourseView, AppError>>
+            + Send
+            + 'a,
+    >,
+>;
 fn candidate_mute_plan(
     snapshot: &linewise_core::execution::MaterialReviewSnapshot,
 ) -> Result<linewise_core::mute::MuteSpans, AppError> {
@@ -251,6 +263,36 @@ fn candidate_mute_plan(
     Ok(linewise_core::mute::MuteSpans { spans })
 }
 impl PreparedCourseCandidate {
+    fn snapshot_fallback(&self, reason: &str) -> Result<Self, AppError> {
+        let ids = self.expected.material.sentence_ids();
+        let analyses = self
+            .expected
+            .analyses
+            .iter()
+            .enumerate()
+            .map(|(index, analysis)| {
+                let mut analysis = analysis.clone().unwrap_or_else(|| SentenceAnalysis {
+                    sentence_id: ids[index].clone(),
+                    script: None,
+                    target_language: String::new(),
+                    translation: String::new(),
+                    translation_source_hash: None,
+                    fallback_reason: None,
+                });
+                let old = analysis.fallback_reason.take().unwrap_or_default();
+                analysis.fallback_reason = Some(if old.is_empty() {
+                    reason.into()
+                } else {
+                    format!("{old}\n{reason}")
+                });
+                analysis
+            })
+            .collect();
+        self.with_reviewed_analyses(analyses)
+    }
+    pub fn published_snapshot_candidate(&self) -> Result<Self, AppError> {
+        self.snapshot_fallback("保留已发布正文与声音版本")
+    }
     pub(crate) fn with_reviewed_analyses(
         &self,
         analyses: Vec<SentenceAnalysis>,
@@ -545,6 +587,103 @@ fn prepare_fingerprint(
     content_hash(input.to_string().as_bytes())
 }
 impl App {
+    /// Recover only the selected fallback text's translation after optional
+    /// media manufacturing failed. Never re-run cleanup/review or retag a
+    /// translation from another text version as if it matched this baseline.
+    pub async fn prepare_candidate_media_fallback(
+        &self,
+        candidate: &PreparedCourseCandidate,
+        basis: PreparedFallbackBasis,
+        target_language: &str,
+        reason: &str,
+    ) -> Result<PreparedCourseCandidate, AppError> {
+        self.check_cancelled()?;
+        let fallback = match basis {
+            PreparedFallbackBasis::Original => candidate.original_fallback(reason)?,
+            PreparedFallbackBasis::PublishedSnapshot => candidate.snapshot_fallback(reason)?,
+        };
+        let texts = fallback
+            .course
+            .sentences
+            .iter()
+            .map(|s| s.clean_text.clone())
+            .collect::<Vec<_>>();
+        let mut analyses = fallback.analyses.clone();
+        for (index, analysis) in analyses.iter_mut().enumerate() {
+            self.check_cancelled()?;
+            let text = &texts[index];
+            let hash = content_hash(text.as_bytes());
+            if analysis.translation_source_hash.as_deref() != Some(hash.as_str()) {
+                analysis.translation.clear();
+                analysis.translation_source_hash = None;
+            }
+            if target_language.is_empty() {
+                continue;
+            }
+            let draft = &candidate.analyses[index];
+            if draft.target_language == target_language
+                && !draft.translation.is_empty()
+                && draft.translation_source_hash.as_deref() == Some(hash.as_str())
+            {
+                analysis.translation = draft.translation.clone();
+                analysis.translation_source_hash = Some(hash);
+                analysis.target_language = target_language.into();
+                continue;
+            }
+            if analysis.target_language == target_language && !analysis.translation.is_empty() {
+                continue;
+            }
+            let context = context_from_texts(&texts, index);
+            let key = self.preparation_translation_key(
+                &fallback.expected.material.raw.lang,
+                target_language,
+                text,
+                Some(&context),
+            )?;
+            let translated = match self.stores.materials.translation(&key)? {
+                Some(value) => Ok(value),
+                None => {
+                    self.preparation_translate(
+                        &fallback.expected.material.raw.lang,
+                        target_language,
+                        text,
+                        Some(&context),
+                    )
+                    .await
+                }
+            };
+            self.check_cancelled()?;
+            match translated {
+                Ok(value) if !value.trim().is_empty() && value.len() <= 64 * 1024 => {
+                    analysis.translation = self.stores.materials.save_translation(&key, &value)?;
+                    analysis.translation_source_hash = Some(hash);
+                    analysis.target_language = target_language.into();
+                    analysis.fallback_reason =
+                        cleanup_fallback_only(analysis.fallback_reason.take());
+                }
+                result => {
+                    let detail = match result {
+                        Err(error) => optional_translation_failure(&error).ok_or(error)?,
+                        Ok(_) => "原版补译为空或超过大小上限".into(),
+                    };
+                    let notice = format!(
+                        "本句译文未匹配当前保留版本：候选译文与原件/cache仍保留可复查；{detail}"
+                    );
+                    let old = analysis.fallback_reason.take().unwrap_or_default();
+                    analysis.fallback_reason = Some(if old.is_empty() {
+                        notice
+                    } else {
+                        format!("{old}\n{notice}")
+                    });
+                    if analysis.translation.is_empty() {
+                        analysis.target_language = target_language.into();
+                    }
+                }
+            }
+        }
+        self.check_cancelled()?;
+        fallback.with_reviewed_analyses(analyses)
+    }
     /// The platform has verified this retained original PCM. Reverting text
     /// and selecting that PCM must commit together, never sentence by sentence.
     pub fn retain_original_prepared_media(
@@ -1392,7 +1531,7 @@ impl App {
         complete: F,
     ) -> Result<crate::workspace::CourseView, AppError>
     where
-        F: FnOnce(&App, PreparedCourseCandidate) -> Result<crate::workspace::CourseView, AppError>,
+        F: for<'a> FnOnce(&'a App, PreparedCourseCandidate) -> CandidateCompletion<'a>,
     {
         self.check_cancelled()?;
         if !valid_request_id(&request.request_id) {
@@ -1421,7 +1560,7 @@ impl App {
             .prepare_course_candidate(&request.material_id, &spec)
             .await?;
         self.check_cancelled()?;
-        let result = complete(self, candidate)?;
+        let result = complete(self, candidate).await?;
         self.check_cancelled()?;
         self.stores.idempotency.finish(
             &request.request_id,

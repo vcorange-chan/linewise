@@ -1,4 +1,10 @@
 //! 原生媒体工厂：业务静音决策在 app/core，这里仅执行本地 IO 并回读验收。
+#[path = "candidate_media.rs"]
+mod candidate_media;
+pub(crate) use candidate_media::{
+    complete_prepared_candidate, prepare_candidate_media, CandidateMediaScope,
+    PreparedCandidateMedia,
+};
 use linewise_app::App;
 use linewise_core::{
     cachekey::content_hash,
@@ -154,65 +160,22 @@ pub(crate) async fn complete_automatic_preparation(
             "retained original PCM checksum differs".into(),
         ));
     }
-    let mut candidate = app
+    let candidate = app
         .prepare_course_candidate(&result.material_id, spec)
         .await?;
     report(app, StageActivity::Running, 0);
-    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
-    let media = if candidate.mute_spans == expected_media.contract.mute_spans
-        && file_sha256(Path::new(&expected_media.clean_audio_path), &control)
-            .ok()
-            .as_deref()
-            == Some(expected_media.rendered_sha256.as_str())
-        && wav::verify_rendered(
-            Path::new(&expected_media.clean_audio_path),
-            &expected_media.contract,
-            &control,
-        )
-        .is_ok()
-    {
-        Ok(expected_media.clone())
-    } else {
-        let pcm = Path::new(&expected_media.raw_audio_path);
-        let root = pcm
-            .parent()
-            .and_then(Path::parent)
-            .ok_or_else(|| AppError::Invalid("invalid retained media directory".into()))?;
-        render_pcm_assets_with_plan(
-            app,
-            &result.material_id,
-            pcm,
-            root,
-            &control,
-            &candidate.course,
-            &candidate.mute_spans,
-            OriginalPcmHandling::ReuseSealed,
-        )
-        .and_then(|mut media| {
-            let hash = file_sha256(Path::new(&media.raw_audio_path), &control)
-                .map_err(|error| optional_media_failure(app, error))?;
-            if hash != original.rendered_sha256 {
-                return Err(optional_media_failure(app, "copied original PCM changed"));
-            }
-            media.source_media_path = expected_media.source_media_path.clone();
-            Ok(media)
-        })
-    };
-    let (next_media, media_fallback) = match media {
-        Ok(media) => (media, false),
-        Err(PreparedMediaFailure::Required(error)) => return Err(error),
-        Err(PreparedMediaFailure::Optional(_)) => {
-            app.check_cancelled()?;
-            if verified_original_media(app, &expected_media)? != original {
-                return Err(AppError::Invalid(
-                    "retained original PCM changed during preparation".into(),
-                ));
-            }
-            candidate =
-                candidate.original_fallback("处理音轨未完成：已保留原文原声，可继续学习")?;
-            (original, true)
-        }
-    };
+    let PreparedCandidateMedia {
+        candidate,
+        media: next_media,
+        media_fallback,
+    } = prepare_candidate_media(
+        app,
+        candidate,
+        &expected_media,
+        CandidateMediaScope::WholeCourse,
+        &spec.target_language,
+    )
+    .await?;
     app.check_cancelled()?;
     let mutation = PreparedCourseMutation {
         parent_request_id: job.command.request_id.clone(),
@@ -222,9 +185,9 @@ pub(crate) async fn complete_automatic_preparation(
             .ok_or_else(|| AppError::Invalid("preparation parent has no owner".into()))?,
         generation: job.generation,
         expected: candidate.expected,
-        expected_media,
+        expected_media: Some(expected_media),
         analyses: candidate.analyses,
-        next_media,
+        next_media: Some(next_media),
     };
     match app.publish_prepared_course(&mutation) {
         Ok(()) => {
@@ -259,6 +222,18 @@ fn verified_original_media(
     app: &App,
     assets: &MediaAssets,
 ) -> Result<MediaAssets, linewise_app::AppError> {
+    let course = app.course(&assets.material_id)?;
+    let material = app
+        .material(&assets.material_id)?
+        .ok_or_else(|| completion_error(app, "material missing".into()))?;
+    verified_original_media_for_course(app, assets, &course, &material)
+}
+fn verified_original_media_for_course(
+    app: &App,
+    assets: &MediaAssets,
+    course: &linewise_app::workspace::CourseView,
+    material: &linewise_core::execution::Material,
+) -> Result<MediaAssets, linewise_app::AppError> {
     app.check_cancelled()?;
     let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
     let pcm = Path::new(&assets.raw_audio_path);
@@ -269,8 +244,7 @@ fn verified_original_media(
         || !assets.contract.verify_mute_spans()
         || info.duration_ms() == 0
         || info.duration_ms() > 14_400_000
-        || app
-            .course(&assets.material_id)?
+        || course
             .sentences
             .iter()
             .any(|sentence| sentence.end_ms.is_none_or(|end| end > info.duration_ms()))
@@ -283,8 +257,13 @@ fn verified_original_media(
     let hash =
         file_sha256(pcm, &control).map_err(|error| completion_error(app, error.to_string()))?;
     if let Some(identity) = &assets.acoustic_media_identity {
-        let expected = acoustic_identity_with_pcm_hash(app, &assets.material_id, hash.clone())
-            .map_err(|error| completion_error(app, error))?;
+        let expected = AcousticMediaIdentity {
+            pcm_sha256: hash.clone(),
+            material_evidence_hash: content_hash(
+                &serde_json::to_vec(material)
+                    .map_err(|error| completion_error(app, error.to_string()))?,
+            ),
+        };
         if identity != &expected {
             return Err(completion_error(
                 app,

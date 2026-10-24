@@ -492,3 +492,102 @@ fn fallback_media_cas_rejects_a_concurrent_media_registration() {
         changed
     );
 }
+
+#[test]
+fn candidate_render_failure_preserves_stable_processed_baseline_not_whole_course_raw() {
+    futures::executor::block_on(async {
+        let mut fixture = Fixture::new();
+        complete_prepared_media(&fixture.app, &fixture.app.course("course").unwrap()).unwrap();
+        let selected = fixture.app.media_assets("course").unwrap().unwrap();
+        let original_course = serde_json::to_value(fixture.app.course("course").unwrap()).unwrap();
+        let spec = linewise_app::preparation::CoursePreparationSpec {
+            target_language: "zh".into(),
+            translation_recipe:
+                linewise_app::preparation::PreparationTranslationRecipe::NeighborContextV1,
+            batch_review: None,
+        };
+        let candidate = fixture
+            .app
+            .prepare_course_candidate("course", &spec)
+            .await
+            .unwrap()
+            .original_fallback("fixture new draft")
+            .unwrap();
+        assert!(candidate.mute_spans.spans.is_empty());
+        let prepared = candidate_media::prepare_candidate_media_with(
+            &fixture.app,
+            candidate,
+            &selected,
+            CandidateMediaScope::WholeCourse,
+            "zh",
+            |_, _, _, _| {
+                Err(PreparedMediaFailure::Optional(
+                    "controlled output failure".into(),
+                ))
+            },
+        )
+        .await
+        .unwrap();
+        assert!(prepared.media_fallback);
+        assert_eq!(prepared.media, selected);
+        assert!(!prepared.candidate.mute_spans.spans.is_empty());
+        assert!(prepared.candidate.analyses[0].script.is_some());
+        assert_eq!(
+            prepared.candidate.course.sentences[0]
+                .translation
+                .as_deref(),
+            Some("你好。")
+        );
+        assert_eq!(
+            serde_json::to_value(fixture.app.course("course").unwrap()).unwrap(),
+            original_course
+        );
+        assert_eq!(fixture.app.media_assets("course").unwrap(), Some(selected));
+    });
+}
+#[test]
+fn candidate_media_checks_unpublished_snapshot_without_live_course_and_cancel_stays_hard() {
+    futures::executor::block_on(async {
+        let mut fixture = Fixture::new();
+        let spec = linewise_app::preparation::CoursePreparationSpec {
+            target_language: "zh".into(),
+            translation_recipe:
+                linewise_app::preparation::PreparationTranslationRecipe::NeighborContextV1,
+            batch_review: None,
+        };
+        let mut candidate = fixture
+            .app
+            .prepare_course_candidate("course", &spec)
+            .await
+            .unwrap();
+        candidate.course.material_id = "not-published".into();
+        candidate.expected.material.material_id = "not-published".into();
+        let mut media = fixture.original.clone();
+        media.material_id = "not-published".into();
+        // First batch has no stored course. All source positions remain global.
+        let prepared = prepare_candidate_media(
+            &fixture.app,
+            candidate.clone(),
+            &media,
+            CandidateMediaScope::AppendOnlyPrefix,
+            "",
+        )
+        .await
+        .unwrap();
+        assert!(!prepared.media_fallback);
+        assert_eq!(prepared.media.material_id, "not-published");
+        assert!(fixture.app.material("not-published").unwrap().is_none());
+        fixture.app.cancellation_token().cancel();
+        assert!(matches!(
+            prepare_candidate_media(
+                &fixture.app,
+                candidate,
+                &media,
+                CandidateMediaScope::AppendOnlyPrefix,
+                ""
+            )
+            .await,
+            Err(AppError::Cancelled)
+        ));
+    });
+}
