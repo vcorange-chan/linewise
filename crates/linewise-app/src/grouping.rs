@@ -751,6 +751,40 @@ pub(crate) async fn segment_text(
     })
 }
 
+fn text_failure(journal: &dyn CheckpointRepo, task: &str, error: AppError) -> AppError {
+    text_failure_version(journal, task, error, 1)
+}
+fn text_failure_version(
+    journal: &dyn CheckpointRepo,
+    task: &str,
+    error: AppError,
+    cue_grouping_version: u32,
+) -> AppError {
+    let optional = match &error {
+        AppError::Provider(ProviderError::Cancelled) => false,
+        AppError::ProviderDetailed(f) if f.error == ProviderError::Cancelled => false,
+        AppError::Provider(_)
+        | AppError::ProviderDetailed(_)
+        | AppError::ResponseFormat(_)
+        | AppError::Ambiguous(_) => true,
+        _ => false,
+    };
+    if optional {
+        let actual = match journal.latest(task) {
+            Ok(Some(cp)) => cp.task_id,
+            Ok(None) => task.into(),
+            Err(e) => return AppError::Storage(e),
+        };
+        AppError::TextStageFailure {
+            task_id: actual,
+            cue_grouping_version,
+            cause: Box::new(error),
+        }
+    } else {
+        error
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1290,39 +1324,5 @@ mod tests {
                 );
             }
         });
-    }
-}
-
-fn text_failure(journal: &dyn CheckpointRepo, task: &str, error: AppError) -> AppError {
-    text_failure_version(journal, task, error, 1)
-}
-fn text_failure_version(
-    journal: &dyn CheckpointRepo,
-    task: &str,
-    error: AppError,
-    cue_grouping_version: u32,
-) -> AppError {
-    let optional = match &error {
-        AppError::Provider(ProviderError::Cancelled) => false,
-        AppError::ProviderDetailed(f) if f.error == ProviderError::Cancelled => false,
-        AppError::Provider(_)
-        | AppError::ProviderDetailed(_)
-        | AppError::ResponseFormat(_)
-        | AppError::Ambiguous(_) => true,
-        _ => false,
-    };
-    if optional {
-        let actual = match journal.latest(task) {
-            Ok(Some(cp)) => cp.task_id,
-            Ok(None) => task.into(),
-            Err(e) => return AppError::Storage(e),
-        };
-        AppError::TextStageFailure {
-            task_id: actual,
-            cue_grouping_version,
-            cause: Box::new(error),
-        }
-    } else {
-        error
     }
 }
