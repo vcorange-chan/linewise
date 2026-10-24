@@ -776,7 +776,8 @@
     "validation/integrated-v2-regression-20261024-01.json",
     "validation/native-v2-client-packages-a7d2c85f-20261024-01.json",
     "validation/github-prerelease-a7d2c85f-20261024-01.json",
-    "validation/natural-txt-human-listening-20261024-01.json"
+    "validation/natural-txt-human-listening-20261024-01.json",
+    "validation/github-prerelease-listening-update-20261024-01.json"
   ],
   "limits": [
     "Completion is the user-approved current geek scope; precise word timing/highlighting deferred, not passed.",
@@ -797,5 +798,11 @@
     "paired_documents": 23,
     "full_content_equivalence_claimed": false,
     "evidence": "target/final-listening-closeout-20261024-01/document-drift.log"
+  },
+  "final_public_release_verification": {
+    "receipt": "validation/github-prerelease-listening-update-20261024-01.json",
+    "four_assets_unchanged": true,
+    "title_records_sentence_listening_pass": true,
+    "word_time_not_claimed": true
   }
 }

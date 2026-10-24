@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-10-24T05:43:08.1358725+00:00",
+  "status": "published_metadata_updated_after_actual_user_sentence_listening",
+  "release_url": "https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261024-a7d2c85f",
+  "release_id": 422205808,
+  "tag": "geek-preview-20261024-a7d2c85f",
+  "title": "Linewise 极客测试版 a7d2c85f（句级试听通过）",
+  "package_source": "a7d2c85f91173690ed44e6c1ea183062352a9d40",
+  "acceptance_commit": "fba41cb2477f3a888e1bfefdc9362352c2c65869",
+  "human_confirmed_units": 4,
+  "current_scope_checkpoints": "65/65",
+  "scope_decision": "ADR-CODEX-14",
+  "word_timing_verified": false,
+  "is_prerelease": true,
+  "is_draft": false,
+  "assets_unchanged_and_github_sha256_verified": true,
+  "assets": [
+    {
+      "name": "Linewise-geek-windows-x64-a7d2c85f.zip",
+      "bytes": 593847730,
+      "digest": "sha256:75a9485df524b6f84ad65b1d3a1498b7c61097997eec03b84a1bfea1ecbb9c33",
+      "download_url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261024-a7d2c85f/Linewise-geek-windows-x64-a7d2c85f.zip"
+    },
+    {
+      "name": "Linewise-geek-windows-x64-a7d2c85f-setup.exe",
+      "bytes": 560432081,
+      "digest": "sha256:2ddf94da461db95097db5fa7d2a16dd5c9e724b358637765d3cbd981c3723263",
+      "download_url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261024-a7d2c85f/Linewise-geek-windows-x64-a7d2c85f-setup.exe"
+    },
+    {
+      "name": "Linewise-geek-android-a7d2c85f.apk",
+      "bytes": 137975688,
+      "digest": "sha256:549fafc6b794230d592dd10aa974ed56fe359b99ab012802e3d539f85957c5a7",
+      "download_url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261024-a7d2c85f/Linewise-geek-android-a7d2c85f.apk"
+    },
+    {
+      "name": "SHA256SUMS-a7d2c85f.txt",
+      "bytes": 320,
+      "digest": "sha256:6fd1ea7e29a2ffe8c5d9301fda37c4446a45171b48e532a51c7268008c550392",
+      "download_url": "https://github.com/vcorange-chan/linewise/releases/download/geek-preview-20261024-a7d2c85f/SHA256SUMS-a7d2c85f.txt"
+    }
+  ],
+  "rebuild_or_reupload": false,
+  "master_unchanged": "f236f34f2570769d91c0c64a2fee533dfa1560c7",
+  "notes_explain_precise_word_deferral_and_untested_exact_package_install": true,
+  "human_evidence": "validation/natural-txt-human-listening-20261024-01.json",
+  "current_scope_audit": "validation/geek-six-phase-completion-audit-20261024-01.json"
+}
