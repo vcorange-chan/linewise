@@ -20,12 +20,31 @@ pub struct PrepareCourseRequest {
     pub material_id: String,
     pub target_language: String,
 }
-/// Frozen in a newly admitted command. Missing on historical commands keeps
-/// exactly the original context-free request/cache recipe.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PreparationTranslationRecipe {
-    NeighborContextV1,
+use linewise_core::course_batch_publication::CourseBatchAnalysisUpdate;
+pub use linewise_core::course_batches::{CoursePreparationSpec, PreparationTranslationRecipe};
+#[derive(Debug, Clone, Default)]
+pub struct PrefixPreparationSummary {
+    pub published_sentence_ids: Vec<String>,
+    pub conflicted_sentence_ids: Vec<String>,
+    pub pending_translation_sentence_ids: Vec<String>,
+}
+#[derive(Debug, Clone)]
+pub enum CourseBatchPreparationFinalization {
+    Prepared {
+        course: crate::workspace::CourseView,
+    },
+    AwaitingMediaAdoption {
+        course: crate::workspace::CourseView,
+    },
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PreparationMode {
+    Explicit,
+    FinalBatch,
+}
+struct PreparationTarget {
+    material_id: String,
+    target_language: String,
 }
 #[derive(Debug, Clone, Serialize)]
 struct TranslationContext {
@@ -388,6 +407,42 @@ impl App {
             .await
             .map(|r| r.translation)
     }
+    async fn preparation_translate_with_cleanup(
+        &self,
+        source: &str,
+        target: &str,
+        text: &str,
+        context: Option<&TranslationContext>,
+        lookahead: Option<(usize, &linewise_core::Sentence)>,
+        progress: &mut PreparationProgress,
+    ) -> (Result<String, AppError>, PrefetchedCleanup) {
+        let Some((index, sentence)) = lookahead else {
+            return (
+                self.preparation_translate(source, target, text, context)
+                    .await,
+                None,
+            );
+        };
+        let mut next_progress = progress.clone();
+        next_progress.cleanup(StageActivity::WaitingForProvider);
+        let translation = self.preparation_translate(source, target, text, context);
+        let cleanup = async {
+            let result = self
+                .cleanup_candidate(source, sentence, &mut next_progress)
+                .await;
+            if result.is_ok() {
+                next_progress.cleanup += 1;
+                next_progress.cleanup(StageActivity::Running);
+            }
+            result
+        };
+        let (translation, cleanup) = futures::join!(translation, cleanup);
+        progress.cleanup = next_progress.cleanup;
+        progress.verification_total = next_progress.verification_total;
+        progress.verified = next_progress.verified;
+        progress.verification_failed |= next_progress.verification_failed;
+        (translation, Some((index, cleanup)))
+    }
     async fn revise_translation_context(
         &self,
         material: &linewise_core::execution::Material,
@@ -476,6 +531,230 @@ impl App {
         }
         Ok(())
     }
+    /// Prepare a frozen published prefix inside its existing audio parent job.
+    /// Suggestions are journaled, but original text/audio stay authoritative.
+    /// The caller publishes one analysis through its parent/lease/prefix CAS.
+    pub async fn prepare_course_batch_prefix<F>(
+        &self,
+        snapshot: &linewise_core::execution::Material,
+        spec: &CoursePreparationSpec,
+        mut publish: F,
+    ) -> Result<PrefixPreparationSummary, AppError>
+    where
+        F: FnMut(CourseBatchAnalysisUpdate) -> Result<bool, AppError>,
+    {
+        spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
+        self.check_cancelled()?;
+        let ids = snapshot.sentence_ids();
+        let texts = snapshot
+            .sentences
+            .iter()
+            .map(|s| s.raw_text.clone())
+            .collect::<Vec<_>>();
+        let mut summary = PrefixPreparationSummary::default();
+        let mut progress = PreparationProgress {
+            sink: self.processing_progress_sink(),
+            total: ids.len() as u64,
+            cleanup: 0,
+            translated: 0,
+            verification_total: 0,
+            verified: 0,
+            verification_failed: false,
+            translation_failed: false,
+            context_failed: Default::default(),
+        };
+        progress.cleanup(StageActivity::Running);
+        progress.translation(StageActivity::Waiting);
+        let mut prefetched_cleanup: PrefetchedCleanup = None;
+        for (index, sentence) in snapshot.sentences.iter().enumerate() {
+            self.check_cancelled()?;
+            let prepared_candidate = match prefetched_cleanup.take() {
+                Some((i, result)) if i == index => Some(result?),
+                Some(_) => return Err(AppError::Invalid("prefetched prefix index changed".into())),
+                None => None,
+            };
+            let cleanup_already_counted = prepared_candidate.is_some();
+            let id = &ids[index];
+            let Some(expected) = self.stores.materials.analysis(id)? else {
+                summary.conflicted_sentence_ids.push(id.clone());
+                continue;
+            };
+            let choice = self.sentence_choice(id)?;
+            if expected.script.is_some() || choice.restored || choice.adopted_ungrounded {
+                summary.conflicted_sentence_ids.push(id.clone());
+                continue;
+            }
+            let context = context_from_texts(&texts, index);
+            let key = self.preparation_translation_key(
+                &snapshot.raw.lang,
+                &spec.target_language,
+                &sentence.raw_text,
+                Some(&context),
+            )?;
+            let source_hash = content_hash(sentence.raw_text.as_bytes());
+            let cached = self.stores.materials.translation(&key)?;
+            if expected.target_language == spec.target_language
+                && expected.translation_source_hash.as_deref() == Some(source_hash.as_str())
+                && !expected.translation.trim().is_empty()
+                && cached.as_deref() == Some(expected.translation.as_str())
+            {
+                if !cleanup_already_counted {
+                    progress.cleanup += 1;
+                }
+                progress.translated += 1;
+                progress.cleanup(StageActivity::Running);
+                progress.translation(StageActivity::Running);
+                continue;
+            }
+            progress.cleanup(StageActivity::WaitingForProvider);
+            let (candidate, cleanup_reason) = match prepared_candidate {
+                Some(candidate) => candidate,
+                None => {
+                    self.cleanup_candidate(&snapshot.raw.lang, sentence, &mut progress)
+                        .await?
+                }
+            };
+
+            let pending_reason = candidate
+                .as_ref()
+                .filter(|s| apply_edit_script(&sentence.raw_text, s) != sentence.raw_text)
+                .map(|_| "清洗候选已保存：处理音轨就绪前保留原文原声".to_owned());
+            if !cleanup_already_counted {
+                progress.cleanup += 1;
+            }
+            progress.cleanup(StageActivity::Running);
+            let translation = if let Some(cached) = cached {
+                Ok(cached)
+            } else {
+                progress.translation(StageActivity::WaitingForProvider);
+                let next = index + 1;
+                let lookahead = if let Some(next_sentence) = snapshot.sentences.get(next) {
+                    let next_analysis = self.stores.materials.analysis(&ids[next])?;
+                    let next_choice = self.sentence_choice(&ids[next])?;
+                    (next_analysis
+                        .is_some_and(|a| a.target_language.is_empty() && a.script.is_none())
+                        && !next_choice.restored
+                        && !next_choice.adopted_ungrounded)
+                        .then_some((next, next_sentence))
+                } else {
+                    None
+                };
+                let (translation, cleanup) = self
+                    .preparation_translate_with_cleanup(
+                        &snapshot.raw.lang,
+                        &spec.target_language,
+                        &sentence.raw_text,
+                        Some(&context),
+                        lookahead,
+                        &mut progress,
+                    )
+                    .await;
+                prefetched_cleanup = cleanup;
+                translation
+            };
+            let mut next = expected.clone();
+            next.target_language = spec.target_language.clone();
+            let mut reasons = vec![
+                cleanup_fallback_only(next.fallback_reason.take()),
+                cleanup_reason,
+                pending_reason,
+            ];
+            match translation {
+                Ok(value) if !value.trim().is_empty() && value.len() <= 64 * 1024 => {
+                    next.translation = self.stores.materials.save_translation(&key, &value)?;
+                    next.translation_source_hash = Some(source_hash.clone());
+                }
+                result => {
+                    self.check_cancelled()?;
+                    if let Err(error) = &result {
+                        if optional_translation_failure(error).is_none() {
+                            return Err(result.expect_err("checked error"));
+                        }
+                    }
+                    let retained = expected.target_language == spec.target_language
+                        && expected.translation_source_hash.as_deref()
+                            == Some(source_hash.as_str())
+                        && !expected.translation.trim().is_empty();
+                    if retained {
+                        reasons.push(Some(
+                            "译文上下文复核未完成：已保留初译，未自动重发请求".into(),
+                        ));
+                    } else {
+                        next.translation.clear();
+                        next.translation_source_hash = None;
+                        reasons.push(Some(
+                            "本句翻译未完成：已保留原文原声，未自动重发请求".into(),
+                        ));
+                        summary.pending_translation_sentence_ids.push(id.clone());
+                        progress.translation_failed = true;
+                    }
+                }
+            }
+            let mut lines = Vec::<String>::new();
+            for reason in reasons.into_iter().flatten() {
+                for line in reason.lines() {
+                    if !line.is_empty() && !lines.iter().any(|old| old == line) {
+                        lines.push(line.into());
+                    }
+                }
+            }
+            next.fallback_reason = (!lines.is_empty()).then(|| lines.join("\n"));
+            let translated = !next.translation.is_empty();
+            self.check_cancelled()?;
+            if publish(CourseBatchAnalysisUpdate { expected, next })? {
+                summary.published_sentence_ids.push(id.clone());
+                if translated {
+                    progress.translated += 1;
+                }
+            } else {
+                summary.conflicted_sentence_ids.push(id.clone());
+            }
+            progress.translation(StageActivity::Running);
+        }
+        // More source may arrive; a received-prefix count is not whole-task EOF.
+        progress.cleanup(StageActivity::Running);
+        progress.translation(if progress.translation_failed {
+            StageActivity::Failed
+        } else {
+            StageActivity::Running
+        });
+        Ok(summary)
+    }
+    /// Final material processing shares the ordinary Prepare implementation,
+    /// but completion belongs to the existing audio parent UUID, not a new job.
+    pub async fn finalize_course_batch_preparation<F>(
+        &mut self,
+        material_id: &str,
+        spec: &CoursePreparationSpec,
+        complete: F,
+    ) -> Result<CourseBatchPreparationFinalization, AppError>
+    where
+        F: FnOnce(&App, &crate::workspace::CourseView) -> Result<(), AppError>,
+    {
+        spec.validate().map_err(|e| AppError::Invalid(e.into()))?;
+        self.check_cancelled()?;
+        if self
+            .playback_reader()
+            .command_if_cached(material_id, crate::playback::PlaybackIntent::Snapshot {})?
+            .is_some()
+        {
+            let mut course = self.course(material_id)?;
+            course.reading_notice =
+                Some("已保留原文原声和初译；当前播放快照使用中，清洗处理版待安全切换后应用".into());
+            return Ok(CourseBatchPreparationFinalization::AwaitingMediaAdoption { course });
+        }
+        self.prepare_course_material_inner(
+            PreparationTarget {
+                material_id: material_id.into(),
+                target_language: spec.target_language.clone(),
+            },
+            Some(spec.translation_recipe),
+            PreparationMode::FinalBatch,
+            complete,
+        )
+        .await
+        .map(|course| CourseBatchPreparationFinalization::Prepared { course })
+    }
     pub async fn prepare_course(
         &mut self,
         request: PrepareCourseRequest,
@@ -538,6 +817,36 @@ impl App {
         )? {
             return serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid(e.to_string()));
         }
+        let result = self
+            .prepare_course_material_inner(
+                PreparationTarget {
+                    material_id: request.material_id,
+                    target_language: request.target_language,
+                },
+                recipe,
+                PreparationMode::Explicit,
+                complete,
+            )
+            .await?;
+        self.stores.idempotency.finish(
+            &request.request_id,
+            &fingerprint,
+            &serde_json::to_vec(&result).map_err(|e| AppError::Invalid(e.to_string()))?,
+        )?;
+        Ok(result)
+    }
+    /// Same sentence preparation body, with no new request UUID or outer receipt.
+    /// The caller owns its already-admitted parent completion and media policy.
+    async fn prepare_course_material_inner<F>(
+        &mut self,
+        request: PreparationTarget,
+        recipe: Option<PreparationTranslationRecipe>,
+        mode: PreparationMode,
+        complete: F,
+    ) -> Result<crate::workspace::CourseView, AppError>
+    where
+        F: FnOnce(&App, &crate::workspace::CourseView) -> Result<(), AppError>,
+    {
         let course = self.course(&request.material_id)?;
         let material = self
             .material(&request.material_id)?
@@ -586,14 +895,31 @@ impl App {
             }
 
             let existing = self.stores.materials.analysis(&id)?;
+            let original_translation = existing
+                .as_ref()
+                .filter(|a| {
+                    mode == PreparationMode::FinalBatch
+                        && a.target_language == request.target_language
+                        && !a.translation.is_empty()
+                        && a.translation_source_hash.as_deref()
+                            == Some(content_hash(sentence.raw_text.as_bytes()).as_str())
+                })
+                .map(|a| a.translation.clone());
             let placeholder_reason = existing
                 .as_ref()
-                .filter(|a| a.target_language.is_empty())
+                .filter(|a| {
+                    a.target_language.is_empty()
+                        || (mode == PreparationMode::FinalBatch && a.script.is_none())
+                })
                 .and_then(|a| a.fallback_reason.clone());
             let mut retained_translation = None;
-            let (accepted, fallback, cleaned) = if let Some(existing) =
-                existing.filter(|a| !a.target_language.is_empty())
-            {
+            let (accepted, fallback, cleaned) = if let Some(existing) = existing.filter(|a| {
+                !a.target_language.is_empty()
+                    && (mode == PreparationMode::Explicit
+                        || a.script.is_some()
+                        || choice.restored
+                        || choice.adopted_ungrounded)
+            }) {
                 let cleaned = crate::review::selected_text(
                     &sentence.raw_text,
                     existing.script.as_ref(),
@@ -679,47 +1005,20 @@ impl App {
                         .materials
                         .analysis(&course.sentences[next_index].sentence_id)?
                         .is_none_or(|a| a.target_language.is_empty());
-                if prefetch_next {
-                    // One lookahead only. Both recorded futures must actually
-                    // return, even if one fails; never try_join/drop a live IO.
-                    let mut next_progress = progress.clone();
-                    next_progress.cleanup(StageActivity::WaitingForProvider);
-                    let translation = self.preparation_translate(
+                let lookahead =
+                    prefetch_next.then(|| (next_index, &material.sentences[next_index]));
+                let (translation, cleanup) = self
+                    .preparation_translate_with_cleanup(
                         &material.raw.lang,
                         &request.target_language,
                         &cleaned,
                         context.as_ref(),
-                    );
-                    let cleanup = async {
-                        let result = self
-                            .cleanup_candidate(
-                                &material.raw.lang,
-                                &material.sentences[next_index],
-                                &mut next_progress,
-                            )
-                            .await;
-                        if result.is_ok() {
-                            next_progress.cleanup += 1;
-                            next_progress.cleanup(StageActivity::Running);
-                        }
-                        result
-                    };
-                    let (translation, cleanup) = futures::join!(translation, cleanup);
-                    progress.cleanup = next_progress.cleanup;
-                    progress.verification_total = next_progress.verification_total;
-                    progress.verified = next_progress.verified;
-                    progress.verification_failed |= next_progress.verification_failed;
-                    prefetched_cleanup = Some((next_index, cleanup));
-                    translation
-                } else {
-                    self.preparation_translate(
-                        &material.raw.lang,
-                        &request.target_language,
-                        &cleaned,
-                        context.as_ref(),
+                        lookahead,
+                        &mut progress,
                     )
-                    .await
-                }
+                    .await;
+                prefetched_cleanup = cleanup;
+                translation
             };
             let translation = match translation {
                 Ok(value) if !value.trim().is_empty() && value.len() <= 64 * 1024 => Ok(value),
@@ -735,6 +1034,26 @@ impl App {
             let translation = match translation {
                 Ok(value) => value,
                 Err(reason) => {
+                    if let Some(original) = original_translation {
+                        let notice = "本句翻译未完成：清洗版译文不可用，已保留原文原声与初译";
+                        let reason = Some(match fallback {
+                            Some(old) => format!("{old}\n{notice}"),
+                            None => notice.into(),
+                        });
+                        self.stores.materials.save_analysis(&SentenceAnalysis {
+                            translation_source_hash: Some(content_hash(
+                                sentence.raw_text.as_bytes(),
+                            )),
+                            sentence_id: id.clone(),
+                            script: None,
+                            target_language: request.target_language.clone(),
+                            translation: original,
+                            fallback_reason: reason,
+                        })?;
+                        progress.translated += 1;
+                        progress.translation(StageActivity::Running);
+                        continue;
+                    }
                     if let Some(previous) = retained_translation {
                         let reason = "译文上下文复核未完成：已保留初译，未自动重发请求";
                         let fallback_reason = Some(match fallback {
@@ -824,7 +1143,9 @@ impl App {
             stage: Stage::Translate,
             percent: 100,
         })?;
-        self.invalidate_playback(&request.material_id)?;
+        if mode == PreparationMode::Explicit {
+            self.invalidate_playback(&request.material_id)?;
+        }
         self.check_cancelled()?;
         let result = self.course(&request.material_id)?;
         complete(self, &result)?;
@@ -833,11 +1154,6 @@ impl App {
         // of a failed optional enhancement. The receipt must describe that
         // durable result, not the candidate passed to the callback.
         let result = self.course(&request.material_id)?;
-        self.stores.idempotency.finish(
-            &request.request_id,
-            &fingerprint,
-            &serde_json::to_vec(&result).map_err(|e| AppError::Invalid(e.to_string()))?,
-        )?;
         Ok(result)
     }
 }
