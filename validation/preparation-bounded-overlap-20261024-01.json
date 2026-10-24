@@ -1,0 +1,10 @@
+{
+ "id":"preparation-bounded-overlap-20261024-01",
+ "scope":"C: bounded overlap for explicit neighbor_context_v1, not a fixed product sentence-distance rule",
+ "implementation":{"lookahead_items":1,"max_provider_io":2,"coordination":"futures::join!, no detached tasks or new runtime/queue","legacy_none":"unchanged serial behavior"},
+ "tests":{"audio_media_completion":3,"preparation":7,"preparation_context":3,"preparation_overlap":4,"preparation_pipeline":5,"prepare_service_identity":2,"processing_progress":5,"total":29,"failed":0},
+ "checks":["cargo clippy -p linewise-app --lib -- -D warnings","cargo clippy -p linewise-bootstrap --test preparation_overlap -- -D warnings","cargo clippy -p linewise-bootstrap --features factory-media,factory-sqlite,factory-native-ctc --test preparation_overlap -- -D warnings","cargo check -p linewise_ffi -p linewise-headless","python scripts/check-drift.py"],
+ "proven":["Translation is pending when later cleanup starts; peak live provider IO is exactly two","A failed/unknown translation cannot end the parent while cleanup is still pending","Cancellation shares the exact same AtomicBool Arc and waits for both provider returns before AppError::Cancelled","All received raw responses, including malformed cleanup and late cancelled responses, are stored byte-identically","Already completed cleanup counts are not duplicated when its buffered result is consumed","B context freezing, localized revision, same-key cache and old unknown request bytes remain compatible"],
+ "not_claimed":["Independent stage worker throughput or configurable buffer tuning","Packaged native performance, supplier speed or fixed speedup ratio","ASR and separate Prepare commands automatically overlap","New real-device/manual listening acceptance"],
+ "handoff":"No more feature work in this batch; root fixes final source and builds both candidate packages."
+}

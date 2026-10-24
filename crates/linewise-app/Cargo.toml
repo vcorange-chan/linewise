@@ -12,9 +12,10 @@ serde.workspace = true
 serde_json.workspace = true
 unicode-segmentation.workspace = true
 
+futures = "0.3"
+
 [dev-dependencies]
 linewise-providers = { workspace = true, features = ["http"] }
 linewise-storage.workspace = true
 async-trait.workspace = true
-futures = "0.3"
 rusqlite.workspace = true

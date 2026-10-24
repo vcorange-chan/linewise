@@ -68,6 +68,9 @@ struct Translation {
     translation: String,
 }
 
+type CleanupCandidate = (Option<EditScript>, Option<String>);
+type PrefetchedCleanup = Option<(usize, Result<CleanupCandidate, AppError>)>;
+#[derive(Clone)]
 struct PreparationProgress {
     sink: Option<std::sync::Arc<dyn StageProgressSink>>,
     total: u64,
@@ -559,8 +562,17 @@ impl App {
         progress.cleanup(StageActivity::Running);
         progress.translation(StageActivity::Waiting);
         progress.verification(StageActivity::Waiting);
+        let mut prefetched_cleanup: PrefetchedCleanup = None;
         for (index, sentence) in material.sentences.iter().enumerate() {
             self.check_cancelled()?;
+            let prepared_candidate = match prefetched_cleanup.take() {
+                Some((prepared_index, result)) if prepared_index == index => Some(result?),
+                Some(_) => {
+                    return Err(AppError::Invalid("prefetched cleanup index changed".into()))
+                }
+                None => None,
+            };
+            let cleanup_already_counted = prepared_candidate.is_some();
             let id = course.sentences[index].sentence_id.clone();
             let choice = self.sentence_choice(&id)?;
             let context = recipe
@@ -595,7 +607,9 @@ impl App {
                 {
                     retained_translation = Some(existing.translation.clone());
                 }
-                progress.cleanup += 1;
+                if !cleanup_already_counted {
+                    progress.cleanup += 1;
+                }
                 progress.cleanup(StageActivity::Running);
                 if existing.target_language == request.target_language
                     && (context.is_none()
@@ -620,9 +634,13 @@ impl App {
                 (existing.script, existing.fallback_reason, cleaned)
             } else {
                 progress.cleanup(StageActivity::WaitingForProvider);
-                let (accepted, fallback) = self
-                    .cleanup_candidate(&material.raw.lang, sentence, &mut progress)
-                    .await?;
+                let (accepted, fallback) = match prepared_candidate {
+                    Some(candidate) => candidate,
+                    None => {
+                        self.cleanup_candidate(&material.raw.lang, sentence, &mut progress)
+                            .await?
+                    }
+                };
                 let fallback = match (placeholder_reason, fallback) {
                     (Some(old), Some(reason)) if old != reason => Some(format!("{old}\n{reason}")),
                     (Some(old), _) => Some(old),
@@ -630,7 +648,9 @@ impl App {
                 };
                 let cleaned =
                     crate::review::selected_text(&sentence.raw_text, accepted.as_ref(), &choice);
-                progress.cleanup += 1;
+                if !cleanup_already_counted {
+                    progress.cleanup += 1;
+                }
                 progress.cleanup(StageActivity::Running);
                 (accepted, fallback, cleaned)
             };
@@ -651,13 +671,55 @@ impl App {
                 Ok(cleaned.clone())
             } else {
                 progress.translation(StageActivity::WaitingForProvider);
-                self.preparation_translate(
-                    &material.raw.lang,
-                    &request.target_language,
-                    &cleaned,
-                    context.as_ref(),
-                )
-                .await
+                let next_index = index + 1;
+                let prefetch_next = recipe.is_some()
+                    && next_index < material.sentences.len()
+                    && self
+                        .stores
+                        .materials
+                        .analysis(&course.sentences[next_index].sentence_id)?
+                        .is_none_or(|a| a.target_language.is_empty());
+                if prefetch_next {
+                    // One lookahead only. Both recorded futures must actually
+                    // return, even if one fails; never try_join/drop a live IO.
+                    let mut next_progress = progress.clone();
+                    next_progress.cleanup(StageActivity::WaitingForProvider);
+                    let translation = self.preparation_translate(
+                        &material.raw.lang,
+                        &request.target_language,
+                        &cleaned,
+                        context.as_ref(),
+                    );
+                    let cleanup = async {
+                        let result = self
+                            .cleanup_candidate(
+                                &material.raw.lang,
+                                &material.sentences[next_index],
+                                &mut next_progress,
+                            )
+                            .await;
+                        if result.is_ok() {
+                            next_progress.cleanup += 1;
+                            next_progress.cleanup(StageActivity::Running);
+                        }
+                        result
+                    };
+                    let (translation, cleanup) = futures::join!(translation, cleanup);
+                    progress.cleanup = next_progress.cleanup;
+                    progress.verification_total = next_progress.verification_total;
+                    progress.verified = next_progress.verified;
+                    progress.verification_failed |= next_progress.verification_failed;
+                    prefetched_cleanup = Some((next_index, cleanup));
+                    translation
+                } else {
+                    self.preparation_translate(
+                        &material.raw.lang,
+                        &request.target_language,
+                        &cleaned,
+                        context.as_ref(),
+                    )
+                    .await
+                }
             };
             let translation = match translation {
                 Ok(value) if !value.trim().is_empty() && value.len() <= 64 * 1024 => Ok(value),
