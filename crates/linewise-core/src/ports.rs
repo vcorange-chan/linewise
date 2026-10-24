@@ -74,6 +74,14 @@ pub trait CheckpointRepo: Send + Sync {
 }
 
 pub trait MaterialRepo: Send + Sync {
+    /// Publish translation/diagnostic changes only while the original producer
+    /// still owns the exact prefix. Newer per-sentence user edits are skipped.
+    fn publish_course_batch_analyses(
+        &self,
+        _mutation: &crate::course_batch_publication::CourseBatchAnalysisMutation,
+    ) -> Result<crate::course_batch_publication::CourseBatchAnalysisOutcome, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     /// Append new sentence rows and a durable batch receipt in one transaction.
     /// This must never replace learned sentences or finish the parent job early.
     fn append_course_batch(

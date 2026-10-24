@@ -168,34 +168,13 @@ pub(super) fn append(
             replayed: true,
         });
     }
-    let current_worker: Option<(String, u64)> = tx
-        .query_row(
-            "SELECT owner_id,term FROM processing_worker WHERE singleton=1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .optional()
-        .map_err(io)?;
-    if current_worker != Some((m.worker.owner_id.clone(), m.worker.term)) {
-        return Err(conflict("course batch global worker term changed"));
-    }
-    let owner:Option<OwnerRow>=tx.query_row("SELECT generation,owner_id,owner_term,state,cancel_requested,command FROM processing_jobs WHERE request_id=?1",[&m.parent_request_id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional().map_err(io)?;
-    let Some((generation, owner, term, state, cancelled, command)) = owner else {
-        return Err(conflict("course batch parent job missing"));
-    };
-    let command: linewise_core::processing_queue::NewProcessingJob =
-        serde_json::from_slice(&command).map_err(corrupt)?;
-    let state: TaskLifecycle =
-        serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
-    if generation != m.generation
-        || owner.as_deref() != Some(m.worker.owner_id.as_str())
-        || term != Some(m.worker.term)
-        || cancelled
-        || !matches!(state, TaskLifecycle::Active | TaskLifecycle::Restoring)
-        || command.service_identity != m.plan.processing_identity
-    {
-        return Err(conflict("course batch parent scope changed or stopped"));
-    }
+    assert_parent_scope(
+        &tx,
+        &m.parent_request_id,
+        &m.worker,
+        m.generation,
+        &m.plan.processing_identity,
+    )?;
     let old = production(&tx, &next.material_id)?;
     let material_json: Option<String> = tx
         .query_row(
@@ -332,4 +311,206 @@ pub(super) fn append(
         receipt,
         replayed: false,
     })
+}
+
+fn assert_parent_scope(
+    connection: &Connection,
+    parent: &str,
+    worker: &linewise_core::processing_queue::WorkerLease,
+    generation: u64,
+    processing_identity: &str,
+) -> Result<(), StorageError> {
+    super::job_purge::assert_not_deleted(connection, parent)?;
+    let current_worker: Option<(String, u64)> = connection
+        .query_row(
+            "SELECT owner_id,term FROM processing_worker WHERE singleton=1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(io)?;
+    if current_worker != Some((worker.owner_id.clone(), worker.term)) {
+        return Err(conflict("course batch global worker term changed"));
+    }
+    let owner:Option<OwnerRow>=connection.query_row("SELECT generation,owner_id,owner_term,state,cancel_requested,command FROM processing_jobs WHERE request_id=?1",[parent],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional().map_err(io)?;
+    let Some((current_generation, owner, term, state, cancelled, command)) = owner else {
+        return Err(conflict("course batch parent job missing"));
+    };
+    let command: linewise_core::processing_queue::NewProcessingJob =
+        serde_json::from_slice(&command).map_err(corrupt)?;
+    let state: TaskLifecycle =
+        serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
+    if current_generation != generation
+        || owner.as_deref() != Some(worker.owner_id.as_str())
+        || term != Some(worker.term)
+        || cancelled
+        || !matches!(state, TaskLifecycle::Active | TaskLifecycle::Restoring)
+        || command.service_identity != processing_identity
+    {
+        return Err(conflict("course batch parent scope changed or stopped"));
+    }
+    Ok(())
+}
+
+pub(super) fn publish_analyses(
+    stores: &SqliteStores,
+    m: &linewise_core::course_batch_publication::CourseBatchAnalysisMutation,
+) -> Result<linewise_core::course_batch_publication::CourseBatchAnalysisOutcome, StorageError> {
+    use linewise_core::{
+        course_batch_publication::CourseBatchAnalysisOutcome,
+        execution::{Material, SentenceAnalysis, SentenceChoice},
+    };
+    m.validate().map_err(corrupt)?;
+    let mut connection = stores.lock()?;
+    let tx = connection
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(io)?;
+    super::job_purge::assert_not_deleted(&tx, &m.parent_request_id)?;
+    let (cursor, plan) = production(&tx, &m.material_id)?
+        .ok_or_else(|| conflict("course batch production missing"))?;
+    if cursor.parent_request_id != m.parent_request_id
+        || cursor.prefix_hash != m.expected_prefix_hash
+    {
+        return Err(conflict("course batch analysis prefix changed"));
+    }
+    assert_parent_scope(
+        &tx,
+        &m.parent_request_id,
+        &m.worker,
+        m.generation,
+        &plan.processing_identity,
+    )?;
+    let material_json: String = tx
+        .query_row(
+            "SELECT json FROM materials WHERE material_id=?1",
+            [&m.material_id],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(io)?
+        .ok_or_else(|| conflict("course batch material missing"))?;
+    let material: Material = serde_json::from_str(&material_json).map_err(corrupt)?;
+    if content_hash(material_json.as_bytes()) != cursor.prefix_hash
+        || material.material_id != m.material_id
+        || material.source_hash != plan.source_hash
+        || material.processing_fingerprint != cursor.plan_id
+        || material.sentences.len() as u64 != cursor.sentence_count
+    {
+        return Err(conflict(
+            "course batch analysis material differs from prefix",
+        ));
+    }
+    original_media(
+        &media(&tx, &m.material_id)?.ok_or_else(|| conflict("course batch media missing"))?,
+        &plan,
+    )?;
+    let ids = material.sentence_ids();
+    let sentences: std::collections::BTreeMap<_, _> = ids
+        .iter()
+        .zip(&material.sentences)
+        .map(|(id, sentence)| (id.as_str(), sentence))
+        .collect();
+    let mut outcome = CourseBatchAnalysisOutcome {
+        updated_sentence_ids: vec![],
+        conflicted_sentence_ids: vec![],
+    };
+    for update in &m.updates {
+        let id = &update.expected.sentence_id;
+        let sentence = sentences
+            .get(id.as_str())
+            .ok_or_else(|| conflict("course batch analysis sentence is outside prefix"))?;
+        let stored_sentence: Option<(String, String)> = tx
+            .query_row(
+                "SELECT material_id,json FROM sentences WHERE sentence_id=?1",
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(io)?;
+        let Some((stored_material_id, stored_sentence_json)) = stored_sentence else {
+            return Err(conflict("course batch sentence row missing"));
+        };
+        let stored_sentence: linewise_core::Sentence =
+            serde_json::from_str(&stored_sentence_json).map_err(corrupt)?;
+        if stored_material_id != m.material_id || stored_sentence != **sentence {
+            return Err(conflict("course batch analysis sentence evidence changed"));
+        }
+        if plan
+            .preparation
+            .as_ref()
+            .is_some_and(|spec| update.next.target_language != spec.target_language)
+        {
+            return Err(conflict(
+                "course batch translation target differs from admitted preparation",
+            ));
+        }
+        if !update.next.translation.is_empty()
+            && update.next.translation_source_hash.as_deref()
+                != Some(content_hash(sentence.raw_text.as_bytes()).as_str())
+        {
+            return Err(conflict(
+                "course batch translation must belong to original sentence text",
+            ));
+        }
+        let current_json: Option<String> = tx
+            .query_row(
+                "SELECT json FROM sentence_analysis WHERE sentence_id=?1",
+                [id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        let current: Option<SentenceAnalysis> = current_json
+            .as_ref()
+            .map(|json| serde_json::from_str(json).map_err(corrupt))
+            .transpose()?;
+        let choice_json: Option<String> = tx
+            .query_row(
+                "SELECT json FROM sentence_choices WHERE sentence_id=?1",
+                [id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(io)?;
+        let choice: Option<SentenceChoice> = choice_json
+            .map(|json| serde_json::from_str(&json).map_err(corrupt))
+            .transpose()?;
+        if choice
+            .as_ref()
+            .is_some_and(|choice| choice.sentence_id != *id)
+        {
+            return Err(corrupt("course batch choice belongs to another sentence"));
+        }
+        if choice
+            .as_ref()
+            .is_some_and(|choice| choice.restored || choice.adopted_ungrounded)
+            || current
+                .as_ref()
+                .is_none_or(|current| current != &update.expected && current != &update.next)
+        {
+            outcome.conflicted_sentence_ids.push(id.clone());
+            continue;
+        }
+        if current.as_ref() == Some(&update.next) {
+            outcome.updated_sentence_ids.push(id.clone());
+            continue;
+        }
+        let changed = tx
+            .execute(
+                "UPDATE sentence_analysis SET json=?2 WHERE sentence_id=?1 AND json=?3",
+                params![
+                    id,
+                    serde_json::to_string(&update.next).map_err(corrupt)?,
+                    current_json
+                ],
+            )
+            .map_err(io)?;
+        if changed == 1 {
+            outcome.updated_sentence_ids.push(id.clone());
+        } else {
+            outcome.conflicted_sentence_ids.push(id.clone());
+        }
+    }
+    tx.commit().map_err(io)?;
+    Ok(outcome)
 }

@@ -150,3 +150,67 @@ pub struct CourseBatchCursor {
     pub sentence_count: u64,
     pub prefix_hash: String,
 }
+
+/// Translation/diagnostic updates for an already published immutable prefix.
+/// This neither dispatches work nor changes sentence/audio/scoring identities.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseBatchAnalysisUpdate {
+    pub expected: SentenceAnalysis,
+    pub next: SentenceAnalysis,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseBatchAnalysisMutation {
+    pub parent_request_id: String,
+    pub worker: WorkerLease,
+    pub generation: u64,
+    pub material_id: String,
+    pub expected_prefix_hash: String,
+    pub updates: Vec<CourseBatchAnalysisUpdate>,
+}
+impl CourseBatchAnalysisMutation {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        let hash = |value: &str| {
+            value.len() == 64
+                && value
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        };
+        if !valid_request_id(&self.parent_request_id)
+            || self.worker.owner_id.is_empty()
+            || self.worker.owner_id.chars().any(char::is_control)
+            || self.worker.term == 0
+            || self.generation == 0
+            || !hash(&self.material_id)
+            || !hash(&self.expected_prefix_hash)
+        {
+            return Err("invalid course batch analysis binding");
+        }
+        let mut ids = std::collections::BTreeSet::new();
+        for update in &self.updates {
+            let expected = &update.expected;
+            let next = &update.next;
+            if expected.sentence_id.is_empty()
+                || expected.sentence_id != next.sentence_id
+                || !ids.insert(&expected.sentence_id)
+                || expected.script != next.script
+                || (!next.translation.is_empty()
+                    && (next.translation.trim().is_empty()
+                        || next.target_language.trim().is_empty()))
+                || (next.translation.is_empty() && next.translation_source_hash.is_some())
+            {
+                return Err("invalid course batch analysis update");
+            }
+        }
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseBatchAnalysisOutcome {
+    /// Includes an identical already-applied value; no second write is needed.
+    pub updated_sentence_ids: Vec<String>,
+    /// These rows belong to a newer analysis/user choice and were left intact.
+    pub conflicted_sentence_ids: Vec<String>,
+}

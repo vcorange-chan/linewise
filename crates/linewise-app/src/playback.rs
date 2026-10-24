@@ -47,8 +47,22 @@ impl PlaybackReader {
             || course.language != old.language
             || assets != session.assets
             || course.sentences.len() <= old.sentences.len()
-            || serde_json::to_vec(&course.sentences[..old.sentences.len()]).ok()
-                != serde_json::to_vec(&old.sentences).ok()
+            || !course.sentences[..old.sentences.len()]
+                .iter()
+                .zip(&old.sentences)
+                .all(|(next, old)| {
+                    next.sentence_id == old.sentence_id
+                        && next.start_ms == old.start_ms
+                        && next.end_ms == old.end_ms
+                        && next.raw_text == old.raw_text
+                        && next.clean_text == old.clean_text
+                        && next.raw_text_spans == old.raw_text_spans
+                        && next.clean_text_spans == old.clean_text_spans
+                        && next.restored == old.restored
+                        && next.adopted_ungrounded == old.adopted_ungrounded
+                        && next.has_ungrounded == old.has_ungrounded
+                        && next.diff == old.diff
+                })
         {
             return;
         }
@@ -1262,5 +1276,63 @@ mod mode_contract_tests {
         assert!(after.position_in_sentence);
         assert_eq!(after.seek_ms, None);
         assert_eq!(after.audio_path, before.audio_path);
+    }
+    #[test]
+    fn batch_cache_accepts_translation_and_diagnostic_updates_without_playback_reset() {
+        let (reader, mut larger, assets) = append_fixture();
+        let (state, generation, media) = {
+            let cached = reader.sessions.lock().unwrap();
+            let session = &cached["c"];
+            (
+                format!("{:?}", session.state),
+                session.generation,
+                session.assets.clone(),
+            )
+        };
+        larger.sentences[0].translation = Some("A newly available translation".into());
+        larger.sentences[0].fallback_reason = Some("Original audio retained".into());
+        reader.extend_course_prefix(larger, assets);
+        let cached = reader.sessions.lock().unwrap();
+        let session = &cached["c"];
+        assert_eq!(session.course.sentences.len(), 3);
+        assert_eq!(
+            session.course.sentences[0].translation.as_deref(),
+            Some("A newly available translation")
+        );
+        assert_eq!(
+            session.course.sentences[0].fallback_reason.as_deref(),
+            Some("Original audio retained")
+        );
+        assert_eq!(format!("{:?}", session.state), state);
+        assert_eq!(session.generation, generation);
+        assert_eq!(session.assets, media);
+        assert!(session.clean_ready);
+    }
+    #[test]
+    fn batch_cache_display_change_does_not_hide_changed_sentence_identity_time_or_text() {
+        for variant in 0..6 {
+            let (reader, mut larger, assets) = append_fixture();
+            larger.sentences[0].translation = Some("New translation".into());
+            larger.sentences[0].fallback_reason = Some("New diagnostic".into());
+            match variant {
+                0 => larger.sentences[0].sentence_id = "different-sentence".into(),
+                1 => larger.sentences[0].raw_text = "Changed original".into(),
+                2 => larger.sentences[0].end_ms = Some(999),
+                3 => larger.sentences[0].raw_text_spans.push(
+                    linewise_core::playback_text::TimedTextSpan {
+                        text: "Changed evidence".into(),
+                        start_ms: Some(10),
+                        end_ms: Some(50),
+                    },
+                ),
+                4 => larger.sentences[0].restored = true,
+                _ => larger.sentences[0].clean_text = "Changed selected text".into(),
+            }
+            reader.extend_course_prefix(larger, assets);
+            assert_eq!(
+                reader.sessions.lock().unwrap()["c"].course.sentences.len(),
+                2
+            );
+        }
     }
 }

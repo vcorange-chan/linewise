@@ -501,6 +501,13 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn publish_course_batch_analyses(
+        &self,
+        m: &linewise_core::course_batch_publication::CourseBatchAnalysisMutation,
+    ) -> Result<linewise_core::course_batch_publication::CourseBatchAnalysisOutcome, StorageError>
+    {
+        course_batches::publish_analyses(self, m)
+    }
     fn append_course_batch(
         &self,
         m: &linewise_core::course_batch_publication::CourseBatchAppendMutation,

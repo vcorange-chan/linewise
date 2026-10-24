@@ -1,0 +1,50 @@
+{
+  "id": "course-batch-analysis-cas-20261024-01",
+  "scope": "Translation and diagnostic CAS into an already published immutable original-media prefix",
+  "depends_on": "85ae03a frozen CourseBatchPlan.preparation",
+  "schema_change": false,
+  "new_queue_or_dispatch": false,
+  "contracts": {
+    "mutation": "CourseBatchAnalysisMutation {parent_request_id,worker,generation,material_id,expected_prefix_hash,updates:[{expected,next}]}",
+    "outcome": "CourseBatchAnalysisOutcome {updated_sentence_ids,conflicted_sentence_ids}",
+    "app_and_port": "publish_course_batch_analyses(&mutation)"
+  },
+  "proven": [
+    "Exact prefix hash/material/plan, current global worker term, parent generation/lease and active noncancelled nondeleted scope checked in one transaction",
+    "Expected analysis matches or identical next is accepted without repeat write; newer user analyses and restored/adopted choices are skipped and reported as conflicts",
+    "Changed script, foreign sentence, wrong raw-text translation source hash, duplicate rows and false empty-translation hash rejected",
+    "Frozen preparation target language enforced when present; mixed valid/invalid target updates roll back together",
+    "Original material/sentence/media, prefix cursor/receipts, queue metadata, raw journal, practice/FSRS/wrong-word/bookmark rows remain unchanged",
+    "Missing analysis is not recreated; cancel, task purge, course deletion and stale owner/generation/prefix reject late publication",
+    "SQL failure rolls back all analysis writes; successful analysis survives cold open",
+    "Playback append ignores translation/fallback display changes only, while sentence identity, timing, text, word spans, choices, diffs and media remain strict",
+    "Legitimate append after translation keeps playing/paused state, position, loop, generation and native media unchanged"
+  ],
+  "validation": {
+    "storage_course_batches": {
+      "passed": 20,
+      "new": 9,
+      "failed": 0
+    },
+    "app_batch_cache": {
+      "passed": 5,
+      "new": 2,
+      "failed": 0
+    },
+    "unique_total": 25,
+    "strict": [
+      "core/storage/app production lib clippy -D warnings",
+      "storage course_batches test clippy -D warnings"
+    ],
+    "diff_check": "passed"
+  },
+  "failures_corrected": [
+    "Initial new test compared Option<SentenceChoice> against a bare value; fixed fixture and repeated",
+    "First library strict blocked by another agent's preparation err_expect warning; owner fixed it and strict repeated successfully"
+  ],
+  "not_claimed": [
+    "New real API/model/device or packaging verification",
+    "Cleaned audio adoption or change to scoring baseline",
+    "Automatic retry authority from a conflict outcome"
+  ]
+}

@@ -184,7 +184,10 @@ fn first_batch_is_visible_and_append_keeps_old_learning_choices_media_and_analys
     assert!(!first.replayed);
     assert_eq!(s.materials.list().unwrap(), vec![a.next_material.clone()]);
     let running = s.queue.overview().unwrap();
-    assert_eq!(running.jobs[0].material_id.as_deref(), Some(a.next_material.material_id.as_str()));
+    assert_eq!(
+        running.jobs[0].material_id.as_deref(),
+        Some(a.next_material.material_id.as_str())
+    );
     assert_eq!(running.jobs[0].state, linewise_core::TaskLifecycle::Active);
     assert_eq!(
         s.materials
@@ -573,5 +576,356 @@ fn initial_media_must_be_full_original_and_later_batches_cannot_replace_it() {
             .unwrap()
             .next_index,
         1
+    );
+}
+
+fn analysis_update(
+    stores: &StoreBundle,
+    parent: &CourseBatchAppendMutation,
+) -> CourseBatchAnalysisMutation {
+    let material = stores
+        .materials
+        .get(&parent.next_material.material_id)
+        .unwrap()
+        .unwrap();
+    let cursor = stores
+        .materials
+        .course_batch_cursor(&material.material_id)
+        .unwrap()
+        .unwrap();
+    let updates = material
+        .sentence_ids()
+        .iter()
+        .zip(&material.sentences)
+        .map(|(id, sentence)| {
+            let expected = stores.materials.analysis(id).unwrap().unwrap();
+            let mut next = expected.clone();
+            next.target_language = "zh".into();
+            next.translation = format!("Translated original: {}", sentence.raw_text);
+            next.translation_source_hash = Some(content_hash(sentence.raw_text.as_bytes()));
+            next.fallback_reason =
+                Some("Optional cleanup not adopted; original text and audio retained".into());
+            CourseBatchAnalysisUpdate { expected, next }
+        })
+        .collect();
+    CourseBatchAnalysisMutation {
+        parent_request_id: parent.parent_request_id.clone(),
+        worker: parent.worker.clone(),
+        generation: parent.generation,
+        material_id: material.material_id,
+        expected_prefix_hash: cursor.prefix_hash,
+        updates,
+    }
+}
+#[test]
+fn prefix_analysis_cas_preserves_original_media_cursor_learning_and_same_value_replay() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = seed(&s, 9201);
+    s.materials.append_course_batch(&a).unwrap();
+    let update = analysis_update(&s, &a);
+    let id = &update.updates[0].expected.sentence_id;
+    let sql = Connection::open(&p).unwrap();
+    sql.execute(
+        "INSERT INTO practice_events VALUES('kept-practice',?1,?2,'{}')",
+        rusqlite::params![a.next_material.material_id, id],
+    )
+    .unwrap();
+    sql.execute(
+        "INSERT INTO srs_records VALUES(?1,1,1,0,1,100,1000,100)",
+        [id],
+    )
+    .unwrap();
+    sql.execute("INSERT INTO wrong_words VALUES(?1,'kept','{}')", [id])
+        .unwrap();
+    sql.execute(
+        "INSERT INTO playback_bookmarks VALUES(?1,'{\"position_ms\":555}')",
+        [&a.next_material.material_id],
+    )
+    .unwrap();
+    let tables = [
+        "materials",
+        "sentences",
+        "material_media",
+        "course_batch_production",
+        "course_batch_publications",
+        "practice_events",
+        "srs_records",
+        "wrong_words",
+        "playback_bookmarks",
+        "sentence_choices",
+        "processing_jobs",
+        "processing_job_metadata",
+        "raw_responses",
+        "tasks",
+        "checkpoints",
+    ];
+    let before = tables
+        .iter()
+        .map(|table| rows(&sql, table))
+        .collect::<Vec<_>>();
+    let result = s.materials.publish_course_batch_analyses(&update).unwrap();
+    assert_eq!(result.updated_sentence_ids, vec![id.clone()]);
+    assert!(result.conflicted_sentence_ids.is_empty());
+    for (table, before) in tables.iter().zip(before) {
+        assert_eq!(rows(&sql, table), before, "{table}");
+    }
+    assert_eq!(
+        s.materials.analysis(id).unwrap(),
+        Some(update.updates[0].next.clone())
+    );
+    sql.execute_batch("CREATE TRIGGER reject_analysis_rewrite BEFORE UPDATE ON sentence_analysis BEGIN SELECT RAISE(ABORT,'unexpected duplicate write'); END;").unwrap();
+    assert_eq!(
+        s.materials.publish_course_batch_analyses(&update).unwrap(),
+        result
+    );
+    drop(s);
+    let cold = SqliteStores::open(&p).unwrap();
+    assert_eq!(
+        cold.materials.analysis(id).unwrap(),
+        Some(update.updates[0].next.clone())
+    );
+    assert_eq!(
+        cold.materials
+            .course_batch_cursor(&a.next_material.material_id)
+            .unwrap()
+            .unwrap()
+            .next_index,
+        1
+    );
+}
+#[test]
+fn prefix_analysis_cas_skips_user_analysis_and_still_updates_uncontested_sentence() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9202);
+    s.materials.append_course_batch(&a).unwrap();
+    s.materials.append_course_batch(&next(&a)).unwrap();
+    let update = analysis_update(&s, &a);
+    let mut user = update.updates[0].expected.clone();
+    user.translation = "User's own translation".into();
+    s.materials.save_analysis(&user).unwrap();
+    let result = s.materials.publish_course_batch_analyses(&update).unwrap();
+    assert_eq!(
+        result.conflicted_sentence_ids,
+        vec![user.sentence_id.clone()]
+    );
+    assert_eq!(
+        result.updated_sentence_ids,
+        vec![update.updates[1].next.sentence_id.clone()]
+    );
+    assert_eq!(s.materials.analysis(&user.sentence_id).unwrap(), Some(user));
+    assert_eq!(
+        s.materials
+            .analysis(&update.updates[1].next.sentence_id)
+            .unwrap(),
+        Some(update.updates[1].next.clone())
+    );
+}
+#[test]
+fn prefix_analysis_cas_preserves_explicit_user_choices() {
+    for restored in [true, false] {
+        let s = SqliteStores::memory().unwrap();
+        let a = seed(&s, 9203);
+        s.materials.append_course_batch(&a).unwrap();
+        let update = analysis_update(&s, &a);
+        let id = &update.updates[0].expected.sentence_id;
+        let choice = SentenceChoice {
+            sentence_id: id.clone(),
+            restored,
+            adopted_ungrounded: !restored,
+        };
+        s.materials.save_sentence_choice(&choice).unwrap();
+        let result = s.materials.publish_course_batch_analyses(&update).unwrap();
+        assert!(result.updated_sentence_ids.is_empty());
+        assert_eq!(result.conflicted_sentence_ids, vec![id.clone()]);
+        assert_eq!(
+            s.materials.analysis(id).unwrap(),
+            Some(update.updates[0].expected.clone())
+        );
+        assert_eq!(s.materials.sentence_choice(id).unwrap(), Some(choice));
+    }
+}
+#[test]
+fn prefix_analysis_cas_fences_stale_prefix_owner_generation_and_worker_term() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9204);
+    s.materials.append_course_batch(&a).unwrap();
+    let update = analysis_update(&s, &a);
+    let mut variants = vec![];
+    let mut v = update.clone();
+    v.parent_request_id = uuid(9299);
+    variants.push(v);
+    let mut v = update.clone();
+    v.worker.owner_id = "other".into();
+    variants.push(v);
+    let mut v = update.clone();
+    v.generation += 1;
+    variants.push(v);
+    let mut v = update.clone();
+    v.expected_prefix_hash = content_hash(b"stale");
+    variants.push(v);
+    for v in variants {
+        assert!(s.materials.publish_course_batch_analyses(&v).is_err());
+    }
+    s.materials.append_course_batch(&next(&a)).unwrap();
+    assert!(s.materials.publish_course_batch_analyses(&update).is_err());
+    let refreshed = analysis_update(&s, &a);
+    s.queue
+        .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+            "replacement-analysis-owner".into(),
+        ))
+        .unwrap();
+    assert!(s
+        .materials
+        .publish_course_batch_analyses(&refreshed)
+        .is_err());
+    assert_eq!(
+        s.materials
+            .analysis(&update.updates[0].expected.sentence_id)
+            .unwrap(),
+        Some(update.updates[0].expected.clone())
+    );
+}
+#[test]
+fn prefix_analysis_cas_cannot_write_after_cancel_purge_or_course_delete() {
+    let s = SqliteStores::memory().unwrap();
+    let a = seed(&s, 9205);
+    s.materials.append_course_batch(&a).unwrap();
+    let update = analysis_update(&s, &a);
+    let active = s.queue.get(&a.parent_request_id).unwrap().unwrap();
+    let stopping = s
+        .queue
+        .cancel(&a.parent_request_id, active.revision)
+        .unwrap();
+    assert!(s.materials.publish_course_batch_analyses(&update).is_err());
+    let stopped = s
+        .queue
+        .settle_cancel(
+            &a.worker,
+            &a.parent_request_id,
+            a.generation,
+            stopping.revision,
+        )
+        .unwrap();
+    assert!(s.materials.publish_course_batch_analyses(&update).is_err());
+    s.queue
+        .purge(&a.parent_request_id, stopped.revision)
+        .unwrap();
+    assert!(s.materials.publish_course_batch_analyses(&update).is_err());
+    s.materials
+        .remove_my_course(&CourseRemovalMutation {
+            request: RemoveMyCourseRequest {
+                request_id: uuid(9298),
+                material_id: a.next_material.material_id.clone(),
+                now_ms: 100,
+            },
+            related_jobs: vec![],
+            owned_files: vec![],
+        })
+        .unwrap();
+    assert!(s.materials.publish_course_batch_analyses(&update).is_err());
+}
+#[test]
+fn prefix_analysis_cas_rejects_changed_script_wrong_text_hash_and_foreign_sentence_atomically() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = seed(&s, 9206);
+    s.materials.append_course_batch(&a).unwrap();
+    s.materials.append_course_batch(&next(&a)).unwrap();
+    let update = analysis_update(&s, &a);
+    let sql = Connection::open(&p).unwrap();
+    let before = rows(&sql, "sentence_analysis");
+    let mut invalid = update.clone();
+    invalid.updates[0].next.script = Some(linewise_core::edit_script::EditScript::default());
+    assert!(s.materials.publish_course_batch_analyses(&invalid).is_err());
+    let mut invalid = update.clone();
+    invalid.updates[1].next.translation_source_hash =
+        Some(content_hash(b"different source sentence"));
+    assert!(s.materials.publish_course_batch_analyses(&invalid).is_err());
+    assert_eq!(rows(&sql, "sentence_analysis"), before);
+    let mut invalid = update.clone();
+    let foreign = "another-course:0-0:0".to_owned();
+    invalid.updates[1].expected.sentence_id = foreign.clone();
+    invalid.updates[1].next.sentence_id = foreign;
+    assert!(s.materials.publish_course_batch_analyses(&invalid).is_err());
+    assert_eq!(rows(&sql, "sentence_analysis"), before);
+    let mut invalid = update.clone();
+    invalid.updates.push(invalid.updates[0].clone());
+    assert!(s.materials.publish_course_batch_analyses(&invalid).is_err());
+    let mut invalid = update.clone();
+    invalid.updates[0].next.translation.clear();
+    assert!(s.materials.publish_course_batch_analyses(&invalid).is_err());
+    assert_eq!(rows(&sql, "sentence_analysis"), before);
+}
+#[test]
+fn prefix_analysis_cas_rolls_back_every_update_on_sql_failure() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = seed(&s, 9207);
+    s.materials.append_course_batch(&a).unwrap();
+    s.materials.append_course_batch(&next(&a)).unwrap();
+    let update = analysis_update(&s, &a);
+    let sql = Connection::open(&p).unwrap();
+    let before = rows(&sql, "sentence_analysis");
+    sql.execute_batch(&format!("CREATE TRIGGER reject_second_analysis BEFORE UPDATE ON sentence_analysis WHEN NEW.sentence_id='{}' BEGIN SELECT RAISE(ABORT,'fixture analysis failure'); END;",update.updates[1].next.sentence_id)).unwrap();
+    assert!(s.materials.publish_course_batch_analyses(&update).is_err());
+    assert_eq!(rows(&sql, "sentence_analysis"), before);
+    sql.execute_batch("DROP TRIGGER reject_second_analysis;")
+        .unwrap();
+    assert_eq!(
+        s.materials
+            .publish_course_batch_analyses(&update)
+            .unwrap()
+            .updated_sentence_ids
+            .len(),
+        2
+    );
+}
+#[test]
+fn prefix_analysis_cas_does_not_recreate_a_removed_analysis_row() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let a = seed(&s, 9208);
+    s.materials.append_course_batch(&a).unwrap();
+    let update = analysis_update(&s, &a);
+    let sql = Connection::open(&p).unwrap();
+    let id = &update.updates[0].expected.sentence_id;
+    sql.execute("DELETE FROM sentence_analysis WHERE sentence_id=?1", [id])
+        .unwrap();
+    let result = s.materials.publish_course_batch_analyses(&update).unwrap();
+    assert!(result.updated_sentence_ids.is_empty());
+    assert_eq!(result.conflicted_sentence_ids, vec![id.clone()]);
+    assert!(s.materials.analysis(id).unwrap().is_none());
+}
+
+#[test]
+fn prefix_analysis_cas_keeps_frozen_translation_target_and_rolls_back_mixed_targets() {
+    let p = path();
+    let s = SqliteStores::open(&p).unwrap();
+    let mut a = seed(&s, 9209);
+    a.plan.preparation = Some(linewise_core::course_batches::CoursePreparationSpec {
+        target_language: "zh".into(),
+        translation_recipe:
+            linewise_core::course_batches::PreparationTranslationRecipe::NeighborContextV1,
+    });
+    a.next_material = material(&a.plan, 1);
+    a.new_analyses = analyses(&a.next_material, 0);
+    a.initial_media.as_mut().unwrap().material_id = a.next_material.material_id.clone();
+    s.materials.append_course_batch(&a).unwrap();
+    s.materials.append_course_batch(&next(&a)).unwrap();
+    let valid = analysis_update(&s, &a);
+    let mut mixed = valid.clone();
+    mixed.updates[1].next.target_language = "fr".into();
+    let sql = Connection::open(&p).unwrap();
+    let before = rows(&sql, "sentence_analysis");
+    assert!(s.materials.publish_course_batch_analyses(&mixed).is_err());
+    assert_eq!(rows(&sql, "sentence_analysis"), before);
+    assert_eq!(
+        s.materials
+            .publish_course_batch_analyses(&valid)
+            .unwrap()
+            .updated_sentence_ids
+            .len(),
+        2
     );
 }

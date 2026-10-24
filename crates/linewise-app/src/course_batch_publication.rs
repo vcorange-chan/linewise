@@ -5,6 +5,17 @@ use linewise_core::course_batch_publication::{
     CourseBatchAppendMutation, CourseBatchAppendOutcome, CourseBatchCursor,
 };
 impl App {
+    pub fn publish_course_batch_analyses(
+        &self,
+        mutation: &linewise_core::course_batch_publication::CourseBatchAnalysisMutation,
+    ) -> Result<linewise_core::course_batch_publication::CourseBatchAnalysisOutcome, AppError> {
+        // Storage owns the prefix/lease and per-row CAS. A successful write
+        // never issues a playback intent or invalidates the active session.
+        Ok(self
+            .stores
+            .materials
+            .publish_course_batch_analyses(mutation)?)
+    }
     pub fn course_batch_cursor(
         &self,
         material_id: &str,
