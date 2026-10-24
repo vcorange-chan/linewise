@@ -333,17 +333,53 @@ impl RawProvider for LazyProvider {
         &self,
         task: &str,
         request: &[u8],
-        proof: &FreshLocalDispatchProof,
+        proof: &linewise_core::asr_chunks::FreshLocalDispatchProof,
     ) -> Result<Vec<u8>, ProviderError> {
-        let provider = lock(&self.ready)
-            .clone()
-            .ok_or_else(|| invalid("local ASR preflight was not completed"))?;
-        provider.send_fresh_local(task, request, proof).await
+        self.send_fresh_local_with_context(
+            task,
+            request,
+            proof,
+            linewise_providers::transport::ProviderExecutionContext {
+                cancelled: self.cancellation.shared_flag(),
+                progress: None,
+            },
+        )
+        .await
     }
     async fn continue_local_chunks(
         &self,
         task: &str,
         request: &[u8],
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        self.continue_local_chunks_with_context(
+            task,
+            request,
+            linewise_providers::transport::ProviderExecutionContext {
+                cancelled: self.cancellation.shared_flag(),
+                progress: None,
+            },
+        )
+        .await
+    }
+    async fn send_fresh_local_with_context(
+        &self,
+        task: &str,
+        request: &[u8],
+        proof: &FreshLocalDispatchProof,
+        context: linewise_providers::transport::ProviderExecutionContext,
+    ) -> Result<Vec<u8>, ProviderError> {
+        let provider = lock(&self.ready)
+            .clone()
+            .ok_or_else(|| invalid("local ASR preflight was not completed"))?;
+        provider
+            .send_fresh_local_with_context(task, request, proof, context)
+            .await
+    }
+    async fn continue_local_chunks_with_context(
+        &self,
+        task: &str,
+        request: &[u8],
+        context: linewise_providers::transport::ProviderExecutionContext,
     ) -> Option<Result<Vec<u8>, ProviderError>> {
         let saved = match self.chunks.journal_for_task(task) {
             Ok(None) => return None,
@@ -379,7 +415,9 @@ impl RawProvider for LazyProvider {
             Ok(provider) => provider,
             Err(error) => return Some(Err(error)),
         };
-        provider.continue_local_chunks(task, request).await
+        provider
+            .continue_local_chunks_with_context(task, request, context)
+            .await
     }
     fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
         self.legacy.decode_response(raw)

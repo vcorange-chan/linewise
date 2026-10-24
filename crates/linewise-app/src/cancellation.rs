@@ -151,7 +151,15 @@ impl RawProvider for CancellationGuardProvider {
             return Err(ProviderError::Cancelled);
         }
         self.provider
-            .send_fresh_local(task_id, request, fresh)
+            .send_fresh_local_with_context(
+                task_id,
+                request,
+                fresh,
+                linewise_providers::transport::ProviderExecutionContext {
+                    cancelled: self.token.shared_flag(),
+                    progress: self.progress.clone(),
+                },
+            )
             .await
     }
     async fn continue_local_chunks(
@@ -162,7 +170,49 @@ impl RawProvider for CancellationGuardProvider {
         if self.token.is_cancelled() {
             return Some(Err(ProviderError::Cancelled));
         }
-        self.provider.continue_local_chunks(task_id, request).await
+        self.provider
+            .continue_local_chunks_with_context(
+                task_id,
+                request,
+                linewise_providers::transport::ProviderExecutionContext {
+                    cancelled: self.token.shared_flag(),
+                    progress: self.progress.clone(),
+                },
+            )
+            .await
+    }
+    async fn send_fresh_local_with_context(
+        &self,
+        task: &str,
+        request: &[u8],
+        fresh: &linewise_core::asr_chunks::FreshLocalDispatchProof,
+        mut context: linewise_providers::transport::ProviderExecutionContext,
+    ) -> Result<Vec<u8>, ProviderError> {
+        if self.token.is_cancelled() || context.cancelled.load(Ordering::Acquire) {
+            return Err(ProviderError::Cancelled);
+        }
+        if context.progress.is_none() {
+            context.progress = self.progress.clone();
+        }
+        self.provider
+            .send_fresh_local_with_context(task, request, fresh, context)
+            .await
+    }
+    async fn continue_local_chunks_with_context(
+        &self,
+        task: &str,
+        request: &[u8],
+        mut context: linewise_providers::transport::ProviderExecutionContext,
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        if self.token.is_cancelled() || context.cancelled.load(Ordering::Acquire) {
+            return Some(Err(ProviderError::Cancelled));
+        }
+        if context.progress.is_none() {
+            context.progress = self.progress.clone();
+        }
+        self.provider
+            .continue_local_chunks_with_context(task, request, context)
+            .await
     }
     fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
         self.provider.decode_response(raw)
@@ -493,5 +543,98 @@ mod context_regression {
             b"saved-raw"
         );
         assert_eq!(sink.0.load(Ordering::SeqCst), 1);
+    }
+    struct LocalTransport {
+        signal: Arc<AtomicBool>,
+        fresh: AtomicUsize,
+        resumed: AtomicUsize,
+    }
+    #[async_trait::async_trait]
+    impl RawProvider for LocalTransport {
+        fn identity(&self) -> &str {
+            "local-context-test"
+        }
+        fn capability(&self) -> linewise_providers::transport::DispatchCapability {
+            linewise_providers::transport::DispatchCapability::LocalReadOnly
+        }
+        async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            panic!("must not whole-request resend")
+        }
+        async fn send_fresh_local_with_context(
+            &self,
+            task: &str,
+            request: &[u8],
+            proof: &linewise_core::asr_chunks::FreshLocalDispatchProof,
+            context: ProviderExecutionContext,
+        ) -> Result<Vec<u8>, ProviderError> {
+            assert_eq!(proof.task_id(), task);
+            assert!(std::str::from_utf8(request).unwrap().contains("actual.wav"));
+            assert!(Arc::ptr_eq(&context.cancelled, &self.signal));
+            context.progress.unwrap().report(MeasuredStageProgress {
+                stage: CourseBatchStage::Asr,
+                status: StageActivity::Running,
+                basis: ProgressBasis::WholeSource,
+                unit: ProgressUnit::AudioMs,
+                completed: 30000,
+                total: Some(65000),
+                batch: None,
+            });
+            self.fresh.fetch_add(1, Ordering::SeqCst);
+            Err(ProviderError::Ambiguous {
+                task_ref: task.into(),
+            })
+        }
+        async fn continue_local_chunks_with_context(
+            &self,
+            _: &str,
+            request: &[u8],
+            context: ProviderExecutionContext,
+        ) -> Option<Result<Vec<u8>, ProviderError>> {
+            assert!(std::str::from_utf8(request).unwrap().contains("actual.wav"));
+            assert!(Arc::ptr_eq(&context.cancelled, &self.signal));
+            context.progress.unwrap().report(MeasuredStageProgress {
+                stage: CourseBatchStage::Asr,
+                status: StageActivity::Running,
+                basis: ProgressBasis::WholeSource,
+                unit: ProgressUnit::AudioMs,
+                completed: 60000,
+                total: Some(65000),
+                batch: None,
+            });
+            self.resumed.fetch_add(1, Ordering::SeqCst);
+            Some(Ok(b"{}".to_vec()))
+        }
+    }
+    #[test]
+    fn mapped_local_first_proof_and_saved_continuation_keep_task_progress_through_nested_guards() {
+        let stores = linewise_storage::SqliteStores::memory().unwrap();
+        let token = CancellationToken::default();
+        let sink = Arc::new(Sink(AtomicUsize::new(0)));
+        let transport = Arc::new(LocalTransport {
+            signal: token.shared_flag(),
+            fresh: AtomicUsize::new(0),
+            resumed: AtomicUsize::new(0),
+        });
+        let inner = guard_provider(transport.clone(), CancellationToken::default());
+        let provider = guard_provider_with_progress(inner, token, Some(sink.clone()));
+        let request=serde_json::to_vec(&serde_json::json!({"operation":"transcribe_audio","audio_path":"actual.wav","source_hash":linewise_core::cachekey::content_hash(b"pcm"),"language":"en"})).unwrap();
+        assert!(
+            futures::executor::block_on(crate::local_provider::execute_local::<serde_json::Value>(
+                &*stores.checkpoints,
+                &*provider,
+                &request
+            ))
+            .is_err()
+        );
+        let result = futures::executor::block_on(crate::local_provider::execute_local::<
+            serde_json::Value,
+        >(
+            &*stores.checkpoints, &*provider, &request
+        ))
+        .unwrap();
+        assert_eq!(result, serde_json::json!({}));
+        assert_eq!(transport.fresh.load(Ordering::SeqCst), 1);
+        assert_eq!(transport.resumed.load(Ordering::SeqCst), 1);
+        assert_eq!(sink.0.load(Ordering::SeqCst), 2);
     }
 }

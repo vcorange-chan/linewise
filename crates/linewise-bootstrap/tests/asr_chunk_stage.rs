@@ -535,3 +535,114 @@ fn never_delivered_admission_attempt_without_a_domain_does_not_block_new_chunks(
     );
     assert_eq!(*session.calls.lock().unwrap(), vec![0, 1, 2]);
 }
+
+struct ProgressObserver {
+    chunks: Arc<dyn linewise_core::ports::AsrChunkRepo>,
+    plan: AsrChunkPlan,
+    seen: Mutex<Vec<linewise_core::course_batches::MeasuredStageProgress>>,
+}
+impl linewise_core::course_batches::StageProgressSink for ProgressObserver {
+    fn report(&self, value: linewise_core::course_batches::MeasuredStageProgress) {
+        use linewise_core::course_batches::*;
+        assert_eq!(value.stage, CourseBatchStage::Asr);
+        assert_eq!(value.unit, ProgressUnit::AudioMs);
+        assert_eq!(value.basis, ProgressBasis::WholeSource);
+        let saved = self
+            .chunks
+            .journal(&self.plan.id().unwrap())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            value.completed,
+            (u128::from(saved.cursor.next_frame) * 1000 / u128::from(self.plan.sample_rate)) as u64
+        );
+        if saved.cursor.next_index > 0 {
+            assert!(self
+                .chunks
+                .raw_chunk(&self.plan.id().unwrap(), saved.cursor.next_index - 1)
+                .unwrap()
+                .is_some());
+        }
+        if value.status == StageActivity::Completed {
+            assert!(saved.manifest.is_some());
+        }
+        self.seen.lock().unwrap().push(value);
+    }
+}
+fn observed_port(f: &Fixture, session: Arc<Session>) -> (ChunkStagePort, Arc<ProgressObserver>) {
+    let sink = Arc::new(ProgressObserver {
+        chunks: f.stores.asr_chunks.clone(),
+        plan: f.plan.clone(),
+        seen: Mutex::new(vec![]),
+    });
+    (
+        ChunkStagePort::new(
+            f.stores.native_stages.clone(),
+            f.stores.asr_chunks.clone(),
+            f.stores.queue.clone(),
+            session,
+            f.plan.id().unwrap(),
+        )
+        .with_progress(Some(sink.clone())),
+        sink,
+    )
+}
+#[test]
+fn checkpoint_audio_progress_is_durable_and_resumed_prefix_is_reported_before_new_inference() {
+    for recovered in [false, true] {
+        let old = Fixture::new();
+        if recovered {
+            let record = old.stores.native_stages.get(&old.key).unwrap().unwrap();
+            publish(&chunk_final_path(&record, 0).unwrap(), &encode(old.wire(0)));
+        }
+        let f = fresh_attempt(old);
+        let (session, _, _) = Session::new(&f, Mode::Normal);
+        let (port, sink) = observed_port(&f, session.clone());
+        assert_eq!(
+            port.execute(&f.stores.native_stages.get(&f.key).unwrap().unwrap())
+                .outcome,
+            NativeOutcome::Artifact
+        );
+        let seen = sink.seen.lock().unwrap();
+        assert_eq!(seen[0].completed, if recovered { 30000 } else { 0 });
+        assert!(seen.iter().any(|p| p.completed == 30000));
+        assert!(seen.iter().any(|p| p.completed == 60000));
+        let last = seen.last().unwrap();
+        assert_eq!(
+            last.status,
+            linewise_core::course_batches::StageActivity::Completed
+        );
+        assert_eq!(last.completed, last.total.unwrap());
+        assert_eq!(
+            *session.calls.lock().unwrap(),
+            if recovered { vec![1, 2] } else { vec![0, 1, 2] }
+        );
+    }
+}
+#[test]
+fn cancelled_chunk_progress_retains_actual_prefix_without_reporting_complete() {
+    for mode in [Mode::CancelSecond, Mode::LateSecond] {
+        let f = fresh_attempt(Fixture::new());
+        let (session, _, _) = Session::new(&f, mode);
+        let (port, sink) = observed_port(&f, session);
+        assert_eq!(
+            port.execute(&f.stores.native_stages.get(&f.key).unwrap().unwrap())
+                .outcome,
+            NativeOutcome::Cancelled
+        );
+        let seen = sink.seen.lock().unwrap();
+        assert!(seen.iter().any(|p| p.completed == 30000));
+        assert!(seen.iter().all(|p| p.completed < p.total.unwrap()));
+        assert!(seen
+            .iter()
+            .all(|p| p.status != linewise_core::course_batches::StageActivity::Completed));
+        assert_eq!(
+            seen.last().unwrap().completed,
+            if matches!(mode, Mode::LateSecond) {
+                60000
+            } else {
+                30000
+            }
+        );
+    }
+}

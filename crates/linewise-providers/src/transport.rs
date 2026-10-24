@@ -120,6 +120,19 @@ pub trait RawProvider: Send + Sync {
     ) -> Result<Vec<u8>, ProviderError> {
         self.send(task_id, request).await
     }
+    /// Same local dispatch proof and immutable bytes, with observation only.
+    async fn send_fresh_local_with_context(
+        &self,
+        task_id: &str,
+        request: &[u8],
+        fresh: &linewise_core::asr_chunks::FreshLocalDispatchProof,
+        context: ProviderExecutionContext,
+    ) -> Result<Vec<u8>, ProviderError> {
+        if context.cancelled.load(Ordering::Acquire) {
+            return Err(ProviderError::Cancelled);
+        }
+        self.send_fresh_local(task_id, request, fresh).await
+    }
     /// A dedicated continuation of an ALREADY bound local chunk plan. Return
     /// None when this adapter has no such plan. Some(Err) MUST NOT fall back to
     /// send. The adapter verifies original input/recipe, durable prefix and real
@@ -131,6 +144,17 @@ pub trait RawProvider: Send + Sync {
         _request: &[u8],
     ) -> Option<Result<Vec<u8>, ProviderError>> {
         None
+    }
+    async fn continue_local_chunks_with_context(
+        &self,
+        task_id: &str,
+        request: &[u8],
+        context: ProviderExecutionContext,
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        if context.cancelled.load(Ordering::Acquire) {
+            return Some(Err(ProviderError::Cancelled));
+        }
+        self.continue_local_chunks(task_id, request).await
     }
     /// 仅在 app 保存并校验完整 wire 原件后调用；解析失败不可导致重新派发。
     fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {

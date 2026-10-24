@@ -117,6 +117,7 @@ pub struct ChunkStagePort {
     queue: Arc<dyn ProcessingQueueRepo>,
     io: Arc<dyn ChunkSessionIo>,
     plan_id: String,
+    progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
     serial: Mutex<()>,
 }
 impl ChunkStagePort {
@@ -133,8 +134,45 @@ impl ChunkStagePort {
             queue,
             io,
             plan_id,
+            progress: None,
             serial: Mutex::new(()),
         }
+    }
+    pub fn with_progress(
+        mut self,
+        progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
+    ) -> Self {
+        self.progress = progress;
+        self
+    }
+    fn report_committed(
+        &self,
+        state: &ChunkState,
+        status: linewise_core::course_batches::StageActivity,
+    ) {
+        use linewise_core::course_batches::*;
+        let Some(sink) = &self.progress else {
+            return;
+        };
+        let plan = state.plan();
+        let completed =
+            (u128::from(state.cursor().next_frame) * 1000 / u128::from(plan.sample_rate)) as u64;
+        let total = (u128::from(plan.total_frames) * 1000 / u128::from(plan.sample_rate)) as u64;
+        // Last raw chunk alone is not a finished operation: close/manifest and
+        // cancellation reconciliation still have to return. Never advertise
+        // 100% on a cancelled final chunk, though its raw stays durable.
+        if completed >= total && status != StageActivity::Completed {
+            return;
+        }
+        sink.report(MeasuredStageProgress {
+            stage: CourseBatchStage::Asr,
+            status,
+            basis: ProgressBasis::WholeSource,
+            unit: ProgressUnit::AudioMs,
+            completed,
+            total: Some(total),
+            batch: None,
+        });
     }
     fn current(&self, key: &NativeStageKey) -> Result<NativeStageRecord, ChunkError> {
         self.stages
@@ -241,6 +279,7 @@ impl ChunkStagePort {
         in_flight: &mut Option<AsrChunkWindow>,
     ) -> Result<(), ChunkStageFailure> {
         self.recover_prefix(record, coordinator, state)?;
+        self.report_committed(state, linewise_core::course_batches::StageActivity::Running);
         if state
             .next_window()
             .map_err(ChunkStageFailure::from)?
@@ -273,6 +312,7 @@ impl ChunkStagePort {
                 local(|| coordinator.preserve_and_accept(&record.key, state, &window, file.raw()))
                     .map_err(ChunkStageFailure::from)?;
                 *in_flight = None;
+                self.report_committed(state, linewise_core::course_batches::StageActivity::Running);
             } else if call.is_ok() {
                 return Err(ChunkStageFailure::InvalidEvidence);
             }
@@ -375,6 +415,24 @@ impl NativeStagePort for ChunkStagePort {
             match self.finalize(record, &coordinator, state) {
                 Ok(value) => artifact = value,
                 Err(error) => result = Err(error),
+            }
+            if artifact.is_some()
+                && !matches!(result, Err(ChunkStageFailure::Cancelled))
+                && self.can_start(&record.key).is_ok()
+            {
+                self.report_committed(
+                    state,
+                    linewise_core::course_batches::StageActivity::Completed,
+                );
+            } else {
+                self.report_committed(
+                    state,
+                    if matches!(result, Err(ChunkStageFailure::Cancelled)) {
+                        linewise_core::course_batches::StageActivity::Stopped
+                    } else {
+                        linewise_core::course_batches::StageActivity::Failed
+                    },
+                );
             }
         }
         let outcome = if artifact.is_some() {

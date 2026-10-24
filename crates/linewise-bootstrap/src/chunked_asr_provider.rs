@@ -204,6 +204,7 @@ impl ChunkedAsrProvider {
         task: &str,
         request: &[u8],
         fresh: Option<&FreshLocalDispatchProof>,
+        progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
     ) -> Result<Vec<u8>, ProviderError> {
         let saved = self
             .context
@@ -249,13 +250,16 @@ impl ChunkedAsrProvider {
             },
         )
         .map_err(|_| Self::invalid("invalid local ASR stage"))?;
-        let port = Arc::new(ChunkStagePort::new(
-            self.context.stages.clone(),
-            self.context.chunks.clone(),
-            self.context.queue.clone(),
-            self.context.io.clone(),
-            plan.id().map_err(|_| Self::invalid("invalid ASR plan"))?,
-        ));
+        let port = Arc::new(
+            ChunkStagePort::new(
+                self.context.stages.clone(),
+                self.context.chunks.clone(),
+                self.context.queue.clone(),
+                self.context.io.clone(),
+                plan.id().map_err(|_| Self::invalid("invalid ASR plan"))?,
+            )
+            .with_progress(progress),
+        );
         let driver = NativeStageDriver::new(
             self.context.stages.clone(),
             self.context.queue.clone(),
@@ -328,15 +332,55 @@ impl RawProvider for ChunkedAsrProvider {
         &self,
         task: &str,
         request: &[u8],
-        fresh: &FreshLocalDispatchProof,
+        fresh: &linewise_core::asr_chunks::FreshLocalDispatchProof,
     ) -> Result<Vec<u8>, ProviderError> {
-        self.run(task, request, Some(fresh))
+        self.send_fresh_local_with_context(
+            task,
+            request,
+            fresh,
+            linewise_providers::transport::ProviderExecutionContext {
+                cancelled: self.context.cancellation.shared_flag(),
+                progress: None,
+            },
+        )
+        .await
     }
     async fn continue_local_chunks(
         &self,
         task: &str,
         request: &[u8],
     ) -> Option<Result<Vec<u8>, ProviderError>> {
+        self.continue_local_chunks_with_context(
+            task,
+            request,
+            linewise_providers::transport::ProviderExecutionContext {
+                cancelled: self.context.cancellation.shared_flag(),
+                progress: None,
+            },
+        )
+        .await
+    }
+    async fn send_fresh_local_with_context(
+        &self,
+        task: &str,
+        request: &[u8],
+        fresh: &FreshLocalDispatchProof,
+        context: linewise_providers::transport::ProviderExecutionContext,
+    ) -> Result<Vec<u8>, ProviderError> {
+        if context.cancelled.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(ProviderError::Cancelled);
+        }
+        self.run(task, request, Some(fresh), context.progress)
+    }
+    async fn continue_local_chunks_with_context(
+        &self,
+        task: &str,
+        request: &[u8],
+        context: linewise_providers::transport::ProviderExecutionContext,
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        if context.cancelled.load(std::sync::atomic::Ordering::Acquire) {
+            return Some(Err(ProviderError::Cancelled));
+        }
         match self.context.chunks.journal_for_task(task) {
             Ok(None) => None,
             Ok(Some(saved)) if saved.manifest.is_some() => {
@@ -355,7 +399,7 @@ impl RawProvider for ChunkedAsrProvider {
                     "ASR partial plan belongs to another job",
                 )))
             }
-            Ok(Some(_)) => Some(self.run(task, request, None)),
+            Ok(Some(_)) => Some(self.run(task, request, None, context.progress)),
             Err(_) => Some(Err(Self::ambiguous(task))),
         }
     }

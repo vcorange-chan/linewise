@@ -159,6 +159,42 @@ impl RawProvider for LocalPathProvider<'_> {
             .continue_local_chunks(task, self.execution_request)
             .await
     }
+    async fn send_fresh_local_with_context(
+        &self,
+        task: &str,
+        request: &[u8],
+        fresh: &linewise_core::asr_chunks::FreshLocalDispatchProof,
+        context: linewise_providers::transport::ProviderExecutionContext,
+    ) -> Result<Vec<u8>, ProviderError> {
+        if request != self.logical_request
+            || fresh.task_id() != task
+            || fresh.request_hash() != content_hash(request)
+        {
+            return Err(ProviderError::NotSent {
+                cause: NotSentCause::InvalidInput {
+                    detail: "local request mapping changed".into(),
+                },
+            });
+        }
+        self.provider
+            .send_fresh_local_with_context(task, self.execution_request, fresh, context)
+            .await
+    }
+    async fn continue_local_chunks_with_context(
+        &self,
+        task: &str,
+        request: &[u8],
+        context: linewise_providers::transport::ProviderExecutionContext,
+    ) -> Option<Result<Vec<u8>, ProviderError>> {
+        if request != self.logical_request {
+            return Some(Err(ProviderError::Ambiguous {
+                task_ref: task.into(),
+            }));
+        }
+        self.provider
+            .continue_local_chunks_with_context(task, self.execution_request, context)
+            .await
+    }
     fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
         self.provider
             .decode_response_for(self.execution_request, raw)
