@@ -809,10 +809,35 @@ fn recorded_window_prefix(
     }
 }
 
+async fn build_recorded_batch(
+    app: &mut App,
+    id: &str,
+    plan_id: &str,
+    raw: Subtitle,
+    degraded_ranges: Vec<std::ops::Range<u64>>,
+    keep_original: bool,
+) -> Result<Material, AppError> {
+    if raw.cues.is_empty() {
+        return Ok(Material {
+            material_id: id.into(),
+            source_hash: String::new(),
+            processing_fingerprint: plan_id.into(),
+            raw: raw.clone(),
+            linear: raw,
+            sentences: vec![],
+        });
+    }
+    if keep_original {
+        app.build_retained_audio_material(id, plan_id, raw, degraded_ranges)
+    } else {
+        app.build_audio_batch_material(id, plan_id, raw.clone(), raw, degraded_ranges)
+            .await
+    }
+}
 /// Finalize one recorded transcript through the existing owned queue job.
 /// New configured input records ASR once; an authorized resume only reads raw.
-/// Neither path creates a second queue. Each successfully grouped
-/// window becomes durable before another window's text request is started.
+/// Neither path creates a second queue. Publications stay ordered; at most one
+/// following grouping overlaps preparation of the already durable prefix.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn run_recorded(
     app: &mut App,
@@ -958,6 +983,7 @@ pub(crate) async fn run_recorded(
         )?;
         prepare_prefix(app, &prefix, &plan, job).await?;
     }
+    let mut prefetched_batch = None;
     for index in first_index..count {
         app.processing_queue_repo().bind_text_failure_batch(
             job.worker
@@ -993,26 +1019,19 @@ pub(crate) async fn run_recorded(
             index,
             count,
         );
-        let mut batch = if raw.cues.is_empty() {
-            Material {
-                material_id: id.clone(),
-                source_hash: plan.source_hash.clone(),
-                processing_fingerprint: plan_id.clone(),
-                raw: raw.clone(),
-                linear: raw,
-                sentences: vec![],
+        let mut batch = match prefetched_batch.take() {
+            Some(result) => result?,
+            None => {
+                build_recorded_batch(
+                    app,
+                    &id,
+                    &plan_id,
+                    raw,
+                    recorded.degraded_ranges.clone(),
+                    keep_original,
+                )
+                .await?
             }
-        } else if keep_original {
-            app.build_retained_audio_material(&id, &plan_id, raw, recorded.degraded_ranges.clone())?
-        } else {
-            app.build_audio_batch_material(
-                &id,
-                &plan_id,
-                raw.clone(),
-                raw,
-                recorded.degraded_ranges.clone(),
-            )
-            .await?
         };
         batch.source_hash = plan.source_hash.clone();
         let old_count = prefix.sentences.len();
@@ -1084,7 +1103,42 @@ pub(crate) async fn run_recorded(
             count,
         );
         if !keep_original {
-            prepare_prefix(app, &prefix, &plan, job).await?;
+            if index + 1 < count {
+                let following_window = plan
+                    .window(index + 1)
+                    .map_err(|error| AppError::Invalid(error.into()))?;
+                let (following_end, _) = recorded_window_prefix(
+                    &recorded.subtitle,
+                    consumed,
+                    following_window.end_ms,
+                    index + 2 == count,
+                )?;
+                let following_raw = Subtitle {
+                    lang: recorded.subtitle.lang.clone(),
+                    cues: recorded.subtitle.cues[consumed..following_end].to_vec(),
+                };
+                let mut next_context = app.fork_current_text_execution_context();
+                // Only one future batch is prepared. It cannot publish, move the
+                // authoritative failure scope or outlive this parent's work.
+                // join waits for both real exits even when either result fails.
+                let (preparation, next_batch) = futures::join!(
+                    prepare_prefix(app, &prefix, &plan, job),
+                    build_recorded_batch(
+                        &mut next_context,
+                        &id,
+                        &plan_id,
+                        following_raw,
+                        recorded.degraded_ranges.clone(),
+                        fallback_batch == Some(index + 1),
+                    ),
+                );
+                preparation?;
+                // Preserve the actual next-batch failure until its loop has bound
+                // that batch. A current-prefix failure must not be misattributed.
+                prefetched_batch = Some(next_batch);
+            } else {
+                prepare_prefix(app, &prefix, &plan, job).await?;
+            }
         }
     }
     if prefix.sentences.is_empty() {

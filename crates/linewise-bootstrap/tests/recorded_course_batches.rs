@@ -344,3 +344,293 @@ fn recorded_asr_retry_publishes_a_prefix_then_local_continue_survives_reopen_wit
     );
     runtime.shutdown().unwrap();
 }
+
+#[derive(Clone, Copy)]
+enum ParallelOutcome {
+    Success,
+    UnknownNext,
+    Cancel,
+}
+struct ActiveLeaf<'a>(&'a AtomicUsize);
+impl Drop for ActiveLeaf<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+struct ParallelText {
+    active: AtomicUsize,
+    groups: AtomicUsize,
+    translations: AtomicUsize,
+    translation_entered: std::sync::mpsc::Sender<()>,
+    next_group_entered: std::sync::mpsc::Sender<()>,
+    release: std::sync::Mutex<Option<futures::channel::oneshot::Receiver<()>>>,
+    outcome: ParallelOutcome,
+}
+impl ParallelText {
+    async fn hold(
+        release: Option<futures::channel::oneshot::Receiver<()>>,
+        cancelled: Arc<std::sync::atomic::AtomicBool>,
+        active: &AtomicUsize,
+    ) -> Result<(), ProviderError> {
+        use std::future::Future;
+        active.fetch_add(1, Ordering::AcqRel);
+        let _active = ActiveLeaf(active);
+        let mut release = release.map(Box::pin);
+        futures::future::poll_fn(move |cx| {
+            if cancelled.load(Ordering::Acquire) {
+                return std::task::Poll::Ready(Err(ProviderError::Cancelled));
+            }
+            if let Some(wait) = &mut release {
+                if wait.as_mut().poll(cx).is_ready() {
+                    return std::task::Poll::Ready(Ok(()));
+                }
+            }
+            // Deterministic fixture wake only; production transport awaits IO.
+            cx.waker().wake_by_ref();
+            std::task::Poll::Pending
+        })
+        .await
+    }
+}
+#[async_trait]
+impl RawProvider for ParallelText {
+    fn identity(&self) -> &str {
+        "recorded-parallel-text-v1"
+    }
+    async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        self.send_detailed_with_context(
+            task,
+            bytes,
+            linewise_providers::transport::ProviderExecutionContext {
+                cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+                progress: None,
+            },
+        )
+        .await
+        .map_err(|failure| failure.error)
+    }
+    async fn send_detailed_with_context(
+        &self,
+        task: &str,
+        bytes: &[u8],
+        context: linewise_providers::transport::ProviderExecutionContext,
+    ) -> Result<Vec<u8>, linewise_providers::transport::ProviderFailure> {
+        let input: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        let reply = match input["operation"].as_str().unwrap() {
+            "group_fragments" => {
+                let call = self.groups.fetch_add(1, Ordering::SeqCst);
+                if call == 0 {
+                    return Err(ProviderError::Ambiguous {
+                        task_ref: task.into(),
+                    }
+                    .into());
+                }
+                if call > 2 && matches!(self.outcome, ParallelOutcome::UnknownNext) {
+                    return Err(ProviderError::Ambiguous {
+                        task_ref: task.into(),
+                    }
+                    .into());
+                }
+                if call == 2 {
+                    self.next_group_entered.send(()).unwrap();
+                    match self.outcome {
+                        ParallelOutcome::UnknownNext => {
+                            return Err(ProviderError::Ambiguous {
+                                task_ref: task.into(),
+                            }
+                            .into());
+                        }
+                        ParallelOutcome::Cancel => {
+                            Self::hold(None, context.cancelled, &self.active).await?
+                        }
+                        ParallelOutcome::Success => {}
+                    }
+                }
+                let count = input["cues"].as_array().unwrap().len();
+                serde_json::json!({"groups":(0..count).map(|i|vec![i]).collect::<Vec<_>>()})
+            }
+            "rewrite_sentence" => {
+                let text = input["sentence"]["raw_text"].as_str().unwrap();
+                serde_json::json!({"schema_version":2,"ops":[{"op":"keep","src_span":{"start":0,"end":text.chars().count()},"new_text":null,"ts":null,"grounded":null,"reason":null}]})
+            }
+            "translate" => {
+                if self.translations.fetch_add(1, Ordering::SeqCst) == 0 {
+                    self.translation_entered.send(()).unwrap();
+                    let release = self.release.lock().unwrap().take();
+                    Self::hold(release, context.cancelled, &self.active).await?;
+                }
+                serde_json::json!({"translation":format!("译文:{}",input["text"].as_str().unwrap())})
+            }
+            operation => panic!("unexpected text operation {operation}"),
+        };
+        Ok(serde_json::to_vec(&reply).unwrap())
+    }
+}
+
+fn recorded_parallel_fixture(outcome: ParallelOutcome) {
+    use linewise_core::course_batches::{CoursePreparationSpec, PreparationTranslationRecipe};
+    let root = directory();
+    let source = root.0.join("parallel.wav");
+    audio(&source);
+    let speech = Arc::new(SavedSpeech(AtomicUsize::new(0)));
+    let (translation_entered, translation_seen) = std::sync::mpsc::channel();
+    let (next_group_entered, next_group_seen) = std::sync::mpsc::channel();
+    let (release, wait_translation) = futures::channel::oneshot::channel();
+    let text = Arc::new(ParallelText {
+        active: AtomicUsize::new(0),
+        groups: AtomicUsize::new(0),
+        translations: AtomicUsize::new(0),
+        translation_entered,
+        next_group_entered,
+        release: std::sync::Mutex::new(Some(wait_translation)),
+        outcome,
+    });
+    let mut app = assemble(defaults::sqlite(root.0.join("state.sqlite"), text.clone()).unwrap());
+    app.replace_services(text.clone(), Some(speech.clone()));
+    let mut runtime = ProcessingRuntime::start(app, "recorded-parallel".into()).unwrap();
+    let handle = runtime.handle();
+    let command = ProcessingCommand::AudioPcm {
+        request: AudioFileRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000009601".into(),
+            pcm_path: source,
+            language: "en".into(),
+            preparation: Some(CoursePreparationSpec {
+                target_language: "zh".into(),
+                translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+            }),
+        },
+        config: WhisperConfig {
+            executable: "".into(),
+            ffmpeg: "".into(),
+            ffprobe_path: None,
+            model_dir: "".into(),
+            model: "".into(),
+            job_root: root.0.join("speech"),
+            runtime: None,
+            offline_alignment: None,
+        },
+    };
+    let job = handle
+        .enqueue(command, 100, &ProcessControl::default())
+        .unwrap();
+    let failed = wait(&handle, &job.command.request_id);
+    choose(&handle, &failed, 9602, TextFailureAction::RetryOnce {});
+    translation_seen
+        .recv_timeout(Duration::from_secs(15))
+        .expect("first prefix translation entered");
+    next_group_seen
+        .recv_timeout(Duration::from_secs(15))
+        .expect("next grouping must start while previous translation is held");
+    let material_id = handle
+        .display(&job.command.request_id)
+        .unwrap()
+        .material_id
+        .unwrap();
+    let prefix = futures::executor::block_on(async {
+        handle
+            .lock_app()
+            .await
+            .unwrap()
+            .material(&material_id)
+            .unwrap()
+            .unwrap()
+    });
+    assert_eq!(
+        prefix.raw.cues.len(),
+        2,
+        "next batch cannot publish ahead of prior preparation"
+    );
+    let prefix_ids = prefix.sentence_ids();
+    if matches!(outcome, ParallelOutcome::Cancel) {
+        let current = handle.get(&job.command.request_id).unwrap().unwrap();
+        handle
+            .cancel(&job.command.request_id, current.revision)
+            .unwrap();
+    } else {
+        release.send(()).unwrap();
+    }
+    let settled = wait(&handle, &job.command.request_id);
+    assert_eq!(
+        speech.0.load(Ordering::Acquire),
+        1,
+        "parallel text never reruns saved ASR"
+    );
+    let result = futures::executor::block_on(async {
+        handle
+            .lock_app()
+            .await
+            .unwrap()
+            .material(&material_id)
+            .unwrap()
+            .unwrap()
+    });
+    assert_eq!(&result.sentence_ids()[..prefix_ids.len()], &prefix_ids);
+    match outcome {
+        ParallelOutcome::Success => {
+            assert_eq!(settled.state, TaskLifecycle::Completed, "{settled:?}");
+            assert_eq!(result.raw.cues.len(), 4);
+            assert_eq!(text.groups.load(Ordering::Acquire), 3);
+        }
+        ParallelOutcome::UnknownNext => {
+            assert!(matches!(
+                settled.state,
+                TaskLifecycle::NeedsManual | TaskLifecycle::AwaitingRetry
+            ));
+            assert_eq!(result.raw.cues.len(), 2);
+            let decision = handle
+                .text_failure_decision(&job.command.request_id)
+                .unwrap()
+                .unwrap();
+            assert!(
+                decision.can_retry,
+                "next batch has independent retry budget"
+            );
+            assert!(!decision.can_keep_original);
+            assert_eq!(
+                handle
+                    .stage_progress(&job.command.request_id)
+                    .unwrap()
+                    .iter()
+                    .find(|p| p.measurement.stage
+                        == linewise_core::course_batches::CourseBatchStage::Publish)
+                    .unwrap()
+                    .measurement
+                    .completed,
+                1
+            );
+            choose(&handle, &settled, 9603, TextFailureAction::RetryOnce {});
+            let failed_again = wait(&handle, &job.command.request_id);
+            assert!(matches!(
+                failed_again.state,
+                TaskLifecycle::NeedsManual | TaskLifecycle::AwaitingRetry
+            ));
+            assert_eq!(text.groups.load(Ordering::Acquire), 4);
+        }
+        ParallelOutcome::Cancel => {
+            assert_eq!(settled.state, TaskLifecycle::Cancelled, "{settled:?}");
+            assert_eq!(
+                result.raw.cues.len(),
+                2,
+                "cancelled prefetch cannot publish late"
+            );
+            assert_eq!(
+                text.active.load(Ordering::Acquire),
+                0,
+                "all parallel leaves actually exited"
+            );
+        }
+    }
+    runtime.shutdown().unwrap();
+}
+#[test]
+fn recorded_next_group_overlaps_prefix_translation_and_publishes_in_order() {
+    recorded_parallel_fixture(ParallelOutcome::Success);
+}
+#[test]
+fn recorded_unknown_prefetch_keeps_prefix_and_uses_actual_next_batch_scope() {
+    recorded_parallel_fixture(ParallelOutcome::UnknownNext);
+}
+#[test]
+fn recorded_cancel_waits_for_translation_and_grouping_exit_without_late_publish() {
+    recorded_parallel_fixture(ParallelOutcome::Cancel);
+}

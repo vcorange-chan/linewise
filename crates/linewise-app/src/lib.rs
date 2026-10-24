@@ -224,6 +224,33 @@ impl App {
         context.playback = self.playback.clone();
         context
     }
+    /// Fork only an already admitted execution scope. Unlike a fresh UI command,
+    /// a bounded parallel leaf must preserve resolved checkpoint aliases, frozen
+    /// providers and the parent's actual cancellation/progress lifetime.
+    pub fn fork_current_text_execution_context(&self) -> Self {
+        Self {
+            processing_progress: self.processing_progress.clone(),
+            file_context: self.file_context.clone(),
+            stores: StoreBundle {
+                checkpoints: self.stores.checkpoints.clone(),
+                materials: self.stores.materials.clone(),
+                idempotency: self.stores.idempotency.clone(),
+                learning: self.stores.learning.clone(),
+                queue: self.stores.queue.clone(),
+                native_stages: self.stores.native_stages.clone(),
+                asr_chunks: self.stores.asr_chunks.clone(),
+            },
+            provider: self.provider.clone(),
+            source_provider: self.source_provider.clone(),
+            source_file_speech: self.source_file_speech.clone(),
+            file_speech: self.file_speech.clone(),
+            file_speech_versions: self.file_speech_versions.clone(),
+            service_identity: self.service_identity.clone(),
+            events: self.events.clone(),
+            cancellation: self.cancellation.clone(),
+            playback: self.playback.clone(),
+        }
+    }
     /// Independent admission/status access; never waits for a processing App lock.
     pub fn processing_queue_repo(&self) -> Arc<dyn linewise_core::ports::ProcessingQueueRepo> {
         self.stores.queue.clone()
@@ -775,6 +802,27 @@ mod speech_recipe_context_tests {
 mod detached_processing_context_tests {
     use super::*;
     use linewise_providers::transport::UnconfiguredProvider;
+    #[test]
+    fn current_text_fork_keeps_resolved_ports_and_parent_cancellation() {
+        let app = App::new(
+            linewise_storage::SqliteStores::memory().unwrap(),
+            Arc::new(UnconfiguredProvider),
+        );
+        let fork = app.fork_current_text_execution_context();
+        assert!(Arc::ptr_eq(&app.provider, &fork.provider));
+        assert!(Arc::ptr_eq(
+            &app.stores.checkpoints,
+            &fork.stores.checkpoints
+        ));
+        assert!(Arc::ptr_eq(
+            &app.processing_progress,
+            &fork.processing_progress
+        ));
+        assert!(Arc::ptr_eq(&app.file_context, &fork.file_context));
+        assert_eq!(app.service_identity, fork.service_identity);
+        app.cancellation_token().cancel();
+        assert!(matches!(fork.check_cancelled(), Err(AppError::Cancelled)));
+    }
     #[test]
     fn execution_snapshot_shares_durable_state_but_not_task_scopes() {
         let app = App::new(

@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-25",
+  "scope": "Recorded-ASR single next text batch overlaps preparation of the ordered durable prefix",
+  "source_files": [
+    "crates/linewise-app/src/lib.rs",
+    "crates/linewise-bootstrap/src/course_batch_pipeline.rs",
+    "crates/linewise-bootstrap/tests/recorded_course_batches.rs"
+  ],
+  "implementation": [
+    "Fork exact admitted provider/checkpoint aliases, frozen identities, cancellation and progress scope; never reassemble live configuration",
+    "At most one following grouping future joins current durable-prefix preparation; no second queue or detached worker",
+    "Append remains ordered; future batch failure is propagated only after its actual batch is bound",
+    "Cancellation waits for both joined futures to return; durable prefix and provider checkpoint evidence remain"
+  ],
+  "checks": [
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test recorded_course_batches -- --test-threads=1",
+      "exit_code": 0,
+      "passed": 4,
+      "duration_seconds": 19.62
+    },
+    {
+      "command": "cargo test -p linewise-app -p linewise-bootstrap --features linewise-bootstrap/factory-media,linewise-bootstrap/factory-sqlite,linewise-bootstrap/factory-http,linewise-bootstrap/factory-native-ctc --lib current_text_fork_keeps_resolved_ports_and_parent_cancellation",
+      "exit_code": 0,
+      "passed": 1
+    },
+    {
+      "command": "cargo clippy -p linewise-app -p linewise-bootstrap --features linewise-bootstrap/factory-media,linewise-bootstrap/factory-sqlite,linewise-bootstrap/factory-http,linewise-bootstrap/factory-native-ctc --lib --test recorded_course_batches -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check -- <three scoped files>",
+      "exit_code": 0
+    }
+  ],
+  "first_run": {
+    "passed": 3,
+    "failed": 1,
+    "cause": "New test incorrectly assumed Cancelled clears historical worker owner; production correctly retains owner history",
+    "resolution": "Test now directly counts parallel leaf lifetime and requires zero active leaves at settled cancellation; production state machine unchanged"
+  },
+  "new_coverage": [
+    "Held previous-prefix translation observes next grouping entered, while only first prefix is visible; later ordered full publication",
+    "Unknown next grouping preserves first prefix and next batch owns an independent explicit retry budget; original saved ASR dispatch count remains one",
+    "Cancellation during two held leaves settles only after real exit, with no late append",
+    "Fork retains exact resolved provider and checkpoint Arc objects and parent cancellation token"
+  ],
+  "limitations": [
+    "No external API, GPU model, GUI or package validation in this batch",
+    "Whisper still completes the original recorded ASR before this text-batch pipeline; this does not prove Whisper-chunk production/text overlap",
+    "Existing sentence boundaries and 10-minute cue carry are unchanged"
+  ],
+  "target": "D:/Projects/Linewise-integration-20261020/target",
+  "jobs": 1
+}
