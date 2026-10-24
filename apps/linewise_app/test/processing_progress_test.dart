@@ -89,6 +89,165 @@ void main() {
     ),
   );
 
+  Map<String, dynamic> measured(
+    String stage, {
+    required int completed,
+    int? total,
+    int? percent,
+    String status = 'running',
+    String unit = 'items',
+    String basis = 'received_input',
+  }) => {
+    'stage': stage,
+    'status': status,
+    'completed': completed,
+    'total': total,
+    'percent': percent,
+    'unit': unit,
+    'basis': basis,
+    'batch': {'index': 0, 'total': 8},
+  };
+
+  testWidgets(
+    'each shared stage displays its own measured count and denominator',
+    (tester) async {
+      workspace.processingJobs = [
+        {
+          ..._job(),
+          'stage_progress': [
+            measured(
+              'upload',
+              completed: 1390000,
+              total: 4607000,
+              percent: 30,
+              unit: 'audio_ms',
+              basis: 'whole_source',
+            ),
+            measured('text', completed: 9, total: 10, percent: 90),
+          ],
+        },
+      ];
+      await show(tester);
+      expect(find.text('上传音频 · 30%'), findsOneWidget);
+      expect(find.text('已上传 23:10 / 全课 76:47'), findsOneWidget);
+      expect(find.text('文本处理 · 90%'), findsOneWidget);
+      expect(find.text('已处理 9 / 已收到 10项'), findsOneWidget);
+      expect(find.text('处理中 · 第 1 / 8 批'), findsNWidgets(2));
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byKey(
+                const ValueKey('stage-progress-bar-original-upload-0'),
+              ),
+            )
+            .value,
+        .3,
+      );
+      expect(find.byKey(const ValueKey('job-progress-original')), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'received input percentage may decrease when the shared denominator grows',
+    (tester) async {
+      workspace.processingJobs = [
+        {
+          ..._job(),
+          'stage_progress': [
+            measured('text', completed: 9, total: 10, percent: 90),
+          ],
+        },
+      ];
+      await show(tester);
+      expect(find.text('文本处理 · 90%'), findsOneWidget);
+      workspace.processingJobs = [
+        {
+          ..._job(),
+          'stage_progress': [
+            measured('text', completed: 9, total: 45, percent: 20),
+          ],
+        },
+      ];
+      await show(tester);
+      expect(find.text('文本处理 · 20%'), findsOneWidget);
+      expect(find.text('已处理 9 / 已收到 45项'), findsOneWidget);
+      expect(find.text('按当前已收到的内容计算；收到下一批后比例可能变化。'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('completed upload never becomes a fabricated ASR percentage', (
+    tester,
+  ) async {
+    workspace.processingJobs = [
+      {
+        ..._job(),
+        'stage_progress': [
+          measured(
+            'upload',
+            completed: 9300,
+            total: 9300,
+            percent: 100,
+            status: 'completed',
+            unit: 'audio_ms',
+            basis: 'whole_source',
+          ),
+          measured(
+            'asr',
+            completed: 0,
+            total: 9300,
+            status: 'waiting_for_provider',
+            unit: 'audio_ms',
+            basis: 'whole_source',
+          ),
+        ],
+      },
+    ];
+    await show(tester);
+    expect(find.text('上传音频 · 100%'), findsOneWidget);
+    expect(find.text('语音识别 · 进度待确认'), findsOneWidget);
+    expect(find.text('等待服务返回 · 第 1 / 8 批'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(const ValueKey('stage-progress-bar-original-asr-0')),
+          )
+          .value,
+      isNull,
+    );
+    expect(find.text('语音识别 · 100%'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('stage counts and batch labels wrap at a narrow viewport', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    workspace.processingJobs = [
+      {
+        ..._job(),
+        'stage_progress': [
+          measured(
+            'upload',
+            completed: 1390000,
+            total: 4607000,
+            percent: 30,
+            unit: 'audio_ms',
+            basis: 'whole_source',
+          ),
+          measured('translation', completed: 9, total: 10, percent: 90),
+        ],
+      },
+    ];
+    await show(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('已上传 23:10 / 全课 76:47'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   const activeStages = {
     'asr': '正在语音识别',
     'segment': '正在划句',

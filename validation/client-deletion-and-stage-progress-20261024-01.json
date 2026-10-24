@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-24",
+  "status": "client_deletion_and_measured_progress_component_tests_passed_shared_runtime_projection_pending",
+  "changes": [
+    "Fresh successful non-replayed removal immediately clears library/reviews/old current detail and notifies before any local cleanup await; old replay still checks for reimport",
+    "Fence library/review/outbox reads started before a successful course deletion so a late snapshot cannot restore deleted rows",
+    "Render Rust stage_progress counters, supplied percentages, audio time, batch and input-denominator labels without estimating provider progress"
+  ],
+  "files": [
+    "apps/linewise_app/lib/src/workspace/controller.dart",
+    "apps/linewise_app/lib/src/workspace/processing_jobs.dart",
+    "apps/linewise_app/lib/src/workspace/stage_progress_view.dart",
+    "apps/linewise_app/test/course_deletion_test.dart",
+    "apps/linewise_app/test/processing_progress_test.dart"
+  ],
+  "checks": [
+    {
+      "command": "flutter test --no-pub test/course_deletion_test.dart test/course_library_test.dart test/processing_progress_test.dart",
+      "passed": 58,
+      "exit": 0
+    },
+    {
+      "command": "dart analyze --fatal-infos lib/src/workspace/controller.dart lib/src/workspace/processing_jobs.dart lib/src/workspace/stage_progress_view.dart test/course_deletion_test.dart test/processing_progress_test.dart",
+      "issues": 0,
+      "exit": 0
+    }
+  ],
+  "tests_total": 58,
+  "regressions": [
+    "old library response after deletion cannot restore course or reviews",
+    "actual controller removal disappears from rendered CourseLibrary without manual refresh",
+    "upload time shows 23:10 / full 76:47 from supplied audio_ms",
+    "received-input percentage can change from 90 to 20 when denominator grows",
+    "completed upload never means ASR complete",
+    "320px progress count and batch display has no overflow",
+    "fresh deletion notifies list listeners while receipt cleanup is held and before the post-delete library query"
+  ],
+  "historical_test_issue": "The first two newly added real-file widget attempts were interrupted while waiting in a fake async clock. The test was corrected to tester.runAsync and the full targeted suite then passed. This was not a product SDK or provider failure. The later held-cleanup widget attempt also waited on fake-zone disk IO and was replaced by a bounded real-async controller listener regression; this confirms notify-before-cleanup, alongside the retained rendered-widget removal test.",
+  "static_check_initial": "One use_null_aware_elements info was corrected; final fatal-infos analysis has no issues.",
+  "wire": {
+    "batch_index": "wire zero-based; displayed one-based",
+    "no_stage_progress": "existing stage-only fallback",
+    "array": "job.stage_progress",
+    "percent": "provided by shared Rust; Dart only scales for visual bar",
+    "unknown_provider_progress": "indeterminate, no fabricated percent"
+  },
+  "limitations": [
+    "Shared durable progress producer and queue projection are separate concurrent work, not proven by these UI fixture tests",
+    "No package build or installed desktop/device acceptance in this client batch",
+    "No third-party request, local inference, user data modification or schema change by this subagent"
+  ]
+}

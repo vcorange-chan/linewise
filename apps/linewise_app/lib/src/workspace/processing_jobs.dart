@@ -7,6 +7,7 @@ import 'controller.dart';
 import 'alignment_review.dart';
 import 'media_configuration_failure.dart';
 import 'ui.dart';
+import 'stage_progress_view.dart';
 
 /// Presentation labels only. Actual per-job stage is persisted by Rust.
 const processingStageNames = {
@@ -81,6 +82,9 @@ class _JobProgress extends StatelessWidget {
       'needs_manual' => '处理未完成 · $stage',
       _ => '进度待确认',
     };
+    final measured = (job['stage_progress'] as List? ?? const [])
+        .whereType<Map>()
+        .toList();
     final running = const [
       'active',
       'restoring',
@@ -97,7 +101,7 @@ class _JobProgress extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
-        if (running) ...[
+        if (running && measured.isEmpty) ...[
           const SizedBox(height: 8),
           LinearProgressIndicator(
             key: ValueKey('job-progress-${job['request_id']}'),
@@ -105,6 +109,11 @@ class _JobProgress extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
+        for (final progress in measured)
+          StageProgressView(
+            jobId: job['request_id'] as String,
+            value: progress,
+          ),
       ],
     );
   }

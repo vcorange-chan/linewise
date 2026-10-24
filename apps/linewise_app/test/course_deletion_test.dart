@@ -36,6 +36,8 @@ class _Api implements WorkspaceApi {
   int retainedUnownedFiles = 0;
   bool dirtyPause = false;
   Completer<void>? playbackSave;
+  Completer<List<Map<String, dynamic>>>? nextLibraryRead;
+  final libraryReadStarted = Completer<void>();
   final playbackSaveStarted = Completer<void>();
   List<String> retired = [_source];
   final reviews = <Map<String, dynamic>>[
@@ -86,6 +88,11 @@ class _Api implements WorkspaceApi {
           'progress_dirty': dirtyPause,
         };
       case 'library':
+        if (nextLibraryRead case final held?) {
+          nextLibraryRead = null;
+          libraryReadStarted.complete();
+          return held.future;
+        }
         if (failLibrary) throw StateError('controlled refresh IO failure');
         return List.of(library);
       case 'learning_settings':
@@ -210,6 +217,116 @@ Future<void> _withFixture(
 }
 
 void main() {
+  test('a library response admitted before deletion cannot restore the removed row', () async {
+    await _withFixture((fixture) async {
+      final stale = List<Map<String, dynamic>>.of(fixture.api.library);
+      final held = Completer<List<Map<String, dynamic>>>();
+      fixture.api.nextLibraryRead = held;
+      final refresh = fixture.controller.refresh();
+      await fixture.api.libraryReadStarted.future;
+      await fixture.controller.removeCourse('target');
+      expect(fixture.controller.library.single['material_id'], 'other');
+      held.complete(stale);
+      await refresh;
+      expect(fixture.controller.library.single['material_id'], 'other');
+      expect(fixture.controller.course, isNull);
+      expect(
+        fixture.controller.reviews.every(
+          (entry) => entry['material_id'] != 'target',
+        ),
+        true,
+      );
+    });
+  });
+  testWidgets(
+    'committed removal disappears from the rendered library without a manual refresh',
+    (tester) async {
+      await tester.runAsync(() async {
+        await _withFixture((fixture) async {
+          fixture.api.library = [Map.of(_course)];
+          fixture.controller.library = List.of(fixture.api.library);
+          final nav = ShellNav();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: WorkspaceScope(
+                  notifier: fixture.controller,
+                  child: CourseLibrary(nav: nav),
+                ),
+              ),
+            ),
+          );
+          expect(find.byKey(const ValueKey('course-target')), findsOneWidget);
+          await fixture.controller.removeCourse('target');
+          await tester.pump();
+          expect(find.byKey(const ValueKey('course-target')), findsNothing);
+          expect(find.text('还没有课程，先选择素材并点击“确认并开始制课”。'), findsOneWidget);
+          await tester.pumpWidget(const SizedBox());
+          nav.dispose();
+        });
+      });
+    },
+  );
+  test('fresh successful deletion notifies the list before local receipt cleanup returns', () async {
+    final cleanupStarted = Completer<void>();
+    final releaseCleanup = Completer<void>();
+    await _withFixture(
+      (fixture) async {
+        fixture.api.library = [Map.of(_course)];
+        fixture.controller.library = List.of(fixture.api.library);
+        fixture.controller.reviewSummary = {
+          'entries': List.of(fixture.api.reviews),
+        };
+        var observedRemovedRow = false;
+        fixture.controller.addListener(() {
+          if (fixture.controller.library.isEmpty &&
+              fixture.controller.course == null) {
+            observedRemovedRow = true;
+          }
+        });
+        var finished = false;
+        final removal = fixture.controller
+            .removeCourse('target')
+            .then((_) => finished = true);
+        try {
+          await cleanupStarted.future.timeout(const Duration(seconds: 5));
+          expect(finished, false);
+          expect(fixture.controller.busy, true);
+          expect(fixture.controller.library, isEmpty);
+          expect(fixture.controller.course, isNull);
+          expect(fixture.controller.playback, isNull);
+          expect(fixture.controller.score, isNull);
+          expect(fixture.controller.reviews.single['material_id'], 'other');
+          expect(
+            (fixture.controller.reviewSummary['entries'] as List)
+                .single['material_id'],
+            'other',
+          );
+          expect(
+            observedRemovedRow,
+            true,
+            reason:
+                'Mounted list listeners are notified before cleanup completes',
+          );
+          expect(
+            fixture.api.calls,
+            isNot(contains('library')),
+            reason: 'Visible removal precedes the post-delete library query',
+          );
+        } finally {
+          releaseCleanup.complete();
+          await removal.timeout(const Duration(seconds: 5));
+        }
+      },
+      deleteIntent: (file) async {
+        if (file.path.endsWith('$_removal.json')) {
+          cleanupStarted.complete();
+          await releaseCleanup.future;
+        }
+        await file.delete();
+      },
+    );
+  });
   test(
     'an older device reply cannot recreate a bookmark after course removal',
     () async {

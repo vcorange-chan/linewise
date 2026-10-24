@@ -142,6 +142,7 @@ class WorkspaceController extends ChangeNotifier {
   bool _serviceConfigurationLoading = false;
   static const _configurationLoadingNotice = '服务设置正在恢复，处理进度和停止操作仍可使用。';
   int _playbackEpoch = 0;
+  int _libraryEpoch = 0;
 
   List<Map<String, dynamic>> get sentences =>
       (course?['sentences'] as List? ?? []).cast<Map<String, dynamic>>();
@@ -903,6 +904,22 @@ class WorkspaceController extends ChangeNotifier {
         (value['retired_request_ids'] as List).any((id) => id is! String)) {
       throw const FormatException('Invalid course removal receipt');
     }
+    // Reads admitted before the committed deletion cannot restore its old
+    // course/review projection while receipt and file cleanup are still pending.
+    _libraryEpoch++;
+    if (fresh && previous == null && value['replayed'] != true) {
+      // A fresh shared success is enough to retire the visible projection.
+      // Receipt/file cleanup must not keep a deleted course on screen. Replayed
+      // old removals still need the current-library reimport check below.
+      _removeCourseListProjection(id);
+      _unsavedProgress.remove(id);
+      if (materialId == id && identical(course, current)) {
+        course = null;
+        playback = null;
+        score = null;
+      }
+      _notify();
+    }
     var cleanupPending =
         (value['cleanup_pending'] as int? ?? 0) > 0 ||
         value['cleanup_notice'] != null;
@@ -952,7 +969,7 @@ class WorkspaceController extends ChangeNotifier {
             previous == null &&
             value['replayed'] != true);
     if (removeProjection) {
-      library = library.where((item) => item['material_id'] != id).toList();
+      _removeCourseListProjection(id);
       _unsavedProgress.remove(id);
       // Some local intents never reached Rust and cannot appear in its retired
       // UUID list. Clear exact course-bound intents only after confirming that
@@ -991,15 +1008,6 @@ class WorkspaceController extends ChangeNotifier {
           cleanupPending = true;
         }
       }
-      reviews = reviews.where((entry) => entry['material_id'] != id).toList();
-      if (reviewSummary['entries'] case final List entries) {
-        reviewSummary = {
-          ...reviewSummary,
-          'entries': entries
-              .where((entry) => entry is! Map || entry['material_id'] != id)
-              .toList(),
-        };
-      }
     }
     try {
       await refresh();
@@ -1018,6 +1026,19 @@ class WorkspaceController extends ChangeNotifier {
     }
     _notify();
     return value;
+  }
+
+  void _removeCourseListProjection(String id) {
+    library = library.where((item) => item['material_id'] != id).toList();
+    reviews = reviews.where((entry) => entry['material_id'] != id).toList();
+    if (reviewSummary['entries'] case final List entries) {
+      reviewSummary = {
+        ...reviewSummary,
+        'entries': entries
+            .where((entry) => entry is! Map || entry['material_id'] != id)
+            .toList(),
+      };
+    }
   }
 
   void _applyCourseName(String id, String displayName) {
@@ -1066,6 +1087,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> _refresh() async {
+    final epoch = _libraryEpoch;
     try {
       final learning =
           await _query({'learning_settings': <String, dynamic>{}}) as Map;
@@ -1075,9 +1097,10 @@ class WorkspaceController extends ChangeNotifier {
       _notify();
       rethrow;
     }
-    library = (await _query({'library': <String, dynamic>{}}) as List)
+    final nextLibrary = (await _query({'library': <String, dynamic>{}}) as List)
         .cast<Map<String, dynamic>>();
-    reviewSummary = Map<String, dynamic>.from(
+    if (_disposed || epoch != _libraryEpoch) return;
+    final nextReviewSummary = Map<String, dynamic>.from(
       await _query({
         'review_queue_summary': {
           'now_ms': DateTime.now().millisecondsSinceEpoch,
@@ -1085,9 +1108,15 @@ class WorkspaceController extends ChangeNotifier {
         },
       }) as Map,
     );
-    reviews = (reviewSummary['entries'] as List).cast<Map<String, dynamic>>();
-    pending = await outbox.pending();
-    completedWrites = await outbox.completed();
+    final nextPending = await outbox.pending();
+    final nextCompleted = await outbox.completed();
+    if (_disposed || epoch != _libraryEpoch) return;
+    library = nextLibrary;
+    reviewSummary = nextReviewSummary;
+    reviews = (nextReviewSummary['entries'] as List)
+        .cast<Map<String, dynamic>>();
+    pending = nextPending;
+    completedWrites = nextCompleted;
     _notify();
   }
 

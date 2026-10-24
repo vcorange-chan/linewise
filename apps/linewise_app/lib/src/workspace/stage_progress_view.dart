@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+
+/// Renders the shared engine's measured progress. Counts, percentage and stage
+/// completion are supplied by Rust; display never infers a business milestone.
+class StageProgressView extends StatelessWidget {
+  const StageProgressView({
+    super.key,
+    required this.jobId,
+    required this.value,
+  });
+  final String jobId;
+  final Map value;
+
+  static const _names = {
+    'prepare': '准备音频',
+    'upload': '上传音频',
+    'asr': '语音识别',
+    'text': '文本处理',
+    'cleanup': '清洗文稿',
+    'verification': '独立核对',
+    'translation': '翻译',
+    'media': '准备学习音频',
+    'publish': '保存课程',
+  };
+  static const _statuses = {
+    'waiting': '等待开始',
+    'running': '处理中',
+    'waiting_for_provider': '等待服务返回',
+    'completed': '已完成',
+    'stopped': '已停止',
+    'failed': '未完成',
+  };
+
+  String _audioTime(num milliseconds) {
+    final seconds = milliseconds.toInt() ~/ 1000;
+    return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stage = value['stage'];
+    final title = _names[stage] ?? '处理阶段';
+    final status = value['status'];
+    final percent = switch (value['percent']) {
+      final num n when n.isFinite && n >= 0 && n <= 100 => n,
+      _ => null,
+    };
+    final completed = switch (value['completed']) {
+      final num n when n.isFinite && n >= 0 => n,
+      _ => null,
+    };
+    final total = switch (value['total']) {
+      final num n when n.isFinite && n > 0 => n,
+      _ => null,
+    };
+    final basis = value['basis'];
+    final String counts;
+    if (value['unit'] == 'audio_ms' && completed != null) {
+      final action = stage == 'upload' ? '已上传' : '已处理';
+      counts =
+          '$action ${_audioTime(completed)} / '
+          '${basis == 'whole_source' ? '全课 ' : '已收到 '}'
+          '${total == null ? '时长待确认' : _audioTime(total)}';
+    } else {
+      final unit = switch (value['unit']) {
+        'items' => '项',
+        'batches' => '批',
+        'bytes' => '字节',
+        _ => '',
+      };
+      counts =
+          '已处理 ${completed?.toInt() ?? '待确认'} / '
+          '${basis == 'received_input' ? '已收到 ' : '总计 '}'
+          '${total?.toInt() ?? '待确认'}$unit';
+    }
+    final batch = value['batch'];
+    final batchIndex = batch is Map ? batch['index'] : null;
+    final batchTotal = batch is Map ? batch['total'] : null;
+    final batchLabel = batchIndex is int && batchIndex >= 0
+        ? '第 ${batchIndex + 1}${batchTotal is int && batchTotal > 0 ? ' / $batchTotal' : ''} 批'
+        : null;
+    final running = status == 'running' || status == 'waiting_for_provider';
+    final identity = '$jobId-$stage-${batchIndex ?? 'all'}';
+    return Padding(
+      key: ValueKey('stage-progress-row-$identity'),
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$title · ${percent == null ? '进度待确认' : '${percent.toInt()}%'}',
+            key: ValueKey('stage-progress-label-$identity'),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          if (running || percent != null) ...[
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              key: ValueKey('stage-progress-bar-$identity'),
+              value: percent == null ? null : percent / 100,
+              semanticsLabel: title,
+              semanticsValue: percent == null ? '进度待确认' : '${percent.toInt()}%',
+            ),
+            const SizedBox(height: 6),
+          ],
+          Text(counts),
+          Text([_statuses[status] ?? '状态待确认', ?batchLabel].join(' · ')),
+          if (basis == 'received_input')
+            const Text('按当前已收到的内容计算；收到下一批后比例可能变化。'),
+        ],
+      ),
+    );
+  }
+}
