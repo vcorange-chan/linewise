@@ -982,7 +982,7 @@ fn joint_primary_queue_batches_reuse_asr_overlap_and_do_not_repeat_individual_te
     let payload: serde_json::Value = serde_json::from_slice(&job.command.payload).unwrap();
     assert_eq!(
         payload["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
-        "cue_groups_and_text_v2"
+        "cue_groups_and_text_v3"
     );
     text_release.send(()).unwrap();
     let id = published(&handle, &job.command.request_id);

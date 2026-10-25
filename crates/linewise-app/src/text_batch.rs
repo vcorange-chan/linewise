@@ -35,6 +35,16 @@ struct Proposal {
     script: Option<EditScript>,
     translation: Option<String>,
     failure: Option<String>,
+    auxiliary_issue: AuxiliaryIssue,
+}
+#[derive(Default)]
+struct AuxiliaryIssue {
+    edit_error: Option<String>,
+    translation_error: Option<String>,
+}
+struct JointResponse {
+    response: TranscriptBatchResponse,
+    auxiliary_issues: Vec<AuxiliaryIssue>,
 }
 struct Grouped {
     grouping: crate::grouping::CueGrouping,
@@ -242,6 +252,60 @@ fn original_analyses(
         .collect()
 }
 impl App {
+    async fn recorded_joint_response(
+        &self,
+        request: serde_json::Value,
+        spec: &CoursePreparationSpec,
+        source: &[linewise_core::SubtitleCue],
+        fixed: bool,
+    ) -> Result<JointResponse, AppError> {
+        if spec.text_batch_recipe != Some(BatchTextRecipe::CueGroupsAndTextV3) {
+            let response: TranscriptBatchResponse = self.recorded(request).await?;
+            return Ok(JointResponse {
+                auxiliary_issues: (0..response.groups.len())
+                    .map(|_| AuxiliaryIssue::default())
+                    .collect(),
+                response,
+            });
+        }
+        let response: TranscriptBatchResponseV3 = self.recorded(request).await?;
+        validate_grouped_response_v3(source, &response).map_err(|reason| {
+            AppError::ResponseFormat(format!("batch grouping coverage: {reason}"))
+        })?;
+        if fixed
+            && (response.groups.len() != source.len()
+                || response
+                    .groups
+                    .iter()
+                    .enumerate()
+                    .any(|(index, group)| group.cue_indices != vec![index]))
+        {
+            return Err(AppError::ResponseFormat(
+                "batch fixed sentence ownership changed".into(),
+            ));
+        }
+        let mut groups = Vec::with_capacity(response.groups.len());
+        let mut auxiliary_issues = Vec::with_capacity(response.groups.len());
+        for group in response.groups {
+            let decoded = group.decode_auxiliary();
+            auxiliary_issues.push(AuxiliaryIssue {
+                edit_error: decoded.edit_error,
+                translation_error: decoded.translation_error,
+            });
+            groups.push(ProcessedCueGroup {
+                cue_indices: group.cue_indices,
+                script: decoded.script,
+                translation: decoded.translation,
+            });
+        }
+        Ok(JointResponse {
+            response: TranscriptBatchResponse {
+                schema_version: response.schema_version,
+                groups,
+            },
+            auxiliary_issues,
+        })
+    }
     pub async fn prepare_transcript_batch(
         &mut self,
         input: TranscriptBatchInput<'_>,
@@ -267,7 +331,10 @@ impl App {
         }
         let linear = linewise_core::linearize(&derived)
             .map_err(|_| AppError::Invalid("batch text source timeline invalid".into()))?;
-        let semantic_v2 = input.spec.text_batch_recipe == Some(BatchTextRecipe::CueGroupsAndTextV2);
+        let semantic_v2 = matches!(
+            input.spec.text_batch_recipe,
+            Some(BatchTextRecipe::CueGroupsAndTextV2 | BatchTextRecipe::CueGroupsAndTextV3)
+        );
         let (linear, coarse_atoms) = if semantic_v2 && linear.lang.split('-').next() == Some("en") {
             crate::offline_audio::english_semantic_atoms(&linear)?
         } else {
@@ -420,6 +487,17 @@ impl App {
                 if let Some(reason) = &proposal.failure {
                     notice(&mut work[index], reason);
                     continue;
+                }
+                if let Some(reason) = &proposal.auxiliary_issue.edit_error {
+                    notice(
+                        &mut work[index],
+                        &format!("本句联合清洗候选未采用：{reason}；保留原文，关联译文未采用"),
+                    );
+                    translate[index] = !input.spec.target_language.is_empty();
+                    continue;
+                }
+                if let Some(reason) = &proposal.auxiliary_issue.translation_error {
+                    notice(&mut work[index], &format!("本句联合译文未采用：{reason}"));
                 }
                 match apply_joint(
                     &expected.material.raw.lang,

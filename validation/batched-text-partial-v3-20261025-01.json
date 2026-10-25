@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "feature": "CueGroupsAndTextV3 optional per-group field isolation",
+  "status": "25 targeted tests and specified App/Bootstrap strict checks passed; no actual service requests",
+  "scope": [
+    "V3 first deserializes the response structure with raw optional fields and validates schema plus complete ordered source ownership. Only then are per-group edit/translation fields decoded.",
+    "V1/V2 use their original typed response decoder and retain their recipe identities. New omitted-recipe admissions freeze V3; historical explicit V1/V2 and old None are not upgraded.",
+    "V3 semantic source atoms and final group preservation reuse V2. No sentence-length split, timestamp interpolation, new queue or automatic unknown resend was added."
+  ],
+  "field_policy": {
+    "canonical_edit": "edit_script",
+    "legacy_alias": "script is accepted when it is the only edit field; both names present, including null, reject the group edit and its associated MT",
+    "invalid_edit": "String, unknown operation, wrong schema or invalid source span does not invalidate verified grouping. Reject that edit explicitly, keep original/current body, do not mark new cleanup successful, drop associated MT and run existing bounded translation only for affected body.",
+    "invalid_translation": "Keep independently valid edit and request bounded MT for the exact selected body.",
+    "invalid_structure": "Malformed JSON/schema/order/coverage still rejects the entire affected window and keeps original coarse input.",
+    "unknown_result": "Existing journals prevent primary or supplemental unknown results from automatic resend.",
+    "raw_precision": "Shared Core DTO keeps RawValue so duplicate inner edit keys remain visible to the strict EditScript deserializer; no string-to-edit conversion or last-wins repair."
+  },
+  "tests": [
+    {
+      "command": "cargo test -p linewise-app --test batched_text_partial_v3",
+      "passed": 5,
+      "new": true
+    },
+    {
+      "command": "cargo test -p linewise-app --test batched_text_pipeline",
+      "passed": 8
+    },
+    {
+      "command": "cargo test -p linewise-app --test batched_text_sentence_v2",
+      "passed": 5,
+      "ignored_development_export": 1
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test audio_preparation_admission batch_text_",
+      "passed": 4
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test course_batch_pipeline joint_primary_",
+      "passed": 1
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test preparation_review_adoption joint_explicit_",
+      "passed": 2
+    },
+    {
+      "command": "cargo clippy -p linewise-app --lib --test batched_text_partial_v3 -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib --test audio_preparation_admission --test course_batch_pipeline --test preparation_review_adoption -- -D warnings",
+      "exit_code": 0
+    }
+  ],
+  "unique_tests_passed": 25,
+  "new_test_functions": 5,
+  "existing_test_functions": 20,
+  "fault_scenarios": [
+    "edit string",
+    "unknown edit operation",
+    "out-of-bounds source span",
+    "both edit aliases present and null",
+    "invalid translation type with legal evidenced filler edit",
+    "valid legacy edit alias",
+    "invalid cue coverage",
+    "malformed JSON",
+    "unknown primary response",
+    "unknown supplemental MT"
+  ],
+  "established": [
+    "A bad edit in the first group preserves both verified sentence groups, repairs only the first original MT and uses the second valid group normally.",
+    "Invalid MT retains a legal evidenced filler deletion and translates the exact resulting clean body.",
+    "Existing-course fixed groups preserve original sentence IDs and use the same field-isolation path.",
+    "A supplemental unknown leaves the other translated sentence usable; reopening repeats neither request.",
+    "Public queued cloud ASR/text overlap and cold zero-request replay pass under new default V3; audio and text-only explicit Prepare work without a reviewer."
+  ],
+  "limits": [
+    "The Core/provider V3 contract and parser-specific tests are recorded in the separate provider receipt.",
+    "Synthetic provider results establish client execution behavior, not model quality, acoustic listening, packaged runtime or real supplier latency.",
+    "The actual V2 fast response and thinking comparison were produced by the root agent; this batch makes no new HTTP, ASR or CTC request and does not edit a real workspace.",
+    "Private input/output and credentials were not committed."
+  ]
+}

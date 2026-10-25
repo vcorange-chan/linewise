@@ -100,6 +100,7 @@ fn hold_original(
         script: None,
         translation: None,
         failure: Some(reason.into()),
+        auxiliary_issue: AuxiliaryIssue::default(),
     });
     Ok(())
 }
@@ -233,7 +234,9 @@ impl App {
             let task = content_hash(
                 format!("{}:{}", self.provider.identity(), content_hash(&bytes)).as_bytes(),
             );
-            let response: Result<TranscriptBatchResponse, AppError> = self.recorded(request).await;
+            let response = self
+                .recorded_joint_response(request, spec, &source.cues[start..end], false)
+                .await;
             self.check_cancelled()?;
             let response = match response {
                 Ok(reply) => reply,
@@ -246,6 +249,8 @@ impl App {
                     continue;
                 }
             };
+            let auxiliary_issues = response.auxiliary_issues;
+            let response = response.response;
             let sentences = match validate_grouped_response(&source.cues[start..end], &response) {
                 Ok(sentences) => sentences,
                 Err(reason) => {
@@ -266,13 +271,14 @@ impl App {
                 .groups
                 .into_iter()
                 .zip(sentences)
+                .zip(auxiliary_issues)
                 .collect::<Vec<_>>();
             let retained_tail = if end < source.cues.len() {
                 rows.pop()
             } else {
                 None
             };
-            for (group, mut sentence) in rows {
+            for ((group, mut sentence), auxiliary_issue) in rows {
                 let global = group
                     .cue_indices
                     .iter()
@@ -292,10 +298,11 @@ impl App {
                     translation: if incomplete { None } else { group.translation },
                     failure: incomplete
                         .then(|| "原文末尾话语尚未完整，保留原文粗范围，未冒充整句".into()),
+                    auxiliary_issue,
                 };
                 // Persist successful MT cache immediately after its raw response,
                 // before the next model window; provisional tail has no adoption.
-                if proposal.failure.is_none() {
+                if proposal.failure.is_none() && proposal.auxiliary_issue.edit_error.is_none() {
                     let blank = SentenceAnalysis {
                         sentence_id: String::new(),
                         script: None,
@@ -332,7 +339,7 @@ impl App {
                 result.grouping.groups.push(global);
                 result.proposals.push(proposal);
             }
-            if let Some((group, _)) = retained_tail {
+            if let Some(((group, _), _)) = retained_tail {
                 let next = start + group.cue_indices[0];
                 carries = if next == start && pending_end > start {
                     carries + 1
@@ -458,7 +465,24 @@ impl App {
                 start = end;
                 continue;
             }
-            let response: Result<TranscriptBatchResponse, AppError> = self.recorded(request).await;
+            let source = part
+                .iter()
+                .enumerate()
+                .map(|(index, &i)| {
+                    let sentence = &expected.material.sentences[i];
+                    linewise_core::SubtitleCue {
+                        id: index as u64,
+                        start_ms: sentence.start_ms,
+                        end_ms: sentence.end_ms,
+                        end_estimated: false,
+                        text: sentence.raw_text.clone(),
+                        words: sentence.words.clone(),
+                    }
+                })
+                .collect::<Vec<_>>();
+            let response = self
+                .recorded_joint_response(request, spec, &source, true)
+                .await;
             self.check_cancelled()?;
             let response = match response {
                 Ok(v) => v,
@@ -471,6 +495,8 @@ impl App {
                     continue;
                 }
             };
+            let auxiliary_issues = response.auxiliary_issues;
+            let response = response.response;
             let fixed = response.schema_version == 1
                 && response.groups.len() == part.len()
                 && response
@@ -488,7 +514,21 @@ impl App {
                 start = end;
                 continue;
             }
-            for (&i, group) in part.iter().zip(response.groups) {
+            for ((&i, group), auxiliary_issue) in
+                part.iter().zip(response.groups).zip(auxiliary_issues)
+            {
+                if let Some(reason) = auxiliary_issue.edit_error {
+                    notice(
+                        &mut work[i],
+                        &format!("本句联合清洗候选未采用：{reason}；保留当前正文，关联译文未采用"),
+                    );
+                    rewrite[i] = false;
+                    translate[i] = !spec.target_language.is_empty();
+                    continue;
+                }
+                if let Some(reason) = auxiliary_issue.translation_error {
+                    notice(&mut work[i], &format!("本句联合译文未采用：{reason}"));
+                }
                 match apply_joint(
                     &expected.material.raw.lang,
                     &expected.material.sentences[i],
