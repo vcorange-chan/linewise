@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../shell/nav_model.dart';
 import '../workspace/platform.dart';
 import '../workspace/review_flags.dart';
+import '../workspace/sentence_boundary_review.dart';
 import '../workspace/ui.dart';
 import '../theme.dart';
 
@@ -223,6 +224,32 @@ class _ReviewPageState extends State<ReviewPage> {
               spacing: 8,
               runSpacing: 8,
               children: [
+                OutlinedButton.icon(
+                  key: ValueKey('adjust-boundary-${sentence['sentence_id']}'),
+                  onPressed:
+                      !available || workspace.readingOnly || workspace.closing
+                      ? null
+                      : () => showDialog<bool>(
+                          context: context,
+                          barrierDismissible: false,
+                          builder: (_) => SentenceBoundaryReviewDialog(
+                            load: () => workspace.readSentenceBoundary(
+                              material!,
+                              sentence['sentence_id'] as String,
+                            ),
+                            adjust: workspace.adjustSentenceBoundary,
+                            listen: workspace.listenSentenceBoundary,
+                            save: workspace.saveSentenceBoundary,
+                            closePreview: workspace.closeAlignmentAudition,
+                            isCurrent: () =>
+                                workspace.ready &&
+                                !workspace.closing &&
+                                workspace.materialId == material,
+                          ),
+                        ),
+                  icon: const Icon(Icons.tune),
+                  label: const Text('调整句首／句尾'),
+                ),
                 OutlinedButton(
                   key: ValueKey('restore-${sentence['sentence_id']}'),
                   onPressed: !available

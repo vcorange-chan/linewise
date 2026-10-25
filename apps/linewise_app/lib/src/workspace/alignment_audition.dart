@@ -20,9 +20,11 @@ class AlignmentAudition extends ChangeNotifier {
     required this.pauseMain,
     required this.isCurrent,
     required this.createDevice,
+    this.initialCommand,
   });
 
   final Map<String, dynamic> binding;
+  final Map<String, dynamic>? initialCommand;
   final Future<dynamic> Function(Map<String, dynamic>) query;
   final Future<void> Function() pauseMain;
   final bool Function() isCurrent;
@@ -71,12 +73,15 @@ class AlignmentAudition extends ChangeNotifier {
       await pauseMain();
       if (!_current(revision)) return;
       final result = Map<String, dynamic>.from(
-        await query({
-          'queue_alignment_audition_open': {
-            'binding': binding,
-            'sentence_index': sentenceIndex,
-          },
-        }) as Map,
+        await query(
+          initialCommand ??
+              {
+                'queue_alignment_audition_open': {
+                  'binding': binding,
+                  'sentence_index': sentenceIndex,
+                },
+              },
+        ) as Map,
       );
       final initial = Map<String, dynamic>.from(result['view'] as Map);
       _id = initial['material_id'] as String;

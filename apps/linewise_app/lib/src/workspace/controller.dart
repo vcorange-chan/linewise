@@ -944,8 +944,9 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<AlignmentAudition> openAlignmentAudition(
     Map<String, dynamic> binding,
-    int sentenceIndex,
-  ) async {
+    int sentenceIndex, {
+    Map<String, dynamic>? initialCommand,
+  }) async {
     if (!ready || _disposed || closing) throw const WorkspaceClosing();
     final factory = createAuditionDevice;
     if (factory == null) throw StateError('Audition device unavailable');
@@ -964,6 +965,7 @@ class WorkspaceController extends ChangeNotifier {
       binding: Map<String, dynamic>.unmodifiable(binding),
       query: _query,
       createDevice: factory,
+      initialCommand: initialCommand,
       isCurrent: () =>
           !_disposed &&
           !closing &&
@@ -1000,6 +1002,80 @@ class WorkspaceController extends ChangeNotifier {
     if (epoch != _auditionEpoch || owner.closed) return owner;
     await owner.open(sentenceIndex);
     return owner;
+  }
+
+  /// Manual boundary drafts are computed and validated by shared Rust only.
+  Future<Map<String, dynamic>> readSentenceBoundary(
+    String material,
+    String sentence,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    return Map<String, dynamic>.from(
+      await _query({
+        'sentence_boundary_draft': {
+          'material_id': material,
+          'sentence_id': sentence,
+        },
+      }) as Map,
+    );
+  }
+
+  Future<Map<String, dynamic>> adjustSentenceBoundary(
+    Map<String, dynamic> draft,
+    String edge,
+    String direction,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    await closeAlignmentAudition();
+    return Map<String, dynamic>.from(
+      await _query({
+        'sentence_boundary_adjust': {
+          'draft': draft,
+          'edge': edge,
+          'direction': direction,
+        },
+      }) as Map,
+    );
+  }
+
+  Future<AlignmentAudition> listenSentenceBoundary(
+    Map<String, dynamic> draft,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    await closeAlignmentAudition();
+    final owner = await openAlignmentAudition(
+      draft,
+      0,
+      initialCommand: {
+        'sentence_boundary_preview': {'draft': draft},
+      },
+    );
+    if (!owner.closed) await owner.intent({'play': <String, dynamic>{}});
+    return owner;
+  }
+
+  Future<void> saveSentenceBoundary(Map<String, dynamic> draft) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    await closeAlignmentAudition();
+    final material = draft['material_id'] as String;
+    final result = Map<String, dynamic>.from(
+      await _write('sentence_boundary_save', {
+        'material_id': material,
+        'draft': draft,
+      }) as Map,
+    );
+    if (result['material_id'] != material || result['course'] is! Map) {
+      throw const FormatException('Invalid sentence boundary save receipt');
+    }
+    if (_disposed || closing || materialId != material) return;
+    course = Map<String, dynamic>.from(result['course'] as Map);
+    notice = '句界已保存。';
+    try {
+      await playbackIntent({'snapshot': <String, dynamic>{}});
+    } catch (_) {
+      notice = '句界已保存，播放状态暂时无法刷新；可稍后重新打开课程。';
+    }
+    _notify();
   }
 
   Future<void> closeAlignmentAudition() {

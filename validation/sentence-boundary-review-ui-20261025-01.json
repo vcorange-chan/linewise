@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "feature": "manual_sentence_boundary_review_ui",
+  "date": "2026-10-25",
+  "status": "controlled_ui_checks_passed",
+  "scope": [
+    "Shared Windows/Android review dialog with Rust-computed start/end ±300ms",
+    "Preview reuses existing alignment audition transport; initial paused state is respected",
+    "Save uses durable outbox request UUID and does not open course or reset learning input"
+  ],
+  "tests": {
+    "command": "flutter test --no-pub test/sentence_boundary_review_test.dart test/alignment_audition_test.dart test/review_confirmation_test.dart",
+    "new_boundary_ui": 6,
+    "existing_audition": 13,
+    "existing_review_confirmation": 3,
+    "total": 22,
+    "exit_code": 0
+  },
+  "analysis": {
+    "command": "flutter analyze --no-pub",
+    "exit_code": 0,
+    "result": "No issues found",
+    "initial_style_findings": "Two informational style findings corrected; final finally block braces only, no behavioral change"
+  },
+  "covered": [
+    "390x760 dialog layout and current Rust-returned bounds",
+    "Opaque draft forwarding; no Dart range calculation",
+    "Rust adjustment flags gate buttons",
+    "Preview playing state follows transport acknowledgement",
+    "Late preview is closed after cancel",
+    "Failed save retains draft and supports retry",
+    "Windows/Android save UUID/time mapping bypasses model runtime",
+    "Review action loads the dialog lazily"
+  ],
+  "not_claimed": [
+    "Rust boundary/CAS/storage checks are owned by backend receipt",
+    "No packaged runtime or real-device/manual audio acceptance performed in this batch",
+    "Existing fixed GUI binary has not been updated with this dialog"
+  ],
+  "files": [
+    "apps/linewise_app/lib/src/workspace/sentence_boundary_review.dart",
+    "apps/linewise_app/lib/src/workspace/alignment_audition.dart",
+    "apps/linewise_app/lib/src/workspace/controller.dart",
+    "apps/linewise_app/lib/src/workspace/platform.dart",
+    "apps/linewise_app/lib/src/pages/review_page.dart",
+    "apps/linewise_app/test/sentence_boundary_review_test.dart"
+  ]
+}
