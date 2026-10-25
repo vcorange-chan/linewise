@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "scope": "Android test-only CompleteWords component gate preparation, not device acceptance",
+  "head_when_prepared": "39973ac324345263df18b0c0eedbf0bffe88789b",
+  "changes": [
+    "crates/linewise-ffi/examples/export_android_complete_words_probe.rs",
+    "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/LocalCtcCompleteWordsDeviceFixture.kt",
+    "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/MediaDecoderInstrumentation.kt"
+  ],
+  "source_sha256": {
+    "crates/linewise-ffi/examples/export_android_complete_words_probe.rs": "72b3a5772d87556dd7a031d408a45312b3e993e025cc1dd8661172e28377e076",
+    "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/LocalCtcCompleteWordsDeviceFixture.kt": "843afbe1de8603392da657d1bc94b959edfed55dd331d708ac31dba207af9d45",
+    "crates/linewise-media/android/src/androidTest/kotlin/dev/linewise/media/MediaDecoderInstrumentation.kt": "334a026768a828bdf5793ec9b358f8e1dd9f744161e8ec628499ea1a09779f1d"
+  },
+  "host_example_strict": {
+    "command": "cargo clippy -p linewise_ffi --offline --features native-ctc --example export_android_complete_words_probe -- -D warnings",
+    "exit": 0
+  },
+  "host_synthetic_permit_export": {
+    "exit": 0,
+    "model_loaded": false,
+    "uses_shared_core_constructor": true,
+    "owner": "synthetic-component-not-queue-authority",
+    "windows_reference_row": 45,
+    "duration_ms": 6558,
+    "source_sentences": 3,
+    "windows_reference_words": 22,
+    "pcm_sha256": "e7196d95d22d07df5307b6e52b5ffe812206e66d3509fa2be882ba9841d4ae8d",
+    "model_sha256": "00425739055e2357b9f76ddbaba10d5cb1232cbb6fb263390b084495cf456952",
+    "permit_sha256": "cf49d6be5e579eaf7ba4bf74c9b3386240fb9cf7230734caae6fd1fcae43fd58"
+  },
+  "device_gate": "test-only Instrumentation reads dedicated external ctc-proof directory, reflects same APK pinned ctcRuntime resolver; runs actual NativeStageRunner/LocalCtc/JNI/evaluation encoder; verifies immutable key/request/model/PCM binding, nonempty complete report, strict aligned, artifact checksum, actual exit; no Flutter engine/workspace",
+  "release_test_build": "C-only Gradle init sets testBuildType=release; assembleReleaseAndroidTest reuses fixed new release profile. No production Gradle edits. Not executed.",
+  "private_command_plan": "C:/Users/1/Documents/OMP/working/linewise-v1.0.2-candidate-20261025-01/android-ctc-proof-01/component-validation-plan.md",
+  "sdk_build_executed": false,
+  "adb_executed": false,
+  "models_or_api_calls": 0,
+  "production_sources_changed_in_this_gate": false,
+  "claims_excluded": [
+    "Android Kotlin/SDK compilation of new gate",
+    "actual Android ORT evaluation",
+    "full queue ownership or FGS admission",
+    "installed new APK",
+    "whole-course Android quality",
+    "manual listening"
+  ],
+  "first_run_failures": [],
+  "canonical_path_gate": "Path-only instrumentation reports actual targetContext external-files canonicalPath before model run; permit paths must exactly equal canonical model/PCM/output paths, no /sdcard aliases."
+}

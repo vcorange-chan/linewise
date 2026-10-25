@@ -24,6 +24,16 @@ class MediaDecoderInstrumentation : Instrumentation() {
     override fun onStart() {
         val result = Bundle()
         try {
+            if (options.getString("ctcCompleteDirectory") == "true") {
+                result.putString("stream", "LOCAL_CTC_COMPLETE_DIRECTORY ${checkNotNull(targetContext.getExternalFilesDir(null)).canonicalPath}\n")
+                finish(Activity.RESULT_OK, result)
+                return
+            }
+            options.getString("ctcCompletePermit")?.let { permit ->
+                result.putString("stream", "LOCAL_CTC_COMPLETE_WORDS_COMPONENT_OK ${LocalCtcCompleteWordsDeviceFixture.run(targetContext, permit)}\n")
+                finish(Activity.RESULT_OK, result)
+                return
+            }
             if (options.getString("processDomain") == "true") {
                 // Actual target application domain; run-as reads alone cannot
                 // establish untrusted_app SELinux access to boot identity.
