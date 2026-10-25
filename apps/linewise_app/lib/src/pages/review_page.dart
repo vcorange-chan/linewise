@@ -4,6 +4,7 @@ import '../shell/nav_model.dart';
 import '../workspace/platform.dart';
 import '../workspace/review_flags.dart';
 import '../workspace/sentence_boundary_review.dart';
+import '../workspace/sentence_structure_review.dart';
 import '../workspace/ui.dart';
 import '../theme.dart';
 
@@ -242,6 +243,43 @@ class _ReviewPageState extends State<ReviewPage> {
               spacing: 8,
               runSpacing: 8,
               children: [
+                for (final action in [
+                  'split',
+                  if (index + 1 < workspace.sentences.length) 'merge_next',
+                ])
+                  OutlinedButton.icon(
+                    key: ValueKey('$action-${sentence['sentence_id']}'),
+                    onPressed:
+                        !available || workspace.readingOnly || workspace.closing
+                        ? null
+                        : () => showDialog<bool>(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => SentenceStructureReviewDialog(
+                              rawText: sentence['raw_text'] as String,
+                              merge: action == 'merge_next',
+                              load: (coordinate) =>
+                                  workspace.readSentenceStructure(
+                                    material!,
+                                    sentence['sentence_id'] as String,
+                                    action,
+                                    coordinate,
+                                  ),
+                              adjust: workspace.adjustSentenceStructure,
+                              listen: workspace.listenSentenceStructure,
+                              save: workspace.saveSentenceStructure,
+                              closePreview: workspace.closeAlignmentAudition,
+                              isCurrent: () =>
+                                  workspace.ready &&
+                                  !workspace.closing &&
+                                  workspace.materialId == material,
+                            ),
+                          ),
+                    icon: Icon(
+                      action == 'split' ? Icons.call_split : Icons.call_merge,
+                    ),
+                    label: Text(action == 'split' ? '拆分本句' : '与下一句合并'),
+                  ),
                 OutlinedButton.icon(
                   key: ValueKey('adjust-boundary-${sentence['sentence_id']}'),
                   onPressed:

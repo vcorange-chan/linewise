@@ -27,6 +27,8 @@ mod file_commands;
 mod job_purge;
 #[path = "learning.rs"]
 mod learning;
+#[path = "manual_playback_bounds.rs"]
+mod manual_playback_bounds;
 #[path = "native_processes.rs"]
 mod native_processes;
 #[path = "native_sentence_course.rs"]
@@ -41,8 +43,6 @@ mod processing_commands;
 mod processing_queue;
 #[path = "review.rs"]
 mod review;
-#[path = "manual_playback_bounds.rs"]
-mod manual_playback_bounds;
 #[path = "sentence_timing_confirmations.rs"]
 mod sentence_timing_confirmations;
 #[path = "stage_progress.rs"]
@@ -120,7 +120,7 @@ impl SqliteStores {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .map_err(io)?;
-        if version > 26 {
+        if version > 27 {
             return Err(corrupt("database version newer than supported"));
         }
         if version == 0 {
@@ -339,8 +339,16 @@ impl SqliteStores {
         }
         if version < 26 {
             let tx = connection.transaction().map_err(io)?;
-            tx.execute_batch(include_str!("../migrations/0026.sql")).map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0026.sql"))
+                .map_err(io)?;
             tx.pragma_update(None, "user_version", 26).map_err(io)?;
+            tx.commit().map_err(io)?;
+        }
+        if version < 27 {
+            let tx = connection.transaction().map_err(io)?;
+            tx.execute_batch(include_str!("../migrations/0027.sql"))
+                .map_err(io)?;
+            tx.pragma_update(None, "user_version", 27).map_err(io)?;
             tx.commit().map_err(io)?;
         }
         let input_root = if let Some(path) = connection
@@ -513,8 +521,11 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
-    fn commit_sentence_playback_bounds(&self, mutation:&linewise_core::ports::SentencePlaybackBoundsMutation)->Result<Vec<u8>,StorageError> {
-        manual_playback_bounds::commit(&mut *self.lock()?,mutation)
+    fn commit_sentence_playback_bounds(
+        &self,
+        mutation: &linewise_core::ports::SentencePlaybackBoundsMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        manual_playback_bounds::commit(&mut *self.lock()?, mutation)
     }
     fn publish_prepared_course(
         &self,
@@ -588,6 +599,18 @@ impl MaterialRepo for SqliteStores {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(io)?;
         review::snapshot(&tx, id)
+    }
+    fn current_structure_revision(&self, material_id: &str) -> Result<String, StorageError> {
+        review::current_structure_revision(&*self.lock()?, material_id)
+    }
+    fn assert_structure_editable(&self, material_id: &str) -> Result<(), StorageError> {
+        review::assert_structure_editable(&*self.lock()?, material_id)
+    }
+    fn commit_sentence_structure(
+        &self,
+        mutation: &linewise_core::execution::SentenceStructureMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        review::commit_structure(&mut *self.lock()?, mutation)
     }
     fn commit_sentence_review(
         &self,
@@ -754,7 +777,7 @@ impl MaterialRepo for SqliteStores {
     fn list(&self) -> Result<Vec<Material>, StorageError> {
         let connection = self.lock()?;
         let mut statement = connection
-            .prepare("SELECT json FROM materials ORDER BY material_id")
+            .prepare("SELECT json FROM materials WHERE material_id NOT IN (SELECT parent_material_id FROM manual_structure_revisions) ORDER BY material_id")
             .map_err(io)?;
         let rows = statement
             .query_map([], |r| r.get::<_, String>(0))

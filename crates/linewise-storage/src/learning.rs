@@ -228,7 +228,7 @@ impl LearningRepo for SqliteStores {
     fn cards(&self) -> Result<Vec<SentenceCard>, StorageError> {
         let connection = self.lock()?;
         let mut statement = connection
-            .prepare("SELECT sentence_id FROM srs_records ORDER BY due_at,sentence_id")
+            .prepare("SELECT s.sentence_id FROM srs_records s JOIN sentences USING(sentence_id) WHERE material_id NOT IN (SELECT parent_material_id FROM manual_structure_revisions) ORDER BY due_at,s.sentence_id")
             .map_err(io)?;
         let ids = statement
             .query_map([], |r| r.get::<_, String>(0))

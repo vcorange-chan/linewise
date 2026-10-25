@@ -159,6 +159,21 @@ pub trait MaterialRepo: Send + Sync {
         &self,
         mutation: &crate::execution::SentenceReviewMutation,
     ) -> Result<Vec<u8>, StorageError>;
+    fn current_structure_revision(&self, material_id: &str) -> Result<String, StorageError> {
+        Ok(material_id.to_owned())
+    }
+    /// UI drafts and the commit both use this same append/processing fence.
+    fn assert_structure_editable(&self, _material_id: &str) -> Result<(), StorageError> {
+        Ok(())
+    }
+    /// Preserve the source revision, publish its manual replacement and retain
+    /// only unchanged learning baselines in one fenced transaction.
+    fn commit_sentence_structure(
+        &self,
+        _mutation: &crate::execution::SentenceStructureMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     /// Append an explicit listening decision and its immutable command receipt
     /// atomically. It never changes the source course or strict word evidence.
     fn commit_sentence_timing_confirmation(

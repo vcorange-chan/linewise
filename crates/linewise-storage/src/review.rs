@@ -277,7 +277,7 @@ pub(super) fn list_reading(
     connection: &Connection,
 ) -> Result<Vec<linewise_core::execution::ReadingDraft>, StorageError> {
     let mut statement = connection
-        .prepare("SELECT json FROM reading_drafts ORDER BY material_id")
+        .prepare("SELECT json FROM reading_drafts WHERE material_id NOT IN (SELECT parent_material_id FROM manual_structure_revisions) ORDER BY material_id")
         .map_err(io)?;
     let rows = statement
         .query_map([], |r| r.get::<_, String>(0))
@@ -372,4 +372,224 @@ pub(super) fn save_translation(
     let stored = translation(&tx, key)?.ok_or_else(|| corrupt("translation write missing"))?;
     tx.commit().map_err(io)?;
     Ok(stored)
+}
+
+pub(super) fn current_structure_revision(
+    connection: &Connection,
+    id: &str,
+) -> Result<String, StorageError> {
+    connection.query_row("WITH RECURSIVE chain(id) AS (VALUES(?1) UNION ALL SELECT r.material_id FROM manual_structure_revisions r JOIN chain c ON r.parent_material_id=c.id) SELECT id FROM chain WHERE id NOT IN (SELECT parent_material_id FROM manual_structure_revisions)",[id],|r|r.get(0)).map_err(io)
+}
+pub(super) fn assert_structure_editable(
+    connection: &Connection,
+    id: &str,
+) -> Result<(), StorageError> {
+    let newer: bool = connection
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM manual_structure_revisions WHERE parent_material_id=?1)",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(io)?;
+    if newer {
+        return Err(StorageError::Conflict(
+            "course has a newer manual revision".into(),
+        ));
+    }
+    if super::course_batches::cursor(connection, id)?
+        .is_some_and(|c| c.next_index < c.total_batches)
+    {
+        return Err(StorageError::Conflict(
+            "课程仍在追加，完成后可分句或合句；制课会继续。".into(),
+        ));
+    }
+    let busy:bool=connection.query_row("SELECT EXISTS(SELECT 1 FROM processing_jobs p JOIN processing_job_metadata j USING(request_id) WHERE j.material_id=?1 AND p.state NOT IN ('completed','cancelled'))",[id],|r|r.get(0)).map_err(io)?;
+    if busy {
+        return Err(StorageError::Conflict(
+            "课程处理尚未结束，完成后可分句或合句；制课会继续。".into(),
+        ));
+    }
+    Ok(())
+}
+/// Same permanent command envelope/CAS/revision transaction as text review.
+pub(super) fn commit_structure(
+    connection: &mut Connection,
+    m: &linewise_core::execution::SentenceStructureMutation,
+) -> Result<Vec<u8>, StorageError> {
+    let tx = connection
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(io)?;
+    let envelope: Option<(String, Option<Vec<u8>>)> = tx
+        .query_row(
+            "SELECT fingerprint,result FROM idempotency_keys WHERE key=?1",
+            [&m.request_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(io)?;
+    let Some((fingerprint, result)) = envelope else {
+        return Err(StorageError::Conflict(
+            "missing structure command envelope".into(),
+        ));
+    };
+    if fingerprint != m.fingerprint {
+        return Err(StorageError::Conflict(
+            "structure UUID input changed".into(),
+        ));
+    }
+    if let Some(result) = result {
+        return Ok(result);
+    }
+    let old = &m.expected.material;
+    let new = &m.revised.material;
+    if snapshot(&tx, &old.material_id)?.as_ref() != Some(&m.expected) {
+        return Err(StorageError::Conflict(
+            "sentence structure baseline changed".into(),
+        ));
+    }
+    assert_structure_editable(&tx, &old.material_id)?;
+    let media: Option<String> = tx
+        .query_row(
+            "SELECT json FROM material_media WHERE material_id=?1",
+            [&old.material_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(io)?;
+    let media = media
+        .map(|json| {
+            serde_json::from_str::<linewise_core::execution::MediaAssets>(&json).map_err(corrupt)
+        })
+        .transpose()?;
+    if media.as_ref() != Some(&m.expected_media) {
+        return Err(StorageError::Conflict(
+            "structure media baseline changed".into(),
+        ));
+    }
+    if new.material_id == old.material_id
+        || new.material_id.is_empty()
+        || new.raw != old.raw
+        || new.linear != old.linear
+        || new.source_hash != old.source_hash
+        || new.processing_fingerprint != old.processing_fingerprint
+        || new.sentences.is_empty()
+        || m.revised.analyses.len() != new.sentences.len()
+        || m.revised.choices.len() != new.sentences.len()
+        || old
+            .sentences
+            .iter()
+            .map(|s| s.raw_text.as_str())
+            .collect::<String>()
+            != new
+                .sentences
+                .iter()
+                .map(|s| s.raw_text.as_str())
+                .collect::<String>()
+    {
+        return Err(corrupt(
+            "manual structure must preserve original source and every source character",
+        ));
+    }
+    let old_ids = old.sentence_ids();
+    let new_ids = new.sentence_ids();
+    let mut old_seen = std::collections::BTreeSet::new();
+    let mut new_seen = std::collections::BTreeSet::new();
+    for &(before, after) in &m.unchanged {
+        let mut a = old
+            .sentences
+            .get(before)
+            .ok_or_else(|| corrupt("unchanged source index invalid"))?
+            .clone();
+        let b = new
+            .sentences
+            .get(after)
+            .ok_or_else(|| corrupt("unchanged revision index invalid"))?;
+        a.id = b.id;
+        let mut analysis = m.expected.analyses[before].clone();
+        if let Some(a) = analysis.as_mut() {
+            a.sentence_id = new_ids[after].clone();
+        }
+        let mut choice = m.expected.choices[before].clone();
+        choice.sentence_id = new_ids[after].clone();
+        if a != *b
+            || analysis != m.revised.analyses[after]
+            || choice != m.revised.choices[after]
+            || !old_seen.insert(before)
+            || !new_seen.insert(after)
+        {
+            return Err(corrupt("unchanged learning baseline differs"));
+        }
+    }
+    tx.execute(
+        "INSERT INTO materials(material_id,source_hash,json) VALUES(?1,?2,?3)",
+        params![
+            new.material_id,
+            new.source_hash,
+            serde_json::to_string(new).map_err(corrupt)?
+        ],
+    )
+    .map_err(io)?;
+    for (i, id) in new_ids.iter().enumerate() {
+        if m.revised.choices[i].sentence_id != *id
+            || m.revised.analyses[i]
+                .as_ref()
+                .is_some_and(|a| a.sentence_id != *id)
+        {
+            return Err(corrupt("structure sentence identity mismatch"));
+        }
+        tx.execute(
+            "INSERT INTO sentences(sentence_id,material_id,json) VALUES(?1,?2,?3)",
+            params![
+                id,
+                new.material_id,
+                serde_json::to_string(&new.sentences[i]).map_err(corrupt)?
+            ],
+        )
+        .map_err(io)?;
+        if let Some(a) = &m.revised.analyses[i] {
+            tx.execute(
+                "INSERT INTO sentence_analysis(sentence_id,json) VALUES(?1,?2)",
+                params![id, serde_json::to_string(a).map_err(corrupt)?],
+            )
+            .map_err(io)?;
+        }
+        tx.execute(
+            "INSERT INTO sentence_choices(sentence_id,json) VALUES(?1,?2)",
+            params![
+                id,
+                serde_json::to_string(&m.revised.choices[i]).map_err(corrupt)?
+            ],
+        )
+        .map_err(io)?;
+    }
+    for &(before, after) in &m.unchanged {
+        // Practice UUIDs stay in their original revision. Only the unchanged
+        // scoring baseline inherits its current review schedule, never duplicates
+        // the old event or daily quota usage.
+        tx.execute("INSERT INTO srs_records(sentence_id,stability,difficulty,lapses,reps,last_review_at,due_at,updated_at) SELECT ?2,stability,difficulty,lapses,reps,last_review_at,due_at,updated_at FROM srs_records WHERE sentence_id=?1",params![old_ids[before],new_ids[after]]).map_err(io)?;
+    }
+    let mut media = m.expected_media.clone();
+    media.material_id = new.material_id.clone();
+    tx.execute(
+        "INSERT INTO material_media(material_id,json) VALUES(?1,?2)",
+        params![
+            new.material_id,
+            serde_json::to_string(&media).map_err(corrupt)?
+        ],
+    )
+    .map_err(io)?;
+    tx.execute("INSERT INTO course_metadata(material_id,display_name,explicit_name) SELECT ?2,display_name,explicit_name FROM course_metadata WHERE material_id=?1",params![old.material_id,new.material_id]).map_err(io)?;
+    tx.execute("INSERT INTO course_revisions(material_id,parent_material_id,request_id,created_at) VALUES(?1,?2,?3,?4)",params![new.material_id,old.material_id,m.request_id,m.now_ms]).map_err(io)?;
+    tx.execute(
+        "INSERT INTO manual_structure_revisions(parent_material_id,material_id) VALUES(?1,?2)",
+        params![old.material_id, new.material_id],
+    )
+    .map_err(io)?;
+    tx.execute(
+        "UPDATE idempotency_keys SET result=?2 WHERE key=?1",
+        params![m.request_id, m.result],
+    )
+    .map_err(io)?;
+    tx.commit().map_err(io)?;
+    Ok(m.result.clone())
 }

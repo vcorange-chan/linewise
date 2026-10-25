@@ -649,7 +649,7 @@ fn semantic_parent_identity(
     ) else {
         return Ok(None);
     };
-    if spec.text_batch_recipe != Some(BatchTextRecipe::SemanticTextFirstV5) {
+    if !matches!(spec.text_batch_recipe, Some(BatchTextRecipe::SemanticTextFirstV5 | BatchTextRecipe::ReferencedProcessedTextV6)) {
         return Ok(None);
     }
     if !linewise_core::source_text_batch::budget_matches_business_window(budget, business) {
@@ -737,7 +737,7 @@ fn has_native_semantic_alignment(
         .is_some_and(|p| {
             let native = &p["command"]["native_audio_source"];
             native["request"]["preparation"]["text_batch_recipe"].as_str()
-                == Some("semantic_text_first_v5")
+                 .is_some_and(|recipe| matches!(recipe, "semantic_text_first_v5" | "referenced_processed_text_v6"))
                 && !native["config"]["offline_alignment"].is_null()
         })
 }

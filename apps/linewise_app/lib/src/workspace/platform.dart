@@ -432,6 +432,17 @@ class NativeWorkspaceApi
         },
       });
     }
+    if (request.route == 'sentence_structure_save') {
+      return query({
+        'sentence_structure_save': {
+          'request_id': request.id,
+          'draft': request.payload['draft'],
+          'translations': request.payload['translations'],
+          'confirmed': request.payload['confirmed'],
+          'now_ms': request.createdAt,
+        },
+      });
+    }
     if (request.route == 'sentence_boundary_save') {
       return query({
         'sentence_boundary_save': {

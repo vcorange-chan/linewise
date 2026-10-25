@@ -106,6 +106,10 @@ pub struct ReviewEntry {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 pub enum WorkspaceCommand {
+    SentenceStructureDraft(crate::sentence_structure::StructureReference),
+    SentenceStructureAdjust(crate::sentence_structure::AdjustStructureRequest),
+    SentenceStructurePreview(crate::sentence_structure::PreviewStructureRequest),
+    SentenceStructureSave(crate::sentence_structure::SaveStructureRequest),
     SentenceBoundaryDraft(crate::manual_playback_bounds::SentenceBoundaryReference),
     SentenceBoundaryAdjust(crate::manual_playback_bounds::AdjustSentenceBoundaryRequest),
     SentenceBoundaryPreview {
@@ -175,8 +179,7 @@ const COARSE_BOUNDARY_REVIEW: &str =
 // boundary/word uncertainty is not proof that the sentence boundary is safe.
 const NORMAL_PROCESSING_INFORMATION: &str =
     "程序保留完整句切点；组级脚本/译文未拆贴，按新句单元批量补处理。";
-const REVIEW_RESCUE_INFORMATION_PREFIX: &str =
-    "主处理候选未采用，已采用独立核对的完整原文计划；";
+const REVIEW_RESCUE_INFORMATION_PREFIX: &str = "主处理候选未采用，已采用独立核对的完整原文计划；";
 fn sentence_diagnostics(
     sentence: &linewise_core::Sentence,
     analysis: Option<&linewise_core::execution::SentenceAnalysis>,
@@ -356,6 +359,7 @@ impl App {
             .materials
             .list()?
             .iter()
+            .filter(|m| !m.sentences.is_empty())
             .map(|m| CourseSummary {
                 source_coverage: None,
                 display_name: String::new(),
@@ -686,6 +690,18 @@ impl App {
         let command: WorkspaceCommand =
             serde_json::from_str(json).map_err(|e| AppError::Invalid(e.to_string()))?;
         let value = match command {
+            WorkspaceCommand::SentenceStructureDraft(request) => {
+                serde_json::to_value(self.sentence_structure_draft(request)?)
+            }
+            WorkspaceCommand::SentenceStructureAdjust(request) => {
+                serde_json::to_value(self.adjust_sentence_structure(request)?)
+            }
+            WorkspaceCommand::SentenceStructurePreview(request) => {
+                serde_json::to_value(self.preview_sentence_structure(request)?)
+            }
+            WorkspaceCommand::SentenceStructureSave(request) => {
+                serde_json::to_value(self.save_sentence_structure(request)?)
+            }
             WorkspaceCommand::SentenceBoundaryDraft(request) => {
                 serde_json::to_value(self.sentence_boundary_draft(request)?)
             }
@@ -821,7 +837,11 @@ mod review_projection_tests {
         assert!(!review.contains(REVIEW_RESCUE_INFORMATION_PREFIX));
         assert_eq!(information.as_deref(), Some(reason.as_str()));
         let failed = analysis("批次核对未完成：已保留主处理的原文计划与译文；result_unknown");
-        assert!(sentence_diagnostics(&sentence(), Some(&failed), &sentence().raw_text, false).1.is_some());
+        assert!(
+            sentence_diagnostics(&sentence(), Some(&failed), &sentence().raw_text, false)
+                .1
+                .is_some()
+        );
     }
     #[test]
     fn actual_model_rejection_or_missing_translation_remains_reviewable_separately() {

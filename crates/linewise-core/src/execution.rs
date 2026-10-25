@@ -64,6 +64,19 @@ pub struct SentenceReviewMutation {
     pub now_ms: i64,
 }
 
+/// A manual structural revision and its receipt share the existing review transaction.
+/// `unchanged` maps old/new ordinals and is revalidated before retaining SRS state.
+pub struct SentenceStructureMutation {
+    pub request_id: String,
+    pub fingerprint: String,
+    pub expected: MaterialReviewSnapshot,
+    pub revised: MaterialReviewSnapshot,
+    pub expected_media: MediaAssets,
+    pub unchanged: Vec<(usize, usize)>,
+    pub result: Vec<u8>,
+    pub now_ms: i64,
+}
+
 /// 每句的持久清洗证据与译文；清洗文本始终从原句和脚本派生。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -281,39 +281,75 @@ pub(super) fn remove(
     if !exists {
         return Err(conflict("course_not_found"));
     }
-    let jobs = associated_jobs(&tx, mutation)?;
-    let assets = media(&tx, &request.material_id)?;
-    let media_paths: BTreeSet<String> = assets
-        .iter()
-        .flat_map(|media| {
-            [
-                Some(media.raw_audio_path.clone()),
-                Some(media.clean_audio_path.clone()),
-                media.source_media_path.clone(),
-            ]
-            .into_iter()
-            .flatten()
-        })
-        .collect();
-    let mut retired = BTreeSet::new();
-    for (table, column) in [
-        ("processing_commands", "request_id"),
-        ("file_commands", "request_id"),
-        ("idempotency_keys", "key"),
-    ] {
-        matching_receipts(&tx, table, column, &request.material_id, &mut retired)?;
+    let superseded: bool = tx
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM manual_structure_revisions WHERE parent_material_id=?1)",
+            [&request.material_id],
+            |r| r.get(0),
+        )
+        .map_err(io)?;
+    if superseded {
+        return Err(conflict("请从当前课程删除，历史修订会一同移除。"));
     }
-    {
-        let mut query = tx
-            .prepare("SELECT event_id FROM practice_events WHERE material_id=?1")
+    let mut course_ids = vec![request.material_id.clone()];
+    let mut seen = BTreeSet::from([request.material_id.clone()]);
+    loop {
+        let parent: Option<String> = tx
+            .query_row(
+                "SELECT parent_material_id FROM manual_structure_revisions WHERE material_id=?1",
+                [course_ids.last().unwrap()],
+                |r| r.get(0),
+            )
+            .optional()
             .map_err(io)?;
-        for id in query
-            .query_map([&request.material_id], |r| r.get::<_, String>(0))
-            .map_err(io)?
+        let Some(parent) = parent else { break };
+        if !seen.insert(parent.clone()) {
+            return Err(corrupt("manual revision ancestry cycle"));
+        }
+        course_ids.push(parent);
+    }
+    let mut jobs = associated_jobs(&tx, mutation)?;
+    let mut media_paths = BTreeSet::new();
+    for id in &course_ids {
+        if id != &request.material_id {
+            let mut ancestor = mutation.clone();
+            ancestor.request.material_id = id.clone();
+            ancestor.related_jobs.clear();
+            jobs.extend(associated_jobs(&tx, &ancestor)?);
+        }
+        if let Some(asset) = media(&tx, id)? {
+            media_paths.extend(
+                [
+                    Some(asset.raw_audio_path),
+                    Some(asset.clean_audio_path),
+                    asset.source_media_path,
+                ]
+                .into_iter()
+                .flatten(),
+            );
+        }
+    }
+    let mut retired = BTreeSet::new();
+    for course_id in &course_ids {
+        for (table, column) in [
+            ("processing_commands", "request_id"),
+            ("file_commands", "request_id"),
+            ("idempotency_keys", "key"),
+        ] {
+            matching_receipts(&tx, table, column, course_id, &mut retired)?;
+        }
         {
-            let id = id.map_err(io)?;
-            uuid(&id)?;
-            retired.insert(id);
+            let mut query = tx
+                .prepare("SELECT event_id FROM practice_events WHERE material_id=?1")
+                .map_err(io)?;
+            for id in query
+                .query_map([course_id], |r| r.get::<_, String>(0))
+                .map_err(io)?
+            {
+                let id = id.map_err(io)?;
+                uuid(&id)?;
+                retired.insert(id);
+            }
         }
     }
     // Register cleanup ownership before transferring retired task manifests.
@@ -371,48 +407,51 @@ pub(super) fn remove(
     for id in &retired {
         retire(&tx, id)?;
     }
-    tx.execute("DELETE FROM learning_results WHERE event_id IN (SELECT event_id FROM practice_events WHERE material_id=?1)",[&request.material_id]).map_err(io)?;
-    tx.execute(
-        "DELETE FROM practice_events WHERE material_id=?1",
-        [&request.material_id],
-    )
-    .map_err(io)?;
-    for table in [
-        "study_daily_usage",
-        "wrong_words",
-        "srs_records",
-        "sentence_analysis",
-        "sentence_choices",
-    ] {
-        tx.execute(&format!("DELETE FROM {table} WHERE sentence_id IN (SELECT sentence_id FROM sentences WHERE material_id=?1)"),[&request.material_id]).map_err(io)?;
-    }
-    for table in [
-        "playback_bookmarks",
-        "material_media",
-        "course_metadata",
-        "reading_drafts",
-    ] {
+    // All manual ancestors are removed in the same transaction. The media
+    // cleanup tail still checks surviving independent course references.
+    for course_id in &course_ids {
         tx.execute(
-            &format!("DELETE FROM {table} WHERE material_id=?1"),
-            [&request.material_id],
+            "DELETE FROM manual_structure_revisions WHERE material_id=?1 OR parent_material_id=?1",
+            [course_id],
         )
         .map_err(io)?;
+        tx.execute("DELETE FROM learning_results WHERE event_id IN (SELECT event_id FROM practice_events WHERE material_id=?1)",[course_id]).map_err(io)?;
+        tx.execute(
+            "DELETE FROM practice_events WHERE material_id=?1",
+            [course_id],
+        )
+        .map_err(io)?;
+        for table in [
+            "study_daily_usage",
+            "wrong_words",
+            "srs_records",
+            "sentence_analysis",
+            "sentence_choices",
+        ] {
+            tx.execute(&format!("DELETE FROM {table} WHERE sentence_id IN (SELECT sentence_id FROM sentences WHERE material_id=?1)"),[course_id]).map_err(io)?;
+        }
+        for table in [
+            "playback_bookmarks",
+            "material_media",
+            "course_metadata",
+            "reading_drafts",
+        ] {
+            tx.execute(
+                &format!("DELETE FROM {table} WHERE material_id=?1"),
+                [course_id],
+            )
+            .map_err(io)?;
+        }
+        tx.execute(
+            "DELETE FROM course_revisions WHERE material_id=?1 OR parent_material_id=?1",
+            [course_id],
+        )
+        .map_err(io)?;
+        tx.execute("DELETE FROM sentences WHERE material_id=?1", [course_id])
+            .map_err(io)?;
+        tx.execute("DELETE FROM materials WHERE material_id=?1", [course_id])
+            .map_err(io)?;
     }
-    tx.execute(
-        "DELETE FROM course_revisions WHERE material_id=?1 OR parent_material_id=?1",
-        [&request.material_id],
-    )
-    .map_err(io)?;
-    tx.execute(
-        "DELETE FROM sentences WHERE material_id=?1",
-        [&request.material_id],
-    )
-    .map_err(io)?;
-    tx.execute(
-        "DELETE FROM materials WHERE material_id=?1",
-        [&request.material_id],
-    )
-    .map_err(io)?;
     insert_cleanup(&tx, &request.request_id, &candidates)?;
     let receipt = CourseRemovalReceipt {
         request: request.clone(),

@@ -518,12 +518,12 @@ fn schema24_upgrade_retains_stage_progress_and_command_bytes() {
         )
         .unwrap();
     drop(s);
-    sql.execute_batch("DROP TABLE processing_text_stream_parts; DROP TABLE course_batch_publications; DROP TABLE course_batch_production; PRAGMA user_version=24;").unwrap();
+    sql.execute_batch("DROP TABLE manual_structure_revisions; DROP TABLE processing_text_stream_parts; DROP TABLE course_batch_publications; DROP TABLE course_batch_production; PRAGMA user_version=24;").unwrap();
     let upgraded = SqliteStores::open(&p).unwrap();
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        26
+        27
     );
     let after:(Vec<u8>,String)=sql.query_row("SELECT command,progress_json FROM processing_jobs JOIN processing_job_metadata USING(request_id) WHERE request_id=?1",[&a.parent_request_id],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
     assert_eq!(after, (command, "historical diagnostic".into()));
@@ -533,7 +533,7 @@ fn schema24_upgrade_retains_stage_progress_and_command_bytes() {
         .unwrap()
         .is_none());
     drop(upgraded);
-    sql.pragma_update(None, "user_version", 27).unwrap();
+    sql.pragma_update(None, "user_version", 28).unwrap();
     assert!(SqliteStores::open(&p).is_err());
 }
 #[test]
@@ -3042,5 +3042,24 @@ fn native_unused_ctc_preserves_non_v5_base_without_granting_v5_identity() {
                 "configured but unused CTC cannot upgrade or block legacy native processing"
             );
         }
+    }
+}
+
+#[test]
+fn v6_prepared_publication_and_replay_keep_exact_frozen_identity_for_desktop_and_native_ctc() {
+    for (i,recipe,native) in [
+        (1,"semantic_text_first_v5",false),(2,"semantic_text_first_v5",true),
+        (3,"referenced_processed_text_v6",false),(4,"referenced_processed_text_v6",true),
+    ] {
+        let stores=SqliteStores::memory().unwrap();
+        let (m,_)=v5_publication_with_policy_options(&stores,14000+i,false,true,ProcessingOperation::AudioSource,recipe,Some(FrozenPublicationPolicies {native,tail:true,..Default::default()}));
+        let identity=m.plan.processing_identity.clone();
+        assert!(!stores.materials.append_course_batch(&m).unwrap().replayed);
+        assert!(stores.materials.append_course_batch(&m).unwrap().replayed);
+        let cursor=stores.materials.course_batch_cursor(&m.next_material.material_id).unwrap().unwrap();
+        assert_eq!(cursor.plan_id,m.plan.id().unwrap());
+        assert_eq!(m.plan.processing_identity,identity);
+        let mut changed=m.clone();changed.plan.processing_identity.push_str("-changed");
+        assert!(stores.materials.append_course_batch(&changed).is_err());
     }
 }

@@ -1015,6 +1015,85 @@ class WorkspaceController extends ChangeNotifier {
     return owner;
   }
 
+  Future<Map<String, dynamic>> readSentenceStructure(
+    String material,
+    String sentence,
+    String action,
+    int? splitChar,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    return Map<String, dynamic>.from(
+      await _query({
+        'sentence_structure_draft': {
+          'material_id': material,
+          'sentence_id': sentence,
+          'action': action,
+          'split_char': splitChar,
+        },
+      }) as Map,
+    );
+  }
+
+  Future<Map<String, dynamic>> adjustSentenceStructure(
+    Map<String, dynamic> draft,
+    String direction,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    await closeAlignmentAudition();
+    return Map<String, dynamic>.from(
+      await _query({
+        'sentence_structure_adjust': {'draft': draft, 'direction': direction},
+      }) as Map,
+    );
+  }
+
+  Future<AlignmentAudition> listenSentenceStructure(
+    Map<String, dynamic> draft,
+    int part,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    await closeAlignmentAudition();
+    final owner = await openAlignmentAudition(
+      draft,
+      0,
+      initialCommand: {
+        'sentence_structure_preview': {'draft': draft, 'part': part},
+      },
+    );
+    if (!owner.closed) await owner.intent({'play': <String, dynamic>{}});
+    return owner;
+  }
+
+  Future<void> saveSentenceStructure(
+    Map<String, dynamic> draft,
+    List<String> translations,
+  ) async {
+    if (!ready || _disposed || closing) throw const WorkspaceClosing();
+    await closeAlignmentAudition();
+    final material = (draft['reference'] as Map)['material_id'];
+    if (materialId != material) throw const WorkspaceClosing();
+    if (playback != null) await playbackIntent({'pause': <String, dynamic>{}});
+    final saved = Map<String, dynamic>.from(
+      await _write('sentence_structure_save', {
+        'material_id': material,
+        'draft': draft,
+        'translations': translations,
+        'confirmed': true,
+      }) as Map,
+    );
+    if (_disposed || closing || materialId != material) return;
+    course = saved;
+    playback = null;
+    score = null;
+    notice = '分合句已保存为当前课程修订；原稿和旧练习保留在历史。若原课有静音加工，请重新准备音频后播放。';
+    try {
+      await refresh();
+    } catch (_) {
+      notice = '分合句已保存；课程列表暂未刷新，请稍后刷新，无需重复保存。';
+    }
+    _notify();
+  }
+
   /// Manual boundary drafts are computed and validated by shared Rust only.
   Future<Map<String, dynamic>> readSentenceBoundary(
     String material,
