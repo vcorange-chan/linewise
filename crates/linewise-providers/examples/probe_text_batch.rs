@@ -4,6 +4,8 @@
 //! Offline: --decode-saved RAW --operation review_batch (no config, secret or send).
 //! `valid` means envelope/schema/complete cue ownership/fixed groups, not semantic
 //! translation quality, script evidence acceptance, media adoption or GUI success.
+//! For V3, valid/grouping_valid keep valid grouping even when optional fields fail;
+//! inspect auxiliary_fields_valid and separate error/missing counts.
 #[cfg(not(feature = "http"))]
 fn main() {
     eprintln!("probe_text_batch requires --features http");
@@ -19,8 +21,8 @@ fn main() {
 #[cfg(feature = "http")]
 mod probe {
     use linewise_core::text_batch::{
-        validate_item_indices, TextBatchOperation, TranscriptBatchRequest, TranscriptBatchResponse,
-        MAX_INPUT_BYTES,
+        validate_item_indices, BatchTextRecipe, TextBatchOperation, TranscriptBatchRequest,
+        TranscriptBatchResponse, TranscriptBatchResponseV3, MAX_INPUT_BYTES,
     };
     use linewise_providers::{
         config::{EnvSecrets, Operation, ProviderConfig, Secret, SecretResolver},
@@ -87,30 +89,34 @@ mod probe {
             .map_err(|_| "output_reservation_not_durable")?;
         Ok(file)
     }
-    fn valid(request: &TranscriptBatchRequest, response: &TranscriptBatchResponse) -> bool {
-        if response.schema_version != 1
-            || response.groups.is_empty()
-            || response
-                .groups
-                .iter()
-                .any(|group| group.cue_indices.is_empty())
-        {
+    fn valid_partition(
+        request: &TranscriptBatchRequest,
+        schema_version: u32,
+        groups: &[Vec<usize>],
+    ) -> bool {
+        if schema_version != 1 || groups.is_empty() || groups.iter().any(Vec::is_empty) {
             return false;
         }
-        let flat: Vec<_> = response
-            .groups
-            .iter()
-            .flat_map(|group| group.cue_indices.iter().copied())
-            .collect();
+        let flat: Vec<_> = groups.iter().flatten().copied().collect();
         let owned = validate_item_indices(flat.iter().copied(), request.cues.len())
             .is_ok_and(|missing| missing.is_empty());
         let ordered = flat.into_iter().eq(0..request.cues.len());
-        let fixed = request.fixed_groups.as_ref().is_none_or(|groups| {
-            groups
+        let fixed = request
+            .fixed_groups
+            .as_ref()
+            .is_none_or(|fixed| fixed.as_slice() == groups);
+        owned && ordered && fixed
+    }
+    fn valid(request: &TranscriptBatchRequest, response: &TranscriptBatchResponse) -> bool {
+        valid_partition(
+            request,
+            response.schema_version,
+            &response
+                .groups
                 .iter()
-                .eq(response.groups.iter().map(|group| &group.cue_indices))
-        });
-        let translations = response.groups.iter().all(|group| {
+                .map(|group| group.cue_indices.clone())
+                .collect::<Vec<_>>(),
+        ) && response.groups.iter().all(|group| {
             if request.target_language.is_empty() {
                 group.translation.is_none()
             } else {
@@ -119,8 +125,95 @@ mod probe {
                     .as_ref()
                     .is_some_and(|text| !text.trim().is_empty())
             }
-        });
-        owned && ordered && fixed && translations
+        })
+    }
+    #[derive(Default)]
+    struct ResponseStats {
+        group_count: usize,
+        valid: bool,
+        grouping_valid: bool,
+        auxiliary_fields_checked: bool,
+        edit_errors: usize,
+        translation_errors: usize,
+        usable_translations: usize,
+        missing_required_translations: usize,
+    }
+    impl ResponseStats {
+        fn auxiliary_fields_valid(&self) -> bool {
+            self.auxiliary_fields_checked
+                && self.edit_errors == 0
+                && self.translation_errors == 0
+                && self.missing_required_translations == 0
+        }
+    }
+    fn response_stats(request: &TranscriptBatchRequest, content: &[u8]) -> ResponseStats {
+        if request.recipe != BatchTextRecipe::CueGroupsAndTextV3 {
+            let Ok(response) = serde_json::from_slice::<TranscriptBatchResponse>(content) else {
+                return ResponseStats::default();
+            };
+            return ResponseStats {
+                group_count: response.groups.len(),
+                valid: valid(request, &response),
+                grouping_valid: valid_partition(
+                    request,
+                    response.schema_version,
+                    &response
+                        .groups
+                        .iter()
+                        .map(|group| group.cue_indices.clone())
+                        .collect::<Vec<_>>(),
+                ),
+                auxiliary_fields_checked: false,
+                usable_translations: response
+                    .groups
+                    .iter()
+                    .filter(|group| {
+                        group
+                            .translation
+                            .as_ref()
+                            .is_some_and(|text| !text.trim().is_empty())
+                    })
+                    .count(),
+                ..Default::default()
+            };
+        }
+        // Deserialize original decoded bytes directly. Value->from_value would
+        // lose repeated keys inside an editing program before strict decoding.
+        let Ok(response) = serde_json::from_slice::<TranscriptBatchResponseV3>(content) else {
+            return ResponseStats::default();
+        };
+        let grouping_valid = valid_partition(
+            request,
+            response.schema_version,
+            &response
+                .groups
+                .iter()
+                .map(|group| group.cue_indices.clone())
+                .collect::<Vec<_>>(),
+        );
+        let mut stats = ResponseStats {
+            group_count: response.groups.len(),
+            valid: grouping_valid,
+            grouping_valid,
+            auxiliary_fields_checked: grouping_valid,
+            ..Default::default()
+        };
+        if !grouping_valid {
+            return stats;
+        }
+        for group in &response.groups {
+            let aux = group.decode_auxiliary();
+            stats.edit_errors += usize::from(aux.edit_error.is_some());
+            stats.translation_errors += usize::from(
+                aux.translation_error.is_some()
+                    || (request.target_language.is_empty() && aux.translation.is_some()),
+            );
+            if !request.target_language.is_empty() {
+                stats.usable_translations += usize::from(aux.translation.is_some());
+                stats.missing_required_translations += usize::from(aux.translation.is_none());
+            }
+        }
+        stats
     }
     pub fn run() -> Result<(), &'static str> {
         run_args(std::env::args_os().skip(1))
@@ -209,16 +302,16 @@ mod probe {
             .and_then(|()| output.sync_all())
             .map_err(|_| "raw_save_failed_do_not_resend")?;
         // Only after raw is durable may the production envelope decoder run.
-        let response = provider
-            .decode_response_for(&request, &raw)
-            .ok()
-            .and_then(|content| serde_json::from_slice::<TranscriptBatchResponse>(&content).ok());
-        let is_valid = response
+        let decoded = provider.decode_response_for(&request, &raw).ok();
+        let stats = decoded
             .as_ref()
-            .is_some_and(|response| valid(&typed, response));
+            .map_or_else(ResponseStats::default, |bytes| {
+                response_stats(&typed, bytes)
+            });
+        let is_valid = stats.valid;
         println!(
             "{}",
-            json!({"send_calls":1,"cue_count":typed.cues.len(),"compact_request_bytes":request.len(),"raw_bytes":raw.len(),"raw_saved":true,"group_count":response.as_ref().map_or(0,|value|value.groups.len()),"elapsed_seconds":started.elapsed().as_secs_f64(),"valid":is_valid})
+            json!({"send_calls":1,"cue_count":typed.cues.len(),"compact_request_bytes":request.len(),"raw_bytes":raw.len(),"raw_saved":true,"group_count":stats.group_count,"elapsed_seconds":started.elapsed().as_secs_f64(),"valid":is_valid,"grouping_valid":stats.grouping_valid,"auxiliary_fields_checked":stats.auxiliary_fields_checked,"auxiliary_fields_valid":stats.auxiliary_fields_valid(),"edit_field_errors":stats.edit_errors,"translation_field_errors":stats.translation_errors,"usable_translations":stats.usable_translations,"missing_required_translations":stats.missing_required_translations,"business_adoption_checked":false})
         );
         if is_valid {
             Ok(())
@@ -274,6 +367,36 @@ mod probe {
                 ),
                 Err("offline_operation_required")
             );
+        }
+        #[test]
+        fn v3_probe_retains_grouping_and_reports_bad_auxiliary_separately() {
+            let mut input = request();
+            input.recipe = BatchTextRecipe::CueGroupsAndTextV3;
+            input.target_language = "zh".into();
+            let content=br#"{"schema_version":1,"groups":[{"cue_indices":[0,1],"edit_script":"source text is not a program","translation":"discard"},{"cue_indices":[2],"edit_script":null,"translation":"kept"}]}"#;
+            let stats = response_stats(&input, content);
+            assert!(stats.valid && stats.grouping_valid);
+            assert_eq!(stats.group_count, 2);
+            assert_eq!(stats.edit_errors, 1);
+            assert_eq!(stats.usable_translations, 1);
+            assert_eq!(stats.missing_required_translations, 1);
+            assert!(!stats.auxiliary_fields_valid());
+            input.recipe = BatchTextRecipe::CueGroupsAndTextV2;
+            assert!(!response_stats(&input, content).valid);
+        }
+        #[test]
+        fn v3_probe_does_not_repair_duplicate_program_fields_or_bad_coverage() {
+            let mut input = request();
+            input.recipe = BatchTextRecipe::CueGroupsAndTextV3;
+            let content=br#"{"schema_version":1,"groups":[{"cue_indices":[0,1,2],"edit_script":{"schema_version":2,"schema_version":2,"ops":[]}}]}"#;
+            let stats = response_stats(&input, content);
+            assert!(stats.grouping_valid);
+            assert_eq!(stats.edit_errors, 1);
+            let bad =
+                br#"{"schema_version":1,"groups":[{"cue_indices":[0,1],"edit_script":null}]}"#;
+            let stats = response_stats(&input, bad);
+            assert!(!stats.valid);
+            assert!(!stats.auxiliary_fields_checked);
         }
         fn request() -> TranscriptBatchRequest {
             serde_json::from_value(json!({"operation":"process_transcript_batch_v1","recipe":"cue_groups_and_text_v1","schema_version":1,"language":"en","target_language":"","window":{"parent_request_hash":"test","start":0,"end":3,"pending_tail_count":1,"source_complete":false},"context_before":[],"context_after":[],"cues":[{"index":0,"text":"Hello","words":[]},{"index":1,"text":"world.","words":[]},{"index":2,"text":"The unfinished","words":[]}]})).unwrap()

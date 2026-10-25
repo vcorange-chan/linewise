@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Core/provider/probe V3 two-stage response foundation; App execution/default recipe are a separate pipeline commit",
+  "status": "45_targeted_checks_and_both_strict_checks_passed_probe_built_no_real_V3_request",
+  "versions": {
+    "operation": "process_transcript_batch_v1",
+    "wire_schema_version": 1,
+    "new_recipe": "cue_groups_and_text_v3",
+    "preserved_recipes": [
+      "cue_groups_and_text_v1",
+      "cue_groups_and_text_v2"
+    ]
+  },
+  "actual_incident_shape_only": [
+    {
+      "private_file": "C:/Users/1/Documents/OMP/working/astro-joint-v2-preview-20261025-01/response-body.json",
+      "finish_reason": "stop",
+      "groups": 8,
+      "script_shapes": {
+        "string": 8
+      },
+      "translation_shapes": {
+        "string": 8
+      }
+    },
+    {
+      "private_file": "C:/Users/1/Documents/OMP/working/astro-joint-v2-preview-20261025-01/response-thinking-body.json",
+      "finish_reason": "stop",
+      "groups": 9,
+      "script_shapes": {
+        "null": 8,
+        "object": 1
+      },
+      "translation_shapes": {
+        "string": 9
+      }
+    }
+  ],
+  "actual_data_policy": "Read only field types/counts; no original text, reasoning or response bytes copied into Git. No inference that enabling thinking is a valid forced fallback.",
+  "core_contract": {
+    "new_types": [
+      "TranscriptBatchResponseV3",
+      "ProcessedCueGroupV3",
+      "BatchOptionalField::{Missing,Present(Box<RawValue>)}",
+      "DecodedCueGroupAux"
+    ],
+    "stage_one": "Strict schema, keys, cue-index types, complete coverage and ordering; validate_grouped_response_v3 reuses the existing partition validator. Bad ownership is never repaired, sorted or padded.",
+    "stage_two": "ProcessedCueGroupV3::decode_auxiliary decodes optional fields locally. A malformed edit program drops only that group cleanup and its associated translation while its valid source group remains intact. Malformed MT alone retains a well-formed editing program.",
+    "canonical_and_alias": "Canonical edit_script object|null; legacy script alias accepted only alone. Both fields present (including null) produce edit_error and discard cleanup+associated MT, not grouping.",
+    "program": "Strict EditScript v2 object, never source string/quoted JSON/array/scalar; wrong schema and unknown/duplicate program keys rejected. Source-span/evidence legality still needs the existing per-sentence App guard.",
+    "translation": "Nonempty string or null only. Missing remains distinct from explicit null. Required-but-missing MT is completed by the existing App policy in the pipeline batch, not this decoder.",
+    "raw_value_dependency": "Enable the existing serde_json raw_value feature in Core Cargo.toml; no package/version addition. Preserve original optional JSON bytes and deserialize EditScript directly from them so Value last-wins cannot hide internal duplicate keys.",
+    "old_DTOs": "V1/V2 TranscriptBatchResponse/ProcessedCueGroup and their strong typed failures are unchanged. V3 is selected explicitly by the frozen recipe."
+  },
+  "provider": {
+    "prompt": "V3 keeps V2 semantic atom grouping, adds explicit edit_script editing-program object/null instructions, forbids source/cleaned text/quoted JSON strings and emitting both names. V1/V2 prompt constants are untouched.",
+    "old_prompt_wire_digests": {
+      "v1_bytes": 3020,
+      "v1_sha256": "bbdf992a90c35734fa0573be36b95dd06a38474c09c84b103d159b01f53aca60",
+      "v2_bytes": 4142,
+      "v2_sha256": "cb4fa329359de74f9e85b114450df680067dddd3e82b957605bc89e4dadc2698"
+    },
+    "unchanged": "No vendor if, request-budget relaxation, endpoint/model/config change, timing fabrication, raw rewrite, automatic resend, thinking override or new transport."
+  },
+  "probe": {
+    "v3_result_scope": "Deserialize decoded original bytes directly as V3, validate grouping first and report optional field errors with the shared Core helper. valid/grouping_valid remains true for valid groups even when optional fields fail.",
+    "diagnostic_counts": [
+      "auxiliary_fields_valid",
+      "edit_field_errors",
+      "translation_field_errors",
+      "usable_translations",
+      "missing_required_translations"
+    ],
+    "v1_v2": "Continue old typed response path and old valid semantics; never reinterpret their saved string script as valid.",
+    "business_adoption_checked": false,
+    "path": "D:/Projects/Linewise-integration-20261020/target/debug/examples/probe_text_batch.exe",
+    "bytes": 8484352,
+    "sha256": "6688BCE43A63A7BAC1E9D676ECFFB4DECE6EE39E3E224373C8F621BAE2EA15DF"
+  },
+  "checks": [
+    {
+      "command": "cargo test -p linewise-core --lib text_batch::",
+      "passed": 10,
+      "failed": 0
+    },
+    {
+      "command": "cargo test -p linewise-providers --features http --test http_contract --example probe_text_batch",
+      "http_passed": 28,
+      "probe_passed": 7,
+      "failed": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-core --lib -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-providers --features http --lib --test http_contract --example probe_text_batch -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo build -p linewise-providers --features http --example probe_text_batch",
+      "exit_code": 0
+    }
+  ],
+  "unique_targeted_tests_passed": 45,
+  "new_cases": [
+    "Keep valid partition and reject string edit/associated MT locally",
+    "Missing vs null and both-alias rejection including null; alias alone accepted",
+    "Bad MT retains well-formed edit",
+    "Wrong script types/schema/internal duplicate keys not repaired",
+    "Bad schema/unknown/duplicate keys/index ownership remain strict",
+    "V3 prompt canonical program field and V1/V2 complete wire prompt hash preservation",
+    "V3 probe reports grouping/auxiliary independently and keeps old V2 failures"
+  ],
+  "files": [
+    "crates/linewise-core/Cargo.toml",
+    "crates/linewise-core/src/text_batch.rs",
+    "crates/linewise-providers/src/http.rs",
+    "crates/linewise-providers/src/http/batch_text.rs",
+    "crates/linewise-providers/examples/probe_text_batch.rs",
+    "crates/linewise-providers/tests/http_contract.rs"
+  ],
+  "runtime": {
+    "cargo_jobs": 1,
+    "offline_cargo": true,
+    "target": "D:/Projects/Linewise-integration-20261020/target",
+    "real_API_calls": 0,
+    "models": 0,
+    "GUI_builds": 0,
+    "real_database_or_settings_writes": 0
+  },
+  "integration_limit": "Pipeline reports 25 separately-owned App/Bootstrap business tests and strict checks passed on these shared sources; its App fallback/adoption/default-V3 source commit follows this foundation. This receipt does not count those tests or claim packaged/full-course/real-V3 acceptance."
+}

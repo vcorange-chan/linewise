@@ -988,6 +988,11 @@ fn transcript_recipe_v2_uses_semantic_atoms_while_v1_prompt_bytes_stay_frozen() 
             );
             assert_eq!(system.len(), 3020);
         } else {
+            assert_eq!(system.len(), 4142);
+            assert_eq!(
+                linewise_core::cachekey::content_hash(system.as_bytes()),
+                "cb4fa329359de74f9e85b114450df680067dddd3e82b957605bc89e4dadc2698"
+            );
             assert!(system.starts_with(
                 "ASR cue boundaries and punctuation are not reliable sentence boundaries."
             ));
@@ -1065,4 +1070,70 @@ fn recipe_v2_does_not_relax_budget_or_unknown_recipe_guards() {
         ));
     }
     assert!(matches!(listener.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock));
+}
+
+#[test]
+fn v3_prompt_requires_an_edit_program_object_or_null_without_changing_semantic_grouping() {
+    let raw = envelope(
+        r#"{"schema_version":1,"groups":[{"cue_indices":[0,1],"edit_script":null,"translation":null}]}"#,
+    );
+    let (url, incoming, worker) = server(200, "", raw.clone(), 0);
+    let provider = registry(canonical_config(url));
+    let mut input = batch_request("process_transcript_batch_v1", "");
+    input["recipe"] = json!("cue_groups_and_text_v3");
+    let request = serde_json::to_vec(&input).unwrap();
+    assert_eq!(block_on(provider.send("v3-shape", &request)).unwrap(), raw);
+    let decoded = provider.decode_response_for(&request, &raw).unwrap();
+    let response: linewise_core::text_batch::TranscriptBatchResponseV3 =
+        serde_json::from_slice(&decoded).unwrap();
+    assert!(response.groups[0].decode_auxiliary().edit_error.is_none());
+    assert!(
+        serde_json::from_slice::<linewise_core::text_batch::TranscriptBatchResponse>(&decoded)
+            .is_err()
+    );
+    let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+    let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+    let system = wire["messages"][0]["content"].as_str().unwrap();
+    for rule in [
+        "ASR cue boundaries and punctuation are not reliable sentence boundaries",
+        "cue_groups_and_text_v3",
+        "edit_script field is an editing program",
+        "only allowed values are a JSON object",
+        "or null",
+        "A string is invalid",
+        "never the legacy script field and never both",
+        "program adopts these semantic groups directly",
+        "coarse group may contain multiple sentences",
+        "Include EVERY cue index exactly once",
+    ] {
+        assert!(system.contains(rule), "missing {rule}");
+    }
+    assert!(system.contains("\"edit_script\":null"));
+    assert!(!system.contains("\"script\":null"));
+    assert!(!system.contains("cue_groups_and_text_v2"));
+    assert!(!system.contains("Astro"));
+    worker.join().unwrap();
+}
+#[test]
+fn v3_invalid_auxiliary_is_not_coerced_and_never_changes_raw_or_group_indices() {
+    let raw = envelope(
+        r#"{"schema_version":1,"groups":[{"cue_indices":[0,1],"script":"source text is not an edit program","translation":"discard this MT"}]}"#,
+    );
+    let (url, incoming, worker) = server(200, "", raw.clone(), 0);
+    let provider = registry(canonical_config(url));
+    let mut input = batch_request("process_transcript_batch_v1", "zh");
+    input["recipe"] = json!("cue_groups_and_text_v3");
+    let request = serde_json::to_vec(&input).unwrap();
+    let saved = block_on(provider.send("v3-invalid-aux", &request)).unwrap();
+    assert_eq!(saved, raw);
+    let decoded = provider.decode_response_for(&request, &saved).unwrap();
+    let response: linewise_core::text_batch::TranscriptBatchResponseV3 =
+        serde_json::from_slice(&decoded).unwrap();
+    assert_eq!(response.groups[0].cue_indices, vec![0, 1]);
+    let aux = response.groups[0].decode_auxiliary();
+    assert!(aux.edit_error.is_some());
+    assert!(aux.script.is_none() && aux.translation.is_none());
+    incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    worker.join().unwrap();
 }
