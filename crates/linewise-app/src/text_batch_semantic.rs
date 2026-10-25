@@ -17,6 +17,15 @@ pub struct SemanticAudioAlignment {
     pub sample_rate_hz: u32,
     pub source_frames: u64,
 }
+struct LocalFragment {
+    row: usize,
+    canonical_span: Range<usize>,
+    text: String,
+}
+struct BoundaryNeighborhood {
+    scope: SemanticAlignmentWindow,
+    fragments: Vec<LocalFragment>,
+}
 struct Row {
     span: source::SourceSentenceSpan,
     script: Option<EditScript>,
@@ -385,69 +394,18 @@ impl App {
                 index += 1;
                 continue;
             }
-            let mut first = index.saturating_sub(1);
-            let mut last = index + 2;
-            while last < rows.len() && (rows[last - 1].end.is_none() || rows[last].start.is_none())
-            {
-                last += 1;
-            }
-            let mut context_end = (last + 1).min(rows.len());
-            let cues = loop {
-                let raw_span =
-                    rows[first].span.raw_span.start..rows[context_end - 1].span.raw_span.end;
-                let cues = raw_cues(plan, &raw_span).ok_or_else(|| {
-                    AppError::Invalid("semantic alignment membership missing".into())
-                })?;
-                if rows[first].start.is_none()
-                    && first > 0
-                    && rows[first - 1].span.raw_span.end > plan.fragments[cues.start].start
-                {
-                    first -= 1;
-                    continue;
-                }
-                if rows[context_end - 1].end.is_none()
-                    && context_end < rows.len()
-                    && rows[context_end].span.raw_span.start < plan.fragments[cues.end - 1].end
-                {
-                    context_end += 1;
-                    continue;
-                }
-                break cues;
-            };
-            let rate = u64::from(alignment.sample_rate_hz);
-            let start_ms = rows[first].start.unwrap_or(raw.cues[cues.start].start_ms);
-            let end_ms = rows[context_end - 1]
-                .end
-                .unwrap_or(raw.cues[cues.end - 1].end_ms);
-            let start_frame = start_ms.saturating_mul(rate) / 1000;
-            let end_frame = end_ms
-                .saturating_mul(rate)
-                .div_ceil(1000)
-                .min(alignment.source_frames);
-            if start_frame >= end_frame {
-                return Err(AppError::Invalid(
-                    "semantic alignment PCM scope invalid".into(),
-                ));
-            }
-            if end_frame - start_frame > rate * crate::text_import::SEMANTIC_ALIGNMENT_MAX_SECONDS {
-                for row in &mut rows[first..context_end] {
-                    row.coarse = true;
-                }
-                index = last;
+            let Some(neighborhood) = boundary_neighborhood(plan, raw, rows, index, alignment)?
+            else {
+                rows[index].coarse = true;
+                rows[index + 1].coarse = true;
+                index += 1;
                 continue;
-            }
-            let scope = SemanticAlignmentWindow {
-                source_text_sha256: content_hash(plan.source_text.as_bytes()),
-                source_start: rows[first].span.canonical_span.start,
-                source_end: rows[context_end - 1].span.canonical_span.end,
-                start_frame,
-                end_frame,
-                sample_rate_hz: alignment.sample_rate_hz,
             };
-            let sentences = rows[first..context_end]
-                .iter()
-                .map(|r| r.span.source_text.clone())
-                .collect::<Vec<_>>();
+            let scope = neighborhood.scope;
+            let start_frame = scope.start_frame;
+            let end_frame = scope.end_frame;
+            let fragments = neighborhood.fragments;
+            let sentences = fragments.iter().map(|f| f.text.clone()).collect::<Vec<_>>();
             let request = LocalAlignmentRequest {
                 operation: "align_semantic_window_v5".into(),
                 audio_path: alignment.audio_path.clone(),
@@ -533,22 +491,14 @@ impl App {
                                 "semantic alignment time is outside PCM window".into(),
                             ));
                         }
-                        let a = first + unit.sentence_start;
-                        let b = first + unit.sentence_end - 1;
-                        rows[a].start = rows[a]
-                            .start
-                            .or(Some(response.source_offset_ms + range.start_ms));
-                        rows[b].end = rows[b]
-                            .end
-                            .or(Some(response.source_offset_ms + range.end_ms));
-                        if unit.kind
-                            == linewise_core::sentence_boundary_v2::BoundaryKindV2::ReliableCoarse
-                            || !unit.low_word_indices.is_empty()
-                        {
-                            for row in &mut rows[a..=b] {
-                                row.coarse = true;
-                            }
-                        }
+                        adopt_semantic_endpoints(
+                            rows,
+                            &fragments,
+                            &unit,
+                            &scope,
+                            alignment.source_frames,
+                            response.source_offset_ms,
+                        );
                     }
                     covered = unit.sentence_end;
                 }
@@ -562,11 +512,139 @@ impl App {
                     "unavailable semantic alignment carries a boundary plan".into(),
                 ));
             }
-            index = last;
+            index += 1;
         }
         Ok(())
     }
 }
+fn adopt_semantic_endpoints(
+    rows: &mut [Row],
+    fragments: &[LocalFragment],
+    unit: &linewise_core::sentence_boundary_v2::SentenceBoundaryUnitV2,
+    scope: &SemanticAlignmentWindow,
+    source_frames: u64,
+    offset_ms: u64,
+) {
+    let Some(range) = unit.playback else {
+        return;
+    };
+    let first_fragment = &fragments[unit.sentence_start];
+    let last_fragment = &fragments[unit.sentence_end - 1];
+    let a = first_fragment.row;
+    let b = last_fragment.row;
+    // Context fragments never confer completeness on a clipped sentence edge.
+    let start_matches = first_fragment.canonical_span.start == rows[a].span.canonical_span.start
+        && (unit.start_basis
+            != Some(linewise_core::sentence_boundary_v2::BoundaryBasisV2::SourceBoundary)
+            || scope.start_frame == 0);
+    let end_matches = last_fragment.canonical_span.end == rows[b].span.canonical_span.end
+        && (unit.end_basis
+            != Some(linewise_core::sentence_boundary_v2::BoundaryBasisV2::SourceBoundary)
+            || scope.end_frame == source_frames);
+    if start_matches {
+        rows[a].start = rows[a].start.or(Some(offset_ms + range.start_ms));
+    }
+    if end_matches {
+        rows[b].end = rows[b].end.or(Some(offset_ms + range.end_ms));
+    }
+    if unit.kind == linewise_core::sentence_boundary_v2::BoundaryKindV2::ReliableCoarse
+        || !unit.low_word_indices.is_empty()
+    {
+        if start_matches {
+            rows[a].coarse = true;
+        }
+        if end_matches {
+            rows[b].coarse = true;
+        }
+    }
+}
+
+/// Select original ASR audio around a missing endpoint, not whole semantic rows.
+/// Text fragments are exact intersections of the existing source character map.
+fn boundary_neighborhood(
+    plan: &source::SourceTextPlan,
+    raw: &Subtitle,
+    rows: &[Row],
+    boundary: usize,
+    alignment: &SemanticAudioAlignment,
+) -> Result<Option<BoundaryNeighborhood>, AppError> {
+    let left = raw_cues(plan, &rows[boundary].span.raw_span)
+        .ok_or_else(|| AppError::Invalid("semantic boundary source membership missing".into()))?;
+    let right = raw_cues(plan, &rows[boundary + 1].span.raw_span)
+        .ok_or_else(|| AppError::Invalid("semantic boundary source membership missing".into()))?;
+    let cue = if rows[boundary].end.is_none() {
+        left.end - 1
+    } else {
+        right.start
+    };
+    let mut first_cue = cue.saturating_sub(2);
+    let rate = u64::from(alignment.sample_rate_hz);
+    let end_frame = raw.cues[cue]
+        .end_ms
+        .saturating_mul(rate)
+        .div_ceil(1000)
+        .min(alignment.source_frames);
+    while first_cue < cue
+        && end_frame.saturating_sub(raw.cues[first_cue].start_ms.saturating_mul(rate) / 1000)
+            > rate * crate::text_import::SEMANTIC_ALIGNMENT_MAX_SECONDS
+    {
+        first_cue += 1;
+    }
+    let start_frame = raw.cues[first_cue].start_ms.saturating_mul(rate) / 1000;
+    if start_frame >= end_frame {
+        return Err(AppError::Invalid(
+            "semantic boundary PCM scope invalid".into(),
+        ));
+    }
+    if end_frame - start_frame > rate * crate::text_import::SEMANTIC_ALIGNMENT_MAX_SECONDS {
+        return Ok(None);
+    }
+    let raw_range = plan.fragments[first_cue].start..plan.fragments[cue].end;
+    let mut characters = plan
+        .characters
+        .iter()
+        .filter(|c| c.raw_span.start < raw_range.end && raw_range.start < c.raw_span.end);
+    let first = characters
+        .next()
+        .ok_or_else(|| AppError::Invalid("semantic boundary text projection empty".into()))?;
+    let last = characters.next_back().unwrap_or(first);
+    let canonical = first.canonical_span.start..last.canonical_span.end;
+    let mut fragments = Vec::new();
+    for (index, row) in rows.iter().enumerate() {
+        let start = row.span.canonical_span.start.max(canonical.start);
+        let end = row.span.canonical_span.end.min(canonical.end);
+        if start >= end {
+            continue;
+        }
+        let text = &plan.source_text[start..end];
+        let leading = text.len() - text.trim_start().len();
+        let trimmed = text.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        fragments.push(LocalFragment {
+            row: index,
+            canonical_span: start + leading..start + leading + trimmed.len(),
+            text: trimmed.to_owned(),
+        });
+    }
+    let Some(first) = fragments.first() else {
+        return Err(AppError::Invalid(
+            "semantic boundary original fragments empty".into(),
+        ));
+    };
+    let last = fragments.last().expect("nonempty fragments");
+    let scope = SemanticAlignmentWindow {
+        source_text_sha256: content_hash(plan.source_text.as_bytes()),
+        source_start: first.canonical_span.start,
+        source_end: last.canonical_span.end,
+        start_frame,
+        end_frame,
+        sample_rate_hz: alignment.sample_rate_hz,
+    };
+    Ok(Some(BoundaryNeighborhood { scope, fragments }))
+}
+
 fn frame_ms(frames: u64, rate: u32) -> u64 {
     let value = u128::from(frames) * 1000;
     let rate = u128::from(rate);
@@ -755,4 +833,62 @@ fn materialize(
         original_groups: sentences,
         window_issues,
     })
+}
+
+#[cfg(test)]
+mod endpoint_tests {
+    use super::*;
+    use linewise_core::{acoustic_boundary::TimeRange, sentence_boundary_v2::*};
+    #[test]
+    fn clipped_context_endpoints_never_become_complete_semantic_sentence_edges() {
+        let plan = source::SourceTextPlan::from_text(
+            "A complete sentence extends before and after this local context.",
+        );
+        let row = source_row(&plan, 0..plan.source_text.len(), 0, None).unwrap();
+        let mut rows = vec![row];
+        let mut fragments = vec![LocalFragment {
+            row: 0,
+            canonical_span: 2..plan.source_text.len() - 4,
+            text: "partial context".into(),
+        }];
+        let scope = SemanticAlignmentWindow {
+            source_text_sha256: "a".repeat(64),
+            source_start: 2,
+            source_end: plan.source_text.len() - 4,
+            start_frame: 16_000,
+            end_frame: 32_000,
+            sample_rate_hz: 16_000,
+        };
+        let mut unit = SentenceBoundaryUnitV2 {
+            sentence_start: 0,
+            sentence_end: 1,
+            ctc_evidence: TimeRange {
+                start_ms: 20,
+                end_ms: 900,
+            },
+            playback: Some(TimeRange {
+                start_ms: 20,
+                end_ms: 900,
+            }),
+            kind: BoundaryKindV2::ReliableCtc,
+            start_basis: Some(BoundaryBasisV2::ReliableCtc),
+            end_basis: Some(BoundaryBasisV2::ReliableCtc),
+            low_word_indices: vec![],
+            unresolved_boundaries: vec![],
+            issues: vec![],
+            coarse_source_sha256: None,
+            word_timing_verified: false,
+        };
+        adopt_semantic_endpoints(&mut rows, &fragments, &unit, &scope, 160_000, 1000);
+        assert_eq!((rows[0].start, rows[0].end), (None, None));
+        fragments[0].canonical_span = rows[0].span.canonical_span.clone();
+        unit.start_basis = Some(BoundaryBasisV2::SourceBoundary);
+        unit.end_basis = Some(BoundaryBasisV2::SourceBoundary);
+        adopt_semantic_endpoints(&mut rows, &fragments, &unit, &scope, 160_000, 1000);
+        assert_eq!(
+            (rows[0].start, rows[0].end),
+            (None, None),
+            "an internal clip edge is not an original source edge"
+        );
+    }
 }

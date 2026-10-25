@@ -91,7 +91,7 @@ impl RawProvider for Align {
         let request: LocalAlignmentRequest = serde_json::from_slice(bytes).unwrap();
         self.seen.lock().unwrap().push(request.clone());
         assert_eq!(request.operation, "align_semantic_window_v5");
-        assert!(request.sentences[0].contains("First"));
+        assert!(request.sentences.iter().all(|s| !s.trim().is_empty()));
         assert!(!request.sentences[0].contains("cleaned replacement"));
         if matches!(self.mode, Timing::Cancelled) {
             return Err(ProviderError::Cancelled);
@@ -443,5 +443,53 @@ fn acoustic_window_budget_never_splits_a_long_semantic_source_or_blocks_course()
             result.next_material.sentences[0].fidelity,
             SplitFidelity::Degraded
         );
+    });
+}
+
+#[test]
+fn missing_boundary_neighborhood_uses_original_cues_without_dragging_later_numeric_text() {
+    futures::executor::block_on(async {
+        let (mut app, _) = fixture(false, false, false);
+        let cue = |id, start_ms, end_ms, text: &str| SubtitleCue {
+            id,
+            start_ms,
+            end_ms,
+            end_estimated: false,
+            text: text.into(),
+            words: vec![],
+        };
+        let raw = Subtitle { lang: "en".into(), cues: vec![
+            cue(0, 60000, 64960, "as well. Lastly, we'll talk about a few neat features along the way, like View Transitions,"),
+            cue(1, 64960, 69920, "which allows you to add beautiful transitions between your pages and your application with"),
+            cue(2, 69920, 74640, "just one line of code.Now if you enjoy what we cover and want to learn"),
+            cue(3, 74640, 82240, "more, the full course covers the ins and outs of Astro3.0."),
+        ] };
+        let align = Arc::new(Align {
+            mode: Timing::Unsupported,
+            seen: Mutex::new(vec![]),
+        });
+        let result = build(&mut app, raw.clone(), Some(align.clone()))
+            .await
+            .unwrap();
+        assert_eq!(result.next_material.raw, raw);
+        assert_eq!(result.next_material.sentences.last().unwrap().end_ms, 82240);
+        assert!(result
+            .next_material
+            .sentences
+            .last()
+            .unwrap()
+            .raw_text
+            .ends_with("Astro3.0."));
+        let requests = align.seen.lock().unwrap();
+        assert_eq!(requests.len(), 1);
+        let request = &requests[0];
+        let scope = request.semantic_window.as_ref().unwrap();
+        assert_eq!(
+            (scope.start_frame, scope.end_frame),
+            (60000 * 16, 74640 * 16)
+        );
+        assert!(request.sentences.iter().all(|s| !s.contains("3.0")));
+        assert!(request.sentences.last().unwrap().ends_with("learn"));
+        assert!(request.sentences.last().unwrap().starts_with("Now "));
     });
 }

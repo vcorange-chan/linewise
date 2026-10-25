@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "feature": "v5_missing_boundary_neighbour_anchors",
+  "status": "controlled_checks_passed",
+  "behavior": [
+    "Select the original ASR cue containing a missing endpoint plus at most two preceding cues; reduce preceding context to fit the existing acoustic budget",
+    "Project only original semantic text fragments overlapping that PCM window using the shared Core character map",
+    "CTC fragment endpoint is adopted only when it equals the complete semantic row endpoint",
+    "An internal clip SourceBoundary is not promoted into the original file boundary",
+    "Do not delete unsupported later words/numbers or rewrite source; they remain in the stored original/canonical course",
+    "Existing local journal/response replay and cancellation ownership unchanged"
+  ],
+  "tests": {
+    "new_private_endpoint_guard": 1,
+    "new_public_original_cue_geometry": 1,
+    "existing_local_alignment_cold_replay": 1,
+    "total_unique": 3,
+    "all_exit_codes": 0,
+    "zero_case_attempt": "Initial short lib test name with --exact matched zero tests and is not counted. The full module-qualified test was then actually executed and passed."
+  },
+  "strict": {
+    "command": "cargo clippy -p linewise-app --lib --test batched_text_semantic_v5 -- -D warnings",
+    "exit_code": 0
+  },
+  "controlled_geometry": {
+    "request_pcm_start_ms": 60000,
+    "request_pcm_end_ms": 74640,
+    "later_source_end_ms": 82240,
+    "request_excludes_later_numeric_text": true,
+    "stored_original_retains_later_numeric_text": true,
+    "provider_reply": "Unsupported controlled fake, not actual CTC model output"
+  },
+  "not_claimed": [
+    "No actual model, API, real QA database, GUI or package was used/modified",
+    "The shape fixture proves request selection and source preservation; it is not an actual Now phoneme/timing acceptance",
+    "Prealignment optional source review and default admission are separate work"
+  ],
+  "files": [
+    "crates/linewise-app/src/text_batch_semantic.rs",
+    "crates/linewise-app/tests/batched_text_semantic_v5.rs"
+  ]
+}
