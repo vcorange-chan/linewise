@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('Prepare','Launch','Course','Snapshot','Navigate','Query')][string]$Action = 'Prepare',
+  [ValidateSet('Prepare','Launch','Course','Snapshot','Navigate','Query','Timing')][string]$Action = 'Prepare',
   [ValidateRange(1,3)][int]$Course = 1,
   [string]$ControlRoot = 'D:/Projects/Linewise-artifacts/validation/three-course-20261026-01',
   [string]$App = 'D:/Apps/Linewise/linewise_app.exe',
@@ -134,12 +134,14 @@ if ($Action -eq 'Launch') {
   $info.UseShellExecute=$false;$info.CreateNoWindow=$false
   $info.Arguments='--agent-control-dir="'+$ControlRoot+'" --agent-workspace-root="'+$workspace+'"'
   foreach ($name in $keys.Keys) { $info.EnvironmentVariables[$name]=$keys[$name] }
+  $info.EnvironmentVariables['LINEWISE_STAGE_TRACE_PATH'] = Join-Path $ControlRoot 'stage-trace.jsonl'
   $actor=[Diagnostics.Process]::Start($info)
-  Save 'gui-launch.json' @{pid=$actor.Id;started_utc=[DateTime]::UtcNow.ToString('o');app=$fact;workspace=$workspace;credentials_in_process_environment_only=$true;network_listener=$false}
+  Save 'gui-launch.json' @{pid=$actor.Id;started_utc=[DateTime]::UtcNow.ToString('o');app=$fact;workspace=$workspace;credentials_in_process_environment_only=$true;network_listener=$false;stage_trace_path=(Join-Path $ControlRoot 'stage-trace.jsonl')}
   $keys.Clear();$actor.Dispose()
   Write-Output 'Installed GUI launched with the private workspace; no course submitted.'
   exit 0
 }
+if ($Action -eq 'Timing') { & (Join-Path $PSScriptRoot 'summarize-stage-trace.ps1') -ControlRoot $ControlRoot; exit 0 }
 if ($Action -eq 'Snapshot') { Invoke-Agent 'snapshot' @{} | ConvertTo-Json -Depth 90; exit 0 }
 if ($Action -eq 'Navigate') { Invoke-Agent 'navigate' @{page=$Page} | ConvertTo-Json -Depth 90; exit 0 }
 if ($Action -eq 'Query') { Invoke-Agent $QueryAction ($QueryParams | ConvertFrom-Json -AsHashtable) | ConvertTo-Json -Depth 90; exit 0 }

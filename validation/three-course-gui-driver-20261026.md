@@ -36,10 +36,20 @@
 
 计时从实际stage_progress与text_stream保存真实观察点，分别记录准备/上传/ASR/主处理/核对/媒体/发布。stream的call_id、started_at_ms、sequence、batch、elapsed_ms、phase、received_bytes、received_sentences保留；首次网络字节、Thinking、Writing、Received按所见记录，非流式Waiting不能写成已观测Thinking。前批核对/后批主处理重叠以不同call_id的真实时间区间核，不累加重叠当墙钟。
 
-现有公共stage_progress没有独立CTC/Silero行，native阶段表没有起止时戳。该驱动不会编造此时长；由本轮原生观察补丁或可核原件界限补齐，文件mtime只能作为界限而非纯推理秒数。无活动空档先区分：provider等待、已观测阶段活动、本地阶段证据不足、驱动/人工修复间隔；旧快照留屏不能证明仍在思考。
+新增独立 `alignment` / `acoustic` 行；CTC整批区段可包含配置的Silero及本地校验，不拆成未经测量的两份推理时长。独立AcousticOnly每来源批一次，真实原件须有boundaries、reason为空且模型hash/句数可审计；V2组合原件另核report.observation，不能只凭配置字段认定模型运行。未知total仅显示正在处理，实际整批收束后显示测得总量；同批晚回调不能回退完成状态。
 
 ## 本批离线检查
 
 - `flutter test --no-pub test/local_agent_control_test.dart test/boundary_test.dart --reporter expanded`：12通过。覆盖默认关闭、路径限制、同按钮委托、未完成课互锁、无受理不报成功、来源/只读动作限制、claim防重、错误脱敏、同目录重开及原启动降级。
 - `dart analyze lib/main.dart lib/src/app.dart lib/src/workspace/local_agent_control.dart test/local_agent_control_test.dart`：No issues found；安全模型投影加入后再次通过，桥6项也再次通过。
 - PowerShell parser：零错误。Prepare完成，三源字节数与给定一致，模型hash已保存。没有真实模型/API调用或安装进程操作。
+
+## 实际阶段trace（默认关闭）
+
+驱动Launch仅向本轮GUI子进程注入 `LINEWISE_STAGE_TRACE_PATH=<ControlRoot>/stage-trace.jsonl`。SQLite adapter在已有owner/term/generation围栏校验和事务提交成功后追加允许字段；不新增Core端口、不改变App业务规则、不新增schema表或迁移（原进度是JSON，阶段条数上限9增到11）。原生开始/终态不因短SQLite锁丢失；trace失败独立忽略，不能改变制课结果。相对或UNC路径不启用。
+
+每条区分callback进入SQLite adapter的UTC毫秒与成功提交后的UTC毫秒，并保存同进程单调时钟、pid、原UUID/代次/worker、stage/activity/batch/count。stream另含call_id/sequence/elapsed/phase/字节数/句数；不写原文、音频、原始模型响应、error正文或密钥。状态变化不受普通进度一秒节流压掉；日志仍是观察证据，不授权派发或采纳。
+
+`-Action Timing` 生成 `timing-summary.json`：真实回调起止区段、stream阶段、首次已观测字节、并发请求重叠和无回调区间。`course-N-queue-samples.jsonl` 保留为单独的轮询观察。无回调区间可能仍在provider等待或本地运算，不能称纯思考或空闲。日志中的Alignment总区段包含其必要本地编排/校验时间，不冒充纯CTC或纯Silero推理时间。
+
+定向验证：阶段存储10通过（含11行、防倒退、围栏与内容脱敏），trace模块2项通过，core相关47项通过，Flutter相关33项通过且analyze无问题。纯离线PS夹具核对3000ms原生区段、2000ms请求重叠、非流式无伪思考；未调用任何真实服务或模型。最后的原生开始锁策略修改另重跑阶段存储10项，相关严格Clippy通过后提交。

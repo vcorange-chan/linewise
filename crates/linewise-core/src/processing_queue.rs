@@ -200,7 +200,7 @@ pub fn current_processing_stage(
                 B::Media => (Stage::Mute, 5),
                 // These activities have no corresponding historical Stage;
                 // leave their exact names in the independent measured rows.
-                B::Prepare | B::Upload | B::Publish => return None,
+                B::Prepare | B::Upload | B::Alignment | B::Acoustic | B::Publish => return None,
             };
             Some((
                 stage != Stage::Asr,

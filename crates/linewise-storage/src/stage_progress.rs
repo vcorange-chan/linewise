@@ -33,8 +33,8 @@ fn stored(json: Option<&str>, generation: u64) -> StoredProgress {
         })
         .filter(|p| {
             p.generation == generation
-                && p.stages.len() <= 9
-                && p.streams.len() <= 9
+                && p.stages.len() <= 11
+                && p.streams.len() <= 11
                 && p.streams.iter().all(|s| s.valid())
         })
         .unwrap_or(StoredProgress {
@@ -95,10 +95,16 @@ fn record_with_policy(
     measurement: &MeasuredStageProgress,
     committed: bool,
 ) -> Result<(), StorageError> {
+    let trace = super::stage_trace::Capture::from_environment();
     // Frequent observations may be dropped rather than stall audio upload.
     // Terminal observations follow completed business transactions and must
     // survive short connection contention; failures remain diagnostic only.
     let mut connection = if committed
+        || matches!(
+            measurement.stage,
+            linewise_core::course_batches::CourseBatchStage::Alignment
+                | linewise_core::course_batches::CourseBatchStage::Acoustic
+        )
         || matches!(
             measurement.status,
             StageActivity::Completed | StageActivity::Failed | StageActivity::Stopped
@@ -138,6 +144,31 @@ fn record_with_policy(
         .iter_mut()
         .find(|p| p.stage == measurement.stage)
     {
+        // Native stages describe a whole batch region, not each retry/window.
+        // Once settled, a late attempt cannot turn that same batch back into
+        // a running 0/N row. A genuinely later batch gets a new indeterminate
+        // row; a resumed generation is already separated by stored().
+        if matches!(
+            measurement.stage,
+            linewise_core::course_batches::CourseBatchStage::Alignment
+                | linewise_core::course_batches::CourseBatchStage::Acoustic
+        ) {
+            let same_batch = measurement.batch == existing.batch;
+            let older_batch = measurement
+                .batch
+                .as_ref()
+                .zip(existing.batch.as_ref())
+                .is_some_and(|(new, old)| new.index < old.index);
+            if older_batch
+                || (same_batch
+                    && (measurement.completed < existing.completed
+                        || (existing.status == StageActivity::Completed
+                            && existing.view().measurement_issue.is_none()
+                            && measurement.status != StageActivity::Completed)))
+            {
+                return Ok(());
+            }
+        }
         // Delayed ordinary callbacks cannot roll back a committed global ASR
         // cursor or published text prefix. Cleanup/translation received-input
         // counters intentionally retain their existing reset/growth behavior.
@@ -175,7 +206,12 @@ fn record_with_policy(
     }
     let encoded = serde_json::to_string(&encoded(&next)).map_err(corrupt)?;
     tx.execute("INSERT INTO processing_job_metadata(request_id,progress_json) VALUES(?1,?2) ON CONFLICT(request_id) DO UPDATE SET progress_json=excluded.progress_json",params![key,encoded]).map_err(io)?;
-    tx.commit().map_err(io)
+    tx.commit().map_err(io)?;
+    drop(connection);
+    if let Some(trace) = trace {
+        trace.stage(worker, key, generation, measurement, committed);
+    }
+    Ok(())
 }
 fn encoded(progress: &StoredProgress) -> serde_json::Value {
     let mut value = serde_json::json!({"generation":progress.generation,"stages":progress.stages});
@@ -194,6 +230,7 @@ pub(super) fn record_stream(
     update: &linewise_core::text_stream::TextStreamUpdate,
 ) -> Result<(), StorageError> {
     use linewise_core::course_batches::{ProgressBasis, ProgressUnit};
+    let trace = super::stage_trace::Capture::from_environment();
     if !update.snapshot.valid() || update.raw.len() > 1024 * 1024 || update.sentences.len() > 10000
     {
         return Err(corrupt("invalid stream observation"));
@@ -263,7 +300,12 @@ pub(super) fn record_stream(
     }
     let json = serde_json::to_string(&encoded(&next)).map_err(corrupt)?;
     tx.execute("INSERT INTO processing_job_metadata(request_id,progress_json) VALUES(?1,?2) ON CONFLICT(request_id) DO UPDATE SET progress_json=excluded.progress_json",params![key,json]).map_err(io)?;
-    tx.commit().map_err(io)
+    tx.commit().map_err(io)?;
+    drop(connection);
+    if let Some(trace) = trace {
+        trace.stream(worker, key, generation, &snapshot);
+    }
+    Ok(())
 }
 pub(super) fn get(
     connection: &Connection,
@@ -477,5 +519,162 @@ mod tests {
         assert!(get(&stores.connection.lock().unwrap(), "job")
             .unwrap()
             .is_empty());
+    }
+    #[test]
+    fn all_eleven_stage_rows_survive_projection_without_schema_change() {
+        use linewise_core::course_batches::CourseBatchStage::*;
+        let stores = stores();
+        for stage in [
+            Prepare,
+            Upload,
+            Asr,
+            Text,
+            Cleanup,
+            Verification,
+            Alignment,
+            Acoustic,
+            Translation,
+            Media,
+            Publish,
+        ] {
+            let mut p = measurement(StageActivity::Running);
+            p.stage = stage;
+            p.total = None;
+            record(&stores, &owner(), "job", 1, &p).unwrap();
+        }
+        let rows = get(&stores.connection.lock().unwrap(), "job").unwrap();
+        assert_eq!(rows.len(), 11);
+        assert!(rows.iter().all(|p| p.percent.is_none()));
+    }
+    #[test]
+    fn native_batch_completion_cannot_regress_or_be_replaced_by_an_older_batch() {
+        for stage in [CourseBatchStage::Alignment, CourseBatchStage::Acoustic] {
+            let stores = stores();
+            let mut p = measurement(StageActivity::Running);
+            p.stage = stage;
+            p.batch = Some(linewise_core::course_batches::BatchPosition { index: 1, total: 3 });
+            p.total = None;
+            record(&stores, &owner(), "job", 1, &p).unwrap();
+            assert!(get(&stores.connection.lock().unwrap(), "job").unwrap()[0]
+                .percent
+                .is_none());
+            p.status = StageActivity::Completed;
+            p.completed = 7;
+            p.total = Some(7);
+            record(&stores, &owner(), "job", 1, &p).unwrap();
+            let completed = p.clone();
+            p.status = StageActivity::Running;
+            p.completed = 0;
+            p.total = None;
+            record(&stores, &owner(), "job", 1, &p).unwrap();
+            assert_eq!(
+                get(&stores.connection.lock().unwrap(), "job").unwrap()[0].measurement,
+                completed
+            );
+            p.batch.as_mut().unwrap().index = 0;
+            record_committed(&stores, &owner(), "job", 1, &p).unwrap();
+            assert_eq!(
+                get(&stores.connection.lock().unwrap(), "job").unwrap()[0].measurement,
+                completed
+            );
+            p.batch.as_mut().unwrap().index = 2;
+            record(&stores, &owner(), "job", 1, &p).unwrap();
+            let next = &get(&stores.connection.lock().unwrap(), "job").unwrap()[0];
+            assert_eq!(next.measurement, p);
+            assert!(next.percent.is_none());
+        }
+    }
+    #[test]
+    fn stage_trace_is_fenced_and_does_not_log_content() {
+        const CHILD: &str = "LINEWISE_STAGE_TRACE_FIXTURE_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let path = std::env::temp_dir().join(format!(
+                "linewise-trace-fence-{}-{}.jsonl",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            ));
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "sqlite::stage_progress::tests::stage_trace_is_fenced_and_does_not_log_content",
+                    "--nocapture",
+                ])
+                .env(CHILD, "1")
+                .env("LINEWISE_STAGE_TRACE_PATH", &path)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stdout)
+            );
+            let body = std::fs::read_to_string(&path).unwrap();
+            let rows: Vec<serde_json::Value> = body
+                .lines()
+                .map(|s| serde_json::from_str(s).unwrap())
+                .collect();
+            assert_eq!(
+                rows.len(),
+                2,
+                "wrong scope and duplicate callbacks must not trace"
+            );
+            assert_eq!(rows[0]["stage"], "alignment");
+            assert_eq!(rows[0]["activity"], "running");
+            assert_eq!(rows[0]["generation"], 1);
+            assert_eq!(rows[0]["batch"]["index"], 0);
+            assert!(
+                rows[0]["committed_utc_ms"].as_u64().unwrap()
+                    >= rows[0]["callback_utc_ms"].as_u64().unwrap()
+            );
+            assert_eq!(rows[1]["observation_kind"], "text_stream");
+            assert_eq!(rows[1]["activity"], "thinking");
+            assert!(!body.contains("private-transcript"));
+            assert!(!body.contains("private-key-or-error"));
+            assert!(!body.contains("private-raw"));
+            std::fs::remove_file(path).unwrap();
+            return;
+        }
+        let stores = stores();
+        stores.connection.lock().unwrap().execute_batch("CREATE TABLE processing_text_stream_parts(request_id TEXT,generation INTEGER,call_id TEXT,sequence INTEGER,raw BLOB,sentences_json TEXT);").unwrap();
+        let mut m = measurement(StageActivity::Running);
+        m.stage = CourseBatchStage::Alignment;
+        m.total = None;
+        m.batch = Some(linewise_core::course_batches::BatchPosition { index: 0, total: 1 });
+        assert!(record(&stores, &owner(), "job", 2, &m).is_err());
+        assert!(record(
+            &stores,
+            &WorkerLease {
+                owner_id: "wrong".into(),
+                term: 1
+            },
+            "job",
+            1,
+            &m
+        )
+        .is_err());
+        record(&stores, &owner(), "job", 1, &m).unwrap();
+        let update = linewise_core::text_stream::TextStreamUpdate {
+            snapshot: linewise_core::text_stream::TextStreamSnapshot {
+                call_id: "fixture-call".into(),
+                sequence: 1,
+                started_at_ms: 100,
+                model: "fixture-model".into(),
+                stage: CourseBatchStage::Text,
+                batch: m.batch.clone(),
+                phase: linewise_core::text_stream::TextStreamPhase::Thinking,
+                elapsed_ms: 10,
+                received_bytes: 11,
+                received_sentences: 1,
+                error: Some("private-key-or-error".into()),
+            },
+            raw: b"private-raw".to_vec(),
+            sentences: vec![serde_json::json!({"text":"private-transcript"})],
+        };
+        assert!(record_stream(&stores, &owner(), "job", 2, &update).is_err());
+        record_stream(&stores, &owner(), "job", 1, &update).unwrap();
+        record_stream(&stores, &owner(), "job", 1, &update).unwrap();
     }
 }

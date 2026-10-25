@@ -21,6 +21,8 @@ class StageProgressView extends StatelessWidget {
     'text': '文本处理',
     'cleanup': '清洗文稿',
     'verification': '独立核对',
+    'alignment': 'CTC 对齐（含声学校正）',
+    'acoustic': '声音边界校正（Silero）',
     'translation': '翻译',
     'media': '准备学习音频',
     'publish': '保存课程',
@@ -44,6 +46,7 @@ class StageProgressView extends StatelessWidget {
     final stage = value['stage'];
     final title = _names[stage] ?? '处理阶段';
     final status = value['status'];
+    final nativeStage = stage == 'alignment' || stage == 'acoustic';
     final percent = switch (value['percent']) {
       final num n when n.isFinite && n >= 0 && n <= 100 => n,
       _ => null,
@@ -58,7 +61,9 @@ class StageProgressView extends StatelessWidget {
     };
     final basis = value['basis'];
     final String counts;
-    if (value['unit'] == 'audio_ms' && completed != null) {
+    if (nativeStage && total == null) {
+      counts = status == 'running' ? '正在处理，完成后显示实际总量。' : '实际总量待确认。';
+    } else if (value['unit'] == 'audio_ms' && completed != null) {
       final action = stage == 'upload' ? '已上传' : '已处理';
       counts =
           '$action ${_audioTime(completed)} / '
@@ -67,7 +72,12 @@ class StageProgressView extends StatelessWidget {
     } else {
       final unit = switch (value['unit']) {
         'items' =>
-          const {'cleanup', 'verification', 'translation'}.contains(stage)
+          const {
+                'cleanup',
+                'verification',
+                'translation',
+                'acoustic',
+              }.contains(stage)
               ? '句'
               : '项',
         'batches' => '批',
@@ -86,6 +96,11 @@ class StageProgressView extends StatelessWidget {
         ? '第 ${batchIndex + 1}${batchTotal is int && batchTotal > 0 ? ' / $batchTotal' : ''} 批'
         : null;
     final running = status == 'running' || status == 'waiting_for_provider';
+    final progressLabel = nativeStage && total == null
+        ? (_statuses[status] ?? '状态待确认')
+        : percent == null
+        ? '进度待确认'
+        : '${percent.toInt()}%';
     final identity = '$jobId-$stage-${batchIndex ?? 'all'}';
     return Padding(
       key: ValueKey('stage-progress-row-$identity'),
@@ -94,7 +109,7 @@ class StageProgressView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '$title · ${percent == null ? '进度待确认' : '${percent.toInt()}%'}',
+            '$title · $progressLabel',
             key: ValueKey('stage-progress-label-$identity'),
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
@@ -113,7 +128,7 @@ class StageProgressView extends StatelessWidget {
           if (value['text_stream'] case final Map stream
               when status != 'completed')
             _TextStreamStatus(value: stream),
-          if (basis == 'received_input')
+          if (basis == 'received_input' && !nativeStage)
             const Text('按当前已收到的内容计算；收到下一批后比例可能变化。'),
         ],
       ),

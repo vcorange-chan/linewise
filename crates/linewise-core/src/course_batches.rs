@@ -13,7 +13,9 @@ pub trait StageProgressSink: Send + Sync {
     fn report(&self, measurement: MeasuredStageProgress);
     fn report_text_stream(&self, _update: crate::text_stream::TextStreamUpdate) {}
     /// Capture the observation scope before starting asynchronous IO.
-    fn current_batch(&self, _stage: CourseBatchStage) -> Option<BatchPosition> { None }
+    fn current_batch(&self, _stage: CourseBatchStage) -> Option<BatchPosition> {
+        None
+    }
     /// A low-frequency observation AFTER its business transaction committed.
     /// Real stores may wait for a short connection lock; this remains diagnostic
     /// only and never authorizes work or changes business success.
@@ -281,6 +283,10 @@ pub enum CourseBatchStage {
     Text,
     Cleanup,
     Verification,
+    /// Whole CTC call region; configured Silero may execute inside this region.
+    Alignment,
+    /// An independent Silero acoustic pass, distinct from combined alignment.
+    Acoustic,
     Translation,
     Media,
     Publish,
