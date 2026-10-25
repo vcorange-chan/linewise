@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-25T04:17:27.140589+00:00",
+  "scope": "Independent native CTC boundary diagnosis on preserved source PCM, not installed client acceptance",
+  "preparation": {
+    "utc": "2026-10-25T04:08:38.042760+00:00",
+    "source_offset_ms": 82240,
+    "end_ms": 87120,
+    "frames": 78080,
+    "sample_rate_hz": 16000,
+    "PCM_bytes_exact_source_slice": true,
+    "original_ASR_words_available": 0,
+    "sentences": 2,
+    "all_source_text_retained": true,
+    "contains_digits": false,
+    "source_text_sha256": "597708675072645df9d331e4396bcc85635cabe4679470e6c30936a79b9753ad",
+    "active_native_stages_before": 0,
+    "database_writes": false,
+    "ASR_or_text_API": false
+  },
+  "execution": {
+    "exit_code": 0,
+    "elapsed_seconds": 25.3544682,
+    "sampled_peak_working_bytes": 845762560,
+    "sampled_peak_private_bytes": 916090880,
+    "model_load_attempts": 1,
+    "asr_repeated": false,
+    "original_db_modified": false
+  },
+  "candidate": {
+    "source_offset_ms": 82240,
+    "left_tail_word": "started",
+    "left_tail_start_ms": 83802,
+    "left_tail_end_ms": 84082,
+    "left_tail_confidence": 0.8894180872223594,
+    "right_head_word": "Let's",
+    "right_head_start_ms": 84662,
+    "right_head_end_ms": 84862,
+    "right_head_confidence": 0.9097278203283038,
+    "evidenced_gap_ms": 580
+  },
+  "unrelated_weak_words_preserved": 2,
+  "all_captured_word_evidence_retained": true,
+  "not_done": [
+    "human listening",
+    "acoustic silence verification within candidate gap",
+    "automatic course restructuring",
+    "installed client application of new selection policy"
+  ],
+  "production_accepted": false,
+  "API_calls": 0,
+  "ASR_rerun": false,
+  "input_contains_no_digits": true,
+  "source_text_in_repo": false,
+  "conclusion": "Containing-cue-only context avoids unrelated numeral 3.0; the internal boundary has usable neighboring word evidence even though two later words remain weak."
+}

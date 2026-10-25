@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-25T04:21:33.390774+00:00",
+  "scope": "Source checks after minimal semantic neighborhood and native-recipe compatibility corrections",
+  "related_commits": [
+    "f9dec40",
+    "0fd9f85a9821133b17b104cbce4759bf3feee75c"
+  ],
+  "native_identity_compatibility_test": {
+    "command": "cargo test -p linewise-bootstrap --offline --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test semantic_identity_compatibility -- --nocapture",
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0,
+    "native_IO": false
+  },
+  "strict_check": {
+    "command": "cargo clippy -p linewise-bootstrap --offline --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib --test semantic_identity_compatibility -- -D warnings",
+    "warnings": 0,
+    "exit_code": 0
+  },
+  "app_neighborhood_checks": "7 passed and App strict passed in validation/v5-minimal-boundary-neighborhood-20261025-01.json; not rerun",
+  "native_recipe_blob_compatibility": "9/9 dependency blobs match original 889 source in validation/v5-native-recipe-byte-compatibility-20261025-01.json",
+  "real_course_from_d008_untouched": true,
+  "new_runtime_or_installed_client_not_yet_verified": true,
+  "models_or_API_in_this_check": false,
+  "publishing": false
+}
