@@ -332,8 +332,21 @@ pub fn semantic_provider(
     config: &NativeCtcConfig,
     platform: Option<Arc<dyn NativeAudioPlatform>>,
 ) -> Result<Arc<dyn RawProvider>, String> {
+    // Native originals carry this admitted job's permit/admission and real exit
+    // evidence. Their journal namespace must share that immutable scope. Keep
+    // the pure configuration identity above unchanged for course plan identity.
+    let configuration = semantic_provider_identity(config)?;
+    let admission = serde_json::to_vec(&(
+        "semantic-native-admission-recording-v1",
+        &job.command.request_id,
+        &job.command.file_envelope,
+    ))
+    .map_err(|_| "invalid semantic recording admission")?;
     Ok(Arc::new(OfflineCtcProvider {
-        identity: semantic_provider_identity(config)?,
+        identity: format!(
+            "{configuration}:admission-recording-v1:{}",
+            content_hash(&admission)
+        ),
         config: semantic_config(config),
         job: job.clone(),
         platform,
