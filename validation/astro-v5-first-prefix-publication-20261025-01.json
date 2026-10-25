@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-25T03:59:13.561180+00:00",
+  "scope": "Actual first Astro V5 publication after frozen-parent identity fix; full course still running",
+  "source_commit": "d0086c96946f6beab97255853b41c664353fe234",
+  "profile": "release",
+  "headless_sha256": "71e6ebcdca3a8ee4c620ed22506dc42a34734fea387f0690be032ee34d1efa02",
+  "asr_replay_guard": {
+    "same_executable": true,
+    "trial": "cache-miss-05",
+    "empty_cache_native_stages": 0,
+    "empty_cache_raw_responses": 0,
+    "state": "awaiting_retry",
+    "reason": "provider_not_sent"
+  },
+  "actual_result": {
+    "same_original_parent_resumed": true,
+    "first_publication_observed_within_seconds": 3.11,
+    "batch_index": 0,
+    "total_batches": 8,
+    "materials": 1,
+    "sentences": 97,
+    "raw_cues": 179,
+    "translated": 97,
+    "degraded_coarse_units": 8,
+    "checks": {
+      "prefix_nonspace_coverage": true,
+      "positive_ranges": true,
+      "nonoverlap_ranges": true,
+      "analysis_count_matches": true
+    },
+    "saved_raw_count_at_publication": 14,
+    "saved_native_alignment_count_at_publication": 12,
+    "original_asr_chunks": 154,
+    "original_native_transcribe_count_unchanged": 1,
+    "original_asr_dispatch_attempts_unchanged": 2
+  },
+  "limits": [
+    "1/8 publication only; not a full-course signoff",
+    "No independent acoustic-output measurement or human listening",
+    "Product/project neighborhood retains a marked coarse range",
+    "Batch reviewer disabled in this run",
+    "No installed GUI/package or published Release changed"
+  ],
+  "source_text_or_credentials_in_receipt": false
+}
