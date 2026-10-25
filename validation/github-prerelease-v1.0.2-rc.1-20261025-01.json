@@ -1,0 +1,46 @@
+{
+  "release_url": "https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.1",
+  "tag": "v1.0.2-rc.1",
+  "published_utc": "2026-10-25T13:27:53Z",
+  "is_draft": false,
+  "is_prerelease": true,
+  "retained_latest_stable": "v1.0.1",
+  "source_commit": "4b2c0de89cd99e7076929ce918192c155df8dd47",
+  "server_asset_sha256_all_matched": true,
+  "assets": [
+    {
+      "name": "Linewise-v1.0.2-rc.1-android-universal.apk",
+      "size": 143746662,
+      "sha256": "c7dc998b4781243e3f1ebb5eeee01a8d9f105a7e7b5efe649d5044e9a4e45b6a"
+    },
+    {
+      "name": "Linewise-v1.0.2-rc.1-windows-x64-portable.zip",
+      "size": 595245021,
+      "sha256": "72809c3fa84ce6a7778ec3844c7c110135c48bfa8dadaeb8196e31fcd7f9d159"
+    },
+    {
+      "name": "Linewise-v1.0.2-rc.1-windows-x64-setup.exe",
+      "size": 561551055,
+      "sha256": "5ffe75ce278ea73e4790134b05ff901d5b885ad9fa70b222dbe46c34db0fdb08"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 333,
+      "sha256": "83cd1ca06e90e4ad55ccd519bfc79e23e3c9f4acda4316bd912fd15f0dbbd934"
+    }
+  ],
+  "schema_version": 1,
+  "repository_visibility": "PRIVATE",
+  "default_branch_modified": false,
+  "initial_code_push": {
+    "development_commit": "d6f0c645e8114a7eac71a5687c4b09ca36b792f6",
+    "build_commit": "4b2c0de89cd99e7076929ce918192c155df8dd47",
+    "build_branch": "codex/thirty-minute-client-candidate-20261025",
+    "development_branch": "codex/batched-text-throughput-20261025"
+  },
+  "remaining_acceptance": [
+    "Final visible GUI/basic interaction retest",
+    "Human listening for the new 531-unit Astro result"
+  ],
+  "old_uncommitted_work_included": false
+}

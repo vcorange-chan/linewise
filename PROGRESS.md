@@ -1,5 +1,7 @@
 # 六阶段进度
 
+- **2026-10-25 用户授权后代码与v1.0.2-rc.1预发布已同步GitHub。** 开发分支及固定4b2c0de8打包分支均已推送；候选标签指向实际构建源码4b2，程序内部1.0.2+3。Windows setup/便携ZIP、Android universal APK及SHA256SUMS共4附件已上传，GitHub服务器SHA256与本地逐项一致后才由草稿转预发布。v1.0.1仍为稳定最新版，master和PRIVATE可见性保持，不含10项旧未提交WIP。发布说明明确最终可见GUI/基本操作复测和新531单元人工试听待完成，不把预发布当作验收签收。见validation/github-prerelease-v1.0.2-rc.1-20261025-01.json及validation/releases/linewise-v1.0.2-rc.1.md；下载：https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.1 。
+
 - **2026-10-25 4b2c0de8两端最终候选已生成并验包，最终可见GUI/人工试听待继续。** 正式main、1.0.2+3：Windows标准构建605.823秒，安装器/ZIP实际摘要与清单一致，解压后15原生组件逐一比对，默认loader及Unicode/持久命令重放2项通过；GPU worker复用、无新识别/API。Android标准双ABI包及新JNI/16KiB/签名通过，已保数据安装并完成22词CTC真机组件；详见其独立收条。窗口控制收到physical Esc后停止，没有改用其他桌面操控；因此最终版本可见启动/基本UI与新531单元人工试听仍待。C盘已备独立试听客户端及私库，不重跑模型、不改正式资料。所有包来自干净独立candidate，已发布v1.0.1未改、未push/release。见validation/thirty-minute-client-packages-4b2c0de8-20261025-01.json。
 
 - **2026-10-25 Android可选CTC与共享锚点备用接线、正式APK和真机组件通过。** 固定4b2c0de8双ABI正式候选1.0.2+3已保数据升级SM-X520，首次安装时间不变；Dart/Bootstrap/Storage/JNI复用共用V5规则，CTC配置不改变ASR身份，旧None不升级。6558ms真实StageRunner→JNI→ORT返回22完整词/strict aligned/实际退出，同Windows既有row45所有词起止毫秒一致，模型/PCM未改，无新ASR/API。首个Kotlin测试受release压缩影响在推理前失败，已用独立Java组件工具修复，未改正式APK或压缩设置。仅为组件证据，正式Android队列整课和本候选GUI/人工试听不代签；本机Whisper仍先识别再文字批处理。Windows最终包正在独立构建，已发布v1.0.1保留。见validation/android-complete-words-release-java-device-20261025-01.json及ADR-CODEX-24。
