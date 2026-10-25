@@ -306,7 +306,11 @@ fn claude_preset_uses_official_compatibility_and_real_discovery_without_assuming
         Some("https://platform.claude.com/settings/keys")
     );
     assert!(preset.discovery_hint.contains("OpenAI 兼容"));
-    assert!(preset.discovery_hint.contains("response_format 会被忽略"));
+    assert!(preset.discovery_hint.contains("不发送 response_format"));
+    assert_eq!(
+        serde_json::to_value(&preset).unwrap()["request_options"],
+        serde_json::json!({"dialect":"prompt_json"})
+    );
     assert!(preset.discovery_hint.contains("保存并检查"));
     assert!(preset.discovery_hint.contains("工作区"));
     // Invalid credentials prove this is an online discovery branch without IO.

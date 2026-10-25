@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-26",
+  "scope": "Claude-compatible response_format HTTP400 fix",
+  "observed_error": {
+    "http_status": 400,
+    "provider_code": "invalid_request_error",
+    "message": "response_format.type: Input should be 'json_schema'"
+  },
+  "change": {
+    "explicit_options": {
+      "dialect": "prompt_json"
+    },
+    "wire": "omit response_format; keep existing system prompt, response decoder and business validation",
+    "preset": "shared Rust catalog supplies explicit wire option; GUI applies on explicit settings save only",
+    "old_tasks": "None serialization and original request identity unchanged; no silent upgrade or automatic retry",
+    "other_providers": "historical json_object and explicit DeepSeek options unchanged"
+  },
+  "checks": {
+    "availability_contract": 11,
+    "http_contract": 39,
+    "model_catalog_contract": 13,
+    "settings_initialization_widget_tests": 16,
+    "provider_library_strict_clippy": "passed",
+    "diff_check": "passed"
+  },
+  "initial_failures": [
+    "catalog option field required removing Copy and borrowing preset during discovery",
+    "new catalog assertion initially missed qualified json macro; corrected before passing tests"
+  ],
+  "limitations": [
+    "no actual Claude account request: no Claude credential found in authorized key-file variable names",
+    "no new Windows or Android package; installed client unchanged",
+    "standalone Dart analysis pending at time of receipt; widget compilation and 16 tests passed"
+  ],
+  "official_reference": "https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk",
+  "note": "Official compatibility docs describe response_format as ignored, but user live HTTP400 proves json_object is rejected during type validation; omission follows basic compatible chat examples. Native Messages structured output is a separate protocol."
+}

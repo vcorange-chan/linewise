@@ -1611,3 +1611,58 @@ fn source_budget_large_post_save_decode_uses_frozen_window_and_preserves_raw() {
     assert_eq!(raw, original);
     assert_eq!(provider.decode_response(&raw).unwrap(), content.as_bytes());
 }
+
+#[test]
+fn prompt_json_dialect_omits_rejected_format_for_legacy_and_joint_review_calls() {
+    let mut inputs: Vec<Value> = [
+        "group_fragments",
+        "rewrite_sentence",
+        "verify_equivalence",
+        "translate",
+    ]
+    .iter()
+    .map(|operation| serde_json::from_slice(&request(operation)).unwrap())
+    .collect();
+    inputs.push(source_text_request("A complete source sentence.", "zh"));
+    inputs.push(source_review_request());
+    for input in inputs {
+        let raw = envelope(r#"{"ok":true}"#);
+        let (url, incoming, worker) = server(200, "", raw.clone(), 0);
+        let mut cfg = canonical_config(url);
+        let old_identity = registry(cfg.clone()).identity().to_string();
+        for profile in &mut cfg.profiles {
+            profile.request_options =
+                Some(linewise_providers::config::ChatRequestOptions::PromptJson);
+        }
+        let provider = registry(cfg.clone());
+        assert_ne!(provider.identity(), old_identity);
+        assert_eq!(
+            serde_json::from_slice::<ProviderConfig>(&serde_json::to_vec(&cfg).unwrap()).unwrap(),
+            cfg
+        );
+        let saved =
+            block_on(provider.send("explicit-prompt-json", &serde_json::to_vec(&input).unwrap()))
+                .unwrap();
+        assert_eq!(
+            saved, raw,
+            "wire response must still be saved unchanged before interpretation"
+        );
+        let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+        assert!(wire.get("response_format").is_none());
+        assert!(wire.get("thinking").is_none());
+        assert!(wire.get("request_options").is_none());
+        assert_eq!(wire["stream"], false);
+        assert_eq!(
+            serde_json::from_str::<Value>(wire["messages"][1]["content"].as_str().unwrap())
+                .unwrap(),
+            input
+        );
+        assert!(wire["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("JSON"));
+        worker.join().unwrap();
+    }
+}

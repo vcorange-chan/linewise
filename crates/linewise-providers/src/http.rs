@@ -83,6 +83,14 @@ fn chat_payload_with_source_budget(
             { "role": "user", "content": user }
         ]
     });
+    if profile.effective_request_options(operation) == Some(ChatRequestOptions::PromptJson) {
+        // Some compatible endpoints validate response_format before ignoring it.
+        // Prompt-only JSON uses the same response decoder and business validators.
+        payload
+            .as_object_mut()
+            .expect("chat payload object")
+            .remove("response_format");
+    }
     if let Some(ChatRequestOptions::Deepseek { thinking }) =
         &profile.effective_request_options(operation)
     {

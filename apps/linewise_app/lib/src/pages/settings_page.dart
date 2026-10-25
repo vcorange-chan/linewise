@@ -344,8 +344,8 @@ class _SettingsPageState extends State<SettingsPage> {
               'timeout_ms': profile.timeoutMs,
               if (profile.maxConcurrency != null)
                 'max_concurrency': profile.maxConcurrency,
-              if (profile.requestOptions != null)
-                'request_options': profile.requestOptions,
+              if (_savedRequestOptions(profile) case final options?)
+                'request_options': options,
             },
         ],
         'routes': _savedRoutes(),
@@ -924,6 +924,14 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Map<String, dynamic>? _savedRequestOptions(_Profile profile) {
+    if (profile.requestOptions != null) return profile.requestOptions;
+    // Provider-specific wire defaults come from the shared Rust catalog.
+    // Apply on explicit save only; opening settings never mutates old jobs.
+    final options = _presetFor(profile)?['request_options'];
+    return options is Map ? Map<String, dynamic>.from(options) : null;
+  }
+
   Map<String, dynamic>? _presetFor(_Profile profile) {
     if (profile.customEndpoint) return null;
     for (final preset in _servicePresets) {
@@ -1152,6 +1160,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                       : '服务地址已自动填写，请填写对应密钥和已开通的模型 ID。';
                                 }
                                 profile.endpoint.text = endpoint;
+                                if (preset['request_options']
+                                    case final Map options) {
+                                  profile.requestOptions =
+                                      Map<String, dynamic>.from(options);
+                                }
                               }
                             }),
                     ),

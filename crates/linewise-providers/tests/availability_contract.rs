@@ -388,3 +388,36 @@ fn optional_batch_review_check_forces_only_explicit_deepseek_thinking_on() {
         assert_eq!(outcome.status, ServiceCheckStatus::Available);
     }
 }
+
+#[test]
+fn prompt_json_settings_check_uses_same_wire_and_still_rejects_non_json() {
+    for review in [false, true] {
+        for (content, expected) in [
+            (r#"{"ok":true}"#, ServiceCheckStatus::Available),
+            ("not JSON", ServiceCheckStatus::Failed),
+        ] {
+            let (endpoint, server) = http(
+                200,
+                json!({"choices":[{"finish_reason":"stop","message":{"content":content}}]}),
+                Duration::ZERO,
+            );
+            let AvailabilityTarget::Chat(mut profile) = chat(endpoint, 2000) else {
+                unreachable!()
+            };
+            profile.request_options =
+                Some(linewise_providers::config::ChatRequestOptions::PromptJson);
+            let target = if review {
+                AvailabilityTarget::BatchReview(profile)
+            } else {
+                AvailabilityTarget::Chat(profile)
+            };
+            let outcome = block_on(check(target, secrets()));
+            let bytes = server.join().unwrap();
+            let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+            let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+            assert!(wire.get("response_format").is_none());
+            assert!(wire.get("thinking").is_none());
+            assert_eq!(outcome.status, expected);
+        }
+    }
+}

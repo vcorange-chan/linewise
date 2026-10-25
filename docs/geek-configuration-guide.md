@@ -116,7 +116,7 @@ if (Test-Path -LiteralPath $runtimeFile) {
 
 云地址与当前 App 预设核对。模型 ID 填自己账号可用的实际 ID 或方舟接入点 ID；模型列表不等于该型号已通过 JSON 业务检查。远程服务使用 HTTPS，本机 Ollama 可用 localhost/127.0.0.1 的 HTTP。
 
-Claude 用户在新版中选“Claude”即可自动填写官方兼容地址，再填 Key、获取列表选择模型 ID，无需自己拼接口路径。使用对应工作区的 API Key；需要额外 workspace-id 的其他 Key 类型，当前页面没有该配置项，不承诺适用。原生 `/v1/messages` 不填进此框，当前未接原生 Messages。官方 [OpenAI SDK 兼容层](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) 会忽略 `response_format`，所以列出模型不等于 JSON 制课能力已通过；以“保存并检查”及实际短课结果为准，本轮未代用户调用 Claude。
+Claude 用户在新版中选“Claude”即可自动填写官方兼容地址，再填 Key、获取列表选择模型 ID，无需自己拼接口路径。使用对应工作区的 API Key；需要额外 workspace-id 的其他 Key 类型，当前页面没有该配置项，不承诺适用。原生 `/v1/messages` 不填进此框，当前未接原生 Messages。新版显式保存 Claude 预设时采用 `request_options: {"dialect":"prompt_json"}`：不发送 `response_format`，由同一份 JSON 提示词与返回校验处理。官方 [OpenAI SDK 兼容说明](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) 虽将此字段列为忽略，实际服务会先校验类型，本次 `json_object` 已被 HTTP 400 拒绝；不能把所有兼容服务当作相同参数协议。旧配置需在修复版再次保存，旧任务身份及已保存响应不悄悄升级。其它兼容网关也可在共享配置中显式使用 `prompt_json`，不根据模型名称推断。列出模型不等于 JSON 制课能力已通过；以“保存并检查”及实际短课结果为准，本轮未代用户调用 Claude。
 
 ### 四个文字用途
 

@@ -88,7 +88,12 @@ impl ChatProfile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "dialect", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ChatRequestOptions {
-    Deepseek { thinking: DeepSeekThinking },
+    Deepseek {
+        thinking: DeepSeekThinking,
+    },
+    /// JSON instructions plus the existing response validator, without a wire
+    /// response_format field. Explicit so old tasks keep their original identity.
+    PromptJson,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

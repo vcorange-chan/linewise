@@ -64,6 +64,12 @@ class _DeepseekApi extends _Api implements ServiceModelDiscovery {
       'chat_endpoint': 'https://api.deepseek.com/chat/completions',
     },
     {
+      'id': 'claude',
+      'label': 'Claude',
+      'chat_endpoint': 'https://api.anthropic.com/v1/chat/completions',
+      'request_options': {'dialect': 'prompt_json'},
+    },
+    {
       'id': 'example',
       'label': '示例云',
       'chat_endpoint': 'https://example.invalid/chat/completions',
@@ -271,6 +277,50 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox.shrink());
     });
+  }
+
+  for (final action in ['save-old', 'select-preset', 'custom-endpoint']) {
+    testWidgets(
+      'Claude wire default published only on explicit save: $action',
+      (tester) async {
+        controller.dispose();
+        final ui = _SaveUiController(_DeepseekApi(), root);
+        controller = ui;
+        final profile = ui.serviceConfig['profiles'][0] as Map;
+        profile['endpoint'] = 'https://api.anthropic.com/v1/chat/completions';
+        await _show(tester, ui);
+        await tester.pumpAndSettle();
+        expect(profile.containsKey('request_options'), isFalse);
+        expect(ui.calls, isEmpty);
+        if (action == 'select-preset') {
+          await tester.tap(find.byKey(const ValueKey('service-preset-saved')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Claude').last);
+          await tester.pumpAndSettle();
+        } else if (action == 'custom-endpoint') {
+          await tester.enterText(_field('服务地址'), 'https://custom.invalid/chat');
+          await tester.pump();
+        }
+        final save = find.byKey(const ValueKey('save-settings'));
+        await tester.scrollUntilVisible(
+          save,
+          400,
+          scrollable: find.byType(Scrollable).first,
+          maxScrolls: 30,
+        );
+        await tester.tap(save);
+        await tester.pump();
+        final saved = ui.calls.single.services['profiles'][0] as Map;
+        if (action == 'custom-endpoint') {
+          expect(saved.containsKey('request_options'), isFalse);
+        } else {
+          expect(saved['request_options'], {'dialect': 'prompt_json'});
+        }
+        ui.saveGate.complete('设置已保存');
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
   }
 
   testWidgets(

@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-26 Claude兼容请求格式修复已过79项定向检查，未打包或代签账号可用。** 用户实测HTTP400要求response_format.type=json_schema，原共用json_object在类型校验阶段被拒绝。新增显式prompt_json选项，省略该可选wire字段，仍用共用JSON提示词/原件保存/返回解包与业务校验；Rust目录提供Claude预设参数，GUI仅显式保存时采用，旧None和任务身份不升级、不自动重发。11服务检查+39HTTP+13目录+16设置页通过，providers lib严格Clippy通过；初次类型/测试宏编译失败已修，独立Dart analyze仍待。不改语音接口、不新增Python运行依赖；尚未真实Claude账号请求/新两端包。见validation/claude-prompt-json-20261026-01.json。
+
 - **2026-10-26 C盘历史项目占用补查及去重迁移完成。** 上轮仅迁最新两批，仍留早期归档；原清单确认80份历史debug PDB从D临时归到C、共8.049GiB，现无构建/调试使用，逐项核路径/大小后清除并保清单。C交付目录、历史release及1.0.0发布工作区共6.398GiB/115文件已全SHA核对迁D；26份与D已有同字节安装包共用存储，实际仅新增D1.319GiB，C旧路径以目录连接兼容，所有发布/当前包保留。当前C约392.6GiB/D约16.7GiB可用；C还留约1.75GiB其它实验、6.42GiB在用用户工作区、1.96GiB旧Python Whisper权重，另有共享Gradle5.18/PyTorch5.51，不能全归为本项目新增。未搬活跃用户库/全局Python环境、不改系统设置，避免D低于15GiB。见validation/c-drive-project-footprint-20261026-01.json及D:/Projects/Linewise-artifacts/maintenance/c-drive-audit-20261025-01。
 
 - **2026-10-25 按用户要求两端已保数据安装最新候选，项目新增产物迁D并清理缓存。** Windows安装器exit0到D:/Apps/Linewise，实际5组件与发布包一致，408份用户文件安装前后全同；正式Main已就绪/课程页导航/正常关闭进程归0/冷重开已就绪，现留窗可用。平板install-r成功、1.0.2/code3，实际base APK SHA等于GitHub附件、首次安装时间保留，MainActivity与可见就绪屏通过。人工试听仍待，不扩大为整课新验收。已核无活跃构建及链接，清debug增量/deps实际回收22.637GiB；C仅删未发布95过渡副本与旧Cargo release缓存，三目录共12327文件迁至D:/Projects/Linewise-artifacts/working，逐文件SHA与大小匹配后删原副本，以C目录连接兼容历史引用。发布包/原件/模型/任务结果/用户资料保留；当前C约379.45/D约18.01GiB。D盘存储原则已入AGENTS；详细收条validation/client-install-and-disk-migration-20261025-01.json，实际资料D:/Projects/Linewise-artifacts/maintenance/install-cleanup-20261025-01。
