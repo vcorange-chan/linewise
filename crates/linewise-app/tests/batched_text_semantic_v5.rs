@@ -493,3 +493,261 @@ fn missing_boundary_neighborhood_uses_original_cues_without_dragging_later_numer
         assert!(request.sentences.last().unwrap().starts_with("Now "));
     });
 }
+
+#[derive(Clone, Copy)]
+enum SourceReviewMode {
+    Split,
+    Unknown,
+    InvalidCoverage,
+    InvalidAuxiliary,
+    Cancel,
+}
+struct SourceReviewedText {
+    seen: Mutex<Vec<Value>>,
+    mode: SourceReviewMode,
+    unknown_primary: bool,
+    inner: Arc<Text>,
+}
+#[async_trait]
+impl RawProvider for SourceReviewedText {
+    fn identity(&self) -> &str {
+        "v5-reviewed-source-fixture"
+    }
+    fn text_batch_capability(&self, mt: bool) -> Option<TextBatchCapability> {
+        self.inner.text_batch_capability(mt)
+    }
+    async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let request: Value = serde_json::from_slice(bytes).unwrap();
+        self.seen.lock().unwrap().push(request.clone());
+        match request["operation"].as_str().unwrap() {
+            "process_source_text_batch_v1" => {
+                if self.unknown_primary {
+                    return Err(ProviderError::Ambiguous {
+                        task_ref: task.into(),
+                    });
+                }
+                Ok(serde_json::to_vec(&json!({"schema_version":1,"sentences":[{"source_text":request["source_text"],"edit_script":null,"translation":"PRIMARY completed draft"}]})).unwrap())
+            }
+            "review_source_text_batch_v1" => {
+                assert_eq!(request["thinking_recipe"], "enabled_v1");
+                assert_eq!(request["review_recipe"], "source_text_review_v1");
+                assert!(request.get("items").is_none());
+                assert!(request.get("words").is_none());
+                assert!(request["processor_plan"][0].get("start_ms").is_none());
+                if matches!(self.mode, SourceReviewMode::Unknown) {
+                    return Err(ProviderError::Ambiguous {
+                        task_ref: task.into(),
+                    });
+                }
+                if matches!(self.mode, SourceReviewMode::Cancel) {
+                    return Err(ProviderError::Cancelled);
+                }
+                if matches!(self.mode, SourceReviewMode::InvalidCoverage) {
+                    return Ok(serde_json::to_vec(&json!({"schema_version":1,"sentences":[{"source_text":"invented content","edit_script":null,"translation":"bad"}]})).unwrap());
+                }
+                let text = request["source_text"].as_str().unwrap();
+                let cut = text.find("Now ").unwrap();
+                let mut rows = [text[..cut].trim(), text[cut..].trim()].into_iter().map(|s|json!({"source_text":s,"edit_script":null,"translation":format!("REVIEW {s}")})).collect::<Vec<_>>();
+                if matches!(self.mode, SourceReviewMode::InvalidAuxiliary) {
+                    rows[0]["edit_script"] = json!("copying source is not an edit program");
+                    rows[0]["translation"] = json!("UNSAFE paired MT");
+                }
+                Ok(serde_json::to_vec(&json!({"schema_version":1,"sentences":rows})).unwrap())
+            }
+            "translate_batch_v1" => self.inner.send(task, bytes).await,
+            other => panic!(
+                "V5 must not call the old post-alignment review or per-item text route: {other}"
+            ),
+        }
+    }
+}
+fn source_review_fixture(
+    mode: SourceReviewMode,
+    unknown_primary: bool,
+) -> (App, Arc<SourceReviewedText>) {
+    let model = Arc::new(SourceReviewedText {
+        seen: Mutex::new(vec![]),
+        mode,
+        unknown_primary,
+        inner: Arc::new(Text {
+            seen: Mutex::new(vec![]),
+            unknown: false,
+            bad: false,
+            delete: false,
+        }),
+    });
+    (
+        App::new(
+            linewise_storage::SqliteStores::memory().unwrap(),
+            model.clone(),
+        ),
+        model,
+    )
+}
+async fn build_reviewed(
+    app: &mut App,
+    raw: Subtitle,
+    alignment: Option<Arc<Align>>,
+) -> Result<linewise_app::PreparedTranscriptBatch, AppError> {
+    use linewise_core::course_batches::{
+        BatchReviewMode, BatchReviewSpec, BatchReviewThinkingRecipe,
+    };
+    let mut spec = spec();
+    spec.batch_review = Some(BatchReviewSpec {
+        mode: BatchReviewMode::Configured,
+        thinking_recipe: Some(BatchReviewThinkingRecipe::EnabledV1),
+    });
+    let source_frames = raw.cues.last().unwrap().end_ms * 16;
+    app.prepare_transcript_batch_with_alignment(
+        TranscriptBatchInput {
+            prefix: &prefix(),
+            raw,
+            degraded_ranges: vec![],
+            spec: &spec,
+            sentence_policy: None,
+            coarse_tail: false,
+        },
+        alignment.map(|provider| SemanticAudioAlignment {
+            provider,
+            audio_path: "C:/private/reviewed-sealed.wav".into(),
+            audio_hash: "a".repeat(64),
+            sample_rate_hz: 16000,
+            source_frames,
+        }),
+    )
+    .await
+}
+#[test]
+fn source_review_final_sentence_plan_is_aligned_once_and_not_reviewed_again_afterwards() {
+    futures::executor::block_on(async {
+        let (mut app, model) = source_review_fixture(SourceReviewMode::Split, false);
+        let alignment = Arc::new(Align {
+            mode: Timing::Aligned,
+            seen: Mutex::new(vec![]),
+        });
+        let raw = source(false, false);
+        let result = build_reviewed(&mut app, raw.clone(), Some(alignment.clone()))
+            .await
+            .unwrap();
+        assert_eq!(result.next_material.raw, raw);
+        assert_eq!(result.next_material.sentences.len(), 2);
+        assert!(result
+            .candidate
+            .analyses
+            .iter()
+            .all(|a| a.translation.starts_with("REVIEW ")));
+        assert_eq!(
+            alignment.seen.lock().unwrap()[0].sentences.len(),
+            2,
+            "only the reviewed split introduces the missing acoustic boundary"
+        );
+        let before = model.seen.lock().unwrap().len();
+        let again = build_reviewed(&mut app, source(false, false), Some(alignment.clone()))
+            .await
+            .unwrap();
+        assert_eq!(result.next_material, again.next_material);
+        assert_eq!(model.seen.lock().unwrap().len(), before);
+        assert_eq!(alignment.seen.lock().unwrap().len(), 1);
+        {
+            let seen = model.seen.lock().unwrap();
+            assert_eq!(seen.len(), 2);
+            assert_eq!(seen[0]["operation"], "process_source_text_batch_v1");
+            assert_eq!(seen[1]["operation"], "review_source_text_batch_v1");
+        }
+        let existing = app
+            .prepare_existing_text_batch(result.candidate.expected.clone(), &spec())
+            .await;
+        assert!(
+            matches!(existing, Err(AppError::Invalid(_))),
+            "existing courses never silently adopt V5 segmentation"
+        );
+        assert_eq!(model.seen.lock().unwrap().len(), before);
+    });
+}
+#[test]
+fn source_review_failures_keep_processor_plan_and_translation_without_retry_or_old_review() {
+    futures::executor::block_on(async {
+        for mode in [SourceReviewMode::Unknown, SourceReviewMode::InvalidCoverage] {
+            let (mut app, model) = source_review_fixture(mode, false);
+            let alignment = Arc::new(Align {
+                mode: Timing::Aligned,
+                seen: Mutex::new(vec![]),
+            });
+            let first = build_reviewed(&mut app, source(false, false), Some(alignment.clone()))
+                .await
+                .unwrap();
+            assert_eq!(first.next_material.sentences.len(), 1);
+            assert_eq!(
+                first.candidate.analyses[0].translation,
+                "PRIMARY completed draft"
+            );
+            assert!(first.candidate.analyses[0]
+                .fallback_reason
+                .as_deref()
+                .unwrap()
+                .contains("批次核对未完成"));
+            assert!(alignment.seen.lock().unwrap().is_empty());
+            let again = build_reviewed(&mut app, source(false, false), Some(alignment.clone()))
+                .await
+                .unwrap();
+            assert_eq!(first.next_material, again.next_material);
+            assert_eq!(
+                model.seen.lock().unwrap().len(),
+                2,
+                "unknown or saved invalid review is never silently retried"
+            );
+        }
+    });
+}
+#[test]
+fn source_review_invalid_optional_item_preserves_legal_split_and_other_items() {
+    futures::executor::block_on(async {
+        let (mut app, model) = source_review_fixture(SourceReviewMode::InvalidAuxiliary, false);
+        let result = build_reviewed(&mut app, source(true, false), None)
+            .await
+            .unwrap();
+        assert_eq!(result.next_material.sentences.len(), 2);
+        assert!(result.candidate.analyses[0].script.is_none());
+        assert!(result.candidate.analyses[0].translation.starts_with("RAW "));
+        assert!(result.candidate.analyses[1]
+            .translation
+            .starts_with("REVIEW "));
+        let seen = model.seen.lock().unwrap();
+        assert_eq!(seen.len(), 3);
+        assert_eq!(seen[2]["operation"], "translate_batch_v1");
+        assert_eq!(seen[2]["items"].as_array().unwrap().len(), 1);
+    });
+}
+#[test]
+fn source_review_can_rescue_unknown_primary_with_complete_original_plan_without_resending_it() {
+    futures::executor::block_on(async {
+        let (mut app, model) = source_review_fixture(SourceReviewMode::Split, true);
+        let first = build_reviewed(&mut app, source(true, false), None)
+            .await
+            .unwrap();
+        assert_eq!(first.next_material.sentences.len(), 2);
+        assert!(first.window_issues.is_empty());
+        assert!(first
+            .candidate
+            .analyses
+            .iter()
+            .all(|a| a.translation.starts_with("REVIEW ")));
+        let again = build_reviewed(&mut app, source(true, false), None)
+            .await
+            .unwrap();
+        assert_eq!(again.next_material, first.next_material);
+        assert_eq!(model.seen.lock().unwrap().len(), 2);
+    });
+}
+#[test]
+fn source_review_cancellation_never_becomes_successful_fallback() {
+    futures::executor::block_on(async {
+        let (mut app, model) = source_review_fixture(SourceReviewMode::Cancel, false);
+        let result = build_reviewed(&mut app, source(false, false), None).await;
+        assert!(matches!(
+            result,
+            Err(AppError::Cancelled) | Err(AppError::Provider(ProviderError::Cancelled))
+        ));
+        assert_eq!(model.seen.lock().unwrap().len(), 2);
+    });
+}

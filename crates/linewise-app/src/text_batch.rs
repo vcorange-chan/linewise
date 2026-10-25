@@ -58,6 +58,7 @@ struct PreparedSourceMaterial {
     proposals: Vec<Proposal>,
     original_groups: Vec<Sentence>,
     window_issues: Vec<AudioBatchWindowIssue>,
+    notices: Vec<Option<String>>,
 }
 struct PurposeState<'a> {
     rewrite: &'a mut [bool],
@@ -449,6 +450,7 @@ impl App {
                 proposals: grouped.proposals,
                 original_groups,
                 window_issues,
+                notices: vec![],
             },
         )
         .await
@@ -466,6 +468,7 @@ impl App {
             proposals,
             original_groups,
             window_issues,
+            notices,
         } = source;
         let old_count = prefix.sentences.len();
         let next_material = compose_prefix(prefix.clone(), material, coarse_tail);
@@ -509,6 +512,9 @@ impl App {
         let mut translate = vec![false; work.len()];
         let mut clean_ok = vec![false; work.len()];
         for (index, sentence) in expected.material.sentences.iter().enumerate() {
+            if let Some(Some(reason)) = notices.get(index) {
+                notice(&mut work[index], reason);
+            }
             let failed = window_issues
                 .iter()
                 .find(|w| sentence.start_ms < w.end_ms && w.start_ms < sentence.end_ms);
@@ -608,6 +614,9 @@ impl App {
         spec: &CoursePreparationSpec,
     ) -> Result<PreparedCourseCandidate, AppError> {
         require_recipe(spec)?;
+        if spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
+            return Err(AppError::Invalid("V5 text-first segmentation requires a new transcript; existing course preparation preserves frozen sentences".into()));
+        }
         self.check_cancelled()?;
         let cap = self
             .text_batch_capability(!spec.target_language.is_empty())

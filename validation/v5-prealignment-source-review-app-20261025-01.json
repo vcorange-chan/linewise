@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "feature": "v5_optional_source_review_before_acoustic_alignment",
+  "status": "controlled_checks_passed",
+  "depends_on": "46ad68b0314eabcc8209308075fc4797225f7748",
+  "behavior": [
+    "Configured V5 source-review runs on canonical original text and processor plan before any local acoustic alignment",
+    "Legal review partition replaces the processor partition only after strict complete ordered original coverage validation",
+    "Review malformed coverage, unknown response or unavailable candidate retains processor text and MT, with durable failure diagnostics",
+    "V3-style per-item optional edit/MT isolation remains; only the affected actual raw version uses existing bounded MT supplement",
+    "Optional review may salvage a rejected or unknown primary candidate using an explicit original-text baseline, without resending the primary request",
+    "V5 uses only a local final spec clone with batch_review=None to prevent historical late review; persisted input/fingerprint remains original",
+    "Historical recipes and existing-course default remain unchanged; explicit V5 resegmentation of an existing course is rejected",
+    "Primary logical request bytes remain unchanged; window failure task reference now uses those same recorded JSON bytes"
+  ],
+  "tests": {
+    "new_source_review": 5,
+    "existing_joint_finish": 1,
+    "total_unique": 6,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "new_test_filter": "cargo test -p linewise-app --test batched_text_semantic_v5 source_review_",
+    "legacy_test": "batched_text_pipeline::joint_five_sentences_are_one_call_and_optional_review_is_separate"
+  },
+  "strict": {
+    "command": "cargo clippy -p linewise-app --lib --test batched_text_semantic_v5 -- -D warnings",
+    "exit_code": 0
+  },
+  "covered": [
+    "Reviewed split introduces the missing acoustic boundary and only that final raw plan is aligned",
+    "Cold replay performs no additional text, source-review or alignment calls",
+    "Unknown/invalid review keeps processor MT and records reason without invoking legacy review_batch",
+    "Invalid optional reviewed item preserves valid partition and other translations; one raw MT supplement",
+    "Unknown primary is not resent when a legal independent review supplies full raw coverage",
+    "Review cancellation remains an error",
+    "Existing-course explicit V5 cannot modify frozen sentence IDs"
+  ],
+  "not_completed": [
+    "No actual API, model, GUI, package or complete course acceptance in this batch",
+    "App micro-window pending spans are implemented, but the outer approximately ten-minute cloud/recorded carry contract is not fully closed; real seams must be audited and listed separately",
+    "Root production assembly and headless real-course run are separate validation",
+    "No original ASR worker, running V4 parent, actual QA database, credentials, release data or persisted command recipe was modified"
+  ],
+  "files": [
+    "crates/linewise-app/src/text_batch.rs",
+    "crates/linewise-app/src/text_batch_semantic.rs",
+    "crates/linewise-app/tests/batched_text_semantic_v5.rs"
+  ]
+}

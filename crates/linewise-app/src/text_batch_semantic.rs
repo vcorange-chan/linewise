@@ -17,6 +17,12 @@ pub struct SemanticAudioAlignment {
     pub sample_rate_hz: u32,
     pub source_frames: u64,
 }
+type SourcePlanReply = (
+    source::SourceTextBatchResponse,
+    Vec<source::SourceSentenceSpan>,
+);
+type SourceReviewDecision = Option<Result<SourcePlanReply, String>>;
+
 struct LocalFragment {
     row: usize,
     canonical_span: Range<usize>,
@@ -37,6 +43,7 @@ struct Row {
     words: Vec<linewise_core::WordSpan>,
     coarse: bool,
     join_previous: bool,
+    review_notice: Option<String>,
 }
 fn text_end(text: &str, start: usize) -> usize {
     let limit = text[start..]
@@ -142,6 +149,7 @@ fn source_row(
         words: vec![],
         coarse: false,
         join_previous: false,
+        review_notice: None,
     })
 }
 impl App {
@@ -260,14 +268,15 @@ impl App {
                 context_after: vec![],
                 source_text: view.source_text.clone(),
             };
-            let bytes = serde_json::to_vec(&request)
+            let logical = value(&request)?;
+            let bytes = serde_json::to_vec(&logical)
                 .map_err(|_| AppError::Invalid("semantic request serialization failed".into()))?;
             let task = content_hash(
                 format!("{}:{}", self.provider.identity(), content_hash(&bytes)).as_bytes(),
             );
             let reply = match request.validate(bytes.len()) {
                 Ok(()) => self
-                    .recorded::<source::SourceTextBatchResponse>(value(request)?)
+                    .recorded::<source::SourceTextBatchResponse>(logical)
                     .await
                     .and_then(|r| {
                         source::validate_source_text_response(&view, &r)
@@ -279,6 +288,51 @@ impl App {
                 Err(reason) => Err(AppError::ResponseFormat(reason)),
             };
             self.check_cancelled()?;
+            let (main, main_spans, main_error) = match reply {
+                Ok((response, spans)) => (response, spans, None),
+                Err(error) => {
+                    let reason = optional(error)?;
+                    let response = source::SourceTextBatchResponse {
+                        schema_version: 1,
+                        sentences: vec![source::SourceTextSentence {
+                            source_text: view.source_text.clone(),
+                            edit_script: BatchOptionalField::Missing,
+                            script: BatchOptionalField::Missing,
+                            translation: BatchOptionalField::Missing,
+                        }],
+                    };
+                    let spans = source::validate_source_text_response(&view, &response)
+                        .map_err(AppError::Invalid)?;
+                    (response, spans, Some(reason))
+                }
+            };
+            let reviewed = self
+                .review_semantic_source(&request, &view, &main, &main_spans, input.spec)
+                .await?;
+            let (response, spans, review_notice, used_review) = match reviewed {
+                Some(Ok((response, spans))) => (
+                    response,
+                    spans,
+                    main_error
+                        .as_ref()
+                        .map(|r| format!("主处理候选未采用，已采用独立核对的完整原文计划；{r}")),
+                    true,
+                ),
+                Some(Err(reason)) => (
+                    main,
+                    main_spans,
+                    Some(format!(
+                        "批次核对未完成：已保留主处理的原文计划与译文；{reason}"
+                    )),
+                    false,
+                ),
+                None => (main, main_spans, None, false),
+            };
+            let reply = if let Some(reason) = main_error.filter(|_| !used_review) {
+                Err(reason)
+            } else {
+                Ok((response, spans))
+            };
             match reply {
                 Ok((response, spans)) => {
                     let hold = end < plan.source_text.len() && spans.len() > 1;
@@ -292,6 +346,7 @@ impl App {
                             None,
                         )?;
                         row.join_previous = std::mem::take(&mut continuing_budget_tail);
+                        row.review_notice = review_notice.clone();
                         row.script = aux.script;
                         row.translation = aux.translation;
                         row.auxiliary_issue = AuxiliaryIssue {
@@ -318,11 +373,11 @@ impl App {
                     continuing_budget_tail = end < plan.source_text.len() && !hold;
                     start = if hold { next } else { end };
                 }
-                Err(error) => {
-                    let reason = optional(error)?;
+                Err(reason) => {
                     let mut row = source_row(&plan, start..end, raw_start, Some(reason.clone()))?;
                     row.coarse = true;
                     row.join_previous = continuing_budget_tail;
+                    row.review_notice = review_notice.clone();
                     continuing_budget_tail = end < plan.source_text.len();
                     if let Some(cues) = raw_cues(&plan, &row.span.raw_span) {
                         issues.push(AudioBatchWindowIssue {
@@ -369,8 +424,82 @@ impl App {
             }
         }
         let prepared = materialize(input.prefix, &raw, &plan, rows, issues)?;
-        self.finish_transcript_source(input.prefix, input.spec, input.coarse_tail, cap, prepared)
+        let mut final_spec = input.spec.clone();
+        if final_spec
+            .batch_review
+            .as_ref()
+            .is_some_and(|r| r.mode == linewise_core::course_batches::BatchReviewMode::Configured)
+        {
+            final_spec.batch_review = None;
+        }
+        self.finish_transcript_source(input.prefix, &final_spec, input.coarse_tail, cap, prepared)
             .await
+    }
+    async fn review_semantic_source(
+        &self,
+        request: &source::SourceTextBatchRequest,
+        plan: &source::SourceTextPlan,
+        main: &source::SourceTextBatchResponse,
+        spans: &[source::SourceSentenceSpan],
+        spec: &CoursePreparationSpec,
+    ) -> Result<SourceReviewDecision, AppError> {
+        let Some(review) = spec
+            .batch_review
+            .as_ref()
+            .filter(|r| r.mode == linewise_core::course_batches::BatchReviewMode::Configured)
+        else {
+            return Ok(None);
+        };
+        let processor_plan = main
+            .sentences
+            .iter()
+            .zip(spans)
+            .map(|(sentence, span)| {
+                let aux = sentence.decode_auxiliary_for(span);
+                source::ProcessorTextSentence {
+                    source_text: span.source_text.clone(),
+                    edit_script: aux.script,
+                    translation: aux.translation.filter(|_| !spec.target_language.is_empty()),
+                }
+            })
+            .collect();
+        let review_request = source::ReviewSourceTextBatchRequest {
+            operation: TextBatchOperation::ReviewSourceTextBatchV1,
+            recipe: BatchTextRecipe::SemanticTextFirstV5,
+            schema_version: 1,
+            review_recipe: source::SourceTextReviewRecipe::SourceTextReviewV1,
+            thinking_recipe: review.thinking_recipe.ok_or_else(|| {
+                AppError::Invalid("configured source review thinking recipe missing".into())
+            })?,
+            language: request.language.clone(),
+            target_language: request.target_language.clone(),
+            window: request.window.clone(),
+            context_before: request.context_before.clone(),
+            context_after: request.context_after.clone(),
+            source_text: request.source_text.clone(),
+            processor_plan,
+        };
+        let logical = value(&review_request)?;
+        let bytes = serde_json::to_vec(&logical)
+            .map_err(|_| AppError::Invalid("source review serialization failed".into()))?;
+        let result = match review_request.validate(bytes.len()) {
+            Ok(()) => self
+                .recorded::<source::SourceTextBatchResponse>(logical)
+                .await
+                .and_then(|r| {
+                    source::validate_source_text_response(plan, &r)
+                        .map(|s| (r, s))
+                        .map_err(|e| {
+                            AppError::ResponseFormat(format!("source review coverage: {e}"))
+                        })
+                }),
+            Err(reason) => Err(AppError::ResponseFormat(reason)),
+        };
+        self.check_cancelled()?;
+        Ok(Some(match result {
+            Ok(result) => Ok(result),
+            Err(error) => Err(optional(error)?),
+        }))
     }
     async fn align_semantic_rows(
         &self,
@@ -729,6 +858,7 @@ fn materialize(
     let mut cues = Vec::new();
     let mut sentences = Vec::new();
     let mut proposals = Vec::new();
+    let mut notices = Vec::new();
     let mut first = 0;
     while first < rows.len() {
         let mut end = first + 1;
@@ -810,6 +940,15 @@ fn materialize(
                 .map(|s| s.join("\n"));
             Proposal{sentence:sentence.clone(),script:None,translation,failure:None,auxiliary_issue:AuxiliaryIssue{edit_error:(!unedited).then(||"语义句已保留，但缺少可靠内部声音切点；连为原文粗播放块，清洗候选仅保留为原件".into()),translation_error:None}}
         };
+        let mut warnings = Vec::new();
+        for row in &rows[first..end] {
+            if let Some(reason) = &row.review_notice {
+                if !warnings.contains(reason) {
+                    warnings.push(reason.clone());
+                }
+            }
+        }
+        notices.push((!warnings.is_empty()).then(|| warnings.join("\n")));
         sentences.push(sentence);
         proposals.push(proposal);
         first = end;
@@ -832,6 +971,7 @@ fn materialize(
         proposals,
         original_groups: sentences,
         window_issues,
+        notices,
     })
 }
 
