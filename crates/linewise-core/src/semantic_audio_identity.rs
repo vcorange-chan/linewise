@@ -86,6 +86,35 @@ pub fn semantic_alignment_fallback_processing_identity(
     ))
 }
 
+/// Apply after optional alignment fallback. None preserves historical IDs.
+pub fn business_batch_window_processing_identity(
+    base: &str,
+    policy: Option<crate::course_batches::BusinessBatchWindowRecipe>,
+) -> Result<String, &'static str> {
+    let Some(policy) = policy else {
+        return Ok(base.to_owned());
+    };
+    let bytes = serde_json::to_vec(&("business-batch-window-processing-v1", base, policy))
+        .map_err(|_| "invalid business batch window identity")?;
+    Ok(format!("business-batch-window-v1:{}", content_hash(&bytes)))
+}
+
+/// Independent text budget selection, after the frozen business window ID.
+pub fn semantic_source_budget_processing_identity(
+    base: &str,
+    policy: Option<crate::source_text_batch::SourceTextBudgetRecipe>,
+) -> Result<String, &'static str> {
+    let Some(policy) = policy else {
+        return Ok(base.to_owned());
+    };
+    let bytes = serde_json::to_vec(&("semantic-source-budget-processing-v1", base, policy))
+        .map_err(|_| "invalid semantic source budget identity")?;
+    Ok(format!(
+        "semantic-source-budget-v1:{}",
+        content_hash(&bytes)
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -222,5 +251,48 @@ mod tests {
                 .unwrap()
         );
         assert_ne!(forward, tail);
+    }
+    #[test]
+    fn business_and_source_budget_none_preserve_all_previous_identity_bytes() {
+        let tail = semantic_tail_processing_identity(
+            "native-service",
+            Some(SemanticTailRecipe::HoldLastGroupV1),
+        )
+        .unwrap();
+        let fallback = semantic_alignment_fallback_processing_identity(
+            &tail,
+            Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1),
+        )
+        .unwrap();
+        for old in ["native-service", tail.as_str(), fallback.as_str()] {
+            let business = business_batch_window_processing_identity(old, None).unwrap();
+            assert_eq!(business.as_bytes(), old.as_bytes());
+            assert_eq!(
+                semantic_source_budget_processing_identity(&business, None)
+                    .unwrap()
+                    .as_bytes(),
+                old.as_bytes()
+            );
+        }
+    }
+    #[test]
+    fn business_then_source_budget_is_independent_and_ordered() {
+        use crate::{
+            course_batches::BusinessBatchWindowRecipe, source_text_batch::SourceTextBudgetRecipe,
+        };
+        let window = Some(BusinessBatchWindowRecipe::ThirtyMinutesV1);
+        let budget = Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1);
+        let business = business_batch_window_processing_identity("old-id", window).unwrap();
+        let joined = semantic_source_budget_processing_identity(&business, budget).unwrap();
+        assert_ne!(business, "old-id");
+        assert_ne!(joined, business);
+        assert_ne!(
+            joined,
+            business_batch_window_processing_identity(
+                &semantic_source_budget_processing_identity("old-id", budget).unwrap(),
+                window
+            )
+            .unwrap()
+        );
     }
 }

@@ -320,6 +320,7 @@ pub(super) fn append(
         m.generation,
         &m.plan.processing_identity,
     )?;
+    assert_frozen_business_window(&tx, m)?;
     let old = production(&tx, &next.material_id)?;
     let material_json: Option<String> = tx
         .query_row(
@@ -513,6 +514,65 @@ fn semantic_alignment_fallback_policy(
         .map_err(|_| conflict("course_batch.invalid_semantic_alignment_fallback_policy"))
 }
 
+fn business_batch_window_policy(
+    command: &linewise_core::processing_queue::NewProcessingJob,
+) -> Result<Option<linewise_core::course_batches::BusinessBatchWindowRecipe>, StorageError> {
+    let Ok(payload) = serde_json::from_slice::<serde_json::Value>(&command.payload) else {
+        return Ok(None);
+    };
+    let Some(policy) = payload
+        .get("business_batch_window_recipe")
+        .filter(|v| !v.is_null())
+    else {
+        return Ok(None);
+    };
+    serde_json::from_value(policy.clone())
+        .map(Some)
+        .map_err(|_| conflict("course_batch.invalid_business_batch_window_policy"))
+}
+
+fn source_text_budget_policy(
+    command: &linewise_core::processing_queue::NewProcessingJob,
+) -> Result<Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>, StorageError> {
+    let Ok(payload) = serde_json::from_slice::<serde_json::Value>(&command.payload) else {
+        return Ok(None);
+    };
+    let Some(policy) = payload
+        .get("source_text_budget_recipe")
+        .filter(|v| !v.is_null())
+    else {
+        return Ok(None);
+    };
+    serde_json::from_value(policy.clone())
+        .map(Some)
+        .map_err(|_| conflict("course_batch.invalid_source_text_budget_policy"))
+}
+
+/// Only an explicit new window selection is constrained here. Historical None
+/// preserves all old adapter-bounded/custom plans, not a new implicit default.
+fn assert_frozen_business_window(
+    connection: &Connection,
+    m: &CourseBatchAppendMutation,
+) -> Result<(), StorageError> {
+    let bytes: Vec<u8> = connection
+        .query_row(
+            "SELECT command FROM processing_jobs WHERE request_id=?1",
+            [&m.parent_request_id],
+            |r| r.get(0),
+        )
+        .map_err(io)?;
+    let command: linewise_core::processing_queue::NewProcessingJob =
+        serde_json::from_slice(&bytes).map_err(corrupt)?;
+    if let Some(policy) = business_batch_window_policy(&command)? {
+        if m.plan.target_window_ms
+            != linewise_core::course_batches::business_batch_window_ms(Some(policy))
+        {
+            return Err(conflict("course_batch.business_window_changed"));
+        }
+    }
+    Ok(())
+}
+
 /// Recompute only the admitted V5 audio variant. A prefix is never authority;
 /// paths are non-secret frozen values and this helper performs no native IO.
 fn semantic_parent_identity(
@@ -520,12 +580,16 @@ fn semantic_parent_identity(
     base: &str,
     tail: Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>,
     fallback: Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>,
+    business: Option<linewise_core::course_batches::BusinessBatchWindowRecipe>,
+    budget: Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>,
 ) -> Result<Option<String>, StorageError> {
     use linewise_core::{
         processing_queue::ProcessingOperation,
         semantic_audio_identity::{
+            business_batch_window_processing_identity,
             semantic_alignment_fallback_processing_identity, semantic_audio_processing_identity,
-            semantic_ctc_provider_identity, semantic_tail_processing_identity,
+            semantic_ctc_provider_identity, semantic_source_budget_processing_identity,
+            semantic_tail_processing_identity,
         },
         text_batch::BatchTextRecipe,
     };
@@ -553,6 +617,8 @@ fn semantic_parent_identity(
                     | "recorded_text_batch_recipe"
                     | "semantic_tail_recipe"
                     | "semantic_alignment_fallback_recipe"
+                    | "business_batch_window_recipe"
+                    | "source_text_budget_recipe"
             )
         })
     {
@@ -586,12 +652,17 @@ fn semantic_parent_identity(
     if spec.text_batch_recipe != Some(BatchTextRecipe::SemanticTextFirstV5) {
         return Ok(None);
     }
+    if budget.is_some()
+        && business
+            != Some(linewise_core::course_batches::BusinessBatchWindowRecipe::ThirtyMinutesV1)
+    {
+        return Ok(None);
+    }
     let Some(config) = body["config"].as_object() else {
         return Ok(None);
     };
-    if native {
+    let legacy = if native {
         // NativeAudioConfig currently contains only the ASR model/job root.
-        // It has no frozen CTC configuration authorizing this fallback rule.
         if fallback.is_some() {
             return Ok(None);
         }
@@ -605,43 +676,45 @@ fn semantic_parent_identity(
         {
             return Ok(None);
         }
-        // NativeAudioSource historically uses the direct/recorded base, not
-        // desktop's optional CTC-derived semantic-audio-v5 identity.
-        return semantic_tail_processing_identity(base, tail)
-            .map(Some)
-            .map_err(corrupt);
-    }
-    let provider = match config.get("offline_alignment").filter(|v| !v.is_null()) {
-        None => None,
-        Some(value) => {
-            let Some(alignment) = value.as_object() else {
-                return Ok(None);
-            };
-            if alignment.keys().any(|key| {
-                !matches!(
-                    key.as_str(),
-                    "model_path" | "job_root" | "decode" | "acoustic" | "evaluation"
-                )
-            }) {
-                return Ok(None);
+        base.to_owned()
+    } else {
+        let provider = match config.get("offline_alignment").filter(|v| !v.is_null()) {
+            None => None,
+            Some(value) => {
+                let Some(alignment) = value.as_object() else {
+                    return Ok(None);
+                };
+                if alignment.keys().any(|key| {
+                    !matches!(
+                        key.as_str(),
+                        "model_path" | "job_root" | "decode" | "acoustic" | "evaluation"
+                    )
+                }) {
+                    return Ok(None);
+                }
+                let (Some(model), Some(root)) =
+                    (value["model_path"].as_str(), value["job_root"].as_str())
+                else {
+                    return Ok(None);
+                };
+                let Ok(identity) = semantic_ctc_provider_identity(model, root) else {
+                    return Ok(None);
+                };
+                Some(identity)
             }
-            let (Some(model), Some(root)) =
-                (value["model_path"].as_str(), value["job_root"].as_str())
-            else {
-                return Ok(None);
-            };
-            let Ok(identity) = semantic_ctc_provider_identity(model, root) else {
-                return Ok(None);
-            };
-            Some(identity)
+        };
+        if fallback.is_some() && provider.is_none() {
+            return Ok(None);
         }
+        semantic_audio_processing_identity(base, provider.as_deref()).map_err(corrupt)?
     };
-    if fallback.is_some() && provider.is_none() {
-        return Ok(None);
-    }
-    let legacy = semantic_audio_processing_identity(base, provider.as_deref()).map_err(corrupt)?;
     let selected_tail = semantic_tail_processing_identity(&legacy, tail).map_err(corrupt)?;
-    semantic_alignment_fallback_processing_identity(&selected_tail, fallback)
+    let selected_fallback =
+        semantic_alignment_fallback_processing_identity(&selected_tail, fallback)
+            .map_err(corrupt)?;
+    let selected_business =
+        business_batch_window_processing_identity(&selected_fallback, business).map_err(corrupt)?;
+    semantic_source_budget_processing_identity(&selected_business, budget)
         .map(Some)
         .map_err(corrupt)
 }
@@ -653,11 +726,20 @@ pub(super) fn frozen_parent_scope_identity(
 ) -> Result<String, StorageError> {
     let tail = semantic_tail_policy(command)?;
     let fallback = semantic_alignment_fallback_policy(command)?;
-    if tail.is_none() && fallback.is_none() {
+    let business = business_batch_window_policy(command)?;
+    let budget = source_text_budget_policy(command)?;
+    if tail.is_none() && fallback.is_none() && business.is_none() && budget.is_none() {
         return Ok(command.service_identity.clone());
     }
-    semantic_parent_identity(command, &command.service_identity, tail, fallback)?
-        .ok_or_else(|| conflict("course_batch.invalid_semantic_tail_parent"))
+    semantic_parent_identity(
+        command,
+        &command.service_identity,
+        tail,
+        fallback,
+        business,
+        budget,
+    )?
+    .ok_or_else(|| conflict("course_batch.invalid_semantic_tail_parent"))
 }
 
 pub(super) fn assert_parent_scope(
@@ -689,7 +771,10 @@ pub(super) fn assert_parent_scope(
         serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
     let tail = semantic_tail_policy(&command)?;
     let fallback = semantic_alignment_fallback_policy(&command)?;
-    let legacy_policy = tail.is_none() && fallback.is_none();
+    let business = business_batch_window_policy(&command)?;
+    let budget = source_text_budget_policy(&command)?;
+    let legacy_policy =
+        tail.is_none() && fallback.is_none() && business.is_none() && budget.is_none();
     let same_identity = legacy_policy && command.service_identity == processing_identity;
     let explicitly_recorded = legacy_policy
         && processing_identity
@@ -702,14 +787,29 @@ pub(super) fn assert_parent_scope(
     let semantic = if same_identity || explicitly_recorded {
         false
     } else {
-        let direct = semantic_parent_identity(&command, &command.service_identity, tail, fallback)?;
+        let direct = semantic_parent_identity(
+            &command,
+            &command.service_identity,
+            tail,
+            fallback,
+            business,
+            budget,
+        )?;
         let recorded_base = format!(
             "{}:{}",
             linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
             command.service_identity
         );
         direct.as_deref() == Some(processing_identity)
-            || (semantic_parent_identity(&command, &recorded_base, tail, fallback)?.as_deref()
+            || (semantic_parent_identity(
+                &command,
+                &recorded_base,
+                tail,
+                fallback,
+                business,
+                budget,
+            )?
+            .as_deref()
                 == Some(processing_identity)
                 && super::text_failure_resolution::authorizes_recorded_batches(
                     connection, &command,

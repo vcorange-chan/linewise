@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "status": "Core/Storage verified; Bootstrap queue leaf tests and App/consumer wiring pending; not committed",
+  "contract": {
+    "window_enum": "course_batches::BusinessBatchWindowRecipe::ThirtyMinutesV1",
+    "window_serde": "thirty_minutes_v1",
+    "window_function": "business_batch_window_ms(Option<BusinessBatchWindowRecipe>) -> u64",
+    "historical_default_ms": 600000,
+    "explicit_window_ms": 1800000,
+    "budget_enum": "source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1 (owned by contract agent)",
+    "fields": [
+      "business_batch_window_recipe",
+      "source_text_budget_recipe"
+    ],
+    "identity_order": "old desktop/native -> tail -> fallback -> business -> sourcebudget",
+    "none": "All prior identity and payload bytes remain unchanged; no current default fills old previous.None."
+  },
+  "storage": "Strict unknown/scope/recipe parsing and same identity order. Native without CTC may select business/budget but cannot claim alignment fallback. Any Some disables bare old identity shortcuts. Explicit business Some additionally requires plan.target_window_ms=1800000; historical None custom/provider-bounded targets are not newly constrained. Existing owner/generation/cancel/deletion and internal frozen actor helper remain.",
+  "checks": [
+    {
+      "command": "cargo test -p linewise-core --lib semantic_audio_identity",
+      "passed": 8
+    },
+    {
+      "command": "cargo test -p linewise-core --lib business_batch_window_contract_tests",
+      "passed": 2
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches business_window_",
+      "passed": 4
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches alignment_fallback_",
+      "passed": 4
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches semantic_tail_",
+      "passed": 6
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches v5_",
+      "passed": 3
+    },
+    {
+      "command": "cargo clippy -p linewise-core --lib -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-storage --lib --test course_batches -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "nine native recipe source byte comparisons against 889d540",
+      "matched": 9
+    }
+  ],
+  "unique_tests_passed": 27,
+  "initial_failures": 0,
+  "coverage": [
+    "Fixed historical plan/course ID goldens and 600000 default.",
+    "Ninety minutes creates three explicit thirty-minute windows.",
+    "Business/sourcebudget wrappers preserve None and distinguish composition order.",
+    "Desktop source, PCM and Native publication accept the frozen new business/budget pair.",
+    "Reject wrong actual target, bare prior IDs, unknown policies, budget without business30, non-V5 scope.",
+    "Same admitted UUID cannot change frozen window/budget.",
+    "Generation, worker, cancellation and purge fencing retained."
+  ],
+  "pending": [
+    "Bootstrap processing_queue adds 3 new business-window leaf cases; not compiled/run in this window. Its existing fallback None serialization case also covers omitted new fields.",
+    "Pipeline owns course plan/early recovery/window consumption, App budget use and cloud ASR safe subrequest aggregation; not compiled/tested here.",
+    "ASR request identities, chunk duration/manifest/raw bytes were not modified; no actual cache-hit run claimed.",
+    "No claim that new defaults are ready for real users until the coherent consumer batch passes."
+  ],
+  "budget_scope_note": "Task card section4 conservative old limits are superseded only for the explicitly approved ThirtyMinuteJointV1 budget; old None retains its old budget. This agent references the shared budget enum and does not edit source_text_batch.rs or Provider.",
+  "disk_gib": {
+    "initial": 1.077,
+    "before_old_compat_and_strict": 1.065,
+    "stop_floor": 0.5,
+    "cleanup": false
+  },
+  "environment": {
+    "CARGO_HOME": "D:/Rustlang/cargo",
+    "RUSTUP_HOME": "D:/Rustlang/rustup",
+    "CARGO_TARGET_DIR": "D:/Projects/Linewise-integration-20261020/target",
+    "CARGO_BUILD_JOBS": 1,
+    "CARGO_NET_OFFLINE": true
+  },
+  "activity": {
+    "Bootstrap_compiled": false,
+    "App_compiled": false,
+    "API_calls": 0,
+    "model_calls": 0,
+    "real_database_writes": 0,
+    "new_real_jobs": 0,
+    "GUI": false,
+    "commit": false
+  },
+  "owned_files": [
+    "crates/linewise-core/src/course_batches.rs",
+    "crates/linewise-core/src/semantic_audio_identity.rs",
+    "crates/linewise-storage/src/course_batches.rs",
+    "crates/linewise-storage/tests/course_batches.rs",
+    "crates/linewise-bootstrap/src/processing_queue.rs"
+  ]
+}

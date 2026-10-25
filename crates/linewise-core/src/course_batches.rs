@@ -32,6 +32,21 @@ pub enum CourseBatchPolicy {
     TenMinuteOriginalV1,
 }
 
+/// Business publication windows, independent from provider ASR request limits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BusinessBatchWindowRecipe {
+    ThirtyMinutesV1,
+}
+
+/// Historical missing envelope selections keep ten-minute business windows.
+pub fn business_batch_window_ms(recipe: Option<BusinessBatchWindowRecipe>) -> u64 {
+    match recipe {
+        None => DEFAULT_COURSE_BATCH_MS,
+        Some(BusinessBatchWindowRecipe::ThirtyMinutesV1) => 30 * 60 * 1000,
+    }
+}
+
 /// Frozen text preparation recipe for newly admitted audio imports.
 /// A missing selection never invokes translation or changes historical jobs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -941,5 +956,59 @@ mod preparation_contract_tests {
             plan.preparation = Some(next);
             assert_ne!(plan.id().unwrap(), old_id);
         }
+    }
+}
+
+#[cfg(test)]
+mod business_batch_window_contract_tests {
+    use super::*;
+    #[test]
+    fn business_window_none_keeps_legacy_plan_and_course_goldens() {
+        assert_eq!(DEFAULT_COURSE_BATCH_MS, 600_000);
+        assert_eq!(business_batch_window_ms(None), 600_000);
+        let plan = CourseBatchPlan::new(
+            content_hash(b"business-window-fixture"),
+            "fixture-service".into(),
+            5_400_000,
+        )
+        .unwrap();
+        assert_eq!(
+            plan.id().unwrap(),
+            "7cc5d2eca858aeb009ee5ae21dcd00d9c5252a5386d3dfc16e7c3a92870371ad"
+        );
+        assert_eq!(
+            plan.course_id().unwrap(),
+            "a1cd00124e3146696673632dd31255fd5973466b686780f1aeb9188cf6cb2cd6"
+        );
+        assert_eq!(plan.batch_count().unwrap(), 9);
+        assert_eq!(plan.window(0).unwrap().end_ms, 600_000);
+    }
+    #[test]
+    fn business_window_thirty_minutes_makes_three_windows_for_ninety_minutes() {
+        let recipe = BusinessBatchWindowRecipe::ThirtyMinutesV1;
+        assert_eq!(
+            serde_json::to_string(&recipe).unwrap(),
+            "\"thirty_minutes_v1\""
+        );
+        assert!(serde_json::from_str::<BusinessBatchWindowRecipe>("\"future_window\"").is_err());
+        let mut plan = CourseBatchPlan::new(
+            content_hash(b"business-window-fixture"),
+            "fixture-service".into(),
+            5_400_000,
+        )
+        .unwrap();
+        let old = plan.id().unwrap();
+        plan.target_window_ms = business_batch_window_ms(Some(recipe));
+        assert_eq!(plan.target_window_ms, 1_800_000);
+        assert_eq!(plan.batch_count().unwrap(), 3);
+        assert_ne!(plan.id().unwrap(), old);
+        assert_eq!(
+            (
+                plan.window(0).unwrap().start_ms,
+                plan.window(2).unwrap().end_ms
+            ),
+            (0, 5_400_000)
+        );
+        assert_eq!(plan.window(1).unwrap().start_ms, 1_800_000);
     }
 }
