@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-10-25T10:39:20.993969+10:00",
+  "source_commit": "90fe5019abb0e4913a3cd128893178a58cdbf1d7",
+  "parent_request_id": "01a17077-eaf3-78b9-93af-7fdfec4949ec",
+  "material_id": "436a1bb2cfd6afdf5acfbf42dd59c1f5b2f73432885644bbd4f66e0d586151e1",
+  "state": "completed",
+  "configuration": "GPU Whisper saved ASR reused; DeepSeek fast joint primary; independent review disabled for this completed run",
+  "started_utc": "2026-10-25T10:31:09.555+10:00",
+  "first_course_observed_utc": "2026-10-25T00:31:43.488205Z",
+  "first_course_observed_elapsed_seconds": 33.933205,
+  "completed_observed_utc": "2026-10-25T00:34:45.491205Z",
+  "completion_observed_elapsed_seconds": 215.936205,
+  "raw_cues": 1372,
+  "linear_cues": 1469,
+  "units": 679,
+  "translated": 679,
+  "missing_translation": 0,
+  "units_with_quality_or_fallback_information": 69,
+  "accepted_nontrivial_cleanup": 0,
+  "full_raw_linear_sentence_text_equal_ignoring_whitespace": true,
+  "asr_source_matches_all_course_raw": true,
+  "sentence_linear_cue_coverage_complete": true,
+  "all_unit_ranges_positive": true,
+  "chunks": 154,
+  "all_chunks_accepted": true,
+  "chunk_hash_bad": [],
+  "asr_evidence_digest": "86c5595ac835633bc2cdc30e5b7adabff12480702c17636b6a2b493d17ed898d",
+  "asr_digest_same_as_before_cached_run": true,
+  "published_batch_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "new_chat_raw_responses": 78,
+  "response_models": {
+    "deepseek-flash": 78
+  },
+  "response_shapes": {
+    "groups,schema_version": 71,
+    "items,schema_version": 7
+  },
+  "usage": {
+    "prompt_tokens": 406528,
+    "completion_tokens": 30453,
+    "total_tokens": 436981
+  },
+  "translation_source_hash_mismatch": [],
+  "media": {
+    "source_media_path": {
+      "bytes": 234202158,
+      "sha256": "4fa0efdf4dba6ba3278849e7c05de8f632eb54dce24bb020283f493b3d90ed9b"
+    },
+    "raw_audio_path": {
+      "bytes": 147445644,
+      "sha256": "863d5996527ebc13bdcaa0c780e28b5ec11481a6b399a9ecd1a6e84c54926841"
+    },
+    "clean_audio_path": {
+      "bytes": 147445644,
+      "sha256": "863d5996527ebc13bdcaa0c780e28b5ec11481a6b399a9ecd1a6e84c54926841"
+    }
+  },
+  "sqlite_quick_check": "ok",
+  "limitations": [
+    "This completed run reuses ASR; actual fresh ASR/text overlap belongs to the prior cancelled parent and its first-text observation.",
+    "679 translations have matching source hashes; completeness of stored items does not prove translation quality, sentence quality or auditory acceptance.",
+    "Recorded V3 still splits the original as-well and Lastly-relative-clause groups; prompt refinement and subsequent validation remain open.",
+    "Only DeepSeek fast primary was enabled; old course and failure evidence retained; no released package changed."
+  ],
+  "build": {
+    "schema_version": 1,
+    "source_commit": "90fe5019abb0e4913a3cd128893178a58cdbf1d7",
+    "started_utc": "2026-10-25T10:19:54.833923+10:00",
+    "finished_utc": "2026-10-25T10:27:47.2747286+10:00",
+    "elapsed_seconds": 472.4447461,
+    "actual_exit": 0,
+    "error": null,
+    "executable": "D:/Projects/Linewise-integration-20261020/apps/linewise_app/build/windows/x64/runner/Release/linewise_app.exe",
+    "root": "D:/Projects/Linewise-integration-20261020/target/windows-visible-queue-astro-batched-real-20261025-04",
+    "scope": "V3 normal development GUI; retain original ASR evidence/settings/courses and release archives. No new Whisper inference permitted.",
+    "ffi_sha256": "08c3e8d95e93ec8c047e54c9d4f2a8e8f19f42d00b6731c5dabb78f8c5e7369f",
+    "aot_sha256": "a93c2c47938b34751b38db4824fb732e17a270ed2b818b5ce2e27606ffa460e5",
+    "whisper_sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7"
+  },
+  "quality_cases": {
+    "old_9_10": "still separate; saved model row126 returns separate groups inside first window",
+    "old_11_14": "still fragmented; saved model row126 directly returns these intermediate groups",
+    "old_15_16": "joined across 90000ms; new unit15 87120..94920ms; acoustic listening still pending",
+    "old_21_22": "joined across 120000ms; new unit20 119160..129120ms; acoustic listening still pending",
+    "old_24_25": "joined; new unit22 138680..149720ms; acoustic listening still pending"
+  }
+}
