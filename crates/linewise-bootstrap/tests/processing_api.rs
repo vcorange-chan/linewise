@@ -525,6 +525,15 @@ fn get_and_list_project_the_same_measured_stage_without_waiting_for_provider_com
         .recv_timeout(std::time::Duration::from_secs(3))
         .unwrap();
     let job = handle.get(key).unwrap().unwrap();
+    // Reproduce the historical ASR high-water mark without changing the
+    // active worker, revision or immutable command in this private fixture.
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "UPDATE processing_jobs SET stage='asr' WHERE request_id=?1",
+            [key],
+        )
+        .unwrap();
     let stores = linewise_storage::SqliteStores::open(path).unwrap();
     stores
         .queue
@@ -533,8 +542,25 @@ fn get_and_list_project_the_same_measured_stage_without_waiting_for_provider_com
             key,
             job.generation,
             &MeasuredStageProgress {
+                stage: CourseBatchStage::Asr,
+                status: StageActivity::Completed,
+                basis: ProgressBasis::WholeSource,
+                unit: ProgressUnit::AudioMs,
+                completed: 4607675,
+                total: Some(4607675),
+                batch: Some(BatchPosition { index: 7, total: 8 }),
+            },
+        )
+        .unwrap();
+    stores
+        .queue
+        .record_stage_progress(
+            job.worker.as_ref().unwrap(),
+            key,
+            job.generation,
+            &MeasuredStageProgress {
                 stage: CourseBatchStage::Text,
-                status: StageActivity::Running,
+                status: StageActivity::WaitingForProvider,
                 basis: ProgressBasis::ReceivedInput,
                 unit: ProgressUnit::Items,
                 completed: 3,
@@ -546,9 +572,22 @@ fn get_and_list_project_the_same_measured_stage_without_waiting_for_provider_com
     let get = invoke(json!({"queue_get":{"request_id":key}}));
     let list = invoke(json!({"queue_snapshot":{}}));
     assert_eq!(get["stage_progress"], list["jobs"][0]["stage_progress"]);
-    assert_eq!(get["stage_progress"][0]["percent"], 30);
-    assert_eq!(get["stage_progress"][0]["completed"], 3);
-    assert_eq!(get["stage_progress"][0]["total"], 10);
+    assert_eq!(get["stage"], "segment");
+    assert_eq!(get["stage"], list["jobs"][0]["stage"]);
+    let text = get["stage_progress"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["stage"] == "text")
+        .unwrap();
+    assert_eq!(text["percent"], 30);
+    assert_eq!(text["completed"], 3);
+    assert_eq!(text["total"], 10);
+    assert_eq!(text["status"], "waiting_for_provider");
+    assert_eq!(
+        handle.get(key).unwrap().unwrap().stage,
+        Some(linewise_core::Stage::Asr)
+    );
     assert_eq!(get["revision"], job.revision);
     release.send(()).unwrap();
     futures::executor::block_on(handle.wait(key)).unwrap();

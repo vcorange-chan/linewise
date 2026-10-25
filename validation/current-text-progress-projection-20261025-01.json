@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Shared display-only current processing stage and sentence-organization labels",
+  "status": "32_targeted_checks_and_strict_analysis_passed_not_packaged_or_hot_applied",
+  "root_causes": [
+    "Durable ProcessingJob.stage is a historical monotone stage/high-water mark. API get and storage overview previously copied it directly despite independent stage_progress showing completed ASR and active text.",
+    "Inner joint text windows report current-batch derived atom counts while the outer Text row measures global original raw cues. The existing stale-tick guard rejects shrinking totals; these units cannot be substituted or combined directly."
+  ],
+  "change": "One pure Core current_processing_stage helper is used by API get and storage overview. Valid active downstream measured work takes precedence over ASR prefetch; a newer text batch outranks stale earlier downstream stages. Completed-ASR plus waiting text is projected as sentence organization. Non-active states and missing/invalid observations retain historical stage.",
+  "history_and_actions": "No persisted Stage value, receipt enum, command/hash, revision, generation, action authorization or transition rule changes. Measured counts and storage stale-tick guards remain intact.",
+  "labels": "segment/resegment running labels become sentence organization; resegment stage name becomes sentence organization. Dart formats shared stage values and does not infer business phase from session events.",
+  "unmodified_running_case": "Root retains the running V4 parent as a thinking-enabled comparison. This source-only change cannot hot-update its already packaged GUI.",
+  "future_window_count_options": [
+    "If retaining V4 cue-based progress: retain explicit original-cue ownership through atom derivation; count an original cue only after all derived parts are confirmed, excluding pending tails. Reuse existing global raw-cue denominator; no atom ratio or timestamp interpolation.",
+    "An independent per-batch completed-window measurement would need a distinct measurement identity to avoid overwriting the existing global Text row. Defer until the V5 semantic-first/alignment contract chooses the counted object."
+  ],
+  "checks": [
+    {
+      "target": "linewise-core --lib measured_activity_projects_current_stage_without_mutating_history",
+      "passed": 1
+    },
+    {
+      "target": "linewise-bootstrap --features factory-http,factory-sqlite,factory-media --test processing_api get_and_list_project_the_same_measured_stage_without_waiting_for_provider_completion -- --exact",
+      "passed": 1
+    },
+    {
+      "target": "clippy -p linewise-core -p linewise-storage --lib -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "target": "clippy -p linewise-bootstrap --all-features --lib --test processing_api -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "target": "flutter test test/processing_progress_test.dart",
+      "passed": 30
+    },
+    {
+      "target": "flutter analyze lib/src/workspace/processing_jobs.dart test/processing_progress_test.dart",
+      "issues": 0,
+      "exit_code": 0
+    },
+    {
+      "target": "dart format (two changed files)",
+      "exit_code": 0
+    },
+    {
+      "target": "git diff --check (owned files)",
+      "exit_code": 0
+    }
+  ],
+  "activity": {
+    "api_calls": 0,
+    "models": 0,
+    "gui_builds": 0,
+    "live_database_reads": 0,
+    "live_database_writes": 0
+  },
+  "test_count": 32,
+  "first_failures_in_this_batch": [],
+  "observed_non_failure_warnings": {
+    "when": "API test built with factory-http/sqlite/media but without factory-native-ctc",
+    "warnings": [
+      "native_alignment_report.rs::encode unused",
+      "native_sentence_boundary_report.rs::encode unused"
+    ],
+    "action": "Recorded unchanged existing feature-specific warnings. Strict Bootstrap validation used the established all-features configuration with real native callers; no allow annotation or unrelated source changes."
+  },
+  "fixture_evidence": "The held synthetic provider exposes the exact active owner/generation. Test-only private SQLite fixture sets historical stage=asr, records complete ASR plus waiting_for_provider Text, then verifies get/list both expose segment, original stage remains asr and revision/counts are unchanged. Action authorization code is unmodified. UI consumes the projected stage and retains true zero/1372 text count with waiting-service label."
+}

@@ -96,11 +96,17 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
         None
     };
     let text_failure_decision = handle.text_failure_decision(&job.command.request_id)?;
+    let stage_progress = handle.stage_progress(&job.command.request_id)?;
+    let stage = linewise_core::processing_queue::current_processing_stage(
+        job.stage,
+        job.state,
+        &stage_progress,
+    );
     Ok(JobView {
         text_failure_decision,
         summary: ProcessingJobSummary {
             material_id: display.material_id,
-            stage_progress: handle.stage_progress(&job.command.request_id)?,
+            stage_progress,
             completion_notice,
             display_name: display.display_name,
             requires_native_runtime,
@@ -108,7 +114,7 @@ fn view(handle: &ProcessingHandle, job: ProcessingJob) -> Result<JobView, String
             operation: job.command.operation,
             enqueue_seq: job.enqueue_seq,
             state: job.state,
-            stage: job.stage,
+            stage,
             revision: job.revision,
             generation: job.generation,
             cancel_requested: job.cancel_requested,

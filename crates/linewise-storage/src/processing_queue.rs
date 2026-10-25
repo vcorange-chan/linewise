@@ -613,13 +613,22 @@ impl ProcessingQueueRepo for SqliteStores {
             if state == TaskLifecycle::Queued {
                 queue_depth += 1;
             }
+            let stage_progress = super::stage_progress::project(
+                row.get::<_, Option<String>>(17).map_err(io)?.as_deref(),
+                row.get(6).map_err(io)?,
+                state,
+            );
+            let historical_stage = stage
+                .map(|s| serde_json::from_value(serde_json::Value::String(s)).map_err(corrupt))
+                .transpose()?;
+            let stage = linewise_core::processing_queue::current_processing_stage(
+                historical_stage,
+                state,
+                &stage_progress,
+            );
             summaries.push(ProcessingJobSummary {
                 material_id: row.get(18).map_err(io)?,
-                stage_progress: super::stage_progress::project(
-                    row.get::<_, Option<String>>(17).map_err(io)?.as_deref(),
-                    row.get(6).map_err(io)?,
-                    state,
-                ),
+                stage_progress,
                 completion_notice: course_completion_notice(state, row.get(16).map_err(io)?),
                 display_name: row.get(15).map_err(io)?,
                 requires_native_runtime: row.get(10).map_err(io)?,
@@ -628,9 +637,7 @@ impl ProcessingQueueRepo for SqliteStores {
                     .map_err(corrupt)?,
                 enqueue_seq: row.get(2).map_err(io)?,
                 state,
-                stage: stage
-                    .map(|s| serde_json::from_value(serde_json::Value::String(s)).map_err(corrupt))
-                    .transpose()?,
+                stage,
                 revision: row.get(5).map_err(io)?,
                 generation: row.get(6).map_err(io)?,
                 cancel_requested: row.get(7).map_err(io)?,

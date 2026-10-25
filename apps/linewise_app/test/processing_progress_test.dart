@@ -109,6 +109,43 @@ void main() {
   };
 
   testWidgets(
+    'shared text stage stays visible after ASR completes while waiting for text service',
+    (tester) async {
+      workspace.processingJobs = [
+        {
+          ..._job(stage: 'segment'),
+          'stage_progress': [
+            measured(
+              'asr',
+              completed: 4607675,
+              total: 4607675,
+              percent: 100,
+              status: 'completed',
+              unit: 'audio_ms',
+              basis: 'whole_source',
+            ),
+            measured(
+              'text',
+              completed: 0,
+              total: 1372,
+              percent: 0,
+              status: 'waiting_for_provider',
+            ),
+          ],
+        },
+      ];
+      await show(tester);
+      expect(find.text('正在整理句子'), findsOneWidget);
+      expect(find.text('工序：整理句子'), findsOneWidget);
+      expect(find.text('正在语音识别'), findsNothing);
+      expect(find.text('文本处理 · 0%'), findsOneWidget);
+      expect(find.text('等待服务返回 · 第 1 / 8 批'), findsOneWidget);
+      expect(find.text('已处理 0 / 已收到 1372项'), findsOneWidget);
+      expect(api.calls, 0);
+    },
+  );
+
+  testWidgets(
     'preparation shows sentence counts without estimating vendor progress',
     (tester) async {
       workspace.processingJobs = [
@@ -271,9 +308,9 @@ void main() {
   });
   const activeStages = {
     'asr': '正在语音识别',
-    'segment': '正在划句',
+    'segment': '正在整理句子',
     'refill': '正在核对词语时间',
-    'resegment': '正在拆分长句',
+    'resegment': '正在整理句子',
     'rewrite': '正在清洗文稿',
     'mute': '正在准备学习音频',
     'translate': '正在翻译',
@@ -501,7 +538,7 @@ void main() {
       workspace.processingJobs = [_job(state: entry.key, stage: 'segment')];
       await show(tester);
       expect(find.text(entry.value), findsOneWidget);
-      expect(find.text('正在划句'), findsNothing);
+      expect(find.text('正在整理句子'), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     });

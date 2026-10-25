@@ -166,6 +166,54 @@ pub fn course_completion_notice(
         .then_some(CourseCompletionNotice { affected_sentences })
 }
 
+/// Display-only stage selection. The durable queue stage remains its historical
+/// high-water mark; independent measured activities can revisit text work.
+/// Terminal/cancelled task labels retain their historical last stage.
+pub fn current_processing_stage(
+    historical: Option<Stage>,
+    state: TaskLifecycle,
+    progress: &[crate::course_batches::StageProgressView],
+) -> Option<Stage> {
+    use crate::course_batches::{CourseBatchStage as B, StageActivity as A};
+    if state != TaskLifecycle::Active {
+        return historical;
+    }
+    let asr_complete = progress.iter().any(|p| {
+        p.measurement.stage == B::Asr
+            && p.measurement.status == A::Completed
+            && p.measurement_issue.is_none()
+    });
+    progress
+        .iter()
+        .filter(|p| p.measurement_issue.is_none())
+        .filter(|p| {
+            matches!(p.measurement.status, A::Running | A::WaitingForProvider)
+                || (asr_complete && p.measurement.status == A::Waiting)
+        })
+        .filter_map(|p| {
+            let (stage, rank) = match p.measurement.stage {
+                B::Asr => (Stage::Asr, 0),
+                B::Text => (Stage::Segment, 1),
+                B::Cleanup => (Stage::Rewrite, 2),
+                B::Verification => (Stage::Rewrite, 3),
+                B::Translation => (Stage::Translate, 4),
+                B::Media => (Stage::Mute, 5),
+                // These activities have no corresponding historical Stage;
+                // leave their exact names in the independent measured rows.
+                B::Prepare | B::Upload | B::Publish => return None,
+            };
+            Some((
+                stage != Stage::Asr,
+                p.measurement.batch.as_ref().map_or(0, |b| b.index),
+                rank,
+                stage,
+            ))
+        })
+        .max_by_key(|(text, batch, rank, _)| (*text, *batch, *rank))
+        .map(|(_, _, _, stage)| stage)
+        .or(historical)
+}
+
 /// Status queries never carry saved source bytes or business result bodies.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -424,6 +472,90 @@ mod tests {
             failure: None,
             allowed_actions: Vec::new(),
         }
+    }
+
+    #[test]
+    fn measured_activity_projects_current_stage_without_mutating_history() {
+        use crate::course_batches::*;
+        let row = |stage, status, batch, completed| {
+            MeasuredStageProgress {
+                stage,
+                status,
+                basis: ProgressBasis::ReceivedInput,
+                unit: ProgressUnit::Items,
+                completed,
+                total: Some(10),
+                batch: Some(BatchPosition {
+                    index: batch,
+                    total: 8,
+                }),
+            }
+            .view()
+        };
+        let mut rows = vec![
+            row(CourseBatchStage::Asr, StageActivity::Completed, 7, 10),
+            row(
+                CourseBatchStage::Text,
+                StageActivity::WaitingForProvider,
+                0,
+                0,
+            ),
+        ];
+        for activity in [
+            StageActivity::Running,
+            StageActivity::WaitingForProvider,
+            StageActivity::Waiting,
+        ] {
+            rows[1].measurement.status = activity;
+            assert_eq!(
+                current_processing_stage(Some(Stage::Asr), TaskLifecycle::Active, &rows),
+                Some(Stage::Segment)
+            );
+        }
+        // Real concurrent ASR work remains measured separately from text.
+        rows[0] = row(CourseBatchStage::Asr, StageActivity::Running, 7, 5);
+        rows[1] = row(
+            CourseBatchStage::Text,
+            StageActivity::WaitingForProvider,
+            1,
+            3,
+        );
+        assert_eq!(
+            current_processing_stage(Some(Stage::Asr), TaskLifecycle::Active, &rows),
+            Some(Stage::Segment)
+        );
+        rows.push(row(
+            CourseBatchStage::Translation,
+            StageActivity::Running,
+            0,
+            5,
+        ));
+        assert_eq!(
+            current_processing_stage(Some(Stage::Translate), TaskLifecycle::Active, &rows),
+            Some(Stage::Segment)
+        );
+        for state in [
+            TaskLifecycle::Cancelled,
+            TaskLifecycle::NeedsManual,
+            TaskLifecycle::Completed,
+            TaskLifecycle::Cancelling,
+            TaskLifecycle::Restoring,
+        ] {
+            assert_eq!(
+                current_processing_stage(Some(Stage::Asr), state, &rows),
+                Some(Stage::Asr)
+            );
+        }
+        assert_eq!(
+            current_processing_stage(Some(Stage::Asr), TaskLifecycle::Active, &[]),
+            Some(Stage::Asr)
+        );
+        rows[1] = row(CourseBatchStage::Text, StageActivity::Running, 1, 11);
+        rows.truncate(2);
+        assert_eq!(
+            current_processing_stage(Some(Stage::Asr), TaskLifecycle::Active, &rows),
+            Some(Stage::Asr)
+        );
     }
 
     #[test]

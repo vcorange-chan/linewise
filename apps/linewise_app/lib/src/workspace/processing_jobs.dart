@@ -14,7 +14,7 @@ const processingStageNames = {
   'asr': '识别语音',
   'segment': '整理句子',
   'refill': '核对词语时间',
-  'resegment': '拆分长句',
+  'resegment': '整理句子',
   'rewrite': '整理文稿',
   'mute': '准备学习音频',
   'translate': '翻译',
@@ -63,9 +63,9 @@ class _JobProgress extends StatelessWidget {
 
   static const _running = {
     'asr': '正在语音识别',
-    'segment': '正在划句',
+    'segment': '正在整理句子',
     'refill': '正在核对词语时间',
-    'resegment': '正在拆分长句',
+    'resegment': '正在整理句子',
     'rewrite': '正在清洗文稿',
     'mute': '正在准备学习音频',
     'translate': '正在翻译',
