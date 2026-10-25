@@ -88,8 +88,16 @@ class _JobProgress extends StatelessWidget {
               p['measurement_issue'] == null,
         )
         .toList();
+    final verificationActive = measured.any(
+      (p) =>
+          p['stage'] == 'verification' &&
+          const {'running', 'waiting_for_provider'}.contains(p['status']) &&
+          p['measurement_issue'] == null,
+    );
     final activeMessage = nativeActive.isEmpty
-        ? _running[job['stage']] ?? '正在处理，等待工序记录'
+        ? verificationActive
+              ? '正在独立核对'
+              : _running[job['stage']] ?? '正在处理，等待工序记录'
         : nativeActive.any((p) => p['stage'] == 'alignment')
         ? '正在对齐文字与声音'
         : '正在校正声音边界';

@@ -682,6 +682,53 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets(
+    'active review owns the headline while the next text batch is prefetched',
+    (tester) async {
+      for (final status in ['running', 'waiting_for_provider']) {
+        workspace.processingJobs = [
+          {
+            ..._job(stage: 'rewrite'),
+            'stage_progress': [
+              {
+                ...measured('text', completed: 0, total: 300, percent: 0),
+                'batch': {'index': 0, 'total': 3},
+                'text_stream': {
+                  'stage': 'text',
+                  'model': 'Claude primary',
+                  'phase': 'thinking',
+                  'elapsed_ms': 1000,
+                  'received_sentences': 0,
+                  'batch': {'index': 1, 'total': 3},
+                },
+              },
+              measured(
+                'verification',
+                completed: 0,
+                total: 127,
+                percent: 0,
+                status: status,
+              ),
+            ],
+          },
+        ];
+        await show(tester);
+        expect(
+          tester
+              .widget<Text>(
+                find.byKey(const ValueKey('job-progress-status-original')),
+              )
+              .data,
+          '正在独立核对',
+        );
+        expect(find.text('正在清洗文稿'), findsNothing);
+        expect(find.textContaining('本次请求第2/3批'), findsOneWidget);
+        expect(find.text('已处理 0 / 已收到 300项'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+  testWidgets(
     'native work replaces completed text in the primary status label',
     (tester) async {
       for (final native in ['alignment', 'acoustic']) {
@@ -695,6 +742,12 @@ void main() {
                 total: 20,
                 percent: 100,
                 status: 'completed',
+              ),
+              measured(
+                'verification',
+                completed: 0,
+                total: 127,
+                status: 'waiting_for_provider',
               ),
               measured(native, completed: 0, total: null, status: 'running'),
             ],

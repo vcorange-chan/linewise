@@ -179,6 +179,12 @@ class _TextStreamStatusState extends State<_TextStreamStatus> {
     final value = widget.value;
     final model = value['model'] as String? ?? '文字服务';
     final phase = value['phase'];
+    final batch = value['batch'];
+    final batchIndex = batch is Map ? batch['index'] : null;
+    final batchTotal = batch is Map ? batch['total'] : null;
+    final requestBatch = batchIndex is int && batchIndex >= 0
+        ? '本次请求第${batchIndex + 1}${batchTotal is int && batchTotal > 0 ? '/$batchTotal' : ''}批'
+        : null;
     final savedElapsed = (value['elapsed_ms'] as num? ?? 0).toInt();
     final started = (value['started_at_ms'] as num?)?.toInt();
     final elapsed = _active && started != null
@@ -193,7 +199,12 @@ class _TextStreamStatusState extends State<_TextStreamStatus> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$model · ${_phases[phase] ?? '正在等待状态'} · 本次请求累计 ${seconds ~/ 60}分${seconds % 60}秒',
+          [
+            model,
+            ?requestBatch,
+            _phases[phase] ?? '正在等待状态',
+            '本次请求累计 ${seconds ~/ 60}分${seconds % 60}秒',
+          ].join(' · '),
         ),
         if (value['stage'] != 'verification')
           Text('本次已返回 $count 个句子候选；保存进度见处理阶段。'),
