@@ -1,0 +1,29 @@
+{
+ "date":"2026-10-25",
+ "scope":"Same recorded ASR, existing production English offline post-processing and retained fallback only",
+ "status":"actual bounded local comparison and example strict check passed; not full native offline-chain acceptance",
+ "counts":{"input_raw_cues":1372,"baseline_units":1093,"strict_sentence_candidates":850,"first_alignment_needed_cue":3,"retained_local_units":765,"retained_coarse_units":765,"source_words":15170,"service_dispatches":0,"fresh_asr_executions":0,"ctc_executions":0,"local_rule_elapsed_ms":283},
+ "hashes":{
+  "input_material_json_sha256":"5f9b63e60f8ce1b60d481f18b0fcef3028eec371be188d2f72dbaf48812deff2",
+  "source_canonical_text_sha256":"f0ed859ff84d6a2b0cc3dea597ab35afa774427ac7819e48d63eae95390a696a",
+  "retained_canonical_text_sha256":"f0ed859ff84d6a2b0cc3dea597ab35afa774427ac7819e48d63eae95390a696a",
+  "source_and_retained_nonspace_sha256":"75ace6ffe06406f5650e94a3a335c9de05dcbcc2b0c238d4a421f8cf17cebfe1",
+  "private_result_json_sha256":"85e957e1ccd9b253a0e5e8de7c0463bd7057fefdb3b2eaea6391357ccc089d57",
+  "offline_audio_git_blob":"37964effc7ed47a876d24aece345e81604be3d7d",
+  "offline_sentences_git_blob":"e8a70896ae065a4269c9effac60d81b10b2679a7"
+ },
+ "conclusions":[
+  "Raw typed ASR and canonical full text including whitespace/punctuation are retained exactly; no omitted or reordered words.",
+  "Strict readiness requires additional internal boundary evidence; no alignment/model was run. The production retained fallback deliberately labels every output coarse.",
+  "Requested 9+10,15+16 and21+22 remain separated at original ASR punctuation seams; this existing local rule does not fix those reported continuities.",
+  "Requested11+12+13-front and13-back+14 stay connected together in one larger coarse block; they are not proven separately usable sentence units.",
+  "Requested24+25 is retained as one connected coarse unit, without claiming precise timing or new listening acceptance.",
+  "A generic agent skill is not a runtime fix for these semantic/punctuation and timing-evidence gaps; retain shared Rust rules and repair causal continuity/evidence in the production engine.",
+  "The measured rule-only runtime excludes ASR, cleanup, translation, review and media rendering, and is not comparable to a cloud full-course pipeline benchmark."
+ ],
+ "checks":[
+  {"entry":"offline_sentence_readiness plus App::build_retained_audio_material on the private read-only export","exit_code":0},
+  {"command":"cargo clippy -p linewise-app --example compare_recorded_offline_rules -- -D warnings","exit_code":0}
+ ],
+ "non_claims":["No real API/model, fresh Whisper, CTC, live DB mutation, audio playback, GUI or new package/device acceptance.","Private raw text, full per-case texts, existing time ranges and coarse flags are intentionally excluded from this public receipt.","Concurrent V3 semantic pipeline changes are not tested or certified by this example."]
+}
