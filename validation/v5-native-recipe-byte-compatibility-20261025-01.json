@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Restore source-byte compatibility of the existing Windows CompleteWordsV1 runtime recipe after a pure identity bridge changed include_bytes input.",
+  "base_commit": "889d540491e605b1845ac27ec08ace2274a884c1",
+  "restored_file": "crates/linewise-bootstrap/src/native_alignment.rs",
+  "verification": {
+    "recipe_source_files": 9,
+    "all_exact_889_blob_bytes": true,
+    "files": [
+      {
+        "file": "crates/linewise-bootstrap/src/windows_ctc_platform.rs",
+        "matches_889_blob_bytes": true,
+        "sha256": "76a6a104522605b7da2c9cbf09ac94561830cfcc90368fe3018982e23bd814fb",
+        "byte_len": 21897
+      },
+      {
+        "file": "crates/linewise-bootstrap/src/native_alignment.rs",
+        "matches_889_blob_bytes": true,
+        "sha256": "1d3ecc958aad9cd8a51134b1e5eab73f5a04656bba59da38474ae031a4f47f28",
+        "byte_len": 49454
+      },
+      {
+        "file": "crates/linewise-bootstrap/src/native_alignment_report.rs",
+        "matches_889_blob_bytes": true,
+        "sha256": "6f2aa2e2cd150ff20ae38320f26c226a8ba254bbe5b62e686d3308775387f7a9",
+        "byte_len": 18122
+      },
+      {
+        "file": "crates/linewise-media/src/ctc_evaluation.rs",
+        "matches_889_blob_bytes": true,
+        "sha256": "7f9f9490f2621a6a4c0daec0af9aeabd953671eb055e02fa6a0e8162a0095912",
+        "byte_len": 20126
+      },
+      {
+        "file": "crates/linewise-bootstrap/src/speech.rs",
+        "matches_889_blob_bytes": true,
+        "sha256": "5b1b6361510a610ce1848fd4ad11221ea7d027c3dcc4e79db48a4fc609b6025f",
+        "byte_len": 44375
+      },
+      {
+        "file": "crates/linewise-media/src/ctc_onnx.rs",
+        "matches_889_blob_bytes": true,
+        "sha256": "1b72ae7fa35679c7900f1df45e9389625a0009e073181642fc170067fbc9b45a",
+        "byte_len": 73011
+      },
+      {
+        "file": "crates/linewise-media/src/ctc_pcm.rs",
+        "matches_889_blob_bytes": true,
+        "sha256": "8b9b21ba0c5e36b15c353cc2bece9718cfe1f06304f6e062ebd2dee3fecc62f9",
+        "byte_len": 9235
+      },
+      {
+        "file": "crates/linewise-media/src/vad_onnx.rs",
+        "matches_889_blob_bytes": true,
+        "sha256": "284cfd85364c411e8f29b8fd4a29ce4a51655ca0c02a8ca75c4cbfa018a432f0",
+        "byte_len": 22579
+      },
+      {
+        "file": "crates/linewise-core/src/acoustic_boundary.rs",
+        "matches_889_blob_bytes": true,
+        "sha256": "3931d0ada303191aa427caa44c32f53d3c2df06e4fe30eb47c82f121336c8206",
+        "byte_len": 12769
+      }
+    ]
+  },
+  "retained": [
+    "Core semantic_audio_identity helpers and original hash goldens",
+    "Storage exact frozen V5 parent authorization",
+    "Bootstrap courseplan identity calls shared Core helper"
+  ],
+  "compatibility_test": {
+    "file": "crates/linewise-bootstrap/tests/semantic_identity_compatibility.rs",
+    "case": "restored_native_v5_identity_matches_shared_core_without_native_io",
+    "status": "source_added_not_run_as_requested",
+    "future_command": "cargo test -p linewise-bootstrap --features factory-media --test semantic_identity_compatibility"
+  },
+  "existing_evidence": "Core original Path serde/with-and-without-CTC hash comparison and Storage publication guards passed in 3554388; no repeat tests in this batch.",
+  "conditions": "New executable must be built with these exact source bytes and the same ORT DLL, CTC decoder/resampler identity. Rebuilding is required; the running process is not changed.",
+  "boundaries": [
+    "No real course, DB, raw response, cache or task was changed.",
+    "Already-persisted unsupported responses remain immutable and replay as recorded; no automatic resend or silent replacement.",
+    "Already-published coarse units remain unchanged. Restored runtime compatibility alone does not establish a repair/re-alignment operation."
+  ],
+  "activity": {
+    "cargo": false,
+    "model_calls": 0,
+    "API_calls": 0,
+    "new_tasks": 0,
+    "GUI": false,
+    "real_database_writes": 0
+  }
+}
