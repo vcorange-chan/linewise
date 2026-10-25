@@ -89,7 +89,9 @@ impl BatchSink {
     }
 }
 impl StageProgressSink for BatchSink {
-    fn current_batch(&self, _: CourseBatchStage) -> Option<BatchPosition> { Some(self.batch.clone()) }
+    fn current_batch(&self, _: CourseBatchStage) -> Option<BatchPosition> {
+        Some(self.batch.clone())
+    }
     fn report_text_stream(&self, mut update: linewise_core::text_stream::TextStreamUpdate) {
         update.snapshot.batch = Some(self.batch.clone());
         self.target.report_text_stream(update);
@@ -692,7 +694,13 @@ fn semantic_alignment_processing_identity(
                 .preparation
                 .as_ref()
                 .and_then(|s| s.text_batch_recipe)
-                == Some(BatchTextRecipe::SemanticTextFirstV5) =>
+                .is_some_and(|recipe| {
+                    matches!(
+                        recipe,
+                        BatchTextRecipe::SemanticTextFirstV5
+                            | BatchTextRecipe::ReferencedProcessedTextV6
+                    )
+                }) =>
         {
             let identity = config
                 .offline_alignment
@@ -840,6 +848,67 @@ fn has_primary_batch(plan: &CourseBatchPlan) -> bool {
         .as_ref()
         .is_some_and(|s| s.text_batch_recipe.is_some())
 }
+
+fn referenced_batches(plan: &CourseBatchPlan) -> bool {
+    plan.preparation.as_ref().is_some_and(|spec| {
+        spec.text_batch_recipe
+            == Some(linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6)
+    })
+}
+#[allow(clippy::too_many_arguments)]
+async fn prepare_referenced_primary(
+    app: &mut App,
+    prefix: &Material,
+    raw: Subtitle,
+    degraded_ranges: Vec<std::ops::Range<u64>>,
+    plan: &CourseBatchPlan,
+    coarse_tail: bool,
+    has_more_source: bool,
+    initial_media: Option<&MediaAssets>,
+    alignment: Option<&Arc<dyn linewise_providers::transport::RawProvider>>,
+    fallback_recipe: Option<
+        linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe,
+    >,
+    source_budget: Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>,
+    expected_pcm_hash: &str,
+) -> Result<linewise_app::SemanticPrimaryTranscript, AppError> {
+    let spec = plan
+        .preparation
+        .as_ref()
+        .ok_or_else(|| AppError::Invalid("referenced preparation missing".into()))?;
+    let semantic_alignment = if let Some(provider) = alignment {
+        let media = app
+            .media_assets(&prefix.material_id)?
+            .or_else(|| initial_media.cloned())
+            .ok_or_else(|| AppError::Invalid("referenced retained media missing".into()))?;
+        let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+        validate_semantic_pcm(&media, expected_pcm_hash, &control)?;
+        Some(linewise_app::SemanticAudioAlignment {
+            provider: provider.clone(),
+            audio_path: media.raw_audio_path,
+            audio_hash: expected_pcm_hash.to_owned(),
+            sample_rate_hz: media.contract.sample_rate_hz,
+            source_frames: media.contract.source_pcm_samples,
+            fallback_recipe,
+        })
+    } else {
+        None
+    };
+    app.prepare_semantic_primary(
+        linewise_app::TranscriptBatchInput {
+            prefix,
+            raw,
+            degraded_ranges,
+            spec,
+            sentence_policy: plan.sentence_policy,
+            coarse_tail,
+        },
+        has_more_source,
+        semantic_alignment,
+        source_budget,
+    )
+    .await
+}
 #[allow(clippy::too_many_arguments)]
 async fn prepare_primary_text_batch(
     app: &mut App,
@@ -856,6 +925,7 @@ async fn prepare_primary_text_batch(
     >,
     source_budget: Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>,
     expected_pcm_hash: &str,
+    primary: Option<linewise_app::SemanticPrimaryTranscript>,
 ) -> Result<PreparedPrimaryBatch, AppError> {
     let spec = plan
         .preparation
@@ -868,8 +938,13 @@ async fn prepare_primary_text_batch(
         .ok_or_else(|| AppError::Invalid("text batch retained media missing".into()))?;
     let semantic_alignment = alignment
         .filter(|_| {
-            spec.text_batch_recipe
-                == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
+            matches!(
+                spec.text_batch_recipe,
+                Some(
+                    linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
+                        | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                )
+            )
         })
         .map(|provider| {
             let control =
@@ -894,7 +969,9 @@ async fn prepare_primary_text_batch(
         sentence_policy: plan.sentence_policy,
         coarse_tail,
     };
-    let mut result = if let Some(has_more) = has_more_source {
+    let mut result = if let Some(primary) = primary {
+        app.finish_semantic_primary(prefix, primary).await?
+    } else if let Some(has_more) = has_more_source {
         app.prepare_transcript_window_with_budget(
             input,
             has_more,
@@ -980,12 +1057,27 @@ fn publish_recorded_batch(
         index,
         count,
     );
+    if referenced_batches(&mutation.plan) && mutation.new_analyses.is_empty() {
+        // A held source window advances its durable cursor only; no learnable
+        // material or prepared audio batch has been delivered yet.
+        return Ok(());
+    }
+    let published = if referenced_batches(&mutation.plan) {
+        app.processing_queue_repo()
+            .stage_progress(&mutation.parent_request_id)?
+            .into_iter()
+            .find(|stage| stage.measurement.stage == CourseBatchStage::Publish)
+            .map_or(1, |stage| stage.measurement.completed + 1)
+    } else {
+        index + 1
+    };
+    let publish_total = if index + 1 == count { published } else { count };
     report_committed(
         progress,
         CourseBatchStage::Publish,
         state,
-        index + 1,
-        count,
+        published,
+        publish_total,
         ProgressBasis::WholeSource,
         ProgressUnit::Batches,
         index,
@@ -996,8 +1088,8 @@ fn publish_recorded_batch(
             progress,
             CourseBatchStage::Media,
             state,
-            index + 1,
-            count,
+            published,
+            publish_total,
             ProgressBasis::WholeSource,
             ProgressUnit::Batches,
             index,
@@ -1252,37 +1344,219 @@ pub(crate) async fn run(
         // A crash may follow prefix publication but precede its translation.
         // Reuse recorded work while the one next ASR request is already in flight.
         prepare_prefix(app, &prefix, &plan, job).await?;
+        let mut prefetched_primary: Option<
+            Result<(BatchInput, linewise_app::SemanticPrimaryTranscript), AppError>,
+        > = None;
         for index in first_index..count {
-            let mut input = pending
-                .take()
-                .expect("one bounded prefetch")
-                .receive()
-                .await?;
-            delivery_index += 1;
-            app.check_cancelled()?;
-            if business_window.is_some() {
-                // Provider-safe ASR deliveries are not business publications.
-                // Keep each accepted original and degradation band separately.
-                source_buffer.append_borrowed(&input.recorded)?;
-                let business_end = plan
-                    .window(index)
-                    .map_err(|e| AppError::Invalid(e.into()))?
-                    .end_ms;
-                while delivery_index < delivery_count
-                    && delivery_schedule.end_ms(delivery_index - 1)? < business_end
-                {
-                    input = start_input(delivery_index, input.next_start_ms, false)?
+            app.processing_queue_repo().bind_text_failure_batch(
+                job.worker
+                    .as_ref()
+                    .ok_or_else(|| AppError::Invalid("batch job has no owner".into()))?,
+                &job.command.request_id,
+                job.generation,
+                index,
+            )?;
+            let staged = prefetched_primary.take().transpose()?;
+            let (mut input, frozen_primary) = if let Some((input, primary)) = staged {
+                (input, Some(primary))
+            } else {
+                (
+                    pending
+                        .take()
+                        .expect("one bounded prefetch")
+                        .receive()
+                        .await?,
+                    None,
+                )
+            };
+            if frozen_primary.is_none() {
+                delivery_index += 1;
+                app.check_cancelled()?;
+                if business_window.is_some() {
+                    // Provider-safe ASR deliveries are not business publications.
+                    // Keep each accepted original and degradation band separately.
+                    source_buffer.append_borrowed(&input.recorded)?;
+                    let business_end = plan
+                        .window(index)
+                        .map_err(|e| AppError::Invalid(e.into()))?
+                        .end_ms;
+                    while delivery_index < delivery_count
+                        && delivery_schedule.end_ms(delivery_index - 1)? < business_end
+                    {
+                        input = start_input(delivery_index, input.next_start_ms, false)?
+                            .receive()
+                            .await?;
+                        delivery_index += 1;
+                        app.check_cancelled()?;
+                        source_buffer.append_borrowed(&input.recorded)?;
+                    }
+                }
+                // At most one next ASR delivery overlaps current text processing.
+                // Its complete original remains journaled even if the current batch fails.
+                if delivery_index < delivery_count {
+                    pending = Some(start_input(delivery_index, input.next_start_ms, false)?);
+                }
+            }
+            if referenced_batches(&plan)
+                && (!input.recorded.subtitle.cues.is_empty() || !source_buffer.raw.cues.is_empty())
+            {
+                if business_window.is_none() && frozen_primary.is_none() {
+                    source_buffer.append_borrowed(&input.recorded)?;
+                }
+                let mut current_context = app.fork_text_batch_execution_context(BatchPosition {
+                    index,
+                    total: count,
+                });
+                let raw = source_buffer.raw.clone();
+                let primary = match frozen_primary {
+                    Some(primary) => primary,
+                    None => {
+                        prepare_referenced_primary(
+                            &mut current_context,
+                            &prefix,
+                            raw.clone(),
+                            source_buffer.degraded_ranges.clone(),
+                            &plan,
+                            input.coarse_tail,
+                            index + 1 < count,
+                            initial_media.as_ref(),
+                            alignment.as_ref(),
+                            alignment_fallback,
+                            source_budget,
+                            &request.source_hash,
+                        )
+                        .await?
+                    }
+                };
+                let consumed = primary.consumed_raw_cues();
+                let evidence = source_buffer.publication_evidence(if consumed == 0 {
+                    source_buffer.raw.cues.len()
+                } else {
+                    consumed
+                })?;
+                // Advance only this local source buffer from the primary's frozen
+                // ownership. The durable cursor advances inside ordered publication.
+                source_buffer.commit_consumed(consumed, primary.retained_raw())?;
+                if index + 1 == count && !source_buffer.raw.cues.is_empty() {
+                    return Err(AppError::Invalid(
+                        "referenced source tail not consumed at EOF".into(),
+                    ));
+                }
+                let done = counters.text_done.load(Ordering::Acquire) + consumed as u64;
+                let speculative_prefix = prefix.clone();
+                let mut next_context = app.fork_text_batch_execution_context(BatchPosition {
+                    index: index + 1,
+                    total: count,
+                });
+                let complete_current = async {
+                    let ready = prepare_primary_text_batch(
+                        &mut current_context,
+                        &prefix,
+                        raw,
+                        vec![],
+                        &plan,
+                        input.coarse_tail,
+                        Some(index + 1 < count),
+                        initial_media.as_ref(),
+                        alignment.as_ref(),
+                        alignment_fallback,
+                        source_budget,
+                        &request.source_hash,
+                        Some(primary),
+                    )
+                    .await?;
+                    let mutation = CourseBatchAppendMutation {
+                        parent_request_id: request.idempotency_key.clone(),
+                        worker: job
+                            .worker
+                            .clone()
+                            .ok_or_else(|| AppError::Invalid("batch job has no owner".into()))?,
+                        generation: job.generation,
+                        plan: plan.clone(),
+                        batch_index: index,
+                        expected_next_index: index,
+                        next_material: ready.next_material.clone(),
+                        new_analyses: ready.analyses.clone(),
+                        initial_media: if index == 0 {
+                            initial_media.clone()
+                        } else {
+                            None
+                        },
+                        raw_evidence: evidence,
+                        local_chunk_evidence: None,
+                        prepared_media: Some(ready.prepared_media.clone()),
+                    };
+                    publish_recorded_batch(
+                        &current_context,
+                        &mutation,
+                        &progress,
+                        done,
+                        counters.received.load(Ordering::Acquire),
+                    )?;
+                    counters.text_done.store(done, Ordering::Release);
+                    Ok::<_, AppError>(ready)
+                };
+                let next_primary = async {
+                    if index + 1 >= count {
+                        return Ok(None);
+                    }
+                    let mut next_input = pending
+                        .take()
+                        .ok_or_else(|| AppError::Invalid("missing next ASR delivery".into()))?
                         .receive()
                         .await?;
                     delivery_index += 1;
-                    app.check_cancelled()?;
-                    source_buffer.append_borrowed(&input.recorded)?;
+                    next_context.check_cancelled()?;
+                    source_buffer.append_borrowed(&next_input.recorded)?;
+                    if business_window.is_some() {
+                        let end = plan
+                            .window(index + 1)
+                            .map_err(|error| AppError::Invalid(error.into()))?
+                            .end_ms;
+                        while delivery_index < delivery_count
+                            && delivery_schedule.end_ms(delivery_index - 1)? < end
+                        {
+                            next_input =
+                                start_input(delivery_index, next_input.next_start_ms, false)?
+                                    .receive()
+                                    .await?;
+                            delivery_index += 1;
+                            next_context.check_cancelled()?;
+                            source_buffer.append_borrowed(&next_input.recorded)?;
+                        }
+                    }
+                    if delivery_index < delivery_count {
+                        pending = Some(start_input(
+                            delivery_index,
+                            next_input.next_start_ms,
+                            false,
+                        )?);
+                    }
+                    let primary = prepare_referenced_primary(
+                        &mut next_context,
+                        &speculative_prefix,
+                        source_buffer.raw.clone(),
+                        source_buffer.degraded_ranges.clone(),
+                        &plan,
+                        next_input.coarse_tail,
+                        index + 2 < count,
+                        initial_media.as_ref(),
+                        alignment.as_ref(),
+                        alignment_fallback,
+                        source_budget,
+                        &request.source_hash,
+                    )
+                    .await?;
+                    Ok(Some((next_input, primary)))
+                };
+                let (ready, ahead) = futures::join!(complete_current, next_primary);
+                let ready = ready?;
+                if index + 1 < count {
+                    prefetched_primary =
+                        Some(ahead.map(|value| value.expect("following business primary")));
                 }
-            }
-            // At most one next ASR delivery overlaps current text processing.
-            // Its complete original remains journaled even if the current batch fails.
-            if delivery_index < delivery_count {
-                pending = Some(start_input(delivery_index, input.next_start_ms, false)?);
+                prefix = ready.next_material;
+                continue;
             }
             if has_primary_batch(&plan)
                 && (!input.recorded.subtitle.cues.is_empty()
@@ -1318,6 +1592,7 @@ pub(crate) async fn run(
                     alignment_fallback,
                     source_budget,
                     &request.source_hash,
+                    None,
                 )
                 .await?;
                 let mutation = CourseBatchAppendMutation {
@@ -1654,8 +1929,13 @@ async fn run_recorded_inner(
     let variant = frozen_preparation
         .as_ref()
         .filter(|spec| {
-            spec.text_batch_recipe
-                == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
+            matches!(
+                spec.text_batch_recipe,
+                Some(
+                    linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
+                        | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                )
+            )
         })
         .map(|_| semantic_processing_identity(job, "recorded-processing".into()))
         .transpose()?;
@@ -1829,6 +2109,7 @@ async fn run_recorded_inner(
         prepare_prefix(app, &prefix, &plan, job).await?;
     }
     let mut prefetched_batch = None;
+    let mut prefetched_primary = None;
     for index in first_index..count {
         app.processing_queue_repo().bind_text_failure_batch(
             job.worker
@@ -1879,6 +2160,175 @@ async fn run_recorded_inner(
             index,
             count,
         );
+
+        if referenced_batches(&plan) && !keep_original && !raw.cues.is_empty() {
+            let mut current_context = app.fork_text_batch_execution_context(BatchPosition {
+                index,
+                total: count,
+            });
+            let primary = match prefetched_primary.take() {
+                Some(result) => match result? {
+                    Some(primary) => primary,
+                    None => {
+                        prepare_referenced_primary(
+                            &mut current_context,
+                            &prefix,
+                            raw.clone(),
+                            recorded.degraded_ranges.clone(),
+                            &plan,
+                            coarse_tail,
+                            index + 1 < count,
+                            initial_media.as_ref(),
+                            alignment.as_ref(),
+                            alignment_fallback,
+                            source_budget,
+                            &request.source_hash,
+                        )
+                        .await?
+                    }
+                },
+                None => {
+                    prepare_referenced_primary(
+                        &mut current_context,
+                        &prefix,
+                        raw.clone(),
+                        recorded.degraded_ranges.clone(),
+                        &plan,
+                        coarse_tail,
+                        index + 1 < count,
+                        initial_media.as_ref(),
+                        alignment.as_ref(),
+                        alignment_fallback,
+                        source_budget,
+                        &request.source_hash,
+                    )
+                    .await?
+                }
+            };
+            let actual_next = consumed
+                .checked_add(primary.consumed_raw_cues())
+                .filter(|value| *value <= next)
+                .ok_or_else(|| {
+                    AppError::Invalid("referenced consumer exceeds delivered ASR".into())
+                })?;
+            if !semantic_source_window::same_cues(
+                &primary.retained_raw().cues,
+                &recorded.subtitle.cues[actual_next..next],
+            ) {
+                return Err(AppError::Invalid(
+                    "referenced retained source differs from saved ASR".into(),
+                ));
+            }
+            let evidence = recorded.evidence.clone();
+            let local_evidence = recorded.local_chunk_evidence.clone();
+            let received = recorded.subtitle.cues.len() as u64;
+            let speculative_prefix = prefix.clone();
+            let mut next_context = app.fork_text_batch_execution_context(BatchPosition {
+                index: index + 1,
+                total: count,
+            });
+            let complete_current = async {
+                let ready = prepare_primary_text_batch(
+                    &mut current_context,
+                    &prefix,
+                    raw,
+                    vec![],
+                    &plan,
+                    coarse_tail,
+                    Some(index + 1 < count),
+                    initial_media.as_ref(),
+                    alignment.as_ref(),
+                    alignment_fallback,
+                    source_budget,
+                    &request.source_hash,
+                    Some(primary),
+                )
+                .await?;
+                let mutation = CourseBatchAppendMutation {
+                    parent_request_id: request.idempotency_key.clone(),
+                    worker: job
+                        .worker
+                        .clone()
+                        .ok_or_else(|| AppError::Invalid("batch job has no owner".into()))?,
+                    generation: job.generation,
+                    plan: plan.clone(),
+                    batch_index: index,
+                    expected_next_index: index,
+                    next_material: ready.next_material.clone(),
+                    new_analyses: ready.analyses.clone(),
+                    initial_media: if index == 0 {
+                        initial_media.clone()
+                    } else {
+                        None
+                    },
+                    raw_evidence: evidence,
+                    local_chunk_evidence: local_evidence,
+                    prepared_media: Some(ready.prepared_media.clone()),
+                };
+                publish_recorded_batch(
+                    &current_context,
+                    &mutation,
+                    &progress,
+                    actual_next as u64,
+                    received,
+                )?;
+                Ok::<_, AppError>(ready)
+            };
+            let next_primary = async {
+                if index + 1 >= count || fallback_batch == Some(index + 1) {
+                    return Ok(None);
+                }
+                let following = plan
+                    .window(index + 1)
+                    .map_err(|error| AppError::Invalid(error.into()))?;
+                recorded
+                    .ensure(following.end_ms, index + 2 == count)
+                    .await?;
+                let following_end = if index + 2 == count {
+                    recorded.subtitle.cues.len()
+                } else {
+                    actual_next
+                        + recorded.subtitle.cues[actual_next..]
+                            .iter()
+                            .take_while(|cue| cue.end_ms <= following.end_ms)
+                            .count()
+                };
+                let following_raw = Subtitle {
+                    lang: recorded.subtitle.lang.clone(),
+                    cues: recorded.subtitle.cues[actual_next..following_end].to_vec(),
+                };
+                if following_raw.cues.is_empty() {
+                    return Ok(None);
+                }
+                prepare_referenced_primary(
+                    &mut next_context,
+                    &speculative_prefix,
+                    following_raw,
+                    recorded.degraded_ranges.clone(),
+                    &plan,
+                    false,
+                    index + 2 < count,
+                    initial_media.as_ref(),
+                    alignment.as_ref(),
+                    alignment_fallback,
+                    source_budget,
+                    &request.source_hash,
+                )
+                .await
+                .map(Some)
+            };
+            // One completed primary owns the next source cursor. Verification,
+            // alignment and durable publication overlap only one following primary.
+            // Return its error only after that next batch has been bound by the loop.
+            let (ready, ahead) = futures::join!(complete_current, next_primary);
+            let ready = ready?;
+            if index + 1 < count && fallback_batch != Some(index + 1) {
+                prefetched_primary = Some(ahead);
+            }
+            prefix = ready.next_material;
+            consumed = actual_next;
+            continue;
+        }
         if has_primary_batch(&plan) && !keep_original && !raw.cues.is_empty() {
             // Current text work owns the primary account until publication;
             // the independent native/ASR producer is still free to continue.
@@ -1895,6 +2345,7 @@ async fn run_recorded_inner(
                 alignment_fallback,
                 source_budget,
                 &request.source_hash,
+                None,
             )
             .await?;
             let mutation = CourseBatchAppendMutation {
@@ -2532,3 +2983,7 @@ mod business_delivery_schedule_tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "referenced_pipeline_tests.rs"]
+mod referenced_pipeline_tests;

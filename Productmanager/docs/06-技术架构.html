@@ -267,5 +267,6 @@ struct EditOp {
 <section class="wrap"><p>2026-10-26增量：新任务20分钟业务批＋主文字处理SSE共用接收＋完整句候选私有增量保存＋整批核对后发布。App在实际派发前绑定任务/代次/批次，core观察与课程成果分开，SQLite26只增存储，两端只渲染状态。旧任务及非流式核对不自动升级；<a href="../../docs/streaming-text-batches.md">设计补充</a>。本批短测不代签新包/真机/整批性能。</p></section>
 <section id="review-handoff-20261026"><h2>2026-10-26 核对反馈与人工修订边界</h2><p>核对观察共用阶段与模型状态；成功替代诊断与本句质量标记分开。后续加工稿来源引用、按批并发与手动分合句继续共用Rust规则和原子修订，旧任务不套新协议。</p><p><a href="../../docs/review-handoff-and-manual-editing.md">实现状态与需求记录</a></p></section>
 <section id="model-provisioning-20261026"><h2>2026-10-26 本地模型准备边界（需求，待实现）</h2><p>安装器与设置共用 Rust 模型发现及下载；用户选择优先，普通功能调用不重复预检或联网。兼容模型以固定版本、摘要与来源发布，本地能力准备失败不阻止云入口，不改历史任务身份。</p><p><a href="../../docs/windows-model-provisioning.md">设计与当前状态</a></p></section>
+<section id="referenced-processing-20261026"><h3>2026-10-26 V6 来源引用、按批并发与人工修订（源码整合中）</h3><p>新 referenced_processed_text_v6 输出来源范围、加工整句、明确删除范围和译文；Rust派生可重放编辑，在最终文本后绑定声音证据，局部增强失败保原版。前批核对及顺序保存与下一主处理最多重叠一批，冻结任务/代次/批次，保留半句续接，旧V5不升级。人工分合句沿用原子修订，旧稿与练习留历史，当前人工版本唯一可见，删除清除人工祖先链。</p><p><a href="../../docs/review-handoff-and-manual-editing.md">实现、验证及音轨准备限制</a>；当前发布rc.2未改变。</p></section>
 </body></html>
 

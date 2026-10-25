@@ -1110,6 +1110,18 @@ mod tests {
                     |_| {},
                 )
                 .await;
+                let result = result.map_err(|error| match error {
+                    AppError::TextStageFailure {
+                        task_id,
+                        cue_grouping_version,
+                        cause,
+                    } => {
+                        assert_eq!(task_id, legacy_task);
+                        assert_eq!(cue_grouping_version, 1);
+                        *cause
+                    }
+                    error => error,
+                });
                 match failure {
                     Failure::None => {
                         assert_eq!(result.unwrap().groups, old.unwrap().groups);
@@ -1131,7 +1143,7 @@ mod tests {
                         assert_eq!(provider.calls.load(Ordering::SeqCst), 6);
                     }
                     Failure::InvalidPartition => {
-                        assert!(matches!(result, Err(AppError::Invalid(_))));
+                        assert!(matches!(result, Err(AppError::ResponseFormat(message)) if message.starts_with("grouping coverage:")));
                         assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
                     }
                 }
@@ -1200,6 +1212,18 @@ mod tests {
                 )
                 .await
                 .unwrap_err();
+                let error = match error {
+                    AppError::TextStageFailure {
+                        task_id,
+                        cue_grouping_version,
+                        cause,
+                    } => {
+                        assert_eq!(task_id, legacy_task);
+                        assert_eq!(cue_grouping_version, 1);
+                        *cause
+                    }
+                    error => error,
+                };
                 if detailed {
                     let AppError::ProviderDetailed(failure) = error else {
                         panic!("lost legacy detail: {error:?}")

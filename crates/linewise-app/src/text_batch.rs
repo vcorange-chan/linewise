@@ -19,7 +19,7 @@ use std::ops::Range;
 mod semantic;
 #[path = "text_batch_windows.rs"]
 mod windows;
-pub use semantic::SemanticAudioAlignment;
+pub use semantic::{SemanticAudioAlignment, SemanticPrimaryTranscript};
 pub struct TranscriptBatchInput<'a> {
     pub prefix: &'a Material,
     pub raw: Subtitle,
@@ -219,12 +219,88 @@ fn apply_joint_with_translation_limit(
     target: &str,
     max_translation_bytes: usize,
 ) -> Result<SentenceAnalysis, String> {
+    apply_joint_with_validator(
+        language,
+        sentence,
+        base,
+        choice,
+        script,
+        translation,
+        target,
+        max_translation_bytes,
+        validate_cleanup_script,
+    )
+}
+
+/// V6 owns its permissions; historical recipes keep their existing rule lock.
+fn validate_referenced_cleanup(
+    language: &str,
+    sentence: &Sentence,
+    script: &EditScript,
+) -> Result<(), String> {
+    linewise_core::validate::validate_edit_script(&sentence.raw_text, script)
+        .map_err(|_| "编辑格式未通过，已保留原句".to_owned())?;
+    linewise_core::processed_text_batch::validate_referenced_cleanup_script(
+        language,
+        &sentence.raw_text,
+        script,
+    )?;
+    if script
+        .ops
+        .iter()
+        .any(|op| op.op == linewise_core::EditOpKind::Delete)
+    {
+        let plan = linewise_core::mute::plan_mute(sentence, script, 50)
+            .map_err(|_| "声音范围无法确认，已保留原句与原声".to_owned())?;
+        if !plan.degraded_ops.is_empty() || plan.mute_spans.spans.is_empty() {
+            return Err("声音范围无法确认，已保留原句与原声".into());
+        }
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_referenced_joint_with_translation_limit(
+    language: &str,
+    sentence: &Sentence,
+    base: &SentenceAnalysis,
+    choice: &SentenceChoice,
+    script: Option<EditScript>,
+    translation: Option<String>,
+    target: &str,
+    max_translation_bytes: usize,
+) -> Result<SentenceAnalysis, String> {
+    apply_joint_with_validator(
+        language,
+        sentence,
+        base,
+        choice,
+        script,
+        translation,
+        target,
+        max_translation_bytes,
+        validate_referenced_cleanup,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_joint_with_validator(
+    language: &str,
+    sentence: &Sentence,
+    base: &SentenceAnalysis,
+    choice: &SentenceChoice,
+    script: Option<EditScript>,
+    translation: Option<String>,
+    target: &str,
+    max_translation_bytes: usize,
+    validate_script: fn(&str, &Sentence, &EditScript) -> Result<(), String>,
+) -> Result<SentenceAnalysis, String> {
     if choice.restored || choice.adopted_ungrounded {
         return Err("批文本候选不能覆盖用户已确认版本".into());
     }
     let mut next = base.clone();
     if let Some(script) = &script {
-        validate_cleanup_script(language, sentence, script)?;
+        validate_script(language, sentence, script)?;
     }
     // Primary batch scripts are relative to the supplied RAW body: null means
     // keep that raw body, not retain a different previous clean version.
@@ -349,6 +425,13 @@ impl App {
         &mut self,
         input: TranscriptBatchInput<'_>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
+        if input.spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+            let prefix = input.prefix;
+            let primary = self
+                .prepare_semantic_primary(input, false, None, None)
+                .await?;
+            return self.finish_semantic_primary(prefix, primary).await;
+        }
         if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
             return self
                 .prepare_semantic_transcript(input, None, None, None)
@@ -586,7 +669,13 @@ impl App {
                 if let Some(reason) = &proposal.auxiliary_issue.translation_error {
                     notice(&mut work[index], &format!("本句联合译文未采用：{reason}"));
                 }
-                match apply_joint_with_translation_limit(
+                let adopt =
+                    if spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+                        apply_referenced_joint_with_translation_limit
+                    } else {
+                        apply_joint_with_translation_limit
+                    };
+                match adopt(
                     &expected.material.raw.lang,
                     sentence,
                     &work[index],
@@ -624,6 +713,20 @@ impl App {
                 }
             }
         }
+        if spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+            // The V6 primary/review response already owns the joint result.
+            // Optional misses stay local instead of generating another series
+            // of cleanup/translation requests after a completed batch.
+            rewrite.fill(false);
+            translate.fill(false);
+            if !spec.target_language.is_empty() {
+                for analysis in &mut work {
+                    if analysis.translation.is_empty() {
+                        notice(analysis, "本句翻译未完成：联合处理未提供当前正文对应译文；原文课程可继续使用，未自动另行请求");
+                    }
+                }
+            }
+        }
         self.complete_purpose_batches(
             &expected,
             &mut work,
@@ -654,6 +757,9 @@ impl App {
         require_recipe(spec)?;
         if spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
             return Err(AppError::Invalid("V5 text-first segmentation requires a new transcript; existing course preparation preserves frozen sentences".into()));
+        }
+        if spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+            return Err(AppError::Invalid("V6 referenced segmentation requires a new transcript; existing course preparation preserves frozen sentences".into()));
         }
         self.check_cancelled()?;
         let cap = self
@@ -874,5 +980,150 @@ impl App {
         work[index].target_language = target.into();
         work[index].translation_source_hash = Some(content_hash(text.as_bytes()));
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod referenced_adoption_tests {
+    use super::*;
+    use linewise_core::{EditOp, EditOpKind, Reason, Span, SplitFidelity, WordSpan};
+
+    fn sentence(raw: &str) -> Sentence {
+        Sentence {
+            id: 0,
+            first_cue_index: 0,
+            last_cue_index: 0,
+            start_ms: 0,
+            end_ms: 2500,
+            raw_text: raw.into(),
+            words: raw
+                .split_whitespace()
+                .enumerate()
+                .map(|(i, word)| WordSpan {
+                    text: word.into(),
+                    start_ms: 100 + i as u64 * 450,
+                    end_ms: 400 + i as u64 * 450,
+                    confidence: None,
+                })
+                .collect(),
+            fidelity: SplitFidelity::Evidenced,
+        }
+    }
+    fn base() -> SentenceAnalysis {
+        SentenceAnalysis {
+            sentence_id: "sentence".into(),
+            script: None,
+            target_language: String::new(),
+            translation: String::new(),
+            translation_source_hash: None,
+            fallback_reason: None,
+        }
+    }
+    fn format_script(raw: &str, processed: &str) -> EditScript {
+        EditScript {
+            schema_version: 2,
+            ops: vec![EditOp {
+                op: EditOpKind::Substitute,
+                src_span: Span {
+                    start: 0,
+                    end: raw.chars().count() as u32,
+                },
+                new_text: Some(processed.into()),
+                ts: None,
+                grounded: None,
+                reason: Some(Reason::AsrError),
+            }],
+        }
+    }
+    fn delete_filler(raw: &str) -> EditScript {
+        EditScript {
+            schema_version: 2,
+            ops: vec![
+                EditOp {
+                    op: EditOpKind::Delete,
+                    src_span: Span { start: 0, end: 3 },
+                    new_text: None,
+                    ts: None,
+                    grounded: None,
+                    reason: Some(Reason::Filler),
+                },
+                EditOp {
+                    op: EditOpKind::Keep,
+                    src_span: Span {
+                        start: 3,
+                        end: raw.chars().count() as u32,
+                    },
+                    new_text: None,
+                    ts: None,
+                    grounded: None,
+                    reason: None,
+                },
+            ],
+        }
+    }
+    #[test]
+    fn referenced_punctuation_keeps_translation_bound_to_processed_text() {
+        let s = sentence("Hello world.");
+        let script = format_script(&s.raw_text, "Hello world!");
+        let next = apply_referenced_joint_with_translation_limit(
+            "en",
+            &s,
+            &base(),
+            &SentenceChoice::default(),
+            Some(script.clone()),
+            Some("你好，世界！".into()),
+            "zh",
+            1024,
+        )
+        .unwrap();
+        assert_eq!(
+            selected(&s, &next, &SentenceChoice::default()),
+            "Hello world!"
+        );
+        assert_eq!(
+            next.translation_source_hash.as_deref(),
+            Some(content_hash(b"Hello world!").as_str())
+        );
+        assert!(apply_joint(
+            "en",
+            &s,
+            &base(),
+            &SentenceChoice::default(),
+            Some(script),
+            Some("你好".into()),
+            "zh"
+        )
+        .is_err());
+    }
+    #[test]
+    fn referenced_candidate_cannot_substitute_new_facts() {
+        let s = sentence("Hello world.");
+        assert!(
+            validate_referenced_cleanup("en", &s, &format_script(&s.raw_text, "Hello moon!"))
+                .is_err()
+        );
+    }
+    #[test]
+    fn referenced_short_filler_does_not_inherit_twenty_percent_gate() {
+        let s = sentence("um hello");
+        let script = delete_filler(&s.raw_text);
+        assert!(validate_cleanup_script("en", &s, &script).is_err());
+        assert!(validate_referenced_cleanup("en", &s, &script).is_ok());
+    }
+    #[test]
+    fn referenced_delete_without_sound_evidence_keeps_original_and_translation_unadopted() {
+        let mut s = sentence("um hello");
+        s.words.clear();
+        assert!(apply_referenced_joint_with_translation_limit(
+            "en",
+            &s,
+            &base(),
+            &SentenceChoice::default(),
+            Some(delete_filler(&s.raw_text)),
+            Some("你好".into()),
+            "zh",
+            1024
+        )
+        .is_err());
     }
 }

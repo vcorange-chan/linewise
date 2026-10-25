@@ -509,7 +509,7 @@ impl RawProvider for SemanticCapable {
 }
 
 #[test]
-fn semantic_source_capability_freezes_v5_for_new_audio_but_never_upgrades_old_recipe() {
+fn semantic_source_capability_freezes_v6_for_new_audio_but_never_upgrades_old_recipe() {
     let root = root();
     let mut app =
         assemble(defaults::sqlite(root.join("state.sqlite"), Arc::new(SemanticCapable)).unwrap());
@@ -522,7 +522,7 @@ fn semantic_source_capability_freezes_v5_for_new_audio_but_never_upgrades_old_re
     let body: serde_json::Value = serde_json::from_slice(&accepted.command.payload).unwrap();
     assert_eq!(
         body["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
-        "semantic_text_first_v5"
+        "referenced_processed_text_v6"
     );
     assert_eq!(
         accepted.command,
@@ -565,7 +565,7 @@ fn an_old_joint_adapter_cannot_claim_the_new_source_protocol() {
 }
 
 #[test]
-fn semantic_tail_selection_freezes_only_new_v5_audio_and_replays_legacy_missing_field_exactly() {
+fn semantic_tail_selection_freezes_new_audio_and_replays_legacy_missing_field_exactly() {
     for kind in 0..3 {
         let root = root();
         let mut app = assemble(
@@ -603,7 +603,7 @@ fn semantic_tail_selection_freezes_only_new_v5_audio_and_replays_legacy_missing_
                 .command,
             accepted.command
         );
-        // Establish a historical V5 admission in this private fixture. No worker
+        // Establish a historical missing-tail admission in this private fixture. No worker
         // runs and no original response/unknown request is rewritten.
         let mut old = accepted.command;
         let wire = String::from_utf8(old.payload.clone()).unwrap();
@@ -633,4 +633,33 @@ fn semantic_tail_selection_freezes_only_new_v5_audio_and_replays_legacy_missing_
                 .is_none()
         );
     }
+}
+
+#[test]
+fn explicit_legacy_v5_audio_retries_without_becoming_the_new_v6_default() {
+    let root = root();
+    let mut app =
+        assemble(defaults::sqlite(root.join("state.sqlite"), Arc::new(SemanticCapable)).unwrap());
+    app.replace_services(Arc::new(SemanticCapable), Some(Arc::new(WholeFileOnly)));
+    let ingress = QueueIngress::from_app(&app);
+    let mut legacy = command(&root, Some("zh"));
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut legacy {
+        request.preparation.as_mut().unwrap().text_batch_recipe =
+            Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5);
+    }
+    let accepted = ingress
+        .enqueue(legacy.clone(), 1, &ProcessControl::default())
+        .unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(&accepted.command.payload).unwrap();
+    assert_eq!(
+        payload["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
+        "semantic_text_first_v5"
+    );
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut legacy {
+        request.preparation.as_mut().unwrap().text_batch_recipe = None;
+    }
+    let replay = ingress
+        .enqueue(legacy, 2, &ProcessControl::default())
+        .unwrap();
+    assert_eq!(accepted.command, replay.command);
 }

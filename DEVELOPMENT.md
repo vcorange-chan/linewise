@@ -1,5 +1,8 @@
 # OMP 开发交接记录
 
+- **2026-10-26 V6加工稿、前后批并发与人工分合句源码整合通过，未更新安装包。** 协议3dcb519/局部容错7570e2e、人工修订582f8385已提交；联合接线在同一提交封存。新任务V6原稿引用+加工稿/删除范围/译文同对象，旧V5及UUID冻结；review n与primary n+1最多重叠一批、顺序保存、半句续接，真实SQLite/生成PCM/受控供应商6项、受理14及预算1通过。根App117项、core411及本地HTTP流式7/V6协议3通过，完整App/Bootstrap原生features all-targets严格Clippy通过。真实已存课程私有副本26→27原41表全同、343句/14复查/165信息，第二进程同；这只是迁移重开证明，非新制课。正式库/API/ASR/模型/发布未动。带mute句结构变更仍需现有重准备音频，非流式已发请求取消仍等响应或超时；模型自动下载仅登记需求，V6新真实整课/试听/两端包待验。见validation/referenced-text-and-manual-editing-integration-20261026-01.json、docs/review-handoff-and-manual-editing.md。
+
+
 
 - **2026-10-26 核对阶段漏报与成功替代全批红标已修，未打包。** 实际0910的3主处理/3核对原件离线复核：一三批共用解包/DTO/覆盖均过；第二批唯一原文差异为句号→问号，主候选被拒、DeepSeek救回后165句被重复标红。V5核对现报告独立阶段，共用HTTP观察显示实际非流式核对模型，等待不伪装思考；累计请求计时持续显示。成功救回仅作折叠处理记录，真实粗块/缺译文等仍复查。干净整合工作树27项Rust、42项相关Flutter（分次）及严格Clippy/Dart通过；只读SQLite备份上的真实App查询得到343单元、14需复查、165信息，原始用户库及API未动。首次UI断言旧展开方式失败已改为显式展开，新测试未用导入已清。并发下一批、新加工稿协议、手动分合句仍后续，已写清用户选择及多入口边界。见validation/review-handoff-and-rescue-projection-20261026-01.json及docs/review-handoff-and-manual-editing.md。
 

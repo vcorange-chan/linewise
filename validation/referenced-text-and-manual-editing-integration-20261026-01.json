@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-26",
+  "branch": "codex/review-handoff-20261026",
+  "source_parent": "7570e2e3958f48b21875bb03c6a0f62816afa757",
+  "source_status": "Validated working tree; this receipt and shared wiring are committed together.",
+  "source_sha256": {
+    "crates/linewise-app/src/lib.rs": "8d2110cedc07cb314559dabc373f58677e4a6999542430aa1a3d18ae0e759f4e",
+    "crates/linewise-app/src/processing_progress.rs": "49e44c3e7a8d3cc91d082dc6eb1082e3fa4940c0470e85e3a76b8780b97459d1",
+    "crates/linewise-app/src/text_batch.rs": "68be10c81f762f7b44231199f08b28a69a81b5bfc801a82987a9b621ea7e3d9e",
+    "crates/linewise-app/src/text_batch_semantic.rs": "d93d51442708ecd776b7bebfdeb0c2c8f0f0ecf1d68335bcb89371ddb658b96f",
+    "crates/linewise-bootstrap/src/course_batch_pipeline.rs": "adb4943621d9ecb1c27870865444109970646ede3b088f3dce3a745b5af16fe1",
+    "crates/linewise-bootstrap/src/processing_queue.rs": "dffc792056d77c53615c95e28c12895573721d8f900b315af4dfc64822cbc298",
+    "crates/linewise-bootstrap/src/speech.rs": "cdb747554de57cd7c60206d160f92c6a57a2b5f84cfd16733c37ac4bad12163d",
+    "crates/linewise-core/src/processed_text_batch.rs": "2bec1c6590b2ef41b050fae1a142b914c4ea1c25d659c7cd4fc19a964424b87c",
+    "crates/linewise-storage/src/course_batches.rs": "7999532b4193524138fdaf6fe7a219dd3e9e80bd71e64f3c8420b2ab60dbd03c",
+    "crates/linewise-storage/src/review.rs": "e1e47376bfbe594c0c362ebf2ed569090a30ddfd0bc0c5f188e1d5317986a582"
+  },
+  "scope": "Referenced processed V6 adoption, bounded primary/review overlap, manual split/merge and schema27 integration. Controlled providers; not a live cloud or device acceptance.",
+  "app_suites": [
+    {
+      "log": "linewise_app-137f5c2b6b8eda60.exe.log",
+      "passed": 87,
+      "failed": 0
+    },
+    {
+      "log": "batched_text_semantic_v5-7f7188912059e012.exe.log",
+      "passed": 18,
+      "failed": 0
+    },
+    {
+      "log": "batched_text_pipeline-7c65f3dac80eaa21.exe.log",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "log": "batched_text_source_budget-f775f628adac70ce.exe.log",
+      "passed": 4,
+      "failed": 0
+    }
+  ],
+  "app_unique_tests_in_this_group": 117,
+  "core_reported_passed": 411,
+  "provider_local_http_sse_reported_passed": 7,
+  "provider_v6_protocol_reported_passed": 3,
+  "pipeline_tests": [
+    {
+      "group": "V6 pipeline concurrency and ownership",
+      "executable": "linewise_bootstrap-99af7a7cea86b21a.exe",
+      "filter": "referenced_pipeline_tests --test-threads=1",
+      "passed": 6,
+      "failed": 0,
+      "elapsed_seconds": 32.94,
+      "build_features": [
+        "factory-media",
+        "factory-http",
+        "factory-native-ctc",
+        "factory-sqlite"
+      ],
+      "cases": [
+        "referenced_all_window_pending_retains_all_source_until_following_window",
+        "referenced_cancel_during_ahead_primary_preserves_only_ordered_prefix",
+        "referenced_cloud_review_overlaps_next_primary_with_ordered_publication",
+        "referenced_review_and_publication_overlap_following_primary_with_frozen_tail",
+        "referenced_review_failure_uses_primary_without_blocking_next_batch",
+        "referenced_three_pending_windows_make_bounded_progress_and_preserve_coverage"
+      ]
+    },
+    {
+      "group": "Audio admission and frozen legacy UUIDs",
+      "executable": "audio_preparation_admission-eb7d142370489bbf.exe",
+      "filter": "--test-threads=1",
+      "passed": 14,
+      "failed": 0,
+      "elapsed_seconds": 4.69
+    },
+    {
+      "group": "Bounded pending fallback and repeated-window identity",
+      "executable": "linewise_app-137f5c2b6b8eda60.exe",
+      "filter": "referenced_budget_tests --test-threads=1",
+      "passed": 1,
+      "failed": 0,
+      "elapsed_seconds": 0.14
+    }
+  ],
+  "manual_editing_receipt": "validation/manual-sentence-structure-20261026.md",
+  "strict_clippy": {
+    "packages": [
+      "linewise-app",
+      "linewise-bootstrap"
+    ],
+    "features": [
+      "factory-http",
+      "factory-native-ctc",
+      "factory-sqlite"
+    ],
+    "all_targets": true,
+    "warnings_as_errors": true,
+    "passed": true,
+    "core_provider_reported_strict_passed": true
+  },
+  "actual_saved_course_copy": {
+    "prior_business_tables": 41,
+    "changed_prior_tables": [],
+    "schema_user_version": 27,
+    "new_revision_rows": 0,
+    "integrity": "ok",
+    "projected_sentences": 343,
+    "review_required": 14,
+    "information_rows": 165,
+    "external_calls": 0,
+    "user_database_modified": false,
+    "second_process_projection_identical": true,
+    "scope": "Only migration/reopen/query proof for a copy of a saved user course; not proof of new course creation."
+  },
+  "external_api_calls": 0,
+  "asr_runs": 0,
+  "models_loaded": 0,
+  "user_database_modified": false,
+  "new_packages_built": false,
+  "installed_release_changed": false,
+  "limitations": [
+    "No new V6 real-model full-course run, listening acceptance or Windows/Android package build.",
+    "Existing muted sentences require the existing audio preparation action after a structure edit; original-only courses remain playable.",
+    "Still-appending courses wait for completion before structure edits; creation continues.",
+    "Blocking nonstream HTTP cancellation may wait for response or timeout.",
+    "Source unit JSON increases measured input bytes; no token/cost/overall speed improvement claimed.",
+    "Windows automatic model discovery/download is documented but not implemented."
+  ],
+  "prior_failures_and_repairs": [
+    "Historical core summary fixture omitted already-existing stage_progress field; fixture corrected without production wire changes.",
+    "Two legacy grouping assertions predated existing TextStageFailure and ResponseFormat classification; now assert original task/version/cause and no redispatch.",
+    "Controlled ASR fixture initially used upstream schema instead of normalized Subtitle; corrected.",
+    "Cloud fixture used byte-identical silent clips and incorrectly expected different ASR outputs; unique PCM plus bounded gate cleanup and 90s debug fixture deadline preserves strict publication assertions.",
+    "One old test-only single-Range Vec Clippy warning changed to once(range).collect without suppressing warnings.",
+    "Overbroad formatting of unowned files was reverted only after normalized HEAD/current equality checks; one optional shared-file cleanup was denied and left unchanged."
+  ],
+  "private_proof_root": "D:\\Projects\\Linewise-artifacts\\validation\\review-handoff-20261026-02"
+}

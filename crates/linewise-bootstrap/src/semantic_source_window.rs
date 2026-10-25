@@ -178,7 +178,7 @@ mod tests {
     fn carried_cloud_cues_keep_both_original_references_and_original_degradation() {
         let mut buffer = SourceBuffer::new("en".into());
         let mut first = batch("first", vec![cue(0, "Opening."), cue(1, "Pending.")]);
-        first.degraded_ranges = vec![1500..1800];
+        first.degraded_ranges = std::iter::once(1500..1800).collect();
         buffer.append(first).unwrap();
         assert_eq!(
             buffer

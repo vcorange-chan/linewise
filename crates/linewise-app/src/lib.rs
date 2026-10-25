@@ -16,9 +16,13 @@ pub mod preparation;
 pub mod processing_progress;
 pub mod review;
 mod sentence_boundary_course;
+pub mod sentence_structure;
 pub mod study;
 mod text_batch;
-pub use text_batch::{PreparedTranscriptBatch, SemanticAudioAlignment, TranscriptBatchInput};
+pub use text_batch::{
+    PreparedTranscriptBatch, SemanticAudioAlignment, SemanticPrimaryTranscript,
+    TranscriptBatchInput,
+};
 pub mod manual_playback_bounds;
 pub mod text_import;
 pub mod text_recovery;

@@ -96,7 +96,8 @@ struct Payload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     semantic_tail_recipe: Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    semantic_alignment_fallback_recipe: Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>,
+    semantic_alignment_fallback_recipe:
+        Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     business_batch_window_recipe: Option<linewise_core::course_batches::BusinessBatchWindowRecipe>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -115,8 +116,13 @@ impl ProcessingCommand {
         matches!(
             self,
             Self::AudioSource { .. } | Self::AudioPcm { .. } | Self::NativeAudioSource { .. }
-        ) && self.audio_preparation().and_then(|s| s.text_batch_recipe)
-            == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
+        ) && matches!(
+            self.audio_preparation().and_then(|s| s.text_batch_recipe),
+            Some(
+                linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
+                    | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+            )
+        )
     }
     fn accepts_business_batch_window(&self) -> bool {
         self.accepts_semantic_tail()
@@ -125,36 +131,51 @@ impl ProcessingCommand {
         &self,
         previous: Option<&Payload>,
     ) -> Option<linewise_core::course_batches::BusinessBatchWindowRecipe> {
-        if let Some(previous) = previous { return previous.business_batch_window_recipe; }
-        self.accepts_business_batch_window().then_some(
-            linewise_core::course_batches::BusinessBatchWindowRecipe::TwentyMinutesV1)
+        if let Some(previous) = previous {
+            return previous.business_batch_window_recipe;
+        }
+        self.accepts_business_batch_window()
+            .then_some(linewise_core::course_batches::BusinessBatchWindowRecipe::TwentyMinutesV1)
     }
     fn source_text_budget_for_admission(
         &self,
         previous: Option<&Payload>,
         window: Option<linewise_core::course_batches::BusinessBatchWindowRecipe>,
     ) -> Option<linewise_core::source_text_batch::SourceTextBudgetRecipe> {
-        if let Some(previous) = previous { return previous.source_text_budget_recipe; }
-        (self.accepts_business_batch_window() && window == Some(linewise_core::course_batches::BusinessBatchWindowRecipe::TwentyMinutesV1)).then_some(
-            linewise_core::source_text_batch::SourceTextBudgetRecipe::TwentyMinuteJointStreamV1)
+        if let Some(previous) = previous {
+            return previous.source_text_budget_recipe;
+        }
+        (self.accepts_business_batch_window()
+            && window
+                == Some(linewise_core::course_batches::BusinessBatchWindowRecipe::TwentyMinutesV1))
+        .then_some(
+            linewise_core::source_text_batch::SourceTextBudgetRecipe::TwentyMinuteJointStreamV1,
+        )
     }
     fn semantic_alignment_config(&self) -> Option<&crate::native_alignment::NativeCtcConfig> {
-        if !self.accepts_semantic_tail() { return None; }
+        if !self.accepts_semantic_tail() {
+            return None;
+        }
         match self {
-            Self::AudioSource { config, .. } | Self::AudioPcm { config, .. } => config.offline_alignment.as_ref(),
+            Self::AudioSource { config, .. } | Self::AudioPcm { config, .. } => {
+                config.offline_alignment.as_ref()
+            }
             Self::NativeAudioSource { config, .. } => config.offline_alignment.as_ref(),
             _ => None,
         }
     }
     fn accepts_semantic_alignment_fallback(&self) -> bool {
-        self.semantic_alignment_config().is_some_and(|c|
-            !c.model_path.as_os_str().is_empty() && !c.job_root.as_os_str().is_empty())
+        self.semantic_alignment_config().is_some_and(|c| {
+            !c.model_path.as_os_str().is_empty() && !c.job_root.as_os_str().is_empty()
+        })
     }
     fn semantic_alignment_fallback_for_admission(
         &self,
         previous: Option<&Payload>,
     ) -> Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe> {
-        if let Some(previous) = previous { return previous.semantic_alignment_fallback_recipe; }
+        if let Some(previous) = previous {
+            return previous.semantic_alignment_fallback_recipe;
+        }
         self.accepts_semantic_alignment_fallback().then_some(
             linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1)
     }
@@ -323,12 +344,17 @@ impl ProcessingCommand {
         {
             return Err("invalid semantic alignment fallback binding".into());
         }
-        if payload.business_batch_window_recipe.is_some() && !payload.command.accepts_business_batch_window() {
+        if payload.business_batch_window_recipe.is_some()
+            && !payload.command.accepts_business_batch_window()
+        {
             return Err("invalid business batch window binding".into());
         }
         if payload.source_text_budget_recipe.is_some()
             && (!payload.command.accepts_business_batch_window()
-                || !linewise_core::source_text_batch::budget_matches_business_window(payload.source_text_budget_recipe, payload.business_batch_window_recipe))
+                || !linewise_core::source_text_batch::budget_matches_business_window(
+                    payload.source_text_budget_recipe,
+                    payload.business_batch_window_recipe,
+                ))
         {
             return Err("invalid source text budget binding".into());
         }
@@ -469,15 +495,33 @@ impl QueueIngress {
             } else {
                 self.source_text_without_translation
             };
-            if requested == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5) && !source_supported {
-                return Err("configured text service does not support semantic source batches".into());
+            if matches!(
+                requested,
+                Some(
+                    linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
+                        | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                )
+            ) && !source_supported
+            {
+                return Err(
+                    "configured text service does not support semantic source batches".into(),
+                );
             }
             requested.or_else(|| {
-                supported.then_some(if source_supported && !matches!(command, ProcessingCommand::Prepare { .. }) {
-                    linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
-                } else {
-                    linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV4
-                })
+                supported.then_some(
+                    if source_supported
+                        && matches!(
+                            command,
+                            ProcessingCommand::AudioSource { .. }
+                                | ProcessingCommand::AudioPcm { .. }
+                                | ProcessingCommand::NativeAudioSource { .. }
+                        )
+                    {
+                        linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                    } else {
+                        linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV4
+                    },
+                )
             })
         };
         command.set_text_batch_recipe(selected);
@@ -590,8 +634,12 @@ impl QueueIngress {
         } else {
             self.resolve_file_speech(&command)?
         };
-        let business_batch_window_recipe = command.business_batch_window_for_admission(previous_payload.as_ref());
-        let source_text_budget_recipe = command.source_text_budget_for_admission(previous_payload.as_ref(), business_batch_window_recipe);
+        let business_batch_window_recipe =
+            command.business_batch_window_for_admission(previous_payload.as_ref());
+        let source_text_budget_recipe = command.source_text_budget_for_admission(
+            previous_payload.as_ref(),
+            business_batch_window_recipe,
+        );
         let payload = serde_json::to_vec(&Payload {
             version: 1,
             command: command.clone(),
@@ -1651,8 +1699,9 @@ async fn execute_command(
         ProcessingCommand::AudioPcm { request, config } => {
             let provider =
                 speech_for_job(app, job, &config, file_speech, local_gpu).map_err(local_failure)?;
-            let semantic_alignment = offline_alignment_for_job(app, job, &config, native_platform.clone())
-                .map_err(local_failure)?;
+            let semantic_alignment =
+                offline_alignment_for_job(app, job, &config, native_platform.clone())
+                    .map_err(local_failure)?;
             let result = match config.audio_text_policy() {
                 crate::speech::AudioTextPolicy::PreserveEnglishSentencesV1 => {
                     let alignment = offline_alignment_for_job(app, job, &config, native_platform)
@@ -1670,11 +1719,24 @@ async fn execute_command(
                     .await
                 }
                 crate::speech::AudioTextPolicy::ConfiguredTextServices => {
-                    crate::speech::process_audio_configured_text_typed(app, request, provider, now, semantic_alignment)
-                        .await
+                    crate::speech::process_audio_configured_text_typed(
+                        app,
+                        request,
+                        provider,
+                        now,
+                        semantic_alignment,
+                    )
+                    .await
                 }
                 crate::speech::AudioTextPolicy::Legacy => {
-                    crate::speech::process_audio_v5_or_legacy_typed(app, request, provider, now, semantic_alignment).await
+                    crate::speech::process_audio_v5_or_legacy_typed(
+                        app,
+                        request,
+                        provider,
+                        now,
+                        semantic_alignment,
+                    )
+                    .await
                 }
             };
             serde_json::to_vec(&result.map_err(app_failure)?)
@@ -1772,8 +1834,18 @@ fn offline_alignment_for_job(
     config: &WhisperConfig,
     platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
 ) -> Result<Option<Arc<dyn linewise_providers::transport::RawProvider>>, String> {
-    if course_preparation_for_job(job)?.is_some_and(|s| s.text_batch_recipe == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)) {
-        return config.offline_alignment.as_ref()
+    if course_preparation_for_job(job)?.is_some_and(|s| {
+        matches!(
+            s.text_batch_recipe,
+            Some(
+                linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
+                    | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+            )
+        )
+    }) {
+        return config
+            .offline_alignment
+            .as_ref()
             .map(|config| crate::native_alignment::semantic_provider(app, job, config, platform))
             .transpose();
     }
@@ -2220,7 +2292,8 @@ pub(crate) fn native_semantic_alignment_config_for_job(
 
 pub(crate) fn semantic_alignment_fallback_recipe_for_job(
     job: &ProcessingJob,
-) -> Result<Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>, String> {
+) -> Result<Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>, String>
+{
     Ok(ProcessingCommand::decode(job)?.semantic_alignment_fallback_recipe)
 }
 
@@ -2551,23 +2624,48 @@ mod semantic_alignment_fallback_contract_tests {
         let old = command("native_audio_source", false, Some("semantic_text_first_v5"));
         let selected = command("native_audio_source", true, Some("semantic_text_first_v5"));
         let old_job = job(&old, None);
-        assert!(native_semantic_alignment_config_for_job(&old_job).unwrap().is_none());
+        assert!(native_semantic_alignment_config_for_job(&old_job)
+            .unwrap()
+            .is_none());
         let selected_job = job(&selected, None);
-        let config = native_semantic_alignment_config_for_job(&selected_job).unwrap().unwrap();
+        let config = native_semantic_alignment_config_for_job(&selected_job)
+            .unwrap()
+            .unwrap();
         assert_eq!(config.model_path, std::path::PathBuf::from("ctc.onnx"));
         let old_payload = ProcessingCommand::decode(&old_job).unwrap();
-        assert!(selected.semantic_alignment_fallback_for_admission(Some(&old_payload)).is_none());
-        let (ProcessingCommand::NativeAudioSource { config: a, .. },
-            ProcessingCommand::NativeAudioSource { config: b, .. }) = (&old, &selected) else { unreachable!() };
-        let original = serde_json::to_vec(&serde_json::json!({"model_path":"whisper.bin","job_root":"native-jobs"})).unwrap();
+        assert!(selected
+            .semantic_alignment_fallback_for_admission(Some(&old_payload))
+            .is_none());
+        let (
+            ProcessingCommand::NativeAudioSource { config: a, .. },
+            ProcessingCommand::NativeAudioSource { config: b, .. },
+        ) = (&old, &selected)
+        else {
+            unreachable!()
+        };
+        let original = serde_json::to_vec(
+            &serde_json::json!({"model_path":"whisper.bin","job_root":"native-jobs"}),
+        )
+        .unwrap();
         // Match the original struct's field order, rather than sorted Value order.
         let original = std::str::from_utf8(&original).unwrap();
         assert!(original.contains("whisper.bin"));
         let original_bytes = br#"{"model_path":"whisper.bin","job_root":"native-jobs"}"#;
         assert_eq!(serde_json::to_vec(a).unwrap(), original_bytes);
-        assert_eq!(a.asr_admission_identity().unwrap(), format!("local-native-whisper-v1:{}", content_hash(original_bytes)));
-        assert_eq!(a.asr_admission_identity().unwrap(), b.asr_admission_identity().unwrap());
-        assert!(native_semantic_alignment_config_for_job(&job(&command("native_audio_source", true, Some("cue_groups_and_text_v4")), None)).unwrap().is_none());
+        assert_eq!(
+            a.asr_admission_identity().unwrap(),
+            format!("local-native-whisper-v1:{}", content_hash(original_bytes))
+        );
+        assert_eq!(
+            a.asr_admission_identity().unwrap(),
+            b.asr_admission_identity().unwrap()
+        );
+        assert!(native_semantic_alignment_config_for_job(&job(
+            &command("native_audio_source", true, Some("cue_groups_and_text_v4")),
+            None
+        ))
+        .unwrap()
+        .is_none());
     }
 
     fn with_business_fields(

@@ -21,6 +21,7 @@ pub(crate) struct ActiveProgress {
     closed: Arc<AtomicBool>,
     failures: Arc<AtomicU64>,
     batch_stage_revisits: Arc<AtomicBool>,
+    bound_batch: Option<linewise_core::course_batches::BatchPosition>,
     key: String,
     generation: u64,
     worker: WorkerLease,
@@ -85,6 +86,7 @@ impl App {
             closed: closed.clone(),
             failures: Arc::new(AtomicU64::new(0)),
             batch_stage_revisits: Arc::new(AtomicBool::new(false)),
+            bound_batch: None,
             key: job.command.request_id.clone(),
             generation: job.generation,
             worker,
@@ -95,6 +97,24 @@ impl App {
             identity,
             closed,
         })
+    }
+    /// A bounded leaf snapshots its batch before any asynchronous call. Owner,
+    /// generation and cancellation still use the original admitted lifetime.
+    pub fn fork_text_batch_execution_context(
+        &self,
+        batch: linewise_core::course_batches::BatchPosition,
+    ) -> Self {
+        let mut context = self.fork_current_text_execution_context();
+        let mut active = self
+            .processing_progress
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        if let Some(scope) = &mut active {
+            scope.bound_batch = Some(batch);
+        }
+        context.processing_progress = Arc::new(Mutex::new(active));
+        context
     }
     /// Clone a task/owner/generation-bound observation sink. The worker may
     /// hold App across processing; provider callbacks need neither App nor its
@@ -244,6 +264,11 @@ impl ScopedStageProgressSink {
         if self.active.closed.load(Ordering::Acquire) {
             return;
         }
+        let mut measurement = measurement.clone();
+        if let Some(batch) = &self.active.bound_batch {
+            measurement.batch = Some(batch.clone());
+        }
+        let measurement = &measurement;
         let result = if committed {
             self.active.repo.record_committed_stage_progress(
                 &self.active.worker,
@@ -265,15 +290,49 @@ impl ScopedStageProgressSink {
     }
 }
 impl StageProgressSink for ScopedStageProgressSink {
-    fn current_batch(&self, stage: linewise_core::course_batches::CourseBatchStage) -> Option<linewise_core::course_batches::BatchPosition> {
-        if self.active.closed.load(Ordering::Acquire) { return None; }
+    fn current_batch(
+        &self,
+        stage: linewise_core::course_batches::CourseBatchStage,
+    ) -> Option<linewise_core::course_batches::BatchPosition> {
+        if self.active.closed.load(Ordering::Acquire) {
+            return None;
+        }
         let job = self.active.repo.get(&self.active.key).ok()??;
-        if job.generation != self.active.generation || job.worker.as_ref() != Some(&self.active.worker) { return None; }
-        self.active.repo.stage_progress(&self.active.key).ok()?.into_iter().find(|v|v.measurement.stage == stage)?.measurement.batch
+        if job.generation != self.active.generation
+            || job.worker.as_ref() != Some(&self.active.worker)
+        {
+            return None;
+        }
+        if let Some(batch) = &self.active.bound_batch {
+            return Some(batch.clone());
+        }
+        self.active
+            .repo
+            .stage_progress(&self.active.key)
+            .ok()?
+            .into_iter()
+            .find(|v| v.measurement.stage == stage)?
+            .measurement
+            .batch
     }
-    fn report_text_stream(&self, update: linewise_core::text_stream::TextStreamUpdate) {
-        if self.active.closed.load(Ordering::Acquire) { return; }
-        if self.active.repo.record_text_stream(&self.active.worker, &self.active.key, self.active.generation, &update).is_err() {
+    fn report_text_stream(&self, mut update: linewise_core::text_stream::TextStreamUpdate) {
+        if self.active.closed.load(Ordering::Acquire) {
+            return;
+        }
+        if let Some(batch) = &self.active.bound_batch {
+            update.snapshot.batch = Some(batch.clone());
+        }
+        if self
+            .active
+            .repo
+            .record_text_stream(
+                &self.active.worker,
+                &self.active.key,
+                self.active.generation,
+                &update,
+            )
+            .is_err()
+        {
             self.active.failures.fetch_add(1, Ordering::Relaxed);
         }
     }
@@ -351,6 +410,7 @@ mod committed_progress_tests {
                 closed: Arc::new(AtomicBool::new(false)),
                 failures: Arc::new(AtomicU64::new(0)),
                 batch_stage_revisits: Arc::new(AtomicBool::new(false)),
+                bound_batch: None,
                 key: "missing-job".into(),
                 generation: 1,
                 worker: WorkerLease {

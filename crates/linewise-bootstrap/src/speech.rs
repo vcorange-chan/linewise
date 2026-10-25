@@ -93,8 +93,13 @@ pub(crate) async fn process_source_file_with_provider_typed(
         .preparation
         .as_ref()
         .filter(|s| {
-            s.text_batch_recipe
-                == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
+            matches!(
+                s.text_batch_recipe,
+                Some(
+                    linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
+                        | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                )
+            )
         })
         .and(alignment.clone());
     let execution = match config.audio_text_policy() {

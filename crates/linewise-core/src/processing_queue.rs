@@ -583,7 +583,7 @@ mod tests {
         let legacy = serde_json::to_vec(&healthy).unwrap();
         assert_eq!(
             legacy.as_slice(),
-            br#"{"display_name":"course-1.mp4","requires_native_runtime":false,"request_id":"job-1","operation":"subtitle","enqueue_seq":1,"state":"completed","stage":null,"revision":1,"generation":0,"cancel_requested":false,"created_at_ms":0,"failure":null,"allowed_actions":[]}"#
+            br#"{"stage_progress":[],"display_name":"course-1.mp4","requires_native_runtime":false,"request_id":"job-1","operation":"subtitle","enqueue_seq":1,"state":"completed","stage":null,"revision":1,"generation":0,"cancel_requested":false,"created_at_ms":0,"failure":null,"allowed_actions":[]}"#
         );
         assert!(!String::from_utf8(legacy.clone())
             .unwrap()

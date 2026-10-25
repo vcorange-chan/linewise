@@ -158,6 +158,541 @@ fn source_row(
         review_notice: None,
     })
 }
+
+/// Primary ownership is frozen before independent verification starts. This
+/// value contains no borrowed prefix and can be prepared one batch ahead.
+pub struct SemanticPrimaryTranscript {
+    prefix_binding: (String, String, String),
+    execution_fence: Option<(String, u64, linewise_core::processing_queue::WorkerLease)>,
+    batch_binding: Option<linewise_core::course_batches::BatchPosition>,
+    raw: Subtitle,
+    retained_raw: Subtitle,
+    plan: source::SourceTextPlan,
+    rows: Vec<Row>,
+    chunks: Vec<ReferencedPrimaryChunk>,
+    degraded_ranges: Vec<Range<u64>>,
+    spec: CoursePreparationSpec,
+    alignment: Option<SemanticAudioAlignment>,
+    coarse_tail: bool,
+    budget_recipe: Option<source::SourceTextBudgetRecipe>,
+}
+impl SemanticPrimaryTranscript {
+    pub fn consumed_raw_cues(&self) -> usize {
+        self.raw.cues.len()
+    }
+    pub fn retained_raw(&self) -> &Subtitle {
+        &self.retained_raw
+    }
+}
+struct ReferencedPrimaryChunk {
+    offset: usize,
+    request: linewise_core::processed_text_batch::ReferencedTextBatchRequest,
+    response: linewise_core::processed_text_batch::ReferencedTextBatchResponse,
+}
+impl App {
+    pub async fn prepare_semantic_primary(
+        &mut self,
+        input: TranscriptBatchInput<'_>,
+        has_more_source: bool,
+        alignment: Option<SemanticAudioAlignment>,
+        budget_recipe: Option<source::SourceTextBudgetRecipe>,
+    ) -> Result<SemanticPrimaryTranscript, AppError> {
+        use linewise_core::processed_text_batch as referenced;
+        require_recipe(input.spec)?;
+        if input.spec.text_batch_recipe != Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+            return Err(AppError::Invalid(
+                "referenced primary requires frozen V6 recipe".into(),
+            ));
+        }
+        self.check_cancelled()?;
+        let execution_fence = self.active_processing_job()?.and_then(|job| {
+            job.worker
+                .map(|worker| (job.command.request_id, job.generation, worker))
+        });
+        let batch_binding = self
+            .processing_progress_sink()
+            .and_then(|sink| sink.current_batch(CourseBatchStage::Text));
+        self.text_batch_capability(!input.spec.target_language.is_empty())
+            .filter(|cap| cap.joint)
+            .ok_or_else(|| AppError::Invalid("V6 requires frozen joint text processing".into()))?;
+        linewise_core::validate_subtitle(&input.raw)
+            .map_err(|_| AppError::Invalid("referenced ASR source timeline invalid".into()))?;
+        let mut raw = input.raw;
+        for (index, cue) in raw.cues.iter_mut().enumerate() {
+            cue.id = index as u64;
+        }
+        let plan = source::SourceTextPlan::from_fragments(
+            &raw.cues
+                .iter()
+                .map(|cue| cue.text.clone())
+                .collect::<Vec<_>>(),
+        );
+        if plan.source_text.is_empty() {
+            return Err(AppError::Invalid("referenced ASR source empty".into()));
+        }
+        let parent = content_hash(
+            &serde_json::to_vec(&(&input.prefix.processing_fingerprint, input.spec, &raw))
+                .map_err(|_| AppError::Invalid("referenced source identity failed".into()))?,
+        );
+        let mut rows = Vec::<Row>::new();
+        let mut chunks = Vec::new();
+        let mut pending_suffix = false;
+        let mut start = 0;
+        let mut raw_start = 0;
+        let maximum = source::source_text_budget_limits(budget_recipe).max_source_characters;
+        while start < plan.source_text.len() {
+            self.check_cancelled()?;
+            while plan.source_text[start..].starts_with(char::is_whitespace) {
+                start += plan.source_text[start..]
+                    .chars()
+                    .next()
+                    .expect("remaining char")
+                    .len_utf8();
+            }
+            if start == plan.source_text.len() {
+                break;
+            }
+            let mut end = text_end(&plan.source_text, start, maximum);
+            if end <= start {
+                let mut row = source_row(
+                    &plan,
+                    start..plan.source_text.len(),
+                    raw_start,
+                    Some("来源单元超过请求预算，保留原文粗范围".into()),
+                )?;
+                row.coarse = true;
+                rows.push(row);
+                break;
+            }
+            end = start + plan.source_text[start..end].trim_end().len();
+            let view = referenced::ReferencedTextPlan::from_source_plan(
+                &source::SourceTextPlan::from_text(&plan.source_text[start..end]),
+            );
+            let mut before = rows
+                .iter()
+                .rev()
+                .take(2)
+                .map(|row| row.span.source_text.clone())
+                .collect::<Vec<_>>();
+            before.reverse();
+            while before
+                .iter()
+                .map(|text| text.chars().count())
+                .sum::<usize>()
+                > source::MAX_CONTEXT_CHARACTERS
+            {
+                before.remove(0);
+            }
+            let complete = end == plan.source_text.len() && !has_more_source;
+            // Equal text at two different positions is still different source
+            // ownership. Bind the local unit IDs to the original window offset.
+            let window_parent = content_hash(
+                &serde_json::to_vec(&(parent.as_str(), start, end))
+                    .map_err(|_| AppError::Invalid("referenced window identity failed".into()))?,
+            );
+            let request = referenced::ReferencedTextBatchRequest {
+                operation: TextBatchOperation::ProcessReferencedTextBatchV1,
+                recipe: BatchTextRecipe::ReferencedProcessedTextV6,
+                schema_version: 1,
+                language: raw.lang.clone(),
+                target_language: input.spec.target_language.clone(),
+                window: source::SourceTextWindow {
+                    budget_recipe,
+                    parent_request_hash: window_parent.clone(),
+                    source_complete: complete,
+                },
+                context_before: before,
+                context_after: vec![],
+                source_binding: view.source_binding(&window_parent),
+                source_units: view.units.clone(),
+            };
+            let logical = value(&request)?;
+            let bytes = serde_json::to_vec(&logical)
+                .map_err(|_| AppError::Invalid("referenced request serialization failed".into()))?;
+            let reply = match request.validate(bytes.len()) {
+                Ok(()) => self
+                    .recorded::<referenced::ReferencedTextBatchResponse>(logical)
+                    .await
+                    .and_then(|response| {
+                        referenced::validate_referenced_text_response(
+                            &view,
+                            &response,
+                            complete,
+                            &request.target_language,
+                            &request.source_binding,
+                            &request.language,
+                        )
+                        .map(|validated| (response, validated))
+                        .map_err(AppError::ResponseFormat)
+                    }),
+                Err(reason) => Err(AppError::ResponseFormat(reason)),
+            };
+            self.check_cancelled()?;
+            let (response, validated, failure) = match reply {
+                Ok((response, validated)) => (response, validated, None),
+                Err(error) => {
+                    let reason = optional(error)?;
+                    let response = referenced::ReferencedTextBatchResponse {
+                        schema_version: 1,
+                        source_binding: request.source_binding.clone(),
+                        sentences: vec![referenced::ProcessedTextSentence {
+                            source_range: referenced::SourceUnitRange {
+                                start: 0,
+                                end: view.units.len(),
+                            },
+                            processed_text: view.source.source_text.clone(),
+                            deleted_ranges: vec![],
+                            translation: None,
+                            enhancement_errors: vec![],
+                        }],
+                        pending_tail: None,
+                    };
+                    let validated = referenced::validate_referenced_text_response(
+                        &view,
+                        &response,
+                        complete,
+                        "",
+                        &request.source_binding,
+                        &request.language,
+                    )
+                    .map_err(AppError::Invalid)?;
+                    (response, validated, Some(reason))
+                }
+            };
+            for adopted in validated.sentences {
+                let mut row = source_row(
+                    &plan,
+                    start + adopted.span.canonical_span.start
+                        ..start + adopted.span.canonical_span.end,
+                    raw_start,
+                    failure.clone(),
+                )?;
+                row.script = adopted.script;
+                row.translation = adopted.translation;
+                if !adopted.diagnostics.is_empty() {
+                    row.review_notice = Some(adopted.diagnostics.join("\n"));
+                }
+                row.coarse = failure.is_some();
+                raw_start = row.span.raw_span.end;
+                rows.push(row);
+            }
+            let pending = validated.pending_tail;
+            chunks.push(ReferencedPrimaryChunk {
+                offset: start,
+                request,
+                response,
+            });
+            if let Some(tail) = pending {
+                let next = start + tail.canonical_span.start;
+                if end == plan.source_text.len() {
+                    pending_suffix = true;
+                    // A sentinel participates in the whole-original-cue holdback;
+                    // verification never decides how much source the next owns.
+                    let mut row = source_row(&plan, next..end, raw_start, None)?;
+                    row.coarse = true;
+                    rows.push(row);
+                    break;
+                }
+                if next <= start {
+                    // A semantic thought longer than the frozen request budget
+                    // cannot make the retained source grow without bound. Keep
+                    // this original block, with an explicit coarse diagnostic.
+                    let mut row = source_row(
+                        &plan,
+                        start..end,
+                        raw_start,
+                        Some("完整语义尾句超过请求预算，保留原文粗块，未冒充完整句".into()),
+                    )?;
+                    row.coarse = true;
+                    raw_start = row.span.raw_span.end;
+                    rows.push(row);
+                    start = end;
+                } else {
+                    start = next;
+                }
+            } else {
+                start = end;
+            }
+        }
+        let consumed = if has_more_source && pending_suffix {
+            referenced_owned_prefix(&plan, &raw, &mut rows)?
+        } else {
+            raw.cues.len()
+        };
+        let retained_raw = Subtitle {
+            lang: raw.lang.clone(),
+            cues: raw.cues.split_off(consumed),
+        };
+        Ok(SemanticPrimaryTranscript {
+            prefix_binding: (
+                input.prefix.material_id.clone(),
+                input.prefix.source_hash.clone(),
+                input.prefix.processing_fingerprint.clone(),
+            ),
+            execution_fence,
+            batch_binding,
+            raw,
+            retained_raw,
+            plan,
+            rows,
+            chunks,
+            degraded_ranges: input.degraded_ranges,
+            spec: input.spec.clone(),
+            alignment,
+            coarse_tail: input.coarse_tail,
+            budget_recipe,
+        })
+    }
+
+    pub async fn finish_semantic_primary(
+        &mut self,
+        prefix: &Material,
+        mut primary: SemanticPrimaryTranscript,
+    ) -> Result<PreparedTranscriptBatch, AppError> {
+        use linewise_core::processed_text_batch as referenced;
+        self.check_cancelled()?;
+        let fence = self.active_processing_job()?.and_then(|job| {
+            job.worker
+                .map(|worker| (job.command.request_id, job.generation, worker))
+        });
+        let batch = self
+            .processing_progress_sink()
+            .and_then(|sink| sink.current_batch(CourseBatchStage::Text));
+        if primary.execution_fence != fence || primary.batch_binding != batch {
+            return Err(AppError::Cancelled);
+        }
+        if primary.prefix_binding
+            != (
+                prefix.material_id.clone(),
+                prefix.source_hash.clone(),
+                prefix.processing_fingerprint.clone(),
+            )
+        {
+            return Err(AppError::Invalid(
+                "referenced primary prefix identity changed".into(),
+            ));
+        }
+        let cap = self
+            .text_batch_capability(!primary.spec.target_language.is_empty())
+            .filter(|cap| cap.joint)
+            .ok_or_else(|| AppError::Invalid("V6 joint text processing missing".into()))?;
+        let cut = primary
+            .rows
+            .last()
+            .map(|row| row.span.canonical_span.end)
+            .unwrap_or(0);
+        if let Some(review) = primary.spec.batch_review.as_ref().filter(|review| {
+            review.mode == linewise_core::course_batches::BatchReviewMode::Configured
+        }) {
+            for chunk in &primary.chunks {
+                let original_view = referenced::ReferencedTextPlan::from_source_plan(
+                    &source::SourceTextPlan::from_text(
+                        &chunk
+                            .request
+                            .source_units
+                            .iter()
+                            .map(|unit| unit.text.as_str())
+                            .collect::<String>(),
+                    ),
+                );
+                let mut processor_plan = Vec::new();
+                let mut owned_end = 0;
+                for sentence in &chunk.response.sentences {
+                    let span = original_view
+                        .span(sentence.source_range)
+                        .map_err(AppError::Invalid)?;
+                    if chunk.offset + span.canonical_span.end > cut {
+                        break;
+                    }
+                    owned_end = span.canonical_span.end;
+                    processor_plan.push(sentence.clone());
+                }
+                if processor_plan.is_empty() {
+                    continue;
+                }
+                let view = referenced::ReferencedTextPlan::from_source_plan(
+                    &source::SourceTextPlan::from_text(
+                        &original_view.source.source_text[..owned_end],
+                    ),
+                );
+                if let Some(last) = processor_plan.last_mut() {
+                    last.source_range.end = view.units.len();
+                }
+                let request = referenced::ReviewReferencedTextBatchRequest {
+                    operation: TextBatchOperation::ReviewReferencedTextBatchV1,
+                    recipe: BatchTextRecipe::ReferencedProcessedTextV6,
+                    schema_version: 1,
+                    review_recipe: referenced::ReferencedTextReviewRecipe::ReferencedTextReviewV1,
+                    thinking_recipe: review.thinking_recipe.ok_or_else(|| {
+                        AppError::Invalid("referenced review thinking recipe missing".into())
+                    })?,
+                    language: chunk.request.language.clone(),
+                    target_language: chunk.request.target_language.clone(),
+                    window: source::SourceTextWindow {
+                        source_complete: true,
+                        ..chunk.request.window.clone()
+                    },
+                    context_before: chunk.request.context_before.clone(),
+                    context_after: vec![],
+                    source_binding: view.source_binding(&chunk.request.window.parent_request_hash),
+                    source_units: view.units.clone(),
+                    processor_plan,
+                };
+                let logical = value(&request)?;
+                let bytes = serde_json::to_vec(&logical).map_err(|_| {
+                    AppError::Invalid("referenced review serialization failed".into())
+                })?;
+                let total = request.processor_plan.len() as u64;
+                report(
+                    self,
+                    CourseBatchStage::Verification,
+                    StageActivity::WaitingForProvider,
+                    0,
+                    total,
+                );
+                let result = match request.validate(bytes.len()) {
+                    Ok(()) => self
+                        .recorded::<referenced::ReferencedTextBatchResponse>(logical)
+                        .await
+                        .and_then(|response| {
+                            referenced::validate_referenced_text_response(
+                                &view,
+                                &response,
+                                true,
+                                &request.target_language,
+                                &request.source_binding,
+                                &request.language,
+                            )
+                            .map_err(AppError::ResponseFormat)
+                        }),
+                    Err(reason) => Err(AppError::ResponseFormat(reason)),
+                };
+                self.check_cancelled()?;
+                report(
+                    self,
+                    CourseBatchStage::Verification,
+                    if result.is_ok() {
+                        StageActivity::Completed
+                    } else {
+                        StageActivity::Failed
+                    },
+                    if result.is_ok() { total } else { 0 },
+                    total,
+                );
+                let first = primary
+                    .rows
+                    .iter()
+                    .position(|row| row.span.canonical_span.start >= chunk.offset);
+                let Some(first) = first else {
+                    continue;
+                };
+                let end = primary
+                    .rows
+                    .iter()
+                    .position(|row| row.span.canonical_span.start >= chunk.offset + owned_end)
+                    .unwrap_or(primary.rows.len());
+                match result {
+                    Ok(validated) => {
+                        let rescued = primary.rows[first..end]
+                            .iter()
+                            .any(|row| row.failure.is_some());
+                        let mut raw_start = primary.rows[first].span.raw_span.start;
+                        let mut replacement = Vec::new();
+                        for adopted in validated.sentences {
+                            let mut row = source_row(
+                                &primary.plan,
+                                chunk.offset + adopted.span.canonical_span.start
+                                    ..chunk.offset + adopted.span.canonical_span.end,
+                                raw_start,
+                                None,
+                            )?;
+                            row.script = adopted.script;
+                            row.translation = adopted.translation;
+                            let mut diagnostics = adopted.diagnostics;
+                            if rescued {
+                                diagnostics
+                                    .push("主处理候选未采用，已采用独立核对的完整原文计划".into());
+                            }
+                            row.review_notice =
+                                (!diagnostics.is_empty()).then(|| diagnostics.join("\n"));
+                            raw_start = row.span.raw_span.end;
+                            replacement.push(row);
+                        }
+                        primary.rows.splice(first..end, replacement);
+                    }
+                    Err(error) => {
+                        let reason = optional(error)?;
+                        for row in &mut primary.rows[first..end] {
+                            let notice = format!("批次核对未完成：已保留主处理的原文计划与译文；{reason}");
+                            row.review_notice = Some(row.review_notice.take()
+                                .map_or_else(|| notice.clone(), |prior| format!("{prior}\n{notice}")));
+                        }
+                    }
+                }
+            }
+        }
+        let mut evidence = primary.raw.clone();
+        for cue in &mut evidence.cues {
+            if primary
+                .degraded_ranges
+                .iter()
+                .any(|range| cue.start_ms < range.end && range.start < cue.end_ms)
+            {
+                cue.words.clear();
+            }
+        }
+        for row in &mut primary.rows {
+            project_row(&primary.plan, &evidence, row)?;
+        }
+        if let Some(alignment) = primary.alignment {
+            self.align_semantic_rows(&primary.plan, &evidence, &mut primary.rows, &alignment)
+                .await?;
+        }
+        // Only the final source and real word evidence may bind deletion audio.
+        // Formatting substitutions remain textual and never claim grounding.
+        for row in &mut primary.rows {
+            if let Some(script) = row.script.take() {
+                if script
+                    .ops
+                    .iter()
+                    .any(|op| op.op == linewise_core::EditOpKind::Delete)
+                {
+                    match bind_text_edits(row, script) {
+                        Ok(script) => row.script = Some(script),
+                        Err(reason) => {
+                            row.translation = None;
+                            row.auxiliary_issue.edit_error = Some(reason);
+                        }
+                    }
+                } else {
+                    row.script = Some(script);
+                }
+            }
+        }
+        let prepared = materialize(prefix, &primary.raw, &primary.plan, primary.rows, vec![])?;
+        let mut spec = primary.spec;
+        if spec.batch_review.as_ref().is_some_and(|review| {
+            review.mode == linewise_core::course_batches::BatchReviewMode::Configured
+        }) {
+            spec.batch_review = None;
+        }
+        let consumed_raw_cues = primary.raw.cues.len();
+        let mut result = self
+            .finish_transcript_source(
+                prefix,
+                &spec,
+                primary.coarse_tail && primary.retained_raw.cues.is_empty(),
+                cap,
+                prepared,
+                source::source_text_budget_limits(primary.budget_recipe).max_response_bytes,
+            )
+            .await?;
+        result.consumed_raw_cues = consumed_raw_cues;
+        result.retained_raw = primary.retained_raw;
+        Ok(result)
+    }
+}
+
 impl App {
     pub async fn prepare_transcript_batch_with_alignment(
         &mut self,
@@ -173,7 +708,13 @@ impl App {
         alignment: Option<SemanticAudioAlignment>,
         budget_recipe: Option<source::SourceTextBudgetRecipe>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
-        if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
+        if input.spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+            let prefix = input.prefix;
+            let primary = self
+                .prepare_semantic_primary(input, false, alignment, budget_recipe)
+                .await?;
+            self.finish_semantic_primary(prefix, primary).await
+        } else if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
             self.prepare_semantic_transcript(input, alignment, None, budget_recipe)
                 .await
         } else if budget_recipe.is_some() {
@@ -204,7 +745,13 @@ impl App {
         alignment: Option<SemanticAudioAlignment>,
         budget_recipe: Option<source::SourceTextBudgetRecipe>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
-        if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
+        if input.spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+            let prefix = input.prefix;
+            let primary = self
+                .prepare_semantic_primary(input, has_more_source, alignment, budget_recipe)
+                .await?;
+            self.finish_semantic_primary(prefix, primary).await
+        } else if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
             self.prepare_semantic_transcript(input, alignment, Some(has_more_source), budget_recipe)
                 .await
         } else if budget_recipe.is_some() {
@@ -567,7 +1114,13 @@ impl App {
         let bytes = serde_json::to_vec(&logical)
             .map_err(|_| AppError::Invalid("source review serialization failed".into()))?;
         let review_total = main.sentences.len() as u64;
-        report(self, CourseBatchStage::Verification, StageActivity::WaitingForProvider, 0, review_total);
+        report(
+            self,
+            CourseBatchStage::Verification,
+            StageActivity::WaitingForProvider,
+            0,
+            review_total,
+        );
         let result = match review_request.validate(bytes.len()) {
             Ok(()) => self
                 .recorded::<source::SourceTextBatchResponse>(logical)
@@ -582,9 +1135,17 @@ impl App {
             Err(reason) => Err(AppError::ResponseFormat(reason)),
         };
         self.check_cancelled()?;
-        report(self, CourseBatchStage::Verification,
-            if result.is_ok() { StageActivity::Completed } else { StageActivity::Failed },
-            if result.is_ok() { review_total } else { 0 }, review_total);
+        report(
+            self,
+            CourseBatchStage::Verification,
+            if result.is_ok() {
+                StageActivity::Completed
+            } else {
+                StageActivity::Failed
+            },
+            if result.is_ok() { review_total } else { 0 },
+            review_total,
+        );
         Ok(Some(match result {
             Ok(result) => Ok(result),
             Err(error) => Err(optional(error)?),
@@ -962,6 +1523,53 @@ fn bind_text_edits(row: &Row, mut script: EditScript) -> Result<EditScript, Stri
     Ok(script)
 }
 
+/// V6 pending ownership is explicit. Even an all-window pending clause stays
+/// with the following primary; verification cannot force its publication.
+fn referenced_owned_prefix(
+    plan: &source::SourceTextPlan,
+    raw: &Subtitle,
+    rows: &mut Vec<Row>,
+) -> Result<usize, AppError> {
+    let last = rows
+        .last()
+        .ok_or_else(|| AppError::Invalid("referenced tail missing".into()))?;
+    let mut cut = raw_cues(plan, &last.span.raw_span)
+        .ok_or_else(|| AppError::Invalid("referenced tail membership missing".into()))?
+        .start;
+    loop {
+        let previous = cut;
+        for row in rows.iter() {
+            let cues = raw_cues(plan, &row.span.raw_span)
+                .ok_or_else(|| AppError::Invalid("referenced source membership missing".into()))?;
+            if cues.start < cut && cut < cues.end {
+                cut = cues.start;
+            }
+        }
+        if cut == previous {
+            break;
+        }
+    }
+    if cut > raw.cues.len() {
+        return Err(AppError::Invalid(
+            "referenced ownership outside source".into(),
+        ));
+    }
+    if cut == 0 && rows.iter().any(|row| row.coarse && row.failure.is_some()) {
+        // One indivisible original cue can span the entire request budget. An
+        // explicit coarse original block is bounded fallback, never a semantic
+        // completion or permission for review to steal the next source window.
+        for (index, row) in rows.iter_mut().enumerate() {
+            row.coarse = true;
+            row.join_previous = index > 0;
+            row.review_notice =
+                Some("语义尾部超过预算且共享完整原片段，已保留原文原声粗块，完整句界待核对".into());
+        }
+        return Ok(raw.cues.len());
+    }
+    rows.retain(|row| raw_cues(plan, &row.span.raw_span).is_some_and(|cues| cues.end <= cut));
+    Ok(cut)
+}
+
 /// Semantic holdback always maps back to full immutable source cues. No
 /// sentence is committed partially just because another sentence shares a cue.
 fn semantic_window_prefix(
@@ -1266,5 +1874,105 @@ mod endpoint_tests {
             (None, None),
             "an internal clip edge is not an original source edge"
         );
+    }
+}
+
+#[cfg(test)]
+mod referenced_budget_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    struct Pending(AtomicUsize);
+    #[async_trait::async_trait]
+    impl RawProvider for Pending {
+        fn identity(&self) -> &str {
+            "referenced-pending-budget"
+        }
+        fn capability(&self) -> linewise_providers::transport::DispatchCapability {
+            linewise_providers::transport::DispatchCapability::LocalReadOnly
+        }
+        fn text_batch_capability(&self, mt: bool) -> Option<TextBatchCapability> {
+            Some(TextBatchCapability {
+                joint: true,
+                rewrite: true,
+                translate: mt,
+            })
+        }
+        async fn send(
+            &self,
+            _: &str,
+            raw: &[u8],
+        ) -> Result<Vec<u8>, linewise_providers::ProviderError> {
+            let value: serde_json::Value = serde_json::from_slice(raw).unwrap();
+            let units = value["source_units"].as_array().unwrap();
+            let size = units
+                .iter()
+                .map(|unit| unit["text"].as_str().unwrap().chars().count())
+                .sum::<usize>();
+            assert!(size <= source::MAX_SOURCE_CHARACTERS);
+            self.0.fetch_add(1, Ordering::AcqRel);
+            Ok(serde_json::to_vec(&serde_json::json!({"schema_version":1,
+                "source_binding":value["source_binding"],"sentences":[],
+                "pending_tail":{"start":0,"end":units.len()}}))
+            .unwrap())
+        }
+    }
+    #[test]
+    fn oversized_all_pending_cue_uses_bounded_requests_and_explicit_coarse_original() {
+        let provider = Arc::new(Pending(AtomicUsize::new(0)));
+        let mut app = App::new(
+            linewise_storage::SqliteStores::memory().unwrap(),
+            provider.clone(),
+        );
+        let prefix = Material {
+            material_id: "private-budget".into(),
+            source_hash: "a".repeat(64),
+            processing_fingerprint: "b".repeat(64),
+            raw: Subtitle {
+                lang: "en".into(),
+                cues: vec![],
+            },
+            linear: Subtitle {
+                lang: "en".into(),
+                cues: vec![],
+            },
+            sentences: vec![],
+        };
+        let spec = CoursePreparationSpec {
+            target_language: String::new(),
+            translation_recipe:
+                linewise_core::course_batches::PreparationTranslationRecipe::NeighborContextV1,
+            batch_review: None,
+            text_batch_recipe: Some(BatchTextRecipe::ReferencedProcessedTextV6),
+        };
+        let raw = Subtitle {
+            lang: "en".into(),
+            cues: vec![SubtitleCue {
+                id: 0,
+                start_ms: 0,
+                end_ms: 1000,
+                end_estimated: false,
+                text: "word ".repeat(2 * source::MAX_SOURCE_CHARACTERS / 5 + 20),
+                words: vec![],
+            }],
+        };
+        let primary = futures::executor::block_on(app.prepare_semantic_primary(
+            TranscriptBatchInput {
+                prefix: &prefix,
+                raw,
+                degraded_ranges: vec![],
+                spec: &spec,
+                sentence_policy: None,
+                coarse_tail: false,
+            },
+            true,
+            None,
+            None,
+        ))
+        .unwrap();
+        assert_eq!(primary.consumed_raw_cues(), 1);
+        assert!(primary.retained_raw().cues.is_empty());
+        assert!(primary.rows.iter().all(|row| row.coarse));
+        assert!(primary.rows.iter().any(|row| row.review_notice.is_some()));
+        assert_eq!(provider.0.load(Ordering::Acquire), 3);
     }
 }
