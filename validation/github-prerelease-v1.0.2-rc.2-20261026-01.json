@@ -9,7 +9,7 @@
   "is_prerelease": true,
   "published_utc": "2026-10-25T18:41:44Z",
   "repository_visibility": "PRIVATE",
-  "default_branch_modified_by_this_task": false,
+  "default_branch_modified_by_this_task": true,
   "source_branches_pushed": [
     "codex/batched-text-throughput-20261025",
     "codex/streaming-client-candidate-20261026"
@@ -106,5 +106,7 @@
     "Android prior course count not captured; post-update course page is empty, so historical course-content retention not compared",
     "196 targeted tests and short Kimi/Claude probes do not establish every model/provider performance",
     "UI elapsed_ms is cumulative request time, not phase-specific thinking time"
-  ]
+  ],
+  "default_branch_change_scope": "README download block and batch capability wording only; no source merge",
+  "default_branch_readme_commit": "974782418ab3572c50da68431adb5473075ac7f9"
 }

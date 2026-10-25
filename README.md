@@ -4,26 +4,26 @@
 
 Linewise 是一个帮助外语学习者逐句精听、听写和复习的 Windows / Android 应用。极客版由用户自行配置语音、文字服务，客户端直接连接所选供应商，无需 Linewise 服务端或账号。
 
-## 下载 v1.0.0
+## 下载 v1.0.2-rc.2
 
-这是首个正式编号的极客版。仓库当前保持私有，下载需要相应仓库权限。
+当前候选预发布包含20分钟批次和文本流式反馈，程序内部版本1.0.2+4。仓库保持私有，下载需要相应仓库权限。新20分钟整课与人工试听尚未验收，具体边界见版本说明。
 
 | 平台 | 安装包 |
 | --- | --- |
-| Windows 64 位安装版 | [Linewise-v1.0.0-windows-x64-setup.exe](https://github.com/vcorange-chan/linewise/releases/download/v1.0.0/Linewise-v1.0.0-windows-x64-setup.exe) |
-| Windows 64 位便携版 | [Linewise-v1.0.0-windows-x64-portable.zip](https://github.com/vcorange-chan/linewise/releases/download/v1.0.0/Linewise-v1.0.0-windows-x64-portable.zip) |
-| Android 64 位 | [Linewise-v1.0.0-android-universal.apk](https://github.com/vcorange-chan/linewise/releases/download/v1.0.0/Linewise-v1.0.0-android-universal.apk) |
+| Windows 64 位安装版 | [Linewise-v1.0.2-rc.2-windows-x64-setup.exe](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.2/Linewise-v1.0.2-rc.2-windows-x64-setup.exe) |
+| Windows 64 位便携版 | [Linewise-v1.0.2-rc.2-windows-x64-portable.zip](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.2/Linewise-v1.0.2-rc.2-windows-x64-portable.zip) |
+| Android通用包 | [Linewise-v1.0.2-rc.2-android-universal.apk](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.2/Linewise-v1.0.2-rc.2-android-universal.apk) |
 
-[版本说明](https://github.com/vcorange-chan/linewise/releases/tag/v1.0.0) · [SHA-256 校验文件](https://github.com/vcorange-chan/linewise/releases/download/v1.0.0/SHA256SUMS.txt) · [配置教程](docs/geek-configuration-guide.md)
+[版本说明](https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.2) · [SHA-256校验文件](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.2/SHA256SUMS.txt) · [配置教程](docs/geek-configuration-guide.md)
 
-Windows 可自选安装位置，安装器准备或复用 FFmpeg/FFprobe；便携版需要完整解压。Android APK 支持 arm64-v8a、x86_64，最低 Android 7.0；沿用现有测试签名，可保留资料覆盖更新。
+Windows可自选安装位置，安装器准备或复用FFmpeg/FFprobe；便携版需完整解压。Android支持arm64-v8a、x86_64，最低Android 7.0，沿用现有测试签名。更新不需要清除应用数据；新库结构为26，退回旧客户端前请保留更新前资料备份。
 
 ## 可以做什么
 
 - 导入音视频，可选附带字幕或文稿，制作同一份学习课程。
 - 文件识别与麦克风听写独立配置；豆包录音文件极速接口用于制课，实时接口用于语音输入。
-- 长素材按约十分钟分批处理，先完成的内容可先使用，后续内容自动追加到同一课程。
-- 整理与翻译尽早流水处理，显示各阶段的处理量；导入时按需选译文语言，无默认语言。
+- 新任务按约20分钟业务批次处理，已有任务保留原计划；已完成内容逐批追加到同一课程，Android本机Whisper路径仍先识别再处理文字。
+- 划句、清洗和可选翻译共用批量文字请求；流式显示实际返回状态与句数，整批完成后核对、对齐和保存。导入时按需选择译文语言，无默认语言。
 - 逐句播放和连续播放共用处理版音轨，区别是句末是否自动停下；支持本句循环、倍速、时间条定位和句子联动。
 - Windows 左右键切句，Space 播放/暂停；文本输入框及输入法选字不触发播放快捷键。
 - 听写输入可编辑，麦克风最长一分钟；课程、学习记录与任务保存在本机。
@@ -54,3 +54,4 @@ Windows 可自选安装位置，安装器准备或复用 FFmpeg/FFprobe；便携
 ## 许可
 
 Linewise 自有源码采用 [Apache-2.0](LICENSE-APACHE) 或 [MIT](LICENSE-MIT) 双许可，任选其一。第三方运行库及模型适用各自许可，见[媒体声明](crates/linewise-media/notices/omp-media/NOTICE.md)和[Android 运行库许可](crates/linewise-media/android/licenses)。
+
