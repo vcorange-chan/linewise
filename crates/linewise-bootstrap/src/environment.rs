@@ -31,6 +31,10 @@ pub struct RuntimePaths {
     pub ffprobe_path: Option<PathBuf>,
     pub whisper_executable: Option<PathBuf>,
     pub ctc_runtime_path: Option<PathBuf>,
+    #[serde(default)]
+    pub model_defaults: std::collections::BTreeMap<String, PathBuf>,
+    #[serde(default)]
+    pub model_root: Option<PathBuf>,
 }
 
 fn installed_file(root: &Path, path: &Path) -> Option<PathBuf> {
@@ -75,10 +79,15 @@ pub fn runtime_paths_at(root: &Path, overrides: &ToolOverrides) -> Result<Runtim
         ffprobe_path: ffprobe,
         whisper_executable: installed_file(root, Path::new(WHISPER_WORKER)),
         ctc_runtime_path: installed_file(root, Path::new(CTC_RUNTIME)),
+        model_defaults: crate::model_provisioning::defaults_at(root),
+        model_root: Some(root.join("models")),
     })
 }
 
 pub fn command(value: &serde_json::Value) -> Result<Option<String>, String> {
+    if let Some(result) = crate::model_provisioning::command(value)? {
+        return Ok(Some(result));
+    }
     if value.get("runtime_paths").is_none() {
         return Ok(None);
     }
@@ -150,6 +159,8 @@ mod tests {
                 ffprobe_path: Some(ffprobe),
                 whisper_executable: Some(worker),
                 ctc_runtime_path: Some(ort),
+                model_defaults: Default::default(),
+                model_root: Some(root.0.join("models")),
             }
         );
     }

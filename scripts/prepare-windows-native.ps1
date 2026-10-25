@@ -134,7 +134,7 @@ try {
     try {
         $env:RUSTFLAGS = ($oldFlags + ' -Ctarget-feature=+crt-static').Trim()
         $env:CARGO_ENCODED_RUSTFLAGS = if ($oldEncodedFlags) { $oldEncodedFlags + [char]31 + '-Ctarget-feature=+crt-static' } else { $null }
-        Invoke-NativeChecked $Cargo @('build', '-p', 'linewise-bootstrap', '--bin', 'omp-setup', '--features', 'factory-media',
+        Invoke-NativeChecked $Cargo @('build', '-p', 'linewise-bootstrap', '--bin', 'omp-setup', '--features', 'factory-native-ctc',
             '--release', '--target', 'x86_64-pc-windows-msvc', '--target-dir', (Join-Path $repo 'target'), '--offline', '--locked', '-j', '1')
     } finally {
         $env:RUSTFLAGS = $oldFlags

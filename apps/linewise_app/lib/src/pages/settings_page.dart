@@ -174,6 +174,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Map<String, String?>? _legacyTextRoutes;
   static const _legacyTextSelection = '__legacy_text_routes__';
   final _paths = <String, TextEditingController>{};
+  final _explicitClearedModelPaths = <String>{};
   final _retention = TextEditingController();
   final _newPerDay = TextEditingController();
   final _reviewPerDay = TextEditingController();
@@ -276,6 +277,14 @@ class _SettingsPageState extends State<SettingsPage> {
         );
       }
     }
+    final clearedPaths = workspace.preferences['local_model_explicit_clear_v1'];
+    if (clearedPaths is Map) {
+      for (final entry in clearedPaths.entries) {
+        if (entry.value == true && entry.key is String) {
+          _explicitClearedModelPaths.add(entry.key as String);
+        }
+      }
+    }
     for (final path in _pathNames.keys) {
       _paths[path] = TextEditingController(
         text: switch (path) {
@@ -286,6 +295,52 @@ class _SettingsPageState extends State<SettingsPage> {
       );
     }
     Future<void>(() => _loadSecrets(workspace));
+  }
+
+  Future<void> _prepareModels(
+    WorkspaceController workspace, {
+    required bool download,
+  }) => showActionError(context, () async {
+    await workspace.prepareLocalModels(download: download);
+    if (!mounted) return;
+    final defaults = workspace.localModelPreparation['defaults'] as Map? ?? {};
+    setState(() {
+      for (final entry in _paths.entries) {
+        if (entry.value.text.isEmpty && defaults[entry.key] is String) {
+          entry.value.text = defaults[entry.key] as String;
+        }
+      }
+    });
+  }, failureMessage: '本地模型准备暂时无法启动，请稍后重试；云服务仍可使用。');
+
+  Widget _modelPreparationProgress(Map<String, dynamic> value) {
+    final received = (value['downloaded'] as num? ?? 0).toDouble();
+    final total = (value['total'] as num? ?? 0).toDouble();
+    final state = value['state'] as String? ?? '';
+    final label = switch (state) {
+      'discovering' => '正在查找兼容的本机文件',
+      'downloading' =>
+        '正在下载 ${(received / 1048576).toStringAsFixed(1)} / ${(total / 1048576).toStringAsFixed(1)} MB',
+      'verifying' => '正在检查完整性与兼容格式',
+      'ready' => '已就绪',
+      'unavailable' => '兼容模型分发地址尚未提供，请导入本机模型',
+      'missing' => '尚未找到，可选择联网准备或导入文件',
+      'cancelled' => '已取消',
+      _ => '准备失败，可稍后重试或导入文件',
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${value['purpose']}：$label'),
+          if (state == 'downloading' || state == 'verifying')
+            LinearProgressIndicator(
+              value: total > 0 ? (received / total).clamp(0.0, 1.0) : null,
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadSecrets(WorkspaceController workspace) {
@@ -372,6 +427,12 @@ class _SettingsPageState extends State<SettingsPage> {
           'windows_local_text_services_v1': _windowsLocalTextServices,
         },
         for (final path in _paths.entries) path.key: path.value.text.trim(),
+        'local_model_explicit_clear_v1': {
+          for (final path in _paths.entries)
+            if (path.value.text.trim().isEmpty &&
+                _explicitClearedModelPaths.contains(path.key))
+              path.key: true,
+        },
       },
     );
     if (!mounted) return;
@@ -1436,7 +1497,7 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 24),
         const Text('本地模型与运行组件', style: TextStyle(fontSize: 17)),
         const Text(
-          '无需安装 Python。语音识别与英文文稿对齐分别导入模型，启动不会下载或加载模型。没有音频或对齐模型时，TXT 可保存为阅读稿。',
+          '无需安装 Python。安装时可准备模型，也可在这里查找或下载。普通启动不会扫描、下载或加载模型；缺少模型时仍可使用云服务。',
         ),
         if (Platform.isWindows) ...[
           if (workspace?.runtimePathsNotice case final message?) Text(message),
@@ -1450,6 +1511,43 @@ class _SettingsPageState extends State<SettingsPage> {
               '${component.value}：${(workspace?.runtimePaths[component.key] as String? ?? '').isNotEmpty ? '已就绪' : '尚未准备'}',
             ),
           const Text('运行组件由安装程序准备，无需手动填写程序路径。'),
+        ],
+        if (Platform.isWindows && workspace != null) ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton(
+                key: const ValueKey('discover-local-models'),
+                onPressed: !available || workspace.localModelsPreparing
+                    ? null
+                    : () => _prepareModels(workspace, download: false),
+                child: const Text('查找本机兼容模型'),
+              ),
+              OutlinedButton(
+                key: const ValueKey('prepare-local-models'),
+                onPressed: !available || workspace.localModelsPreparing
+                    ? null
+                    : () => _prepareModels(workspace, download: true),
+                child: const Text('准备缺少的模型（联网）'),
+              ),
+              if (workspace.localModelsPreparing)
+                TextButton(
+                  key: const ValueKey('cancel-local-models'),
+                  onPressed: workspace.cancelLocalModelPreparation,
+                  child: const Text('取消准备'),
+                ),
+            ],
+          ),
+          const Text('只补充空路径，现有模型与服务选择保持不变。下载失败或取消后仍可使用云制课。'),
+          for (final entry
+              in workspace.localModelPreparation['progress'] as List? ?? [])
+            _modelPreparationProgress(Map<String, dynamic>.from(entry as Map)),
+          if (workspace.localModelPreparation['error'] != null)
+            Text(
+              workspace.localModelPreparation['cancelled'] == true
+                  ? '模型准备已取消，原设置保留。'
+                  : '模型准备未完成，请检查网络和存储位置后重试。原设置保留。',
+            ),
         ],
         if (_importingModel)
           const Padding(
@@ -1498,14 +1596,19 @@ class _SettingsPageState extends State<SettingsPage> {
                         }, failureMessage: '模型无法导入，请检查模型格式、文件完整性和可用存储空间。'),
                   icon: const Icon(Icons.folder_open),
                 ),
-                if (path.key == 'local_acoustic_model_path')
-                  IconButton(
-                    tooltip: '不使用边界修整',
-                    onPressed: _savingSettings || _importingModel
-                        ? null
-                        : () => setState(() => path.value.clear()),
-                    icon: const Icon(Icons.close),
-                  ),
+                IconButton(
+                  key: ValueKey('clear-model-${path.key}'),
+                  tooltip: path.key == 'local_acoustic_model_path'
+                      ? '不使用边界修整'
+                      : '清空模型路径',
+                  onPressed: _savingSettings || _importingModel
+                      ? null
+                      : () => setState(() {
+                          path.value.clear();
+                          _explicitClearedModelPaths.add(path.key);
+                        }),
+                  icon: const Icon(Icons.close),
+                ),
               ],
             ),
           ),

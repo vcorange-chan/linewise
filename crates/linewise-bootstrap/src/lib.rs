@@ -27,6 +27,8 @@ pub mod local_transcript;
 #[cfg(feature = "factory-media")]
 pub mod media;
 #[cfg(feature = "factory-media")]
+pub mod model_provisioning;
+#[cfg(feature = "factory-media")]
 pub mod native_alignment;
 #[cfg(feature = "factory-media")]
 pub mod native_alignment_report;

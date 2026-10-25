@@ -8,7 +8,7 @@ license.workspace = true
 default = []
 factory-sqlite = ["dep:linewise-storage"]
 factory-http = ["linewise-providers/http", "dep:futures"]
-factory-media = ["dep:linewise-media", "dep:futures-channel", "dep:futures", "dep:linewise-windows-process", "dep:fs2"]
+factory-media = ["dep:linewise-media", "dep:futures-channel", "dep:futures", "dep:linewise-windows-process", "dep:fs2", "dep:reqwest"]
 factory-native-ctc = ["factory-media", "linewise-media/ctc-onnx"]
 
 [dependencies]
@@ -17,6 +17,7 @@ linewise-core.workspace = true
 linewise-providers.workspace = true
 linewise-storage = { workspace = true, optional = true }
 linewise-media = { workspace = true, optional = true }
+reqwest = { version = "0.12", optional = true, default-features = false, features = ["blocking", "rustls-tls"] }
 async-trait.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
@@ -39,4 +40,4 @@ fs2 = { version = "=0.4.3", optional = true }
 [[bin]]
 name = "omp-setup"
 path = "src/bin/omp-setup.rs"
-required-features = ["factory-media"]
+required-features = ["factory-native-ctc"]

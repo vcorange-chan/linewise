@@ -122,6 +122,10 @@ class WorkspaceController extends ChangeNotifier {
   Map<String, dynamic> runtimePaths = {};
   String? runtimePathsNotice;
   bool _runtimePathsLoaded = false;
+  Map<String, dynamic> localModelPreparation = {};
+  bool get localModelsPreparing => localModelPreparation['running'] == true;
+  Map<String, dynamic> get installedModelDefaults =>
+      Map<String, dynamic>.from(runtimePaths['model_defaults'] as Map? ?? {});
   bool serviceSettingsLoaded = false;
   bool learningSettingsLoaded = false;
   String? serviceSettingsReadError;
@@ -171,8 +175,10 @@ class WorkspaceController extends ChangeNotifier {
     'local_alignment_model_path',
     'android_alignment_model_path',
   );
-  String get localAcousticModelPath =>
-      preferences['local_acoustic_model_path'] as String? ?? '';
+  String get localAcousticModelPath => _localModelPath(
+    'local_acoustic_model_path',
+    'android_acoustic_model_path',
+  );
 
   /// Native import DTO only. Shared Rust owns alignment policy and execution.
   Map<String, dynamic> get nativeAudioConfiguration => {
@@ -182,6 +188,8 @@ class WorkspaceController extends ChangeNotifier {
       'offline_alignment': {
         'model_path': localAlignmentModelPath,
         'job_root': '${root.path}/offline-alignment',
+        if (localAcousticModelPath.isNotEmpty)
+          'acoustic': {'model_path': localAcousticModelPath},
       },
   };
 
@@ -205,10 +213,17 @@ class WorkspaceController extends ChangeNotifier {
       windowsGpuWhisperSelected && !windowsLocalTextServicesSelected;
 
   String _localModelPath(String key, String oldAndroidKey) {
-    if (preferences.containsKey(key)) return preferences[key] as String? ?? '';
-    return Platform.isAndroid
-        ? preferences[oldAndroidKey] as String? ?? ''
-        : '';
+    final selected = preferences[key] as String? ?? '';
+    if (selected.isNotEmpty) return selected;
+    final cleared = preferences['local_model_explicit_clear_v1'];
+    if (cleared is Map && cleared[key] == true) return '';
+    if (Platform.isAndroid) {
+      final old = preferences[oldAndroidKey] as String? ?? '';
+      if (old.isNotEmpty) return old;
+    }
+    // Historical blank values had no explicit-clear identity. This one-time
+    // migration adopts prepared defaults; later GUI clears carry the marker.
+    return installedModelDefaults[key] as String? ?? '';
   }
 
   bool get readingOnly => course?['reading_only'] == true;
@@ -395,6 +410,46 @@ class WorkspaceController extends ChangeNotifier {
       runtimePaths = {};
       runtimePathsNotice = '本地运行组件状态暂时无法读取，请重新启动应用；云服务设置仍可使用。';
     }
+    _notify();
+  }
+
+  /// Explicit user action. The Rust service owns scanning/download/validation;
+  /// polling only reads its progress and never changes service routing.
+  Future<void> prepareLocalModels({required bool download}) async {
+    if (!Platform.isWindows || localModelsPreparing || closing) return;
+    localModelPreparation = Map<String, dynamic>.from(
+      await _query({
+        'prepare_local_models': {
+          'model_root': runtimePaths['model_root'] ?? '${root.path}/models',
+          'search_directories': ['${root.path}/models'],
+          'selected': {
+            'local_whisper_model_path': localWhisperModelPath,
+            'local_alignment_model_path': localAlignmentModelPath,
+            'local_acoustic_model_path': localAcousticModelPath,
+          },
+          'download': download,
+        },
+      }) as Map,
+    );
+    _notify();
+    while (localModelsPreparing && !_disposed && !closing) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (_disposed || closing) return;
+      localModelPreparation = Map<String, dynamic>.from(
+        await _query({'local_model_preparation_status': {}}) as Map,
+      );
+      _notify();
+    }
+    if (_disposed || closing) return;
+    runtimePaths['model_defaults'] = localModelPreparation['defaults'] ?? {};
+    _notify();
+  }
+
+  Future<void> cancelLocalModelPreparation() async {
+    if (!localModelsPreparing || closing) return;
+    localModelPreparation = Map<String, dynamic>.from(
+      await _query({'cancel_local_model_preparation': {}}) as Map,
+    );
     _notify();
   }
 
@@ -1873,6 +1928,8 @@ class WorkspaceController extends ChangeNotifier {
                 'offline_alignment': {
                   'model_path': localAlignmentModelPath,
                   'job_root': '${root.path}/offline-alignment',
+                  if (localAcousticModelPath.isNotEmpty)
+                    'acoustic': {'model_path': localAcousticModelPath},
                 },
             },
           },
