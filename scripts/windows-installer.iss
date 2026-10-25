@@ -92,6 +92,28 @@ begin
   ModelCancelButton.OnClick := @CancelModelPreparation;
 end;
 
+// Keep the helper protocol compatible with the installed Inno Pascal runtime.
+// Include the trailing empty error field in successful progress messages.
+function ModelProgressFields(const S: String): TArrayOfString;
+var
+  Start, Index, Count: Integer;
+begin
+  SetArrayLength(Result, 0);
+  Start := 1;
+  for Index := 1 to Length(S) do
+  begin
+    if S[Index] = '|' then
+    begin
+      Count := GetArrayLength(Result);
+      SetArrayLength(Result, Count + 1);
+      Result[Count] := Copy(S, Start, Index - Start);
+      Start := Index + 1;
+    end;
+  end;
+  Count := GetArrayLength(Result);
+  SetArrayLength(Result, Count + 1);
+  Result[Count] := Copy(S, Start, Length(S) - Start + 1);
+end;
 procedure ModelDownloadLog(const S: String; const Error, FirstLine: Boolean);
 var
   Fields: TArrayOfString;
@@ -101,7 +123,7 @@ begin
   ModelProgress.SetProgress(ModelProgress.ProgressBar.Position, ModelProgress.ProgressBar.Max);
   if Pos('MODEL_PROGRESS|', S) = 1 then
   begin
-    Fields := SplitString(S, '|');
+    Fields := ModelProgressFields(S);
     if GetArrayLength(Fields) >= 6 then
     begin
       StateText := Fields[4];
