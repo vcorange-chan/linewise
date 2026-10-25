@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "feature": "text_failure_decision_projection_claim_race",
+  "status": "controlled_tests_and_strict_passed",
+  "cause": "A queue receipt could observe generation0 before worker claim, then unnecessarily query text_failure_batch at stale generation0 after claim advanced generation1.",
+  "fix": [
+    "Reuse shared capabilities(job,empty history).can_change_service for eligibility before any text history/batch reads",
+    "Queued, Active, ASR-only and cancelled jobs have no text decision and return None without extra repository reads",
+    "For eligible text failures, only a Conflict triggers one reread; confirmed revision/generation change or deletion skips the stale projection",
+    "Same-version conflicts, Corrupt/IO and failed rereads remain explicit read errors",
+    "No queue lifecycle/claim/resume/cancel logic or provider dispatch journal is changed"
+  ],
+  "tests": {
+    "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib text_failure_projection_race_tests",
+    "total": 2,
+    "exit_code": 0,
+    "cases": [
+      "Non-text and non-manual projections panic if history, batch or reread is attempted",
+      "Stale generation conflict returns None, same-version conflict and actual corruption remain Err, valid scope still returned"
+    ]
+  },
+  "strict": {
+    "command": "cargo clippy -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib -- -D warnings",
+    "exit_code": 0
+  },
+  "limits": [
+    "Deterministic injected read closures reproduce the interleaving; no timing sleeps or real model/API requests",
+    "This fixes only queue/text-decision projection. The separate ASR pre-stage cache-miss failure is not claimed fixed or tested",
+    "No real job, database, settings, running GUI, ASR originals or release artifacts modified"
+  ],
+  "files": [
+    "crates/linewise-bootstrap/src/processing_runtime.rs"
+  ]
+}

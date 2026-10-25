@@ -1175,6 +1175,76 @@ pub struct TextFailureDecisionView {
     pub can_keep_original: bool,
     pub can_change_service: bool,
 }
+struct TextFailureReadScope {
+    job: ProcessingJob,
+    history: Vec<linewise_core::text_failure_resolution::TextFailureResolutionRecord>,
+    batch: Option<u64>,
+}
+/// Display-only read: no text-decision IO for a queued/active/non-text job.
+fn read_text_failure_scope(
+    job: ProcessingJob,
+    history: impl FnOnce() -> Result<
+        Vec<linewise_core::text_failure_resolution::TextFailureResolutionRecord>,
+        linewise_core::ports::StorageError,
+    >,
+    batch: impl FnOnce(u64) -> Result<Option<u64>, linewise_core::ports::StorageError>,
+    latest: impl FnOnce() -> Result<Option<ProcessingJob>, linewise_core::ports::StorageError>,
+) -> Result<Option<TextFailureReadScope>, String> {
+    if !matches!(
+        job.command.operation,
+        linewise_core::processing_queue::ProcessingOperation::AudioSource
+            | linewise_core::processing_queue::ProcessingOperation::AudioPcm
+    ) || !linewise_core::text_failure_resolution::capabilities(&job, &[]).can_change_service
+    {
+        return Ok(None);
+    }
+    let history = match history() {
+        Ok(history) => history,
+        Err(error) => {
+            return text_failure_scope_read_error(
+                "text_failure.history_unavailable",
+                error,
+                &job,
+                latest,
+            )
+        }
+    };
+    let batch = match batch(job.generation) {
+        Ok(batch) => batch,
+        Err(error) => {
+            return text_failure_scope_read_error(
+                "text_failure.batch_scope_unavailable",
+                error,
+                &job,
+                latest,
+            )
+        }
+    };
+    Ok(Some(TextFailureReadScope {
+        job,
+        history,
+        batch,
+    }))
+}
+fn text_failure_scope_read_error(
+    code: &str,
+    error: linewise_core::ports::StorageError,
+    observed: &ProcessingJob,
+    latest: impl FnOnce() -> Result<Option<ProcessingJob>, linewise_core::ports::StorageError>,
+) -> Result<Option<TextFailureReadScope>, String> {
+    if matches!(error, linewise_core::ports::StorageError::Conflict(_)) {
+        let current = latest().map_err(|_| code.to_owned())?;
+        if current.is_none_or(|job| {
+            job.generation != observed.generation || job.revision != observed.revision
+        }) {
+            // Read the new version on the next projection; never reset a journal.
+            return Ok(None);
+        }
+    }
+    // Corrupt/IO and same-version conflicts remain actual read failures.
+    Err(code.to_owned())
+}
+
 impl ProcessingHandle {
     pub fn current_cue_grouping_version(&self) -> u32 {
         self.shared
@@ -1200,23 +1270,19 @@ impl ProcessingHandle {
         let Some(job) = self.get(key)? else {
             return Ok(None);
         };
-        if !matches!(
-            job.command.operation,
-            linewise_core::processing_queue::ProcessingOperation::AudioSource
-                | linewise_core::processing_queue::ProcessingOperation::AudioPcm
-        ) {
+        let Some(TextFailureReadScope {
+            job,
+            history,
+            batch,
+        }) = read_text_failure_scope(
+            job,
+            || self.shared.repo.text_failure_resolutions(key),
+            |generation| self.shared.repo.text_failure_batch(key, generation),
+            || self.shared.repo.get(key),
+        )?
+        else {
             return Ok(None);
-        }
-        let history = self
-            .shared
-            .repo
-            .text_failure_resolutions(key)
-            .map_err(|_| "text_failure.history_unavailable")?;
-        let batch = self
-            .shared
-            .repo
-            .text_failure_batch(key, job.generation)
-            .map_err(|_| "text_failure.batch_scope_unavailable")?;
+        };
         let caps =
             linewise_core::text_failure_resolution::capabilities_for_batch(&job, &history, batch);
         if !caps.can_retry_once && !caps.can_keep_original && !caps.can_change_service {
@@ -1329,5 +1395,114 @@ impl ProcessingHandle {
             .map_err(|error| error.to_string())?;
         notify(&self.shared, &mut control);
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod text_failure_projection_race_tests {
+    use super::*;
+    use linewise_core::{
+        cachekey::content_hash,
+        ports::StorageError,
+        processing_queue::{FailureKind, JobFailure, NewProcessingJob, ProcessingOperation},
+        Stage,
+    };
+    fn job() -> ProcessingJob {
+        let payload = b"{}".to_vec();
+        ProcessingJob {
+            command: NewProcessingJob {
+                request_id: "019a0000-0000-7000-8000-000000009601".into(),
+                operation: ProcessingOperation::AudioSource,
+                payload_hash: content_hash(&payload),
+                payload,
+                service_identity: "frozen-text-and-speech".into(),
+                file_envelope: None,
+                created_at_ms: 1,
+            },
+            enqueue_seq: 1,
+            state: TaskLifecycle::NeedsManual,
+            stage: Some(Stage::Segment),
+            revision: 4,
+            generation: 1,
+            worker: Some(WorkerLease {
+                owner_id: "worker".into(),
+                term: 1,
+            }),
+            cancel_requested: false,
+            result: None,
+            failure: Some(JobFailure {
+                kind: FailureKind::Ambiguous,
+                code: "semantic_grouping.dispatch_ambiguous".into(),
+                task_id: Some("failed-text-task".into()),
+                details: None,
+            }),
+        }
+    }
+    #[test]
+    fn queue_claim_and_non_text_failures_never_read_text_history_or_batch_scope() {
+        for (state, stage) in [
+            (TaskLifecycle::Queued, None),
+            (TaskLifecycle::Active, Some(Stage::Segment)),
+            (TaskLifecycle::NeedsManual, Some(Stage::Asr)),
+            (TaskLifecycle::Cancelled, Some(Stage::Segment)),
+        ] {
+            let mut observed = job();
+            observed.state = state;
+            observed.stage = stage;
+            if stage == Some(Stage::Asr) {
+                observed.failure.as_mut().unwrap().code = "provider_unavailable".into();
+            }
+            if state == TaskLifecycle::Queued {
+                observed.generation = 0;
+                observed.revision = 1;
+            }
+            let result = read_text_failure_scope(
+                observed,
+                || panic!("non-text receipt read failure history"),
+                |_| panic!("queued generation must not be queried after claim"),
+                || panic!("ineligible projection does not reread"),
+            );
+            assert!(result.unwrap().is_none());
+        }
+    }
+    #[test]
+    fn text_failure_scope_conflict_is_stale_only_after_confirmed_version_change() {
+        let observed = job();
+        let mut advanced = observed.clone();
+        advanced.generation += 1;
+        advanced.revision += 1;
+        advanced.state = TaskLifecycle::Active;
+        let stale = read_text_failure_scope(
+            observed.clone(),
+            || Ok(vec![]),
+            |_| Err(StorageError::Conflict("generation changed".into())),
+            || Ok(Some(advanced.clone())),
+        );
+        assert!(stale.unwrap().is_none());
+        let same = read_text_failure_scope(
+            observed.clone(),
+            || Ok(vec![]),
+            |_| {
+                Err(StorageError::Conflict(
+                    "same generation broken scope".into(),
+                ))
+            },
+            || Ok(Some(observed.clone())),
+        );
+        assert!(matches!(same, Err(code) if code == "text_failure.batch_scope_unavailable"));
+        let corrupt = read_text_failure_scope(
+            observed.clone(),
+            || Ok(vec![]),
+            |_| Err(StorageError::Corrupt("damaged typed receipt".into())),
+            || panic!("a newer job cannot conceal actual corruption"),
+        );
+        assert!(matches!(corrupt, Err(code) if code == "text_failure.batch_scope_unavailable"));
+        let valid = read_text_failure_scope(
+            observed,
+            || Ok(vec![]),
+            |_| Ok(Some(2)),
+            || panic!("a successful read does not reread"),
+        );
+        assert_eq!(valid.unwrap().unwrap().batch, Some(2));
     }
 }
