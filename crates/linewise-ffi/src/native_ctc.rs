@@ -105,6 +105,119 @@ fn alignment_raw(
     }
 }
 
+/// Only the explicit complete-words JNI path accepts this original Rust
+/// permit. None keeps the old argument/return transport unchanged.
+#[cfg(any(target_os = "android", test))]
+fn complete_words_permit(
+    json: &str,
+    model: &Path,
+    model_hash: &str,
+    pcm: &Path,
+    language: &str,
+    sentences: &[String],
+) -> Result<linewise_core::native_stage::NativeStageRecord, &'static str> {
+    use linewise_core::native_stage::{
+        NativeAlignmentEvaluation, NativeStageOperation, NativeStageRecord, NativeStageState,
+    };
+    if json.len() > 16 * 1024 * 1024 {
+        return Err("ctc_invalid_complete_permit");
+    }
+    let permit: NativeStageRecord =
+        serde_json::from_str(json).map_err(|_| "ctc_invalid_complete_permit")?;
+    permit
+        .validate()
+        .map_err(|_| "ctc_invalid_complete_permit")?;
+    let NativeStageOperation::Align {
+        pcm: declared_pcm,
+        model: declared_model,
+        language: declared_language,
+        sentences: declared_sentences,
+        evaluation: Some(NativeAlignmentEvaluation::CompleteWordsV1),
+        ..
+    } = &permit.request.operation
+    else {
+        return Err("ctc_complete_policy_changed");
+    };
+    if !matches!(
+        permit.state,
+        NativeStageState::Permitted | NativeStageState::Running | NativeStageState::Cancelling
+    ) || Path::new(&declared_pcm.path) != pcm
+        || Path::new(&declared_model.path) != model
+        || declared_model.sha256 != model_hash
+        || declared_language != language
+        || declared_sentences != sentences
+    {
+        return Err("ctc_complete_permit_changed");
+    }
+    Ok(permit)
+}
+#[cfg(any(target_os = "android", test))]
+fn complete_alignment_raw(
+    config: &OnnxCtcConfig,
+    pcm: &Path,
+    sentences: &[String],
+    language: &str,
+    acoustic: Option<&(SileroConfig, PathBuf)>,
+    cancel: &CtcCancellation,
+    permit: &linewise_core::native_stage::NativeStageRecord,
+) -> Result<Vec<u8>, OnnxCtcError> {
+    use linewise_core::native_stage::NativeStageOperation;
+    if cancel.is_cancelled() {
+        return Err(OnnxCtcError::Cancelled);
+    }
+    let NativeStageOperation::Align {
+        pcm: declared,
+        model,
+        ..
+    } = &permit.request.operation
+    else {
+        return Err(OnnxCtcError::Invalid("ctc_complete_permit_changed"));
+    };
+    if std::fs::metadata(&config.model_path)?.len() != model.byte_len {
+        return Err(OnnxCtcError::Invalid("ctc_onnx_model_changed"));
+    }
+    if std::fs::metadata(pcm)?.len() != declared.byte_len
+        || linewise_media::checksum::file_sha256(
+            pcm,
+            &linewise_media::process::ProcessControl::default(),
+        )
+        .map_err(|_| OnnxCtcError::Invalid("ctc_onnx_audio_unreadable"))?
+            != declared.sha256
+    {
+        return Err(OnnxCtcError::Invalid("ctc_onnx_audio_changed"));
+    }
+    if cancel.is_cancelled() {
+        return Err(OnnxCtcError::Cancelled);
+    }
+    // Consume the shared ORT session before optional VAD opens. Every report
+    // remains bound to this unchanged source PCM/model/text and original permit.
+    let attempt = OnnxCtcRuntime::open(config, cancel)
+        .and_then(|session| session.align_segments_raw_evaluated(pcm, sentences, language, cancel));
+    let (mut strict, report, failure) = match attempt {
+        Ok(attempt) => (
+            attempt.strict.raw,
+            attempt.complete_evaluation,
+            attempt.evaluation_failure,
+        ),
+        Err(OnnxCtcError::Cancelled) => return Err(OnnxCtcError::Cancelled),
+        Err(error) => (
+            serde_json::to_vec(
+                &serde_json::json!({"status":"failed","subtitle":null,"reason":error.code()}),
+            )?,
+            None,
+            Some(error.code().into()),
+        ),
+    };
+    if let Some((vad, evidence)) = acoustic {
+        strict =
+            refine_alignment_raw(&config.runtime_library, vad, pcm, &strict, evidence, cancel)?;
+    }
+    linewise_bootstrap::native_semantic_audio::encode_complete_words(
+        permit, strict, report, failure,
+    )
+    .map_err(OnnxCtcError::Json)
+}
+
 #[cfg(any(target_os = "android", test))]
 fn acoustic_transport(
     json: &str,
@@ -229,6 +342,119 @@ mod android {
     }
 
     #[no_mangle]
+    pub extern "system" fn Java_dev_linewise_media_LocalCtc_alignCompleteWordsNative(
+        mut env: JNIEnv<'_>,
+        _: JClass<'_>,
+        job: jlong,
+        runtime: JString<'_>,
+        model: JString<'_>,
+        model_hash: JString<'_>,
+        pcm: JString<'_>,
+        language: JString<'_>,
+        sentences: JString<'_>,
+        acoustic: JString<'_>,
+        ctc_evidence: JString<'_>,
+        record_json: JString<'_>,
+    ) -> jbyteArray {
+        let cancel = match registry().begin(job) {
+            Ok(cancel) => cancel,
+            Err(code) => {
+                error(&mut env, code);
+                return std::ptr::null_mut();
+            }
+        };
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let runtime = PathBuf::from(text(&mut env, runtime)?);
+            let model = PathBuf::from(text(&mut env, model)?);
+            let model_hash = text(&mut env, model_hash)?;
+            let pcm = PathBuf::from(text(&mut env, pcm)?);
+            let language = text(&mut env, language)?;
+            let sentences_json = text(&mut env, sentences)?;
+            let acoustic = text(&mut env, acoustic)?;
+            let evidence = text(&mut env, ctc_evidence)?;
+            let record_json = text(&mut env, record_json)?;
+            if sentences_json.len() > 16 * 1024 * 1024 {
+                return Err("ctc_invalid_transport");
+            }
+            let sentences: Vec<String> =
+                serde_json::from_str(&sentences_json).map_err(|_| "ctc_invalid_transport")?;
+            if sentences.is_empty() || sentences.iter().any(|s| s.is_empty()) {
+                return Err("ctc_invalid_transport");
+            }
+            let permit = complete_words_permit(
+                &record_json,
+                &model,
+                &model_hash,
+                &pcm,
+                &language,
+                &sentences,
+            )?;
+            // Acoustic transport must be the same optional policy in the permit.
+            if let linewise_core::native_stage::NativeStageOperation::Align {
+                acoustic: expected,
+                ..
+            } = &permit.request.operation
+            {
+                let supplied: Option<linewise_core::native_stage::NativeAcousticConfig> =
+                    if acoustic.is_empty() {
+                        None
+                    } else {
+                        Some(
+                            serde_json::from_str(&acoustic)
+                                .map_err(|_| "ctc_invalid_acoustic_transport")?,
+                        )
+                    };
+                if expected != &supplied {
+                    return Err("ctc_complete_acoustic_changed");
+                }
+            }
+            let acoustic = acoustic_transport(&acoustic, &evidence)?;
+            let config = OnnxCtcConfig {
+                runtime_library: runtime,
+                model_path: model,
+                expected_model_sha256: model_hash,
+                intra_threads: 1,
+            };
+            match complete_alignment_raw(
+                &config,
+                &pcm,
+                &sentences,
+                &language,
+                acoustic.as_ref(),
+                &cancel,
+                &permit,
+            ) {
+                Ok(raw) => Ok(raw),
+                Err(OnnxCtcError::Cancelled) => Err("cancelled"),
+                Err(error) => Err(error.code()),
+            }
+        }));
+        let result = match result {
+            Ok(result) => {
+                if let Err(code) = registry().finish(job) {
+                    error(&mut env, code);
+                    return std::ptr::null_mut();
+                }
+                result
+            }
+            Err(_) => {
+                error(&mut env, "ctc_cleanup_unconfirmed");
+                return std::ptr::null_mut();
+            }
+        };
+        match result {
+            Ok(raw) => env
+                .byte_array_from_slice(&raw)
+                .map(|a| a.into_raw())
+                .unwrap_or(std::ptr::null_mut()),
+            Err(code) => {
+                error(&mut env, code);
+                std::ptr::null_mut()
+            }
+        }
+    }
+
+    #[no_mangle]
     pub extern "system" fn Java_dev_linewise_media_LocalCtc_alignNative(
         mut env: JNIEnv<'_>,
         _: JClass<'_>,
@@ -321,6 +547,172 @@ mod android {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn complete_permit_fixture(
+        evaluation: Option<linewise_core::native_stage::NativeAlignmentEvaluation>,
+    ) -> linewise_core::native_stage::NativeStageRecord {
+        use linewise_core::{
+            cachekey::content_hash, native_stage::*, processing_queue::WorkerLease,
+        };
+        let request = NativeStageRequest::new(
+            content_hash(b"android-complete-scope"),
+            NativeStageOperation::Align {
+                pcm: NativeFileRef {
+                    path: "declared-pcm-not-read".into(),
+                    sha256: "b".repeat(64),
+                    byte_len: 1,
+                },
+                model: NativeFileRef {
+                    path: "declared-model-not-loaded".into(),
+                    sha256: "a".repeat(64),
+                    byte_len: 1,
+                },
+                acoustic: None,
+                sentences: vec!["Original text.".into()],
+                language: "en-US".into(),
+                evaluation,
+            },
+        )
+        .unwrap();
+        NativeStageRecord {
+            key: NativeStageKey {
+                request_id: "019a0000-0000-7000-8000-000000009941".into(),
+                worker: WorkerLease {
+                    owner_id: "android-complete-fixture".into(),
+                    term: 1,
+                },
+                generation: 1,
+                stage_id: request.stage_id.clone(),
+                attempt: 1,
+                request_hash: request.request_hash.clone(),
+                broker_session: "controlled".into(),
+            },
+            request,
+            output_path: "owned/result.json".into(),
+            state: NativeStageState::Running,
+            revision: 1,
+            cancel_requested: false,
+            artifact: None,
+            stop: None,
+        }
+    }
+    fn check_complete_permit(
+        json: &str,
+    ) -> Result<linewise_core::native_stage::NativeStageRecord, &'static str> {
+        complete_words_permit(
+            json,
+            Path::new("declared-model-not-loaded"),
+            &"a".repeat(64),
+            Path::new("declared-pcm-not-read"),
+            "en-US",
+            &["Original text.".into()],
+        )
+    }
+    #[test]
+    fn complete_transport_requires_explicit_policy_and_exact_original_permit() {
+        use linewise_core::native_stage::NativeAlignmentEvaluation;
+        let permit = complete_permit_fixture(Some(NativeAlignmentEvaluation::CompleteWordsV1));
+        let json = serde_json::to_string(&permit).unwrap();
+        assert_eq!(check_complete_permit(&json).unwrap(), permit);
+        let none = complete_permit_fixture(None);
+        assert_eq!(
+            check_complete_permit(&serde_json::to_string(&none).unwrap()).unwrap_err(),
+            "ctc_complete_policy_changed"
+        );
+        let mut unknown = serde_json::to_value(&permit).unwrap();
+        unknown["request"]["operation"]["evaluation"] = serde_json::json!("future_unknown");
+        assert_eq!(
+            check_complete_permit(&unknown.to_string()).unwrap_err(),
+            "ctc_invalid_complete_permit"
+        );
+        assert_eq!(
+            complete_words_permit(
+                &json,
+                Path::new("different-model"),
+                &"a".repeat(64),
+                Path::new("declared-pcm-not-read"),
+                "en-US",
+                &["Original text.".into()]
+            )
+            .unwrap_err(),
+            "ctc_complete_permit_changed"
+        );
+        assert_eq!(
+            complete_words_permit(
+                &json,
+                Path::new("declared-model-not-loaded"),
+                &"a".repeat(64),
+                Path::new("changed-audio"),
+                "en-US",
+                &["Original text.".into()]
+            )
+            .unwrap_err(),
+            "ctc_complete_permit_changed"
+        );
+        assert!(complete_words_permit(
+            &json,
+            Path::new("declared-model-not-loaded"),
+            &"a".repeat(64),
+            Path::new("declared-pcm-not-read"),
+            "en-US",
+            &["Different original.".into()]
+        )
+        .is_err());
+        let mut broken = permit;
+        broken.key.request_hash = "f".repeat(64);
+        assert_eq!(
+            check_complete_permit(&serde_json::to_string(&broken).unwrap()).unwrap_err(),
+            "ctc_invalid_complete_permit"
+        );
+    }
+    #[test]
+    fn complete_artifact_envelope_keeps_original_key_request_and_strict_bytes() {
+        let permit = complete_permit_fixture(Some(
+            linewise_core::native_stage::NativeAlignmentEvaluation::CompleteWordsV1,
+        ));
+        let strict = serde_json::json!({"status":"failed","subtitle":null,"reason":"characters_not_in_installed_model"});
+        let raw = linewise_bootstrap::native_semantic_audio::encode_complete_words(
+            &permit,
+            serde_json::to_vec(&strict).unwrap(),
+            None,
+            Some("characters_not_in_installed_model".into()),
+        )
+        .unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+        assert_eq!(value["format"], "linewise-native-alignment-evaluation-v1");
+        assert_eq!(value["key"], serde_json::to_value(&permit.key).unwrap());
+        assert_eq!(
+            value["request"],
+            serde_json::to_value(&permit.request).unwrap()
+        );
+        assert_eq!(value["strict_response"], strict);
+        assert!(value["complete_evaluation"].is_null());
+    }
+    #[test]
+    fn cancelled_complete_words_transport_never_opens_model_or_pcm() {
+        let permit = complete_permit_fixture(Some(
+            linewise_core::native_stage::NativeAlignmentEvaluation::CompleteWordsV1,
+        ));
+        let cancel = CtcCancellation::default();
+        cancel.cancel().unwrap();
+        let config = OnnxCtcConfig {
+            runtime_library: PathBuf::from("not-opened-runtime"),
+            model_path: PathBuf::from("declared-model-not-loaded"),
+            expected_model_sha256: "a".repeat(64),
+            intra_threads: 1,
+        };
+        assert!(matches!(
+            complete_alignment_raw(
+                &config,
+                Path::new("declared-pcm-not-read"),
+                &["Original text.".into()],
+                "en-US",
+                None,
+                &cancel,
+                &permit
+            ),
+            Err(OnnxCtcError::Cancelled)
+        ));
+    }
     #[test]
     fn optional_acoustic_transport_preserves_policy_and_rejects_incomplete_identity() {
         assert!(acoustic_transport("", "").unwrap().is_none());

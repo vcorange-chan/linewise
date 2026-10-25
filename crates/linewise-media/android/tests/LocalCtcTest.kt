@@ -128,12 +128,60 @@ fun main() {
                     .put("language", "en-US").put("sentences", JSONArray(sentences)))))
         val parsed = NativeStageWire.permit(wrapper.toString()).operation as StageOperation.Align
         check(parsed.sentences == sentences && parsed.language == "en-US" && parsed.acoustic == null)
+        check(parsed.evaluation == null && parsed.originalRecordJson == null)
+        check(NativeStageWire.permit(wrapper.toString()).outputPath == "owned/result.json")
         val policy = JSONObject().put("preferred_padding_ms", 100)
         wrapper.getJSONObject("record").getJSONObject("request").getJSONObject("operation")
             .put("acoustic", JSONObject().put("model", file).put("policy", policy))
         val refined = NativeStageWire.permit(wrapper.toString()).operation as StageOperation.Align
         check(refined.sentences == sentences && refined.acoustic?.model?.path == "source")
         check(JSONObject(refined.acoustic!!.json).getJSONObject("policy").getInt("preferred_padding_ms") == 100)
-        println("LOCAL_CTC_COORDINATION_OK cases=9 no_models=true no_ort=true")
+        // Explicit full words carries the original Rust record, never a new
+        // Kotlin-generated stage identity. None above still uses old transport.
+        wrapper.getJSONObject("record").getJSONObject("request").getJSONObject("operation")
+            .put("evaluation", "complete_words_v1")
+        val evaluated = NativeStageWire.permit(wrapper.toString()).operation as StageOperation.Align
+        check(evaluated.evaluation == "complete_words_v1")
+        check(JSONObject(evaluated.originalRecordJson!!).getJSONObject("key").getString("request_hash") == "h")
+        check(JSONObject(evaluated.originalRecordJson!!).getString("output_path") == "owned/result.json")
+        wrapper.getJSONObject("record").getJSONObject("request").getJSONObject("operation")
+            .put("evaluation", "unknown_future")
+        check(runCatching { NativeStageWire.permit(wrapper.toString()) }.isFailure)
+
+        val completeEntered = AtomicInteger()
+        val completeReleased = AtomicInteger()
+        var completeSaved = false
+        var completeExited = false
+        val originalRecord = "{\"key\":{\"request_hash\":\"original-key\"}}"
+        val complete = object : LocalCtc.NativeCalls {
+            override fun align(job: Long, runtime: String, model: String, modelSha256: String,
+                pcm: String, language: String, sentencesJson: String,
+                acousticJson: String, ctcEvidencePath: String): ByteArray = error("legacy align must not run")
+            override fun alignCompleteWords(job: Long, runtime: String, model: String, modelSha256: String,
+                pcm: String, language: String, sentencesJson: String,
+                acousticJson: String, ctcEvidencePath: String, recordJson: String): ByteArray {
+                check(job == 8L && recordJson == originalRecord)
+                check(language == "en-US" && JSONArray(sentencesJson).getString(0) == "Original text.")
+                completeEntered.incrementAndGet(); return raw
+            }
+            override fun cancel(job: Long) {}
+            override fun release(job: Long, invoked: Boolean) {
+                check(invoked && completeSaved && !completeExited); completeReleased.incrementAndGet()
+            }
+        }
+        check(LocalCtc.invokeWithLifecycle(8, "controlled-runtime", model, pcm, "en-US",
+            "[\"Original text.\"]", AtomicBoolean(false), { completeSaved = true }, { completeExited = true }, complete,
+            evaluation = "complete_words_v1", recordJson = originalRecord).contentEquals(raw))
+        check(completeEntered.get() == 1 && completeReleased.get() == 1 && completeExited)
+
+        // Unknown eval does not enter either native body; a no-start release is
+        // still needed before lifecycle can claim exit.
+        var invalidExited = false
+        val invalid = Calls({ error("no native body") }, cleanup = { _, invoked -> check(!invoked) })
+        check(runCatching { LocalCtc.invokeWithLifecycle(9, "controlled-runtime", model, pcm, "en-US",
+            "[\"Original text.\"]", AtomicBoolean(false), {}, { invalidExited = true }, invalid,
+            evaluation = "unknown_future", recordJson = originalRecord) }.isFailure)
+        check(invalid.entered.get() == 0 && invalid.releases.get() == 1 && invalidExited)
+        println("LOCAL_CTC_COORDINATION_OK cases=12 no_models=true no_ort=true")
     } finally { directory.deleteRecursively() }
 }

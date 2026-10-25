@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "scope": "Android explicit CompleteWords transport and native capability; controlled host/JVM checks only",
+  "captured_legacy_reference_commit": "95d56a7058071944900d1cfa93a5093ecf00a5a2",
+  "current_head_when_recorded": "15b232d377bbe532d60f10516c2138cf84d1ab41",
+  "legacy_compatibility_inputs_not_current_file_hashes": [
+    {
+      "path": "crates/linewise-ffi/src/native_ctc.rs",
+      "legacy_compatibility_input_sha256": "3282b68fd3ca3e66d5bab8bfc9125da1729a15b2e5953533adbc9b41aa8c8f53",
+      "reference_commit_blob_matches": true,
+      "current_modified_source_sha256": "fc905226d1dc7a66deb4d7e00b78b0a60df204e202d1b5ef8e293c869a8ded0a"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/LocalCtc.kt",
+      "legacy_compatibility_input_sha256": "efb97521d1f71c6c5872f6d77f6688b1bd5ee177ea79df941d6215eb16b897a7",
+      "reference_commit_blob_matches": true,
+      "current_modified_source_sha256": "06410ca56bfe7221fb5ee7c46c3a5c89b51b705d75169a18a757f1b028c9cbe9"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageRunner.kt",
+      "legacy_compatibility_input_sha256": "eced3c406af51a251ec868ae6f73038ae857b0feef9c5ff8b79daa5885687070",
+      "reference_commit_blob_matches": true,
+      "current_modified_source_sha256": "3a077eacec4a5702b255c7b66ee4f69006943e4de73372221ec19f721bea0408"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageWire.kt",
+      "legacy_compatibility_input_sha256": "08d9fc1f5280b1b86c108e98e058b9fa1fd730c287f8444df6e432936a3a27d6",
+      "reference_commit_blob_matches": true,
+      "current_modified_source_sha256": "66d8a0442908fea5c9cd88e1aa396dcbbfb02f39e5d6c5c74bf0f841921b5a1b"
+    },
+    {
+      "path": "crates/linewise-media/android/src/main/kotlin/dev/linewise/media/NativeStageCoordinator.kt",
+      "legacy_compatibility_input_sha256": "d2e909425f6f0861cb5ced7d3abb4dab6016792e84d681f842a04f6f3d56e400",
+      "reference_commit_blob_matches": true,
+      "current_modified_source_sha256": "0ad70c3f8d98c3aa488e0a4eb715d27b6db0a0da5509ce2a1a656f6c551195db"
+    }
+  ],
+  "legacy_none_alignment_recipe_golden": "fb7560bd71a2a3c49ee896565c70fc45dfcd40a7461ccd8d011603bf08e490e8",
+  "asr_seven_current_source_recipe_golden": "9ba84d8b0e5b808b2fd9ce1a526b392c5b5367ef11dd856f31c28a5156ca707c",
+  "legacy_align_native_function_body_unchanged": true,
+  "protocol": {
+    "none": "Original alignNative JNI signature/body/raw response and lifecycle retained; old None recipe uses explicitly named historical compatibility inputs",
+    "complete_words": "Explicit evaluation complete_words_v1 only; separate alignCompleteWordsNative entry, exact original Rust record/key/request/PCM/model/language/sentences binding, shared align_segments_raw_evaluated and shared native_alignment_report encoder via independent public shim",
+    "unknown": "Rejected before native execution; no fallback to legacy None",
+    "publication": "Same native coordinator output path/create-new artifact/checksum, raw before exit, existing cancellation watcher join/release; no new queue/recovery/alignment algorithm",
+    "capability": "Android advertises CompleteWords support with independent android-ort1.22-complete-words-permit-envelope-v1 recipe containing actual current source hashes; SentenceBoundariesV2 unsupported"
+  },
+  "checks": {
+    "rust_native_ctc_passed": 8,
+    "rust_recipe_goldens_passed": 2,
+    "rust_unique_passed": 10,
+    "rust_strict": "cargo clippy -p linewise_ffi --offline --features native-ctc --lib --tests -- -D warnings: exit0",
+    "jvm_controls_passed": 12,
+    "jvm_new_controls": 3,
+    "jvm_summary": "target/local-ctc-coordination/2aee598556bb491db82803e93f47dd91/summary.json",
+    "jvm_compile_exit": 0,
+    "jvm_test_exit": 0,
+    "jvm_source_hashes_unchanged_during_run": true,
+    "jvm_scope": "actual LocalCtc/LocalSpeechCall/NativeStageWire/Coordinator Kotlin with injected JNI; no model/ORT/JNI entry execution",
+    "first_run_failures": []
+  },
+  "not_claimed": [
+    "Android SDK/ABI compilation",
+    "real Android model evaluation",
+    "real device whole queue/ownership acceptance",
+    "manual listening",
+    "updated installed app/package",
+    "new Windows source or recipe changes"
+  ],
+  "native_sensitive_nine_sources_changed": false,
+  "next_test_gate": "Root separately authorized isolated Android test-only instrumentation and synthetic Core-generated component permit; actual model/device execution awaits fixed new APK/root dispatch",
+  "cargo_and_jvm_finished": true,
+  "models_or_api_calls": 0
+}

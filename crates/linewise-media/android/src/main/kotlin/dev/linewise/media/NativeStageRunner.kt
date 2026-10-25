@@ -56,7 +56,8 @@ object NativeStageRunner {
                         operation.language, operation.sentences, cancelled, { raw ->
                             emit(publishRaw(raw, target.path))
                             if (raw.size > 16 * 1024 * 1024) throw StageOutputLimitExceeded()
-                        }, confirmedExit, operation.acoustic?.json ?: "", target.path + ".ctc.json")
+                        }, confirmedExit, operation.acoustic?.json ?: "", target.path + ".ctc.json",
+                        operation.evaluation, operation.originalRecordJson)
                 }
             }
         } finally {

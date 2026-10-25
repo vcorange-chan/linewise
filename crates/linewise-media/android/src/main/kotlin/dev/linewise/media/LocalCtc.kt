@@ -18,6 +18,9 @@ object LocalCtc {
     @JvmStatic private external fun alignNative(job: Long, runtime: String, model: String,
         modelSha256: String, pcm: String, language: String, sentencesJson: String,
         acousticJson: String, ctcEvidencePath: String): ByteArray
+    @JvmStatic private external fun alignCompleteWordsNative(job: Long, runtime: String, model: String,
+        modelSha256: String, pcm: String, language: String, sentencesJson: String,
+        acousticJson: String, ctcEvidencePath: String, recordJson: String): ByteArray
     @JvmStatic private external fun cancelNative(job: Long)
     @JvmStatic private external fun releaseNative(job: Long, invoked: Boolean)
     @JvmStatic private external fun bindRuntimeNative(path: String, sha256: String)
@@ -36,6 +39,10 @@ object LocalCtc {
         fun align(job: Long, runtime: String, model: String, modelSha256: String,
                   pcm: String, language: String, sentencesJson: String,
                   acousticJson: String, ctcEvidencePath: String): ByteArray
+        fun alignCompleteWords(job: Long, runtime: String, model: String, modelSha256: String,
+                  pcm: String, language: String, sentencesJson: String,
+                  acousticJson: String, ctcEvidencePath: String, recordJson: String): ByteArray =
+            error("ctc_complete_words_transport_unavailable")
         fun cancel(job: Long)
         fun release(job: Long, invoked: Boolean)
     }
@@ -45,6 +52,11 @@ object LocalCtc {
                            acousticJson: String, ctcEvidencePath: String): ByteArray =
             alignNative(job, runtime, model, modelSha256, pcm, language, sentencesJson,
                 acousticJson, ctcEvidencePath)
+        override fun alignCompleteWords(job: Long, runtime: String, model: String, modelSha256: String,
+                           pcm: String, language: String, sentencesJson: String,
+                           acousticJson: String, ctcEvidencePath: String, recordJson: String): ByteArray =
+            alignCompleteWordsNative(job, runtime, model, modelSha256, pcm, language,
+                sentencesJson, acousticJson, ctcEvidencePath, recordJson)
         override fun cancel(job: Long) = cancelNative(job)
         override fun release(job: Long, invoked: Boolean) = releaseNative(job, invoked)
     }
@@ -53,6 +65,7 @@ object LocalCtc {
         language: String, sentences: List<String>, cancelled: AtomicBoolean,
         onRaw: (ByteArray) -> Unit, onExited: () -> Unit,
         acousticJson: String = "", ctcEvidencePath: String = "",
+        evaluation: String? = null, recordJson: String? = null,
     ): ByteArray {
         var enteredLifecycle = false
         try {
@@ -66,7 +79,7 @@ object LocalCtc {
             enteredLifecycle = true
             return invokeWithLifecycle(job, runtime.path, model, pcm, language,
                 JSONArray(sentences).toString(), cancelled, onRaw, onExited, nativeCalls,
-                acousticJson, ctcEvidencePath)
+                acousticJson, ctcEvidencePath, evaluation, recordJson)
         } finally { if (!enteredLifecycle) onExited() }
     }
 
@@ -78,12 +91,20 @@ object LocalCtc {
         pcm: StageFile, language: String, sentencesJson: String, cancelled: AtomicBoolean,
         onRaw: (ByteArray) -> Unit, onExited: () -> Unit, native: NativeCalls,
         acousticJson: String = "", ctcEvidencePath: String = "",
+        evaluation: String? = null, recordJson: String? = null,
     ): ByteArray {
         var invoked = false
         return LocalSpeechCall.runWithLifecycle(cancelled, {
+            require(evaluation == null && recordJson == null ||
+                evaluation == "complete_words_v1" && !recordJson.isNullOrEmpty()) { "ctc_invalid_complete_transport" }
             invoked = true
-            native.align(job, runtime, model.path, model.sha256, pcm.path, language, sentencesJson,
-                acousticJson, ctcEvidencePath)
+            if (evaluation == null) {
+                native.align(job, runtime, model.path, model.sha256, pcm.path, language, sentencesJson,
+                    acousticJson, ctcEvidencePath)
+            } else {
+                native.alignCompleteWords(job, runtime, model.path, model.sha256, pcm.path, language, sentencesJson,
+                    acousticJson, ctcEvidencePath, checkNotNull(recordJson))
+            }
         }, { native.cancel(job) }, onRaw, {
             native.release(job, invoked)
             onExited()

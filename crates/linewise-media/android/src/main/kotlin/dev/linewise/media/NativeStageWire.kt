@@ -16,6 +16,10 @@ internal object NativeStageWire {
         require(key.getString("stage_id") == request.getString("stage_id"))
         require(key.getString("request_hash") == request.getString("request_hash"))
         val operation = request.getJSONObject("operation")
+        val evaluation = if (operation.has("evaluation") && !operation.isNull("evaluation")) {
+            operation.getString("evaluation").also { require(it == "complete_words_v1") { "Unsupported native alignment evaluation" } }
+        } else null
+        require(evaluation == null || operation.getString("kind") == "align")
         val parsed = when (operation.getString("kind")) {
             "decode" -> StageOperation.Decode(file(operation.getJSONObject("source")))
             "transcribe" -> StageOperation.Transcribe(
@@ -29,7 +33,7 @@ internal object NativeStageWire {
                 },
                 operation.optJSONObject("acoustic")?.let { value ->
                     StageAcoustic(file(value.getJSONObject("model")), value.toString())
-                },
+                }, evaluation, if (evaluation != null) record.toString() else null,
             )
             else -> error("Unsupported native operation")
         }
