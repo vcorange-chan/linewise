@@ -21,3 +21,9 @@ Windows真实三批Astro新课程及冷重开；共享回归；两端标准打�
 5. 将实际窗口/人听结果精确入收条和PROGRESS/DEVELOPMENT，仅提交对应文件。没有新授权不要push/release，保留v1.0.1。
 
 Android可使用可选英文CTC ONNX；不是Whisper GGML bin。旧None任务不热升级、CTC不改ASR身份。当前Android本机Whisper仍先完成ASR再记录文字批处理，不能说本轮实现了本机ASR/文字实时重叠。
+
+## 2026-10-25安装与路径接续更新（后于上文）
+
+- 新候选两端已安装，无需重新安装或构建。Windows正式入口是 `D:/Apps/Linewise/linewise_app.exe`，已完成可见就绪、课程页、正常关闭进程归0及冷重开；平板正式Main也已启动并看到就绪屏。此前Esc限制在用户新回合授权安装后已正常恢复，不能继续沿用“不可接管”的旧状态。
+- 本轮最终产物/私有试听程序/531单元私库实际位于 `D:/Projects/Linewise-artifacts/working/linewise-v1.0.2-candidate-20261025-01`，Astro源原件与已完成CLI记录实际位于同working下 `headless-astro-v5-20261025-01`。旧C路径是目录连接，保留用于历史引用；实际12327文件已验证迁移，不得递归清这些连接。
+- 仅删除未发布95过渡副本及可再生缓存；当前/发布包、模型、原件与课程均保留。下一步如用户要求试听，直接用D盘候选目录的 `open-private-listening.ps1`；新531单元还未人工签收，不重跑识别或API。

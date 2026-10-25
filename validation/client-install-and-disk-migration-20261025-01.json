@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "package_release": "v1.0.2-rc.1",
+  "source_commit": "4b2c0de89cd99e7076929ce918192c155df8dd47",
+  "internal_version": "1.0.2+3",
+  "windows": {
+    "key_installed_components_match_release": [
+      "linewise_app.exe",
+      "linewise_ffi.dll",
+      "data/app.so",
+      "linewise-whisper-worker.exe",
+      "onnxruntime.dll"
+    ],
+    "installer": {
+      "exit_code": 0,
+      "path": "D:/Apps/Linewise",
+      "source_sha256": "5ffe75ce278ea73e4790134b05ff901d5b885ad9fa70b222dbe46c34db0fdb08",
+      "user_files_before": 408
+    },
+    "normal_close_process_count": 0,
+    "user_files_unchanged_before_first_launch": {
+      "checked_user_files": 408,
+      "differences": [],
+      "unchanged_before_launch": true
+    },
+    "left_open_for_user": true,
+    "actual_ui_startup_ready": true,
+    "actual_course_page_navigation": true,
+    "cold_reopen_ready": true,
+    "uninstaller": "D:/Apps/Linewise/unins000.exe"
+  },
+  "android": {
+    "version": "1.0.2+3",
+    "data_preserving_install": true,
+    "first_install_time_unchanged": true,
+    "installed_base_apk_sha256": "c7dc998b4781243e3f1ebb5eeee01a8d9f105a7e7b5efe649d5044e9a4e45b6a",
+    "actual_main_activity_started": true,
+    "visible_ready_screen_verified": true,
+    "workspace_or_permissions_changed_by_agent": false
+  },
+  "cache_cleanup": {
+    "utc": "2026-10-25T13:34:58.3223964Z",
+    "targets": [
+      {
+        "resolved_path": "D:\\Projects\\Linewise-integration-20261020\\target\\debug\\incremental",
+        "bytes": 2392145362.0,
+        "files": 3826,
+        "reason": "inactive reproducible Cargo debug compilation cache; release artifacts and caches excluded"
+      },
+      {
+        "resolved_path": "D:\\Projects\\Linewise-integration-20261020\\target\\debug\\deps",
+        "bytes": 22758912170.0,
+        "files": 2563,
+        "reason": "inactive reproducible Cargo debug compilation cache; release artifacts and caches excluded"
+      }
+    ],
+    "free_before_GiB": 2.822,
+    "free_after_GiB": 25.459,
+    "actual_reclaimed_GiB": 22.637,
+    "source_models_release_packages_user_data_untouched": true
+  },
+  "artifact_migrations": [
+    {
+      "old_path": "C:\\Users\\1\\Documents\\OMP\\working\\linewise-v1.0.2-candidate-20261025-01",
+      "actual_new_path": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-candidate-20261025-01",
+      "files": 230,
+      "all_bytes_and_sha256_matched": true,
+      "compatibility": "directory junction preserves old references",
+      "source_original_removed_after_verification": true
+    },
+    {
+      "old_path": "C:\\Users\\1\\Documents\\OMP\\working\\headless-astro-v5-20261025-01",
+      "actual_new_path": "D:\\Projects\\Linewise-artifacts\\working\\headless-astro-v5-20261025-01",
+      "files": 12095,
+      "all_bytes_and_sha256_matched": true,
+      "compatibility": "directory junction preserves old references",
+      "source_original_removed_after_verification": true
+    },
+    {
+      "old_path": "C:\\Users\\1\\Documents\\OMP\\working\\linewise-release-cache-20261025-01",
+      "actual_new_path": "D:\\Projects\\Linewise-artifacts\\working\\linewise-release-cache-20261025-01",
+      "files": 2,
+      "all_bytes_and_sha256_matched": true,
+      "compatibility": "directory junction preserves old references",
+      "source_original_removed_after_verification": true
+    }
+  ],
+  "obsolete_generated_cleanup": {
+    "scope": "old unpublished 95 intermediate payload/packages and inactive Cargo release cache only",
+    "directories": [
+      "C:\\Users\\1\\Documents\\OMP\\working\\linewise-v1.0.2-candidate-20261025-01\\windows-payload-95d56a70",
+      "C:\\Users\\1\\Documents\\OMP\\working\\linewise-release-cache-20261025-01\\release"
+    ],
+    "files": [
+      "C:\\Users\\1\\Documents\\OMP\\working\\linewise-v1.0.2-candidate-20261025-01\\intermediate-windows-95d56a70\\Linewise-geek-windows-x64-95d56a70-setup.exe",
+      "C:\\Users\\1\\Documents\\OMP\\working\\linewise-v1.0.2-candidate-20261025-01\\intermediate-windows-95d56a70\\Linewise-geek-windows-x64-95d56a70.zip"
+    ],
+    "published_v101_and_current_v102_preserved": true
+  },
+  "final_free_disk_gib": [
+    {
+      "drive": "C",
+      "free_gib": 379.297
+    },
+    {
+      "drive": "D",
+      "free_gib": 18.006
+    }
+  ],
+  "storage_policy": "AGENTS.md: code/build/artifacts on D; C legacy references via compatibility junctions",
+  "local_detailed_receipts": "D:/Projects/Linewise-artifacts/maintenance/install-cleanup-20261025-01",
+  "new_asr_or_real_api_calls": 0,
+  "human_listening": "pending; installation and startup are not listening signoff",
+  "system_settings_changed": false,
+  "old_uncommitted_wip_included": false,
+  "release_tag_or_assets_changed": false
+}
