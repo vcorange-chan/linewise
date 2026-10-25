@@ -69,6 +69,24 @@ class _Controller extends WorkspaceController {
   }
 }
 
+class _PersistController extends _Controller {
+  _PersistController(super.directory, super.api, this.vault);
+  final Map<String, String> vault;
+  int saves = 0;
+  @override
+  Future<Map<String, String>> Function()? get loadSecrets =>
+      () async => Map<String, String>.from(vault);
+  @override
+  Future<void> saveSettings(
+    Map<String, dynamic> config,
+    Map<String, String> secrets,
+    Map<String, dynamic> prefs,
+  ) async {
+    saves++;
+    expect(secrets, {'CURRENT': 'stored-secret'});
+  }
+}
+
 void main() {
   test('normal launch stays off; agent root cannot escape selected local directory', () {
     expect(LocalAgentOptions.parse([]), isNull);
@@ -217,6 +235,54 @@ void main() {
       await bridge.start();
       await bridge.poll();
       expect(controller.imports, 1);
+    },
+  );
+  test(
+    'final persistence delegates normal save only after every job settles',
+    () async {
+      final owner = _PersistController(directory, api, {
+        'CURRENT': 'stored-secret',
+      });
+      owner.serviceConfig = {
+        'profiles': [
+          {'credential_ref': 'CURRENT'},
+        ],
+        'routes': {},
+      };
+      final control = LocalAgentControl(
+        directory,
+        owner,
+        ShellNav(),
+        {'approved.mp4'},
+        environmentSecrets: {'CURRENT': 'fallback-must-not-win'},
+      );
+      owner.processingJobs = [
+        {'state': 'active'},
+      ];
+      await expectLater(
+        control.execute('persist_current_settings', {}),
+        throwsFormatException,
+      );
+      expect(owner.saves, 0);
+      owner.processingJobs = [
+        {'state': 'completed'},
+      ];
+      final result =
+          await control.execute('persist_current_settings', {}) as Map;
+      expect(result['credentials_persisted'], true);
+      expect(owner.saves, 1);
+      owner.vault.clear();
+      final noFallback = LocalAgentControl(directory, owner, ShellNav(), {
+        'approved.mp4',
+      });
+      await expectLater(
+        noFallback.execute('persist_current_settings', {}),
+        throwsFormatException,
+      );
+      expect(owner.saves, 1);
+      await control.close();
+      await noFallback.close();
+      owner.dispose();
     },
   );
 }

@@ -2,11 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:uuid/uuid.dart';
-
 import '../shell/nav_model.dart';
 import 'controller.dart';
-import 'outbox.dart';
 import 'platform.dart';
 
 /// Explicit local acceptance mode. Normal launches never construct this bridge.
@@ -88,64 +85,23 @@ Future<WorkspaceController> createAgentWorkspace(
   if (allowedSources.isEmpty) {
     throw const FormatException('agent.sources_required');
   }
-  final api = NativeWorkspaceApi(platformIsAndroid: false);
-  late WorkspaceController controller;
-  final output = MediaKitDevice(
-    onEvent: (event) => controller.playbackEvent(event),
-    onError: (message) => controller.playbackFailure(message),
-    onDiagnostic: () => controller.playbackDiagnostic(),
-    onInvalidate: () => controller.invalidateDevicePlayback(),
-  );
-  controller = WorkspaceController(
-    api: api,
-    root: root,
-    queueProcessing: true,
-    cancelCurrent: api.cancel,
-    device: output,
-    createAuditionDevice: (onEvent, onError) => MediaKitDevice(
-      onEvent: onEvent,
-      onError: onError,
-      onDiagnostic: () => controller.playbackDiagnostic(),
-    ),
-    outbox: RequestOutbox(
-      Directory('${root.path}/outbox'),
-      newId: const Uuid().v7,
-    ),
-    // Only references in this private settings document are read from the
-    // explicitly launched process environment. No credential file or probes.
-    loadSecrets: () async {
-      final stored = jsonDecode(await settings.readAsString()) as Map;
-      final services = stored['services'] as Map;
-      final refs = <String>{
-        for (final p in services['profiles'] as List? ?? [])
-          (p as Map)['credential_ref'] as String,
-        for (final p
-            in (services['speech'] as Map?)?['profiles'] as List? ?? [])
-          for (final r in ((p as Map)['credential_refs'] as Map).values)
-            r as String,
-      };
-      final values = <String, String>{};
-      for (final ref in refs) {
-        final value = Platform.environment[ref];
-        if (value == null || value.isEmpty) {
-          throw const FormatException('agent.credential_unavailable');
-        }
-        values[ref] = value;
-      }
-      return values;
-    },
+  final environment = Map<String, String>.from(Platform.environment);
+  final controller = await createLocalWorkspace(
+    rootOverride: root,
+    environmentSecrets: environment,
   );
   final bridge = LocalAgentControl(
     options.control,
     controller,
     nav,
     allowedSources,
+    environmentSecrets: environment,
   );
   await bridge.start();
   return controller;
 }
 
-/// A file inbox, without a socket, shell execution, settings writes, arbitrary
+/// A file inbox, without a socket, shell execution, arbitrary
 /// native commands or retries. A request is claimed before dispatch; after a
 /// crash its claim is preserved for inspection and is never sent again.
 class LocalAgentControl {
@@ -153,12 +109,14 @@ class LocalAgentControl {
     this.directory,
     this.controller,
     this.nav,
-    this.allowedSources,
-  );
+    this.allowedSources, {
+    this.environmentSecrets = const {},
+  });
   final Directory directory;
   final WorkspaceController controller;
   final ShellNav nav;
   final Set<String> allowedSources;
+  final Map<String, String> environmentSecrets;
   Timer? _timer;
   bool _polling = false;
   String? _lastProjection;
@@ -362,6 +320,59 @@ class LocalAgentControl {
         // Existing settings restoration validates and republishes without probes.
         await controller.reloadServiceSettings();
         return snapshot();
+      case 'persist_current_settings':
+        if (params.isNotEmpty ||
+            controller.busy ||
+            !controller.serviceSettingsLoaded ||
+            controller.serviceSettingsLoading) {
+          throw const FormatException('agent.configuration_not_ready');
+        }
+        await controller.refreshProcessing();
+        if (_hasUnsettledJob) {
+          throw const FormatException('agent.previous_course_unsettled');
+        }
+        final stored =
+            await controller.loadSecrets?.call() ?? <String, String>{};
+        final resolved = resolveRuntimeServiceSecrets(
+          controller.serviceConfig,
+          stored,
+          environmentSecrets,
+        );
+        final requiredReferences = <String>{
+          for (final p in controller.serviceConfig['profiles'] as List? ?? [])
+            (p as Map)['credential_ref'] as String,
+          for (final p
+              in (controller.serviceConfig['speech'] as Map?)?['profiles']
+                      as List? ??
+                  [])
+            for (final r in ((p as Map)['credential_refs'] as Map).values)
+              r as String,
+        };
+        if (resolved.length != requiredReferences.length) {
+          throw const FormatException('agent.credential_unavailable');
+        }
+        // Existing immutable-version publication and its normal save-time check.
+        // Crucially, the controller's loadSecrets remains Vault-only.
+        await controller.saveSettings(
+          controller.serviceConfig,
+          resolved,
+          controller.preferences,
+        );
+        final persisted =
+            await controller.loadSecrets?.call() ?? <String, String>{};
+        final published = resolveRuntimeServiceSecrets(
+          controller.serviceConfig,
+          persisted,
+          const {},
+        );
+        if (published.length < resolved.length) {
+          throw const FormatException('agent.credentials_not_persisted');
+        }
+        return {
+          'credentials_persisted': true,
+          'credential_count': published.length,
+          'snapshot': snapshot(),
+        };
       case 'navigate':
         if (params.length != 1 || !params.containsKey('page')) {
           throw const FormatException('agent.invalid_request');

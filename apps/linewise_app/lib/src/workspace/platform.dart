@@ -114,8 +114,16 @@ class NativeWorkspaceApi
     this.openNativeSession = native.openSession,
     this.closeNativeSession = native.closeSession,
     this.beginNativeOperation = native.beginOperation,
+    this.environmentSecrets = const {},
+    this.configureNativeServices = native.configureServices,
   });
 
+  final Map<String, String> environmentSecrets;
+  final Future<void> Function({
+    required String configJson,
+    required String secretsJson,
+  })
+  configureNativeServices;
   final Future<dynamic> Function(Map<String, dynamic>) readCommand;
   final Future<void> Function() prepareNativeRuntime;
   final Future<bool> Function() stopNativeRuntime;
@@ -393,9 +401,11 @@ class NativeWorkspaceApi
     Map<String, String> secrets,
   ) => _session.run(() async {
     try {
-      await native.configureServices(
+      await configureNativeServices(
         configJson: jsonEncode(config),
-        secretsJson: jsonEncode(secrets),
+        secretsJson: jsonEncode(
+          resolveRuntimeServiceSecrets(config, secrets, environmentSecrets),
+        ),
       );
     } on AnyhowException catch (error) {
       final failure = SettingsValidationFailure.fromNativeMessage(
@@ -659,14 +669,27 @@ class NativeWorkspaceApi
   }
 }
 
+/// Runtime fallback is explicit DI only. Vault values win; only published refs
+/// cross the native boundary. SettingsStore still sees Vault-only loadSecrets,
+/// so an environment-only value cannot be mistaken for a persisted version.
+Map<String, String> resolveRuntimeServiceSecrets(
+  Map<String, dynamic> config,
+  Map<String, String> stored,
+  Map<String, String> environment,
+) => referencedServiceSecrets(config, {...environment, ...stored});
 Future<WorkspaceController> createLocalWorkspace({
   bool technicalDetails = true,
+  Directory? rootOverride,
+  Map<String, String> environmentSecrets = const {},
 }) async {
-  final support = await getApplicationSupportDirectory();
-  final root = await Directory('${support.path}/workspace')
-      .create(recursive: true);
+  final root =
+      await (rootOverride ??
+              Directory(
+                '${(await getApplicationSupportDirectory()).path}/workspace',
+              ))
+          .create(recursive: true);
   late WorkspaceController controller;
-  final api = NativeWorkspaceApi();
+  final api = NativeWorkspaceApi(environmentSecrets: environmentSecrets);
   final output = MediaKitDevice(
     onEvent: (event) => controller.playbackEvent(event),
     onError: (message) => controller.playbackFailure(message),

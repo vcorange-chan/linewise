@@ -26,7 +26,7 @@
 
 依次执行 `-Action Course -Course 1 -RunReal`、2、3。每次先核前课Completed和无未完成任务，再切换无密钥settings并恢复配置；发送前保存 `course-N-submission.json`，通过同进程inbox导入整段素材。上一课未完成、已有submission、来源hash变化、GUI无新受理UUID均停止，不自动重发。父代理须审查每课结果后再启动下一课；不要三次并跑。
 
-文件协议为 `requests/<唯一ID>.json`，内容 `{ "action": "snapshot", "params": {} }`。先rename到claimed再调用；response同名写在responses。崩溃/超时保留claim，不自动重派。动作限snapshot/import_audio/reload_configuration/navigate/open_course及queue_get/course/export/events_since只读查询，禁止任意Rust命令、shell、设置页探测或取消。后续诊断/显式恢复由主代理对原任务决定，不创建替代ASR任务。
+文件协议为 `requests/<唯一ID>.json`，内容 `{ "action": "snapshot", "params": {} }`。先rename到claimed再调用；response同名写在responses。崩溃/超时保留claim，不自动重派。动作限snapshot/import_audio/reload_configuration/navigate/open_course、任务终态的persist_current_settings及queue_get/course/export/events_since只读查询，禁止任意Rust命令、shell或取消。最终persist动作会走正常设置保存及其既有服务检查，其他动作不探测API。后续诊断/显式恢复由主代理对原任务决定，不创建替代ASR任务。
 
 `-Action Query -QueryAction course -QueryParams '{"material_id":"..."}'` 可读完成课。`projections.jsonl` 保存GUI真实变化；`course-N-queue-samples.jsonl` 保存有变化的原队列投影；latest中的unchanged_seconds只表示多久未观察到变化。查询快照不是业务仍运行的证据。
 
@@ -53,3 +53,12 @@
 `-Action Timing` 生成 `timing-summary.json`：真实回调起止区段、stream阶段、首次已观测字节、并发请求重叠和无回调区间。`course-N-queue-samples.jsonl` 保留为单独的轮询观察。无回调区间可能仍在provider等待或本地运算，不能称纯思考或空闲。日志中的Alignment总区段包含其必要本地编排/校验时间，不冒充纯CTC或纯Silero推理时间。
 
 定向验证：阶段存储10通过（含11行、防倒退、围栏与内容脱敏），trace模块2项通过，core相关47项通过，Flutter相关33项通过且analyze无问题。纯离线PS夹具核对3000ms原生区段、2000ms请求重叠、非流式无伪思考；未调用任何真实服务或模型。最后的原生开始锁策略修改另重跑阶段存储10项，相关严格Clippy通过后提交。
+## 三课完成后恢复普通使用
+
+Agent工厂现在直接复用正常 `createLocalWorkspace` 和Vault的load/save。环境fallback只通过显式DI用于NativeWorkspaceApi.configure：先选当前配置引用，再以Vault值优先补ENV缺项；正常controller.loadSecrets始终Vault-only。这一点不能直接合并成“Vault+ENV loadSecrets”，否则SettingsStore会把未落盘ENV值误认成已保存版本。
+
+三课完成后，主代理明确执行一次 `-Action Persist -RunReal`。它拒绝有未完成任务的workspace，调用原 `controller.saveSettings(serviceConfig, resolvedSecrets, preferences)`，由现有SettingsStore生成不可覆盖的local-v1凭据版本、存Vault并正常发布设置；也会执行既有保存时可用性检查。该操作不另建凭据协议，日志/设置文件不含密钥正文。保存请求有单独防重复收条，不自动重做检查。
+
+随后正常关闭GUI，用 `D:/Apps/Linewise/linewise_app.exe --workspace-root="D:/Projects/Linewise-artifacts/validation/three-course-20261026-01/workspace"` 冷开。独立 `--workspace-root` 只选择数据目录，不启agent桥、不读取ENV fallback、无需prepared-inputs或命令文件。正常启动仍用默认资料目录，没有新增多workspace管理界面。普通冷开从正常Vault解析最后发布的引用，可查看三课并继续正常设置/制课。
+
+本批相关验证：root选择/运行时Vault优先/ENV转不可覆盖Vault版本、桥终态保存委托及正常启动共16项通过；实际只剩Alignment/Acoustic时主粗体标题分别显示对齐/声音校正，不再沿用已完成的“正在整理句子”，进度相关31项通过；最终7文件Dart analyze无问题。没有启动App、真实API或模型，真实Vault写入及冷开由三课结束后主代理执行。

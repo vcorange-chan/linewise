@@ -681,4 +681,32 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets(
+    'native work replaces completed text in the primary status label',
+    (tester) async {
+      for (final native in ['alignment', 'acoustic']) {
+        workspace.processingJobs = [
+          {
+            ..._job(stage: 'segment'),
+            'stage_progress': [
+              measured(
+                'text',
+                completed: 20,
+                total: 20,
+                percent: 100,
+                status: 'completed',
+              ),
+              measured(native, completed: 0, total: null, status: 'running'),
+            ],
+          },
+        ];
+        await show(tester);
+        final title = tester.widget<Text>(
+          find.byKey(const ValueKey('job-progress-status-original')),
+        );
+        expect(title.data, native == 'alignment' ? '正在对齐文字与声音' : '正在校正声音边界');
+        expect(find.text('正在整理句子'), findsNothing);
+      }
+    },
+  );
 }

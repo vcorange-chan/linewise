@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('Prepare','Launch','Course','Snapshot','Navigate','Query','Timing')][string]$Action = 'Prepare',
+  [ValidateSet('Prepare','Launch','Course','Snapshot','Navigate','Query','Timing','Persist')][string]$Action = 'Prepare',
   [ValidateRange(1,3)][int]$Course = 1,
   [string]$ControlRoot = 'D:/Projects/Linewise-artifacts/validation/three-course-20261026-01',
   [string]$App = 'D:/Apps/Linewise/linewise_app.exe',
@@ -142,6 +142,16 @@ if ($Action -eq 'Launch') {
   exit 0
 }
 if ($Action -eq 'Timing') { & (Join-Path $PSScriptRoot 'summarize-stage-trace.ps1') -ControlRoot $ControlRoot; exit 0 }
+if ($Action -eq 'Persist') {
+  if (-not $RunReal) { throw 'Persist requires explicit -RunReal; normal settings-save availability checks will run' }
+  $receipt=Join-Path $ControlRoot 'persist-settings-requested.json'
+  if(Test-Path -LiteralPath $receipt){throw 'Final settings persistence was already requested; inspect the original response before deciding a retry'}
+  Save 'persist-settings-requested.json' @{requested_utc=[DateTime]::UtcNow.ToString('o');normal_save_checks_requested=$true}
+  $result=Invoke-Agent 'persist_current_settings' @{} 900
+  Save 'persist-settings-result.json' $result
+  $result|ConvertTo-Json -Depth 90
+  exit 0
+}
 if ($Action -eq 'Snapshot') { Invoke-Agent 'snapshot' @{} | ConvertTo-Json -Depth 90; exit 0 }
 if ($Action -eq 'Navigate') { Invoke-Agent 'navigate' @{page=$Page} | ConvertTo-Json -Depth 90; exit 0 }
 if ($Action -eq 'Query') { Invoke-Agent $QueryAction ($QueryParams | ConvertFrom-Json -AsHashtable) | ConvertTo-Json -Depth 90; exit 0 }

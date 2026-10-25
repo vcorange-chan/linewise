@@ -77,8 +77,24 @@ class _JobProgress extends StatelessWidget {
     final stage = job['stage'] == null
         ? '尚无工序记录'
         : '最后记录工序：${processingStageNames[job['stage']] ?? '其他处理工序'}';
+    final measured = (job['stage_progress'] as List? ?? const [])
+        .whereType<Map>()
+        .toList();
+    final nativeActive = measured
+        .where(
+          (p) =>
+              const {'alignment', 'acoustic'}.contains(p['stage']) &&
+              const {'running', 'waiting_for_provider'}.contains(p['status']) &&
+              p['measurement_issue'] == null,
+        )
+        .toList();
+    final activeMessage = nativeActive.isEmpty
+        ? _running[job['stage']] ?? '正在处理，等待工序记录'
+        : nativeActive.any((p) => p['stage'] == 'alignment')
+        ? '正在对齐文字与声音'
+        : '正在校正声音边界';
     final message = switch (job['state']) {
-      'active' => _running[job['stage']] ?? '正在处理，等待工序记录',
+      'active' => activeMessage,
       'restoring' => '正在恢复任务 · $stage',
       'cancelling' => '正在停止任务 · $stage',
       'queued' => '等待开始处理',
@@ -90,9 +106,7 @@ class _JobProgress extends StatelessWidget {
       'needs_manual' => '处理未完成 · $stage',
       _ => '进度待确认',
     };
-    final measured = (job['stage_progress'] as List? ?? const [])
-        .whereType<Map>()
-        .toList();
+
     final running = const [
       'active',
       'restoring',
