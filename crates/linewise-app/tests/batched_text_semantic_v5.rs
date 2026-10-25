@@ -486,11 +486,131 @@ fn missing_boundary_neighborhood_uses_original_cues_without_dragging_later_numer
         let scope = request.semantic_window.as_ref().unwrap();
         assert_eq!(
             (scope.start_frame, scope.end_frame),
-            (60000 * 16, 74640 * 16)
+            (69920 * 16, 74640 * 16)
         );
         assert!(request.sentences.iter().all(|s| !s.contains("3.0")));
         assert!(request.sentences.last().unwrap().ends_with("learn"));
         assert!(request.sentences.last().unwrap().starts_with("Now "));
+    });
+}
+
+fn local_boundary_source(incomplete_words: bool) -> Subtitle {
+    Subtitle {
+        lang: "en".into(),
+        cues: vec![
+            SubtitleCue {
+                id: 0,
+                start_ms: 0,
+                end_ms: 10_000,
+                end_estimated: false,
+                text: "Earlier context mentions version 3.0.".into(),
+                words: vec![],
+            },
+            SubtitleCue {
+                id: 1,
+                start_ms: 10_000,
+                end_ms: 14_880,
+                end_estimated: false,
+                text: "The demonstration has started. Now we begin the example.".into(),
+                words: if incomplete_words {
+                    vec![WordSpan {
+                        text: "The".into(),
+                        start_ms: 10_050,
+                        end_ms: 10_500,
+                        confidence: Some(0.1),
+                    }]
+                } else {
+                    vec![]
+                },
+            },
+        ],
+    }
+}
+
+#[test]
+fn minimal_boundary_neighborhood_excludes_unrelated_numeric_cue_and_keeps_all_source() {
+    futures::executor::block_on(async {
+        let (mut app, _) = fixture(false, false, false);
+        let align = Arc::new(Align {
+            mode: Timing::Aligned,
+            seen: Mutex::new(vec![]),
+        });
+        let raw = local_boundary_source(false);
+        let result = build(&mut app, raw.clone(), Some(align.clone()))
+            .await
+            .unwrap();
+        let requests = align.seen.lock().unwrap();
+        assert_eq!(requests.len(), 1);
+        let request = &requests[0];
+        let scope = request.semantic_window.as_ref().unwrap();
+        assert_eq!((scope.start_frame, scope.end_frame), (160_000, 238_080));
+        assert_eq!(
+            request.sentences,
+            [
+                "The demonstration has started.",
+                "Now we begin the example.",
+            ]
+        );
+        assert!(request.sentences.iter().all(|s| !s.contains("3.0")));
+        assert_eq!(result.next_material.raw, raw);
+        assert_eq!(result.next_material.sentences.len(), 2);
+        // This controlled provider supplies the local cut, not interpolated
+        // production evidence. Earlier source is retained outside its clip.
+        assert_eq!(result.next_material.sentences[0].start_ms, 0);
+        assert_eq!(result.next_material.sentences[0].end_ms, 12_440);
+        assert_eq!(result.next_material.sentences[1].start_ms, 12_440);
+        assert_eq!(result.next_material.sentences[1].end_ms, 14_880);
+        assert_eq!(
+            result
+                .next_material
+                .sentences
+                .iter()
+                .map(|s| s.raw_text.as_str())
+                .collect::<Vec<_>>()
+                .join(" "),
+            raw.cues
+                .iter()
+                .map(|c| c.text.as_str())
+                .collect::<Vec<_>>()
+                .join(" ")
+        );
+    });
+}
+
+#[test]
+fn minimal_boundary_neighborhood_without_endpoint_evidence_keeps_coarse_original() {
+    futures::executor::block_on(async {
+        let (mut app, _) = fixture(false, false, false);
+        let align = Arc::new(Align {
+            mode: Timing::Unsupported,
+            seen: Mutex::new(vec![]),
+        });
+        let raw = local_boundary_source(true);
+        let result = build(&mut app, raw.clone(), Some(align.clone()))
+            .await
+            .unwrap();
+        assert_eq!(align.seen.lock().unwrap().len(), 1);
+        assert_eq!(
+            result.next_material.raw, raw,
+            "raw words and low scores stay unchanged"
+        );
+        assert_eq!(result.next_material.sentences.len(), 1);
+        let sentence = &result.next_material.sentences[0];
+        assert_eq!((sentence.start_ms, sentence.end_ms), (0, 14_880));
+        assert_eq!(sentence.fidelity, SplitFidelity::Degraded);
+        assert!(
+            sentence.words.is_empty(),
+            "incomplete neighbor evidence cannot become exact word timing"
+        );
+        assert_eq!(
+            sentence.raw_text,
+            raw.cues
+                .iter()
+                .map(|c| c.text.as_str())
+                .collect::<Vec<_>>()
+                .join(" ")
+        );
+        assert!(result.candidate.analyses[0].fallback_reason.is_some());
     });
 }
 

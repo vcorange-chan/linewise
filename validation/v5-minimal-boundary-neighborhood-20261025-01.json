@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "App V5 minimal original-cue neighborhood for missing semantic boundaries",
+  "changes": [
+    "Within one original ASR cue, align only that cue; at a cross-cue boundary, align only the adjacent left-ending and right-starting cues.",
+    "Remove unconditional two-cue look-behind. Keep the shared source-character mapping, exact endpoint adoption, full-source PCM identity and 60-second native window budget.",
+    "No expansion retry, text request or recipe changes; changed acoustic windows keep their existing content-addressed native task identity.",
+    "No confidence threshold or word-evidence promotion was added. Unavailable boundary evidence still produces a marked coarse playback block."
+  ],
+  "validation": {
+    "target_dir": "D:/Projects/Linewise-integration-20261020/target",
+    "jobs": 1,
+    "unique_cases_passed": 7,
+    "new_cases": [
+      "minimal_boundary_neighborhood_excludes_unrelated_numeric_cue_and_keeps_all_source",
+      "minimal_boundary_neighborhood_without_endpoint_evidence_keeps_coarse_original",
+      "text_batch::semantic::endpoint_tests::minimal_cross_cue_boundary_neighborhood_keeps_only_both_adjacent_cues"
+    ],
+    "related_regressions": [
+      "missing_boundary_neighborhood_uses_original_cues_without_dragging_later_numeric_text",
+      "text_batch::semantic::endpoint_tests::clipped_context_endpoints_never_become_complete_semantic_sentence_edges",
+      "local_raw_alignment_resolves_only_missing_boundary_and_replays_without_new_calls",
+      "acoustic_window_budget_never_splits_a_long_semantic_source_or_blocks_course"
+    ],
+    "commands": [
+      "cargo test -p linewise-app --test batched_text_semantic_v5 minimal_boundary_neighborhood -- --nocapture",
+      "cargo test -p linewise-app --test batched_text_semantic_v5 missing_boundary_neighborhood_uses_original_cues_without_dragging_later_numeric_text -- --exact",
+      "cargo test -p linewise-app --lib text_batch::semantic::endpoint_tests",
+      "cargo test -p linewise-app --test batched_text_semantic_v5 local_raw_alignment_resolves_only_missing_boundary_and_replays_without_new_calls -- --exact",
+      "cargo test -p linewise-app --test batched_text_semantic_v5 acoustic_window_budget_never_splits_a_long_semantic_source_or_blocks_course -- --exact",
+      "cargo clippy -p linewise-app --lib --test batched_text_semantic_v5 -- -D warnings"
+    ],
+    "strict_exit_code": 0,
+    "all_test_exit_codes": 0
+  },
+  "evidence_limits": [
+    "Timing::Aligned is a controlled provider fixture, not measured CTC or human listening evidence.",
+    "The low/incomplete-word fixture preserves its original words and score, returns Unsupported and verifies that no exact timing is invented.",
+    "No models, APIs, packaging, installed application, GUI or real database were used or changed.",
+    "The existing 696-unit real course was not reprocessed or updated. New behavior needs a later explicit reconstruction or repair.",
+    "A smaller primary window may still lack alignment evidence; it remains coarse rather than automatically retrying a larger context."
+  ]
+}

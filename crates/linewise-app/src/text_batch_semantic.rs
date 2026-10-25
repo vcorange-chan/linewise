@@ -701,24 +701,22 @@ fn boundary_neighborhood(
         .ok_or_else(|| AppError::Invalid("semantic boundary source membership missing".into()))?;
     let right = raw_cues(plan, &rows[boundary + 1].span.raw_span)
         .ok_or_else(|| AppError::Invalid("semantic boundary source membership missing".into()))?;
-    let cue = if rows[boundary].end.is_none() {
-        left.end - 1
-    } else {
-        right.start
-    };
-    let mut first_cue = cue.saturating_sub(2);
+    // Start with the original evidence that actually straddles this cut.
+    // Unrelated earlier cues can contain unsupported text and must not turn a
+    // usable local boundary into an unsupported whole-context alignment.
+    let first_cue = left.end - 1;
+    let last_cue = right.start;
+    if last_cue < first_cue {
+        return Err(AppError::Invalid(
+            "semantic boundary source order changed".into(),
+        ));
+    }
     let rate = u64::from(alignment.sample_rate_hz);
-    let end_frame = raw.cues[cue]
+    let end_frame = raw.cues[last_cue]
         .end_ms
         .saturating_mul(rate)
         .div_ceil(1000)
         .min(alignment.source_frames);
-    while first_cue < cue
-        && end_frame.saturating_sub(raw.cues[first_cue].start_ms.saturating_mul(rate) / 1000)
-            > rate * crate::text_import::SEMANTIC_ALIGNMENT_MAX_SECONDS
-    {
-        first_cue += 1;
-    }
     let start_frame = raw.cues[first_cue].start_ms.saturating_mul(rate) / 1000;
     if start_frame >= end_frame {
         return Err(AppError::Invalid(
@@ -728,7 +726,7 @@ fn boundary_neighborhood(
     if end_frame - start_frame > rate * crate::text_import::SEMANTIC_ALIGNMENT_MAX_SECONDS {
         return Ok(None);
     }
-    let raw_range = plan.fragments[first_cue].start..plan.fragments[cue].end;
+    let raw_range = plan.fragments[first_cue].start..plan.fragments[last_cue].end;
     let mut characters = plan
         .characters
         .iter()
@@ -979,6 +977,71 @@ fn materialize(
 mod endpoint_tests {
     use super::*;
     use linewise_core::{acoustic_boundary::TimeRange, sentence_boundary_v2::*};
+    #[test]
+    fn minimal_cross_cue_boundary_neighborhood_keeps_only_both_adjacent_cues() {
+        let cue = |id, start_ms, end_ms, end_estimated, text: &str| SubtitleCue {
+            id,
+            start_ms,
+            end_ms,
+            end_estimated,
+            text: text.into(),
+            words: vec![],
+        };
+        let raw = Subtitle {
+            lang: "en".into(),
+            cues: vec![
+                cue(0, 0, 10_000, false, "Earlier context mentions version 3.0."),
+                cue(1, 10_000, 14_000, true, "First target clause."),
+                cue(2, 14_000, 18_000, false, "Second target clause."),
+            ],
+        };
+        let plan = source::SourceTextPlan::from_fragments(
+            &raw.cues.iter().map(|c| c.text.clone()).collect::<Vec<_>>(),
+        );
+        let split = plan.source_text.find("Second").unwrap();
+        let left_end = plan.source_text[..split].trim_end().len();
+        let left = source_row(&plan, 0..left_end, 0, None).unwrap();
+        let right = source_row(
+            &plan,
+            split..plan.source_text.len(),
+            left.span.raw_span.end,
+            None,
+        )
+        .unwrap();
+        let mut rows = vec![left, right];
+        for row in &mut rows {
+            project_row(&plan, &raw, row).unwrap();
+        }
+        assert!(rows[0].end.is_none(), "estimated end still needs evidence");
+        let alignment = SemanticAudioAlignment {
+            provider: Arc::new(linewise_providers::transport::UnconfiguredProvider),
+            audio_path: "sealed.wav".into(),
+            audio_hash: "a".repeat(64),
+            sample_rate_hz: 16_000,
+            source_frames: 288_000,
+        };
+        let neighborhood = boundary_neighborhood(&plan, &raw, &rows, 0, &alignment)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (neighborhood.scope.start_frame, neighborhood.scope.end_frame),
+            (160_000, 288_000)
+        );
+        assert_eq!(
+            neighborhood
+                .fragments
+                .iter()
+                .map(|f| f.text.as_str())
+                .collect::<Vec<_>>(),
+            ["First target clause.", "Second target clause."]
+        );
+        assert_eq!(
+            rows[0].start,
+            Some(0),
+            "context clipping does not rewrite existing endpoints"
+        );
+    }
+
     #[test]
     fn clipped_context_endpoints_never_become_complete_semantic_sentence_edges() {
         let plan = source::SourceTextPlan::from_text(
