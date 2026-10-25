@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "source_commit": "0ac00d81be74761c6b8e703d7a319b4b84a6c4d6",
+  "gui_pid": 17828,
+  "material_id": "436a1bb2cfd6afdf5acfbf42dd59c1f5b2f73432885644bbd4f66e0d586151e1",
+  "sentence_index": 30,
+  "original_range": {
+    "start_ms": 185200,
+    "end_ms": 189920
+  },
+  "tested_range": {
+    "start_ms": 184900,
+    "end_ms": 190220
+  },
+  "step_ms": 300,
+  "save_receipts": [
+    {
+      "request_id": "01a170a6-d5ca-74d3-b85f-1dbd1b3b8552",
+      "bounds": {
+        "source_hash": "4fa0efdf4dba6ba3278849e7c05de8f632eb54dce24bb020283f493b3d90ed9b",
+        "source_text_hash": "cc23ec3ee0ac5527d0d1b2aa2d63cfc862f3d1857fd208dad186f77f793d12be",
+        "evidence": {
+          "start_ms": 185200,
+          "end_ms": 189920
+        },
+        "playback": {
+          "start_ms": 184900,
+          "end_ms": 190220
+        }
+      }
+    },
+    {
+      "request_id": "01a170ae-b193-71b7-bca1-1530a50d56c6",
+      "bounds": {
+        "source_hash": "4fa0efdf4dba6ba3278849e7c05de8f632eb54dce24bb020283f493b3d90ed9b",
+        "source_text_hash": "cc23ec3ee0ac5527d0d1b2aa2d63cfc862f3d1857fd208dad186f77f793d12be",
+        "evidence": {
+          "start_ms": 185200,
+          "end_ms": 189920
+        },
+        "playback": {
+          "start_ms": 185200,
+          "end_ms": 189920
+        }
+      }
+    }
+  ],
+  "gui_playback_observations": 11,
+  "reselection_at_adjusted_start": true,
+  "playing_observed": true,
+  "stopped_at_adjusted_end": true,
+  "original_material_range_unchanged": true,
+  "restored_playback": {
+    "start_ms": 185200,
+    "end_ms": 189920
+  },
+  "restored_after_test": true,
+  "sqlite_quick_check": "ok",
+  "preview": "Actual click failed before opening: development entry omitted createAuditionDevice; production createLocalWorkspace supplies it. Tool-only fix8de08a5 awaits new runtime validation.",
+  "limitations": [
+    "Real native speaker output was not independently measured or signed off by human listening.",
+    "The current GUI has not cold-reopened since this save because its independent V4 text job is active.",
+    "Concurrent V4 supplier requests belong to the separate text experiment; no model call is part of boundary save.",
+    "Original course text, ASR and evidence intervals are not overwritten by the user playback overlay."
+  ]
+}
