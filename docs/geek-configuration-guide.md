@@ -1,6 +1,6 @@
 # Linewise 极客版配置教程
 
-> 当前版本：**v1.0.0**。Windows安装/便携包与Android APK统一品牌图标。仓库暂保持私有，下载需仓库权限；旧测试Release不再作为下载入口。
+> 当前已发布版本保留 v1.0.1；本轮 v1.0.2 是独立候选，尚未替换Release。Windows安装/便携包与Android APK统一品牌图标。历史安装示例中的文件名以所选Release附件为准。
 
 语音识别（ASR，把声音转成文字）与文字处理分别配置，可以选择不同服务。
 
@@ -15,9 +15,11 @@
 
 自然TXT原生句级/粗块路线已有真实样本试听证据；逐词时间未核定的能力保持关闭。GPU实证限已测硬件，不能据此保证所有GPU或模型组合。
 
+v1.0.2候选的Android也可导入可选英文CTC `.onnx`：它用于文字与声音对齐，和识别用Whisper `.bin`分开。设置只收集配置，新的V5任务冻结模型与策略，Android原生执行共用Rust对齐和最多三轮锚点备用；无模型或仍失败时保留粗块，不阻挡课程。SM-X520的6.6秒原生组件已实际运行，22词起止与Windows样本一致；这不代表Android所有长课、设备及人工试听已通过。
+
 ## 1. 安装
 
-从 [v1.0.0版本页](https://github.com/vcorange-chan/linewise/releases/tag/v1.0.0) 获取：
+从 [Linewise版本页](https://github.com/vcorange-chan/linewise/releases) 选择对应版本。以下为安装包类型，实际文件名以附件为准：
 
 - Windows安装版：`Linewise-v1.0.0-windows-x64-setup.exe`。
 - Windows便携版：`Linewise-v1.0.0-windows-x64-portable.zip`，必须完整解压。
