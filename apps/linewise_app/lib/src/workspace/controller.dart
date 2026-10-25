@@ -174,6 +174,17 @@ class WorkspaceController extends ChangeNotifier {
   String get localAcousticModelPath =>
       preferences['local_acoustic_model_path'] as String? ?? '';
 
+  /// Native import DTO only. Shared Rust owns alignment policy and execution.
+  Map<String, dynamic> get nativeAudioConfiguration => {
+    'model_path': localWhisperModelPath,
+    'job_root': '${root.path}/speech',
+    if (localAlignmentModelPath.isNotEmpty)
+      'offline_alignment': {
+        'model_path': localAlignmentModelPath,
+        'job_root': '${root.path}/offline-alignment',
+      },
+  };
+
   /// Explicit UI consent only. Shared Rust validates language, assets and GPU.
   bool get windowsGpuWhisperSelected {
     if (!Platform.isWindows || preferences['windows_gpu_offline_v1'] != true) {
@@ -1760,10 +1771,7 @@ class WorkspaceController extends ChangeNotifier {
               'batch_review': _newBatchReviewSelection(),
             },
           if (queued && Platform.isAndroid)
-            'native_config': {
-              'model_path': localWhisperModelPath,
-              'job_root': '${root.path}/speech',
-            }
+            'native_config': nativeAudioConfiguration
           else ...{
             'android_model_path': localWhisperModelPath,
             'whisper_config': {

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "checks": {
+    "format": {
+      "command": "dart format lib/src/workspace/controller.dart test/android_audio_alignment_configuration_test.dart",
+      "exit_code": 0,
+      "scope": "Only two owned main-tree files",
+      "integration_modified": false
+    },
+    "tests": {
+      "command": "flutter test --no-pub test/android_audio_alignment_configuration_test.dart",
+      "exit_code": 0,
+      "scope": "Three owned Dart tests only",
+      "native_build": false,
+      "integration_modified": false
+    },
+    "analyze": {
+      "command": "dart analyze lib/src/workspace/controller.dart test/android_audio_alignment_configuration_test.dart",
+      "exit_code": 0,
+      "scope": "Only two owned files",
+      "integration_modified": false
+    },
+    "diff_check": {
+      "command": "git diff --check -- two owned files",
+      "exit_code": 0
+    }
+  },
+  "all_passed": true,
+  "unique_tests_passed": 3,
+  "source_files": {
+    "lib/src/workspace/controller.dart": "63f1d85801e683ce9887ddca47ad989a668bb205f0143d4e756e56caf88002a8",
+    "test/android_audio_alignment_configuration_test.dart": "6025979884279ff4404a8ef0299fa447021a1318d080edddf01e89e64eb3a2e7"
+  },
+  "evidence_limits": [
+    "Android configuration and NativeWorkspaceApi(platformIsAndroid:true) use controlled transport; these are host Flutter tests, not Android device inference or APK acceptance.",
+    "Existing Windows configuration is compared byte-for-byte through the shared queue transport. No Windows product flow or real model is launched by these tests.",
+    "Dart analyzer initially waited for its own analysis-server child, then terminated normally with No issues found; no process was stopped."
+  ],
+  "native_builds": 0,
+  "models": 0,
+  "real_API_calls": 0,
+  "integration_source_modified": false,
+  "committed": false
+}
