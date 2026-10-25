@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
+import 'package:linewise_app/src/workspace/processing_jobs.dart';
 import 'package:linewise_app/src/workspace/queue_transport.dart';
 import 'package:linewise_app/src/workspace/platform.dart';
 import 'package:linewise_app/src/pages/import_page.dart';
@@ -78,6 +80,47 @@ class _UnusedApi implements WorkspaceApi {
   dynamic noSuchMethod(Invocation invocation) => throw StateError(
     'File selection must not dispatch a workspace operation',
   );
+}
+
+/// Transport-only fake. Real widgets/controller and the production typed queue
+/// builder run; this stub grants no evidence of Rust execution or cancellation.
+class _QueueCommandCapture extends _UnusedApi {
+  final commands = <Map<String, dynamic>>[];
+  final jobs = <Map<String, dynamic>>[];
+  @override
+  Future<dynamic> write(PendingWrite request) =>
+      submitProcessing(request, query);
+  @override
+  Future<dynamic> query(Map<String, dynamic> command) async {
+    commands.add(command);
+    if (command.containsKey('queue_get')) return null;
+    if (command['queue_submit'] case final Map submit) {
+      final id = submit['command']['subtitle']['request']['idempotency_key'];
+      final job = <String, dynamic>{
+        'request_id': id,
+        'operation': 'subtitle',
+        'enqueue_seq': 1,
+        'state': 'queued',
+        'stage': null,
+        'revision': 7,
+        'generation': 0,
+        'cancel_requested': false,
+        'created_at_ms': submit['now_ms'],
+        'failure': null,
+        'allowed_actions': ['cancel'],
+        'result': null,
+      };
+      jobs.add(job);
+      return job;
+    }
+    if (command.containsKey('queue_snapshot')) {
+      return {'jobs': jobs, 'queue_depth': jobs.length};
+    }
+    if (command['queue_cancel'] case final Map request) {
+      return {'request_id': request['request_id']};
+    }
+    return <dynamic>[];
+  }
 }
 
 class _ImportSubmissionWorkspace extends WorkspaceController {
@@ -311,6 +354,109 @@ void main() {
         throwsA(anyOf(isA<StateError>(), isA<FileSystemException>())),
       );
       expect(announced, isFalse);
+    },
+  );
+
+  testWidgets(
+    'confirmation and stop buttons forward one saved UUID through shared typed queue transport',
+    (tester) async {
+      workspace.dispose();
+      const id = '019a0000-0000-7000-8000-000000000901';
+      final capture = _QueueCommandCapture();
+      final controller = WorkspaceController(
+        api: capture,
+        root: root,
+        queueProcessing: true,
+        outbox: RequestOutbox(
+          Directory('${root.path}/outbox'),
+          newId: () => id,
+        ),
+      )..ready = true;
+      workspace = controller;
+      final nav = ShellNav();
+      const body = '1\n00:00:00,000 --> 00:00:01,000\nOriginal fixture 😀.\n';
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: WorkspaceScope(
+                notifier: controller,
+                child: ImportPage(nav: nav),
+              ),
+            ),
+          ),
+        );
+        await _reveal(
+          tester,
+          find.byKey(const ValueKey('document-only-import')),
+        );
+        await tester.tap(find.text('仅导入字幕或文稿'));
+        await tester.pumpAndSettle();
+        picker.selected = _SelectedFile('lesson.srt', utf8.encode(body));
+        await _choose(tester, 'choose-document-only', '仅文稿已选择：lesson.srt');
+        expect(
+          capture.commands.where((c) => c.containsKey('queue_submit')),
+          isEmpty,
+        );
+        final confirm = find.byKey(const ValueKey('submit-document-only'));
+        await _reveal(tester, confirm);
+        await tester.runAsync(() async {
+          await tester.tap(confirm);
+          final deadline = DateTime.now().add(const Duration(seconds: 3));
+          while (controller.busy || controller.lastSubmittedJobId == null) {
+            if (DateTime.now().isAfter(deadline)) {
+              fail('Confirmation command did not settle');
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+        });
+        await tester.pump();
+        final submit =
+            capture.commands
+                    .where((c) => c.containsKey('queue_submit'))
+                    .single['queue_submit']
+                as Map;
+        expect(submit['command'], {
+          'subtitle': {
+            'request': {
+              'idempotency_key': id,
+              'source': utf8.encode(body),
+              'format': 'srt',
+              'language': 'en',
+              'media_duration_ms': null,
+            },
+          },
+        });
+        expect(submit['default_display_name'], 'lesson.srt');
+        expect(controller.lastSubmittedJobId, id);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: ProcessingJobsPanel(workspace: controller)),
+          ),
+        );
+        final stop = find.byKey(const ValueKey('cancel-job-$id'));
+        expect(stop, findsOneWidget);
+        await tester.runAsync(() async {
+          await tester.tap(stop);
+        });
+        await tester.pump();
+        expect(
+          capture.commands.where((c) => c.containsKey('queue_cancel')).single,
+          {
+            'queue_cancel': {'request_id': id, 'expected_revision': 7},
+          },
+        );
+        expect(
+          capture.commands.where((c) => c.containsKey('queue_submit')),
+          hasLength(1),
+        );
+        // The fake does not transition the job: only button command mapping is proved.
+        expect(capture.jobs.single['state'], 'queued');
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        nav.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
     },
   );
 

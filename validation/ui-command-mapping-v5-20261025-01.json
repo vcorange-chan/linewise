@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "One pure widget command-mapping check, not V5 business execution",
+  "case": "confirmation and stop buttons forward one saved UUID through shared typed queue transport",
+  "test_file": "apps/linewise_app/test/private_file_picker_test.dart",
+  "status": "1_selected_case_passed_analysis_zero",
+  "checks": [
+    {
+      "command": "flutter test --no-pub test/private_file_picker_test.dart --plain-name confirmation and stop buttons forward one saved UUID through shared typed queue transport",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "flutter analyze --no-pub test/private_file_picker_test.dart",
+      "issues": 0
+    }
+  ],
+  "evidence": [
+    "Real ImportPage document-confirmation button invokes the actual WorkspaceController importSubtitle path; unchanged production submitProcessing/processingCommand builds typed queue_submit with exact selected UTF8 bytes, srt/en and the single saved UUID.",
+    "Real ProcessingJobsPanel stop button forwards queue_cancel with the SAME saved request_id and expected_revision 7.",
+    "The fake transport deliberately leaves the job queued: only command mapping is proved, not Rust admission, cancellation, FIFO, ASR, translation or V5 completion."
+  ],
+  "production_source_read": [
+    "lib/src/pages/import_page.dart::_startCourse",
+    "lib/src/workspace/controller.dart::importSubtitle/_processingAction",
+    "lib/src/workspace/platform.dart::_write queue branch/readCommand",
+    "lib/src/workspace/queue_transport.dart::submitProcessing/processingCommand",
+    "lib/src/workspace/processing_jobs.dart stop onPressed"
+  ],
+  "retained_first_analysis_findings": "Three curly_braces_in_flow_control_structures info findings in newly added test fixture/timeout. Corrected by braces only; same file analysis then zero. No test failure or production behavior fix.",
+  "not_run": [
+    "native_queue_widget_contract_test.dart (requires a fixed real DLL)",
+    "native_import_test.dart (legacy api.write import, not new queue submission)",
+    "22 already-passed sentence-boundary UI cases",
+    "whole Flutter suite",
+    "native SDK/app build or install"
+  ],
+  "activity": {
+    "computer_use": false,
+    "old_DLL_loaded": false,
+    "production_UI_source_changes": false,
+    "cargo": false,
+    "real_services": false,
+    "models": false
+  },
+  "limits": "The case uses document/subtitle confirmation, not the media-only audio confirmation selector. New real V5 course behavior is accepted independently through the current headless path."
+}
