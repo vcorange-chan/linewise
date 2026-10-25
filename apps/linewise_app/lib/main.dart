@@ -5,8 +5,20 @@ import 'package:flutter/material.dart';
 
 import 'src/app.dart';
 import 'src/rust/frb_generated.dart';
+import 'src/shell/nav_model.dart';
+import 'src/workspace/local_agent_control.dart';
 
-Future<void> main() => launch();
+Future<void> main(List<String> arguments) async {
+  final options = LocalAgentOptions.parse(arguments);
+  if (options == null) return launch();
+  final nav = ShellNav();
+  await launch(
+    app: LinewiseApp(
+      nav: nav,
+      workspaceFactory: () => createAgentWorkspace(options, nav),
+    ),
+  );
+}
 
 /// 真实启动路径；加载器可注入，验证动态库失败仍进入界面。
 Future<void> launch({Future<void> Function()? loadRust, Widget? app}) async {
