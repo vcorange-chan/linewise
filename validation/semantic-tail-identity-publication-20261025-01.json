@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Pure optional tail-rule identity and exact Storage parent authorization; no provider/schema/ASR/runtime policy upgrade.",
+  "contract": {
+    "enum": "linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldLastGroupV1",
+    "serde_value": "hold_last_group_v1",
+    "envelope_field": "semantic_tail_recipe",
+    "helper": "semantic_tail_processing_identity(base: &str, policy: Option<SemanticTailRecipe>) -> Result<String, &'static str>",
+    "none": "Exact original string bytes, without serialization or rehash.",
+    "some": "semantic-audio-tail-v1 plus SHA256 of the versioned tuple (semantic-tail-processing-v1, prior identity, typed policy)."
+  },
+  "authorization": [
+    "Desktop audio_source/AudioSource and audio_pcm/AudioPcm retain original optional-CTC V5 derivation, then apply the tail wrapper.",
+    "native_audio_source/AudioSource retains its direct or authorized recorded base, then applies the tail wrapper. No native_audio_pcm command exists or is accepted.",
+    "Explicit Some policy disables both bare service and bare recorded shortcuts. Only the exact frozen payload/hash/version/tag/request UUID/V5 preparation/config and policy-derived identity can pass.",
+    "Unknown policy, non-V5 with policy, missing policy with a wrapped plan, changed CTC config and mismatched operation/tag are rejected.",
+    "Recorded-base publication still independently calls authorizes_recorded_batches; it is not conflated with the disabled bare shortcut.",
+    "All owner/global-worker-term/generation/cancel/deletion and publication cursor/snapshot/media fences remain."
+  ],
+  "internal_actor_callers": [
+    "text_failure_resolution::bind_batch derives frozen_parent_scope_identity internally before existing owner fences and recorded authorization.",
+    "prepared_course::publish uses the same internally derived identity before its existing Prepare/course cursor checks.",
+    "External append and publish_analyses continue supplying actual plan.processing_identity; no bare publication fallback was added."
+  ],
+  "checks": [
+    {
+      "command": "cargo test -p linewise-core --lib semantic_audio_identity",
+      "passed": 4,
+      "new": 2,
+      "legacy_goldens": 2
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches semantic_tail_",
+      "passed": 6,
+      "note": "Initial five new cases passed; after the internal-control migration they were strengthened with bind_batch calls, and the sixth final prepared-actor regression was added. Final six passed."
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches v5_",
+      "passed": 3
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite --test course_batch_pipeline whole_recorded_asr_uses_actual_semantic_prefix_and_flushes_tail_at_eof",
+      "passed": 1,
+      "note": "Public workflow test used the coherent pending App/Bootstrap tail implementation owned by pipeline; that dependency batch is committed separately."
+    },
+    {
+      "command": "cargo clippy -p linewise-core --lib -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-storage --lib --test course_batches -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "owned-files rustfmt and git diff --check",
+      "exit_code": 0
+    },
+    {
+      "command": "Byte comparison of nine CompleteWordsV1 recipe source dependencies against 889d540 Git blobs",
+      "matched": 9
+    }
+  ],
+  "unique_tests_passed": 14,
+  "retained_initial_failure": "Pipeline first whole-recorded public test failed parent_scope_changed before primary text dispatch: bind_batch was an internal bare-service actor caller. A caller audit found the same pattern in prepared_course. Both now internally recompute the exact frozen identity; publication bare identity rejection remains tested.",
+  "limited_feature_warnings": "The public test with media/sqlite only emitted two existing native report encode dead_code warnings because native-ctc was absent. No recipe source was changed; pipeline owns the following full factory-native-ctc/http/sqlite strict profile.",
+  "compatibility": "Old V5 with/without CTC identity goldens and None behavior remain. Native None base remains unwrapped. All nine recipe source files remain byte-identical to 889. No speech.rs/native_alignment.rs/Provider modifications.",
+  "environment": {
+    "CARGO_HOME": "D:/Rustlang/cargo",
+    "RUSTUP_HOME": "D:/Rustlang/rustup",
+    "CARGO_TARGET_DIR": "D:/Projects/Linewise-integration-20261020/target",
+    "CARGO_BUILD_JOBS": 1,
+    "CARGO_NET_OFFLINE": true
+  },
+  "limits": [
+    "Envelope freezing and App/Bootstrap tail consumption/default admission belong to pipeline, not this foundational commit.",
+    "The new policy deliberately changes the plan/request identity; old eight primary cached responses are not claimed as hits for new-policy requests.",
+    "No real course recovery or new whole-course acceptance is claimed."
+  ],
+  "activity": {
+    "API_calls": 0,
+    "model_calls": 0,
+    "new_real_jobs": 0,
+    "real_database_writes": 0,
+    "GUI": false,
+    "release_build": false
+  },
+  "files": [
+    "crates/linewise-core/src/semantic_audio_identity.rs",
+    "crates/linewise-storage/src/course_batches.rs",
+    "crates/linewise-storage/src/prepared_course.rs",
+    "crates/linewise-storage/src/text_failure_resolution.rs",
+    "crates/linewise-storage/tests/course_batches.rs"
+  ]
+}

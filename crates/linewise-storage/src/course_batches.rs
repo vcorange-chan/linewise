@@ -477,24 +477,43 @@ pub(super) fn append(
     })
 }
 
+/// An explicit unknown/malformed policy must never fall through historical
+/// bare-identity shortcuts. Opaque historical payloads without it stay legacy.
+fn semantic_tail_policy(
+    command: &linewise_core::processing_queue::NewProcessingJob,
+) -> Result<Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>, StorageError> {
+    let Ok(payload) = serde_json::from_slice::<serde_json::Value>(&command.payload) else {
+        return Ok(None);
+    };
+    let Some(policy) = payload.get("semantic_tail_recipe").filter(|v| !v.is_null()) else {
+        return Ok(None);
+    };
+    serde_json::from_value(policy.clone())
+        .map(Some)
+        .map_err(|_| conflict("course_batch.invalid_semantic_tail_policy"))
+}
+
 /// Recompute only the admitted V5 audio variant. A prefix is never authority;
 /// paths are non-secret frozen values and this helper performs no native IO.
 fn semantic_parent_identity(
     command: &linewise_core::processing_queue::NewProcessingJob,
     base: &str,
+    tail: Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>,
 ) -> Result<Option<String>, StorageError> {
     use linewise_core::{
         processing_queue::ProcessingOperation,
         semantic_audio_identity::{
             semantic_audio_processing_identity, semantic_ctc_provider_identity,
+            semantic_tail_processing_identity,
         },
         text_batch::BatchTextRecipe,
     };
-    let tag = match command.operation {
-        ProcessingOperation::AudioSource => "audio_source",
-        ProcessingOperation::AudioPcm => "audio_pcm",
-        _ => return Ok(None),
-    };
+    if !matches!(
+        command.operation,
+        ProcessingOperation::AudioSource | ProcessingOperation::AudioPcm
+    ) {
+        return Ok(None);
+    }
     if content_hash(&command.payload) != command.payload_hash {
         return Ok(None);
     }
@@ -511,6 +530,7 @@ fn semantic_parent_identity(
                     | "file_speech"
                     | "course_batch_policy"
                     | "recorded_text_batch_recipe"
+                    | "semantic_tail_recipe"
             )
         })
     {
@@ -519,7 +539,14 @@ fn semantic_parent_identity(
     let Some(variants) = payload["command"].as_object().filter(|v| v.len() == 1) else {
         return Ok(None);
     };
-    let Some(body) = variants.get(tag).and_then(|v| v.as_object()) else {
+    let (tag, value) = variants.iter().next().expect("one checked variant");
+    let native = match (command.operation, tag.as_str()) {
+        (ProcessingOperation::AudioSource, "audio_source")
+        | (ProcessingOperation::AudioPcm, "audio_pcm") => false,
+        (ProcessingOperation::AudioSource, "native_audio_source") => true,
+        _ => return Ok(None),
+    };
+    let Some(body) = value.as_object() else {
         return Ok(None);
     };
     if body.len() != 2 || !body.contains_key("request") || !body.contains_key("config") {
@@ -540,6 +567,23 @@ fn semantic_parent_identity(
     let Some(config) = body["config"].as_object() else {
         return Ok(None);
     };
+    if native {
+        if config.len() != 2
+            || ["model_path", "job_root"].iter().any(|key| {
+                config
+                    .get(*key)
+                    .and_then(|v| v.as_str())
+                    .is_none_or(str::is_empty)
+            })
+        {
+            return Ok(None);
+        }
+        // NativeAudioSource historically uses the direct/recorded base, not
+        // desktop's optional CTC-derived semantic-audio-v5 identity.
+        return semantic_tail_processing_identity(base, tail)
+            .map(Some)
+            .map_err(corrupt);
+    }
     let provider = match config.get("offline_alignment").filter(|v| !v.is_null()) {
         None => None,
         Some(value) => {
@@ -565,9 +609,23 @@ fn semantic_parent_identity(
             Some(identity)
         }
     };
-    semantic_audio_processing_identity(base, provider.as_deref())
+    let legacy = semantic_audio_processing_identity(base, provider.as_deref()).map_err(corrupt)?;
+    semantic_tail_processing_identity(&legacy, tail)
         .map(Some)
         .map_err(corrupt)
+}
+
+/// Internal actor controls have no caller-supplied plan identity. Derive their
+/// scope from the immutable command; publication must still supply its real plan.
+pub(super) fn frozen_parent_scope_identity(
+    command: &linewise_core::processing_queue::NewProcessingJob,
+) -> Result<String, StorageError> {
+    let tail = semantic_tail_policy(command)?;
+    if tail.is_none() {
+        return Ok(command.service_identity.clone());
+    }
+    semantic_parent_identity(command, &command.service_identity, tail)?
+        .ok_or_else(|| conflict("course_batch.invalid_semantic_tail_parent"))
 }
 
 pub(super) fn assert_parent_scope(
@@ -597,25 +655,27 @@ pub(super) fn assert_parent_scope(
         serde_json::from_slice(&command).map_err(corrupt)?;
     let state: TaskLifecycle =
         serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
-    let same_identity = command.service_identity == processing_identity;
-    let explicitly_recorded = processing_identity
-        == format!(
-            "{}:{}",
-            linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
-            command.service_identity
-        )
+    let tail = semantic_tail_policy(&command)?;
+    let same_identity = tail.is_none() && command.service_identity == processing_identity;
+    let explicitly_recorded = tail.is_none()
+        && processing_identity
+            == format!(
+                "{}:{}",
+                linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
+                command.service_identity
+            )
         && super::text_failure_resolution::authorizes_recorded_batches(connection, &command)?;
     let semantic = if same_identity || explicitly_recorded {
         false
     } else {
-        let direct = semantic_parent_identity(&command, &command.service_identity)?;
+        let direct = semantic_parent_identity(&command, &command.service_identity, tail)?;
         let recorded_base = format!(
             "{}:{}",
             linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
             command.service_identity
         );
         direct.as_deref() == Some(processing_identity)
-            || (semantic_parent_identity(&command, &recorded_base)?.as_deref()
+            || (semantic_parent_identity(&command, &recorded_base, tail)?.as_deref()
                 == Some(processing_identity)
                 && super::text_failure_resolution::authorizes_recorded_batches(
                     connection, &command,

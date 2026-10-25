@@ -2075,3 +2075,304 @@ fn v5_publication_keeps_owner_generation_cancel_and_operation_fences() {
         assert!(s.materials.list().unwrap().is_empty());
     }
 }
+
+// New tail policy is a frozen envelope version, not a rewrite of recipe V5.
+fn tail_publication(
+    stores: &StoreBundle,
+    n: u64,
+    tag: &str,
+    policy: Option<serde_json::Value>,
+    recipe: &str,
+    recorded: bool,
+) -> (CourseBatchAppendMutation, String) {
+    use linewise_core::semantic_audio_identity::{
+        semantic_audio_processing_identity, semantic_ctc_provider_identity,
+        semantic_tail_processing_identity, SemanticTailRecipe,
+    };
+    let native = tag.starts_with("native_");
+    let operation = if tag.ends_with("audio_pcm") {
+        ProcessingOperation::AudioPcm
+    } else {
+        ProcessingOperation::AudioSource
+    };
+    let spec = serde_json::json!({
+        "target_language":"zh", "translation_recipe":"neighbor_context_v1",
+        "batch_review":{"mode":"disabled"}, "text_batch_recipe":recipe,
+    });
+    let config = if native {
+        serde_json::json!({"model_path":"native-whisper.bin","job_root":"native-jobs"})
+    } else {
+        serde_json::json!({
+            "runtime":"whisper_cpp_cuda_v1","executable":"worker.exe",
+            "ffmpeg":"ffmpeg.exe","model_dir":"models","model":"whisper.bin","job_root":"jobs",
+            "offline_alignment":{"model_path":"models/english.onnx","job_root":"private/alignment"},
+        })
+    };
+    let mut payload = serde_json::json!({"version":1,"command":{tag:{
+        "request":{"idempotency_key":uuid(n),"source_path":"source.mp4","language":"en","preparation":spec},
+        "config":config,
+    }}});
+    if let Some(policy) = policy {
+        payload["semantic_tail_recipe"] = policy;
+    }
+    if recorded {
+        payload["recorded_text_batch_recipe"] =
+            linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE.into();
+    }
+    let mut m =
+        seed_with_audio_operation(stores, n, serde_json::to_vec(&payload).unwrap(), operation);
+    m.plan.preparation = Some(serde_json::from_value(spec).unwrap());
+    let base = if recorded {
+        format!(
+            "{}:{}",
+            linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
+            m.plan.processing_identity
+        )
+    } else {
+        m.plan.processing_identity.clone()
+    };
+    let legacy = if native {
+        base
+    } else {
+        let provider =
+            semantic_ctc_provider_identity("models/english.onnx", "private/alignment").unwrap();
+        semantic_audio_processing_identity(&base, Some(&provider)).unwrap()
+    };
+    m.plan.processing_identity =
+        semantic_tail_processing_identity(&legacy, Some(SemanticTailRecipe::HoldLastGroupV1))
+            .unwrap();
+    m.next_material = material(&m.plan, 1);
+    m.next_material.raw.cues[0].text = "Retained".into();
+    m.next_material.raw.cues[0].end_ms = 400;
+    let mut last = m.next_material.raw.cues[0].clone();
+    last.id = 1;
+    last.start_ms = 400;
+    last.end_ms = 900;
+    last.text = "sentence 0.".into();
+    m.next_material.raw.cues.push(last);
+    m.new_analyses = analyses(&m.next_material, 0);
+    bind_prepared_suffix(&mut m);
+    m.initial_media.as_mut().unwrap().material_id = m.next_material.material_id.clone();
+    let media = m.initial_media.clone().unwrap();
+    m.prepared_media = Some(CourseBatchPreparedMedia {
+        expected_prefix: None,
+        expected_media: media.clone(),
+        next_media: media,
+    });
+    (m, legacy)
+}
+#[test]
+fn semantic_tail_authorizes_three_real_audio_tags_and_recorded_variants() {
+    use linewise_core::semantic_audio_identity::SemanticTailRecipe;
+    for (index, tag) in ["audio_source", "audio_pcm", "native_audio_source"]
+        .iter()
+        .enumerate()
+    {
+        for recorded in [false, true] {
+            let s = SqliteStores::memory().unwrap();
+            let (m, _) = tail_publication(
+                &s,
+                11000 + index as u64 * 2 + u64::from(recorded),
+                tag,
+                Some(serde_json::json!(SemanticTailRecipe::HoldLastGroupV1)),
+                "semantic_text_first_v5",
+                recorded,
+            );
+            assert_ne!(
+                m.next_material.raw.cues.len(),
+                m.next_material.linear.cues.len()
+            );
+            if recorded {
+                s.queue
+                    .bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0)
+                    .unwrap();
+            }
+            assert!(
+                !s.materials.append_course_batch(&m).unwrap().replayed,
+                "{tag}, recorded={recorded}"
+            );
+        }
+    }
+}
+#[test]
+fn semantic_tail_rejects_bare_old_identities_unknown_missing_policy_and_old_recipe() {
+    use linewise_core::semantic_audio_identity::SemanticTailRecipe;
+    for mode in 0..7 {
+        let s = SqliteStores::memory().unwrap();
+        let policy = match mode {
+            2 => Some(serde_json::json!("future_rule_v9")),
+            5 => None,
+            _ => Some(serde_json::json!(SemanticTailRecipe::HoldLastGroupV1)),
+        };
+        let (mut m, legacy) = tail_publication(
+            &s,
+            11100 + mode,
+            if mode == 6 {
+                "native_audio_pcm"
+            } else {
+                "audio_source"
+            },
+            policy,
+            if mode == 3 {
+                "cue_groups_and_text_v4"
+            } else {
+                "semantic_text_first_v5"
+            },
+            true,
+        );
+        match mode {
+            0 => rebind_v5_plan(&mut m, legacy),
+            1 | 2 => rebind_v5_plan(
+                &mut m,
+                format!(
+                    "{}:batch-fixture-provider",
+                    linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
+                ),
+            ),
+            4 => rebind_v5_plan(&mut m, "batch-fixture-provider".into()),
+            _ => {}
+        }
+        assert!(s.materials.append_course_batch(&m).is_err(), "mode {mode}");
+        assert!(s.materials.list().unwrap().is_empty());
+    }
+}
+#[test]
+fn semantic_tail_rejects_changed_desktop_ctc_configuration() {
+    use linewise_core::semantic_audio_identity::{
+        semantic_audio_processing_identity, semantic_ctc_provider_identity,
+        semantic_tail_processing_identity, SemanticTailRecipe,
+    };
+    let s = SqliteStores::memory().unwrap();
+    let (mut m, _) = tail_publication(
+        &s,
+        11200,
+        "audio_source",
+        Some(serde_json::json!(SemanticTailRecipe::HoldLastGroupV1)),
+        "semantic_text_first_v5",
+        false,
+    );
+    let changed =
+        semantic_ctc_provider_identity("changed-model.onnx", "private/alignment").unwrap();
+    let legacy =
+        semantic_audio_processing_identity("batch-fixture-provider", Some(&changed)).unwrap();
+    rebind_v5_plan(
+        &mut m,
+        semantic_tail_processing_identity(&legacy, Some(SemanticTailRecipe::HoldLastGroupV1))
+            .unwrap(),
+    );
+    assert!(s.materials.append_course_batch(&m).is_err());
+    assert!(s.materials.list().unwrap().is_empty());
+}
+#[test]
+fn semantic_tail_retains_owner_generation_cancel_and_deleted_parent_fences() {
+    use linewise_core::semantic_audio_identity::SemanticTailRecipe;
+    for mode in 0..4 {
+        let s = SqliteStores::memory().unwrap();
+        let (mut m, _) = tail_publication(
+            &s,
+            11300 + mode,
+            "native_audio_source",
+            Some(serde_json::json!(SemanticTailRecipe::HoldLastGroupV1)),
+            "semantic_text_first_v5",
+            true,
+        );
+        match mode {
+            0 => m.generation += 1,
+            1 => m.worker.term += 1,
+            2 | 3 => {
+                let job = s.queue.get(&m.parent_request_id).unwrap().unwrap();
+                let stopping = s.queue.cancel(&m.parent_request_id, job.revision).unwrap();
+                if mode == 3 {
+                    let stopped = s
+                        .queue
+                        .settle_cancel(
+                            &m.worker,
+                            &m.parent_request_id,
+                            m.generation,
+                            stopping.revision,
+                        )
+                        .unwrap();
+                    s.queue
+                        .purge(&m.parent_request_id, stopped.revision)
+                        .unwrap();
+                }
+            }
+            _ => unreachable!(),
+        }
+        assert!(
+            s.queue
+                .bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0)
+                .is_err(),
+            "bind mode {mode}"
+        );
+        assert!(s.materials.append_course_batch(&m).is_err(), "mode {mode}");
+        assert!(s.materials.list().unwrap().is_empty());
+    }
+}
+#[test]
+fn semantic_tail_none_keeps_native_bare_and_authorized_recorded_base() {
+    for recorded in [false, true] {
+        let s = SqliteStores::memory().unwrap();
+        let (mut m, legacy) = tail_publication(
+            &s,
+            11400 + u64::from(recorded),
+            "native_audio_source",
+            None,
+            "semantic_text_first_v5",
+            recorded,
+        );
+        rebind_v5_plan(&mut m, legacy);
+        assert!(!s.materials.append_course_batch(&m).unwrap().replayed);
+    }
+}
+
+#[test]
+fn semantic_tail_internal_prepared_actor_uses_frozen_identity() {
+    use linewise_core::{
+        execution::PreparedCourseMutation, semantic_audio_identity::SemanticTailRecipe,
+    };
+    let s = SqliteStores::memory().unwrap();
+    let (mut m, _) = tail_publication(
+        &s,
+        11500,
+        "audio_source",
+        Some(serde_json::json!(SemanticTailRecipe::HoldLastGroupV1)),
+        "semantic_text_first_v5",
+        false,
+    );
+    m.plan.duration_ms = 600_000;
+    let identity = m.plan.processing_identity.clone();
+    rebind_v5_plan(&mut m, identity);
+    let set_duration = |media: &mut MediaAssets| {
+        media.contract.source_pcm_samples = 9_600_000;
+        media.contract.rendered_pcm_samples = 9_600_000;
+    };
+    set_duration(m.initial_media.as_mut().unwrap());
+    set_duration(&mut m.prepared_media.as_mut().unwrap().expected_media);
+    set_duration(&mut m.prepared_media.as_mut().unwrap().next_media);
+    s.materials.append_course_batch(&m).unwrap();
+    let expected = s
+        .materials
+        .review_snapshot(&m.next_material.material_id)
+        .unwrap()
+        .unwrap();
+    let media = s
+        .materials
+        .media_assets(&m.next_material.material_id)
+        .unwrap();
+    let mutation = PreparedCourseMutation {
+        parent_request_id: m.parent_request_id.clone(),
+        worker: m.worker.clone(),
+        generation: m.generation,
+        analyses: expected
+            .analyses
+            .iter()
+            .cloned()
+            .map(Option::unwrap)
+            .collect(),
+        expected,
+        expected_media: media.clone(),
+        next_media: media,
+    };
+    s.materials.publish_prepared_course(&mutation).unwrap();
+}

@@ -1,7 +1,7 @@
 //! Pure V5 identities shared by admission and publication authorization.
 //! Serialization below is frozen to the original Bootstrap V5 algorithm.
 use crate::cachekey::content_hash;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Equivalent to NativeCtcConfig after V5 removes decode/acoustic and selects
 /// CompleteWordsV1. Field order is part of the historical hash, not a map.
@@ -39,6 +39,27 @@ pub fn semantic_audio_processing_identity(
     let bytes = serde_json::to_vec(&(base, provider_identity))
         .map_err(|_| "invalid semantic audio identity")?;
     Ok(format!("semantic-audio-v5:{}", content_hash(&bytes)))
+}
+
+/// Frozen per-command semantic tail rule. Missing on historical envelopes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SemanticTailRecipe {
+    HoldLastGroupV1,
+}
+
+/// Wrap the already-established desktop/native identity, never reinterpret it.
+/// None must preserve every historical string byte, including native base IDs.
+pub fn semantic_tail_processing_identity(
+    base: &str,
+    policy: Option<SemanticTailRecipe>,
+) -> Result<String, &'static str> {
+    let Some(policy) = policy else {
+        return Ok(base.to_owned());
+    };
+    let bytes = serde_json::to_vec(&("semantic-tail-processing-v1", base, policy))
+        .map_err(|_| "invalid semantic tail identity")?;
+    Ok(format!("semantic-audio-tail-v1:{}", content_hash(&bytes)))
 }
 
 #[cfg(test)]
@@ -101,5 +122,39 @@ mod tests {
         );
         assert!(semantic_ctc_provider_identity("", "jobs").is_err());
         assert!(semantic_ctc_provider_identity("model", "").is_err());
+    }
+    #[test]
+    fn semantic_tail_none_preserves_desktop_and_native_identity_bytes() {
+        for base in [
+            "semantic-audio-v5:e244ec02fa97c5eb9c1f68ea0aac81e0214f134a458304e139adedf5faf67000",
+            "native-service-v1:fixture",
+            "recorded-asr-ten-minute-v1:native-service-v1:fixture",
+            "recorded-processing",
+        ] {
+            assert_eq!(
+                semantic_tail_processing_identity(base, None)
+                    .unwrap()
+                    .as_bytes(),
+                base.as_bytes()
+            );
+        }
+    }
+    #[test]
+    fn semantic_tail_some_is_frozen_versioned_and_strict() {
+        let policy = SemanticTailRecipe::HoldLastGroupV1;
+        assert_eq!(
+            serde_json::to_string(&policy).unwrap(),
+            "\"hold_last_group_v1\""
+        );
+        assert!(serde_json::from_str::<SemanticTailRecipe>("\"future_rule\"").is_err());
+        let desktop =
+            "semantic-audio-v5:e244ec02fa97c5eb9c1f68ea0aac81e0214f134a458304e139adedf5faf67000";
+        let wrapped = semantic_tail_processing_identity(desktop, Some(policy)).unwrap();
+        assert_eq!(wrapped, "semantic-audio-tail-v1:2466e15547a6df4aa8c20b3aee55f51d9c4666062aa79a044bf54218ba7cc972");
+        assert_ne!(wrapped, desktop);
+        assert_ne!(
+            wrapped,
+            semantic_tail_processing_identity("native-service-v1:fixture", Some(policy)).unwrap()
+        );
     }
 }

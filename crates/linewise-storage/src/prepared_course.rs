@@ -183,12 +183,13 @@ pub(super) fn publish(
     if command.request_id != m.parent_request_id {
         return Err(conflict("prepared_course.parent_course_mismatch"));
     }
+    let actor_identity = super::course_batches::frozen_parent_scope_identity(&command)?;
     super::course_batches::assert_parent_scope(
         &tx,
         &m.parent_request_id,
         &m.worker,
         m.generation,
-        &command.service_identity,
+        &actor_identity,
     )?;
     if command.operation == ProcessingOperation::Prepare {
         authorizes_prepare(&command, id)?;

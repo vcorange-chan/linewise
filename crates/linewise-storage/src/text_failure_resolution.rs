@@ -415,13 +415,8 @@ pub(super) fn bind_batch(
         .map_err(io)?;
     let job = super::processing_queue::read(&tx, key)?
         .ok_or_else(|| conflict("text_failure.job_missing"))?;
-    super::course_batches::assert_parent_scope(
-        &tx,
-        key,
-        worker,
-        generation,
-        &job.command.service_identity,
-    )?;
+    let actor_identity = super::course_batches::frozen_parent_scope_identity(&job.command)?;
+    super::course_batches::assert_parent_scope(&tx, key, worker, generation, &actor_identity)?;
     if !authorizes_recorded_batches(&tx, &job.command)? {
         return Err(conflict("text_failure.batch_recipe_not_authorized"));
     }
