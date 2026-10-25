@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-26",
+  "source_commit": "8d76d927be8fe10f519a2aea75ff76b0c9ffa150",
+  "version": "1.0.2+4",
+  "github_release": "v1.0.2-rc.2",
+  "release_state": "draft; Android pending",
+  "windows_build_exit": 0,
+  "native_zip_components_verified": 15,
+  "zip_entries": 87,
+  "default_native_loader_test": "passed; temporary SQLite; no user workspace",
+  "installed_components": [
+    {
+      "path": "linewise_app.exe",
+      "sha256": "76be13eb12a0ec6bc9dd0f4a1ffda526c688ffdbf9b4bf9f725c8e6493e9a7c9"
+    },
+    {
+      "path": "linewise_ffi.dll",
+      "sha256": "fe85303a61315ef1131f42e95415a8fe608323ef7110670e54795bd728ae556c"
+    },
+    {
+      "path": "data/app.so",
+      "sha256": "66ac19841ecbcc3cd4601480cd9b8383e75608eab85603ebd09455db92f18cd7"
+    },
+    {
+      "path": "linewise-whisper-worker.exe",
+      "sha256": "e820a19da842e272b59d3e2d9869c7933d40421510fcbb7f7ef33b5e6eee7fb7"
+    },
+    {
+      "path": "onnxruntime.dll",
+      "sha256": "013017fa3ce78faf9d7144b35fe5369668eacd39420f228dcdb1aae6195f47d0"
+    }
+  ],
+  "old_linewise_uninstalled": true,
+  "installer_exit": 0,
+  "install_path": "D:/Apps/Linewise",
+  "backed_up_user_files_unchanged_before_launch": 10,
+  "startup_ready_visible": true,
+  "course_page_visible": true,
+  "existing_courses_visible": [
+    "0910MATH2302.mp4:375",
+    "AstroTutorial.mp4:685"
+  ],
+  "normal_close_remaining_processes": 0,
+  "cold_reopen_ready": true,
+  "user_app_left_open": true,
+  "other_OMP_Desktop_untouched": true,
+  "private_backup_directory": "D:/Projects/Linewise-artifacts/working/linewise-v1.0.2-rc.2-20261026-01/user-backup-before-install",
+  "no_new_asr_or_model_calls": true,
+  "android": "building from same source",
+  "limits": [
+    "New20minute whole-course performance and human listening not completed",
+    "No claim every provider live tested"
+  ]
+}

@@ -1,5 +1,8 @@
 # OMP 开发交接记录
 
+
+- **2026-10-26 流式候选Windows已构建、卸旧装新并验证，Android构建中。** 固定8d76d927（58485ec功能基线）、1.0.2+4；ZIP87文件/15原生组件/正式DLL与AOT一致，默认加载器真实临时库启动通过。用户授权后备份10份数据库/设置/安全存储文件，旧Linewise卸载及新安装均exit0，安装前后这些文件全同；正式可见就绪、两门既有课程、正常关闭进程0及冷重开通过，留窗可用。OMP Desktop不属于本App，未动。两份Windows附件已上传私有GitHub rc.2草稿且服务器摘要一致，Android待完成后统一发布。用户随后要求清旧Release/分支、保留v1.0.0；当前v1.0.0仅标签，尚未删除旧发布。见validation/streaming-client-windows-update-20261026-01.json。
+
 - **2026-10-26 新20分钟主文本流式、逐句私有保存与整批核对接线已过196项定向检查；尚未新包/整批真机。** 主处理SSE共用适配Kimi/Claude/DeepSeek/GLM/Mistral/Solar/方舟/OpenAI兼容地址，正常一窗口一次联合划句清洗及可选翻译；完整句对象/原始流片段先归当前任务私有日志，收齐后沿用全文校验、一次可选批次核对、声音对齐与同课保存，未回到逐句请求。App实际recorded派发绑定观察器及异步前批次，真实本地HTTP→App→SQLite联通通过；新流式以配置120秒作首包/空闲等待、至少15分钟总界限；取消中保全证据、实际退出后收尾。SQLite26只增表，正式purge清理流记录，旧None/30分钟不升级。两端共享组件显示模型、真实思考/正文事件、耗时与句数，阶段完成不留过期错误。真实Kimi短文稿43.436秒/10句/2.707秒首思考/40.630秒首正文、Claude合成1.316秒/1句，均全文覆盖通过；不是20分钟整课性能证据。严格Clippy及Dart静态通过。首轮夹具旧版本/30分钟假定、直接SQL删任务、误期Parsed等测试失败已修，不改生产守门。尚未构建新Windows/Android包，当前安装版未热更；见validation/twenty-minute-text-stream-20261026-01.json及docs/streaming-text-batches.md。
 
 - **2026-10-26 Kimi实际首30分钟文稿单次测时完成：HTTP200但思考耗尽输出预算，正文为空。** 用户批准后复用当前555ASR片段/31698字符及V5提示词，kimi-k2.6非流式，未添加max_tokens/thinking参数；诊断单次最长900秒、禁止重试，实际335.906秒/首网络字节334.733秒，finish_reason=length，completion32768中reasoning32767，content为空，未得到可制课JSON。端到端97.551token/s包含等待/思考，不是纯正文速度；证明只延长App120秒不足，不能归因于客户端JSON解析。诊断parent哈希重建、key与App vault未比对，不宣称wire完全一致或所有Kimi均如此。不改App设置、不新识别；原响应只留D私有验证目录，仓库仅脱敏收条validation/kimi-app-batch-latency-20261026-01.json。
@@ -795,3 +798,4 @@ bootstrap 同步 NativeStageDriver 已落：独占目录预留、原 job/worker/
 ## 2026-10-24 下一版YouTube范围登记
 
 用户确认YouTube链接制课下一版推进：原文原声、划句/翻译/学习、官方嵌入播放；逐句暂停和循环单独实测。本轮只登记ADR-CODEX-16和下一版清单，未加依赖、未调用字幕供应商、未实现YouTube入口。Supadata仍为候选。已确认逐词能力后移与未排期OTA/P1/商业规划分列，防止历史“下一版”标签导致重复开发。当前豆包、分批制课、风险审查、进度条与Windows Space是本轮授权开发，不因此暂停。
+
