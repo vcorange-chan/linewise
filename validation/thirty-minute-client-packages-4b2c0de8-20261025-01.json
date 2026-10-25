@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "scope": "fixed 30-minute batch and anchored fallback client candidates; published v1.0.1 preserved",
+  "source_commit": "4b2c0de89cd99e7076929ce918192c155df8dd47",
+  "version": "1.0.2+3",
+  "formal_entry": "lib/main.dart",
+  "artifacts": [
+    {
+      "platform": "Windows",
+      "name": "Linewise-geek-windows-x64-4b2c0de8.zip",
+      "bytes": 595245021,
+      "sha256": "72809c3fa84ce6a7778ec3844c7c110135c48bfa8dadaeb8196e31fcd7f9d159"
+    },
+    {
+      "platform": "Windows",
+      "name": "Linewise-geek-windows-x64-4b2c0de8-setup.exe",
+      "bytes": 561551055,
+      "sha256": "5ffe75ce278ea73e4790134b05ff901d5b885ad9fa70b222dbe46c34db0fdb08"
+    },
+    {
+      "platform": "Android",
+      "name": "Linewise-geek-android-4b2c0de8.apk",
+      "bytes": 143746662,
+      "sha256": "c7dc998b4781243e3f1ebb5eeee01a8d9f105a7e7b5efe649d5044e9a4e45b6a"
+    }
+  ],
+  "standard_builds": {
+    "Android": {
+      "platform": "Android",
+      "source_commit": "4b2c0de89cd99e7076929ce918192c155df8dd47",
+      "observed_start_commit": "4b2c0de89cd99e7076929ce918192c155df8dd47",
+      "observed_end_commit": "4b2c0de89cd99e7076929ce918192c155df8dd47",
+      "expected_version": "1.0.2+3",
+      "observed_version": "1.0.2+3",
+      "started_utc": "2026-10-25T12:27:07.4811662Z",
+      "ended_utc": "2026-10-25T12:48:57.7550825Z",
+      "elapsed_seconds": 1310.2739163,
+      "exit_code": 0,
+      "error": null,
+      "formal_entry": "lib/main.dart",
+      "old_dart_defines_cleared": true,
+      "build_invoked": true,
+      "cpu_and_rust_jobs": 1,
+      "target_abis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "expected_certificate_sha256": "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c",
+      "certificate_basis": "D:\\Projects\\Linewise-integration-20261020\\target\\geek-release\\manifest-a6618357-Android.json",
+      "prior_related_checks_reused": true,
+      "mandatory_package_checks_enabled": true,
+      "old_ffi_binary_reused_as_new": false,
+      "install_performed": false,
+      "model_or_api_execution": false,
+      "disk_observations": [
+        {
+          "phase": "before_preflight",
+          "observed_utc": "2026-10-25T12:27:07.4865Z",
+          "free_c_bytes": 410238304256,
+          "free_d_bytes": 3141206016
+        },
+        {
+          "phase": "before_standard_build",
+          "observed_utc": "2026-10-25T12:27:07.863971Z",
+          "free_c_bytes": 410238304256,
+          "free_d_bytes": 3141206016
+        },
+        {
+          "phase": "after_build_or_failure",
+          "observed_utc": "2026-10-25T12:48:57.7434928Z",
+          "free_c_bytes": 408877260800,
+          "free_d_bytes": 3013763072
+        }
+      ],
+      "build_log": "C:\\Users\\1\\Documents\\OMP\\working\\linewise-v1.0.2-candidate-20261025-01\\android-final-4b2c0de8-build.log",
+      "copied_package_manifest": "C:\\Users\\1\\Documents\\OMP\\working\\linewise-v1.0.2-candidate-20261025-01\\android-final-4b2c0de8-package-manifest.json"
+    },
+    "Windows": {
+      "platform": "Windows",
+      "source_commit": "4b2c0de89cd99e7076929ce918192c155df8dd47",
+      "started_utc": "2026-10-25T13:04:03.611577Z",
+      "ended_utc": "2026-10-25T13:14:09.4346903Z",
+      "elapsed_seconds": 605.8231133,
+      "exit_code": 0,
+      "error": null,
+      "formal_entry": "lib/main.dart",
+      "prior_related_checks_reused": true,
+      "mandatory_package_checks_enabled": true,
+      "free_d_gib": 2.869
+    }
+  },
+  "windows": {
+    "unicode_and_persisted_replay_test_exit": 0,
+    "new_model_or_real_api_calls": 0,
+    "gpu_worker_recompiled": false,
+    "unique_runtime_bridge_tests": 2,
+    "visible_gui_final": "pending: computer-use stopped by physical Escape; no alternate desktop automation used",
+    "intermediate_95_formal_startup": "previous intermediate visible startup/ready/navigation/normal close passed; not substituted for final GUI",
+    "default_packaged_loader_test_exit": 0,
+    "actual_native_files_checked": [
+      "omp-setup.exe",
+      "tools/ffmpeg.exe",
+      "tools/ffprobe.exe",
+      "linewise-whisper-worker.exe",
+      "cublas64_13.dll",
+      "cublasLt64_13.dll",
+      "notices/cuda/EULA.txt",
+      "onnxruntime.dll",
+      "notices/linewise-media/whisper.cpp-LICENSE.txt",
+      "notices/onnxruntime-1.22.0/LICENSE.txt",
+      "notices/onnxruntime-1.22.0/ThirdPartyNotices.txt",
+      "MSVCP140.dll",
+      "MSVCP140_1.dll",
+      "VCRUNTIME140.dll",
+      "VCRUNTIME140_1.dll"
+    ],
+    "ffi_sha256": "692bc3fb3153d46d46b4231742a0a68a16bdc66a363f16b99c477debc7ae0037",
+    "actual_zip_extracted": true
+  },
+  "android": {
+    "dual_abi_new_jni_symbols_verified": true,
+    "real_component_receipt": "validation/android-complete-words-release-java-device-20261025-01.json",
+    "local_whisper_live_text_overlap": false,
+    "first_install_time_preserved": "2026-10-24 23:25:16",
+    "complete_words": 22,
+    "package": "dev.linewise.linewise_app",
+    "version_code": 3,
+    "pcm_duration_ms": 6558,
+    "actual_native_exit": true,
+    "formal_gui_final": "pending; kept untouched after component to avoid UI conflict",
+    "installed_data_preserving": true,
+    "component_not_formal_queue_acceptance": true,
+    "same_windows_word_endpoints": true,
+    "device": "SM-X520",
+    "version_name": "1.0.2"
+  },
+  "human_listening": {
+    "private_listening_ready": true,
+    "new_asr_or_real_api_calls": 0,
+    "new_result_course_units": 531,
+    "reuses_saved_asr_and_completed_course": true,
+    "status": "pending",
+    "coarse_marked_units": 37,
+    "window_launched": false
+  },
+  "published_release": {
+    "commit": "a661835787ea7db6f788f521fa13889004c45477",
+    "tag": "v1.0.1",
+    "github_mutations_performed": false
+  },
+  "regressions_reused": [
+    "69 shared 30-minute consumer/budget tests",
+    "42 anchored fallback controls",
+    "17 Android Bootstrap/Storage tests",
+    "3 Android Dart transport tests",
+    "10 JNI Rust tests and 12 JVM controls",
+    "real three-batch Astro full course and cold reopen"
+  ],
+  "limitations": [
+    "Final visible GUI/basic interaction and human listening remain pending after Escape.",
+    "Android complete words was tested with a synthetic component permit, not complete formal queue/FGS acceptance.",
+    "CTC requires the optional English ONNX model; absent or unsuccessful alignment retains coarse blocks.",
+    "Current Android local Whisper finishes ASR before recorded text batching.",
+    "No push or new GitHub release performed."
+  ],
+  "local_proof_directory": "C:/Users/1/Documents/OMP/working/linewise-v1.0.2-candidate-20261025-01"
+}

@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-25 4b2c0de8两端最终候选已生成并验包，最终可见GUI/人工试听待继续。** 正式main、1.0.2+3：Windows标准构建605.823秒，安装器/ZIP实际摘要与清单一致，解压后15原生组件逐一比对，默认loader及Unicode/持久命令重放2项通过；GPU worker复用、无新识别/API。Android标准双ABI包及新JNI/16KiB/签名通过，已保数据安装并完成22词CTC真机组件；详见其独立收条。窗口控制收到physical Esc后停止，没有改用其他桌面操控；因此最终版本可见启动/基本UI与新531单元人工试听仍待。C盘已备独立试听客户端及私库，不重跑模型、不改正式资料。所有包来自干净独立candidate，已发布v1.0.1未改、未push/release。见validation/thirty-minute-client-packages-4b2c0de8-20261025-01.json。
+
 - **2026-10-25 Android可选CTC与共享锚点备用接线、正式APK和真机组件通过。** 固定4b2c0de8双ABI正式候选1.0.2+3已保数据升级SM-X520，首次安装时间不变；Dart/Bootstrap/Storage/JNI复用共用V5规则，CTC配置不改变ASR身份，旧None不升级。6558ms真实StageRunner→JNI→ORT返回22完整词/strict aligned/实际退出，同Windows既有row45所有词起止毫秒一致，模型/PCM未改，无新ASR/API。首个Kotlin测试受release压缩影响在推理前失败，已用独立Java组件工具修复，未改正式APK或压缩设置。仅为组件证据，正式Android队列整课和本候选GUI/人工试听不代签；本机Whisper仍先识别再文字批处理。Windows最终包正在独立构建，已发布v1.0.1保留。见validation/android-complete-words-release-java-device-20261025-01.json及ADR-CODEX-24。
 
 - **2026-10-25 30分钟业务批次＋有界锚点备用的Astro真实整课和冷重开通过。** 固定50dbd3aa新release headless复用154块Whisper原件，DeepSeek思考模式真实3次联合请求、3/3同课发布、531单元/531译文、无补译或输出截断；754.344秒包含新文字和55次局部CTC，不含新识别，不作受控提速结论。7条真实备用链追加8次；其中一条发生第二轮文本/声音双收窄，2条最终保留句界，其余5条合在3个粗块中继续；全课37个粗块留标记。原文/译文版本/范围/原件/SQLite等30项、实际媒体3项通过，视频和原声PCM摘要/73722800样本不变，56native全stopped；真实冷重开课程可学、零新原件或识别。新EXE旧完成UUID9项重放和空缓存拒绝亦通过。仅证明共享Windows命令行实际运行，未重建GUI/两端包、未试听、未更新v1.0.1。见validation/astro-v5-thirty-minute-full-headless-20261025-01.json及validation/astro-v5-anchored-fallback-real-20261025-01.json。
