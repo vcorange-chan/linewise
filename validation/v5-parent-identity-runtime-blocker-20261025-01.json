@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-25T03:47:47.122936+00:00",
+  "scope": "Safe batch failure diagnostics and production-feature wiring verification after actual V5 publication failure",
+  "source_fix_commit": "3554388",
+  "actual_private_run": {
+    "source_commit": "889d540491e605b1845ac27ec08ace2274a884c1",
+    "profile": "release",
+    "headless_sha256": "137dd8e2810ff3e556e8d87aec4a8b6658cba58d20fdfcaa420733c73c751cb8",
+    "state": "needs_manual",
+    "public_failure": "processing_requires_review",
+    "first_batch_units": 97,
+    "cleanup_completed": 97,
+    "translation_completed": 97,
+    "materials": 0,
+    "raw_responses": 14,
+    "native_align": 12,
+    "asr_chunks": 154,
+    "new_native_transcribe": 0,
+    "asr_dispatch_attempts_unchanged": true,
+    "is_full_course_acceptance": false
+  },
+  "confirmed_static_defect": "V5 derived processing identity was not recognized by storage parent authorization. The shared pure recomputation fix preserves existing V5 identities and ownership fences. The original generic failure did not establish which earlier validator first rejected the actual candidate.",
+  "checks": {
+    "storage_failure_projection_tests": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "semantic_wiring_identity_tests": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "bootstrap_production_features_strict_clippy": "passed; zero warnings",
+    "actual_parent_payload_hash": "verified read-only",
+    "other_source_identity_tests": "7 passed in validation/v5-parent-identity-publication-20261025-01.json"
+  },
+  "commands": [
+    "cargo test -p linewise-bootstrap --offline --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib storage_failure_projection_tests -- --nocapture",
+    "cargo test -p linewise-bootstrap --offline --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib semantic_wiring_identity_tests -- --nocapture",
+    "cargo clippy -p linewise-bootstrap --offline --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib -- -D warnings"
+  ],
+  "diagnostic_change": {
+    "stable_job_failure_code_unchanged": "processing_requires_review",
+    "program_owned_marker_codes": [
+      "course_batch.parent_scope_changed",
+      "course_batch.candidate_identity_changed"
+    ],
+    "arbitrary_storage_paths_or_transcripts_still_private": true
+  },
+  "not_done": [
+    "fixed executable real resume",
+    "first course publication",
+    "8/8 whole-course completion",
+    "cold reopen",
+    "new packaged GUI or acoustic listening"
+  ],
+  "models_or_api_calls_in_checks": 0,
+  "published_release_changed": false,
+  "unrelated_work_included": false
+}

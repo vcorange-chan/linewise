@@ -1346,6 +1346,31 @@ fn app_failure(error: AppError) -> JobFailure {
         return failure;
     }
     let (error, details) = match error {
+        // Only known program-owned markers become public diagnostics. Arbitrary
+        // validation/storage text may contain a user's path or transcript.
+        AppError::Storage(linewise_core::ports::StorageError::Conflict(ref marker))
+            if marker == "course batch parent scope changed or stopped" =>
+        {
+            let details = linewise_core::processing_queue::ProviderFailureDetails {
+                http_status: None,
+                ws_message_type: None,
+                vendor_code: Some("course_batch.parent_scope_changed".into()),
+                message: "课程批次与原任务的处理身份、执行代次或停止状态不一致；已保存结果保留。"
+                    .into(),
+                request_id: None,
+            };
+            (error, Some(details))
+        }
+        AppError::Invalid(ref marker) if marker == "batch candidate snapshot identity changed" => {
+            let details = linewise_core::processing_queue::ProviderFailureDetails {
+                http_status: None,
+                ws_message_type: None,
+                vendor_code: Some("course_batch.candidate_identity_changed".into()),
+                message: "课程批次的句子与处理结果编号不一致；已保存结果保留。".into(),
+                request_id: None,
+            };
+            (error, Some(details))
+        }
         AppError::ResponseFormat(message) => (
             AppError::ResponseFormat(String::new()),
             Some(linewise_core::processing_queue::ProviderFailureDetails {
@@ -1977,6 +2002,30 @@ mod storage_failure_projection_tests {
         assert!(projected.task_id.is_none());
         assert!(projected.details.is_none());
         assert!(projected.validate());
+    }
+
+    #[test]
+    fn known_course_batch_markers_keep_safe_diagnostic_codes() {
+        for (error, code) in [
+            (
+                AppError::Storage(StorageError::Conflict(
+                    "course batch parent scope changed or stopped".into(),
+                )),
+                "course_batch.parent_scope_changed",
+            ),
+            (
+                AppError::Invalid("batch candidate snapshot identity changed".into()),
+                "course_batch.candidate_identity_changed",
+            ),
+        ] {
+            let projected = app_failure(error);
+            assert_eq!(projected.kind, FailureKind::Manual);
+            assert_eq!(projected.code, "processing_requires_review");
+            let details = projected.details.as_ref().unwrap();
+            assert_eq!(details.vendor_code.as_deref(), Some(code));
+            assert!(!details.message.is_empty());
+            assert!(projected.validate());
+        }
     }
 
     #[test]
