@@ -263,7 +263,7 @@ class _SentenceBoundaryReviewDialogState
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('每次调整0.3秒，可试听当前范围后保存。'),
+                const Text('每次调整0.3秒，可试听原声范围后保存。\n此处试听原声；保存后沿用课程当前音轨和新范围。'),
                 const SizedBox(height: 14),
                 if (_busy) const LinearProgressIndicator(),
                 if (draft != null) ...[
@@ -285,7 +285,7 @@ class _SentenceBoundaryReviewDialogState
                             ? _listen
                             : null,
                         icon: const Icon(Icons.play_arrow),
-                        label: const Text('试听当前范围'),
+                        label: const Text('试听原声范围'),
                       ),
                       OutlinedButton.icon(
                         key: const ValueKey('boundary-pause'),
