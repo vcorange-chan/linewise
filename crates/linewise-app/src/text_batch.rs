@@ -197,6 +197,28 @@ fn apply_joint(
     translation: Option<String>,
     target: &str,
 ) -> Result<SentenceAnalysis, String> {
+    apply_joint_with_translation_limit(
+        language,
+        sentence,
+        base,
+        choice,
+        script,
+        translation,
+        target,
+        MAX_RESPONSE_BYTES,
+    )
+}
+#[allow(clippy::too_many_arguments)]
+fn apply_joint_with_translation_limit(
+    language: &str,
+    sentence: &Sentence,
+    base: &SentenceAnalysis,
+    choice: &SentenceChoice,
+    script: Option<EditScript>,
+    translation: Option<String>,
+    target: &str,
+    max_translation_bytes: usize,
+) -> Result<SentenceAnalysis, String> {
     if choice.restored || choice.adopted_ungrounded {
         return Err("批文本候选不能覆盖用户已确认版本".into());
     }
@@ -216,7 +238,7 @@ fn apply_joint(
         if target.is_empty() {
             return Err("未选择译文语言，不能采用批文本新增译文".into());
         }
-        if translation.trim().is_empty() || translation.len() > MAX_RESPONSE_BYTES {
+        if translation.trim().is_empty() || translation.len() > max_translation_bytes {
             return Err("批译文为空或超出响应预算".into());
         }
         next.translation = translation;
@@ -328,7 +350,9 @@ impl App {
         input: TranscriptBatchInput<'_>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
         if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
-            return self.prepare_semantic_transcript(input, None, None).await;
+            return self
+                .prepare_semantic_transcript(input, None, None, None)
+                .await;
         }
         require_recipe(input.spec)?;
         self.check_cancelled()?;
@@ -456,6 +480,7 @@ impl App {
                 window_issues,
                 notices: vec![],
             },
+            MAX_RESPONSE_BYTES,
         )
         .await
     }
@@ -466,6 +491,7 @@ impl App {
         coarse_tail: bool,
         cap: TextBatchCapability,
         source: PreparedSourceMaterial,
+        max_translation_bytes: usize,
     ) -> Result<PreparedTranscriptBatch, AppError> {
         let PreparedSourceMaterial {
             material,
@@ -560,7 +586,7 @@ impl App {
                 if let Some(reason) = &proposal.auxiliary_issue.translation_error {
                     notice(&mut work[index], &format!("本句联合译文未采用：{reason}"));
                 }
-                match apply_joint(
+                match apply_joint_with_translation_limit(
                     &expected.material.raw.lang,
                     sentence,
                     &work[index],
@@ -568,6 +594,7 @@ impl App {
                     proposal.script.clone(),
                     proposal.translation.clone(),
                     &spec.target_language,
+                    max_translation_bytes,
                 ) {
                     Ok(next) => {
                         work[index] = next;

@@ -226,6 +226,7 @@ struct InputSpec {
     source_ms: u64,
     transcriber: AudioBatchTranscriber,
     replay_only: bool,
+    complete_delivery: bool,
     cancel: CancellationToken,
     progress: Option<Arc<dyn StageProgressSink>>,
     counters: Arc<Counters>,
@@ -270,7 +271,7 @@ fn start(spec: InputSpec) -> Result<Prefetch, AppError> {
                 }
                 let prefix = course_batch_prefix(
                     &recorded.subtitle,
-                    spec.index + 1 == spec.count,
+                    spec.complete_delivery || spec.index + 1 == spec.count,
                     spec.end_ms,
                 )
                 .map_err(|error| AppError::Invalid(error.into()))?;
@@ -336,10 +337,13 @@ fn slice_input(spec: &InputSpec, control: &ProcessControl) -> Result<(PathBuf, S
     let info = wav::inspect(&spec.pcm).map_err(invalid)?;
     let range =
         FrameRange::from_ms(spec.start_ms, spec.end_ms, info.sample_rate_hz).map_err(invalid)?;
-    let path = spec.folder.join(format!(
-        "{}-{}-{}.wav",
-        spec.index, spec.start_ms, spec.end_ms
-    ));
+    let path = spec.folder.join(if spec.complete_delivery {
+        // A new business/text configuration cannot change the same sealed ASR
+        // clip's path. Actual frame coordinates avoid index/reread collisions.
+        format!("frames-{}-{}.wav", range.start_frame, range.end_frame)
+    } else {
+        format!("{}-{}-{}.wav", spec.index, spec.start_ms, spec.end_ms)
+    });
     let manifest = path.with_extension("json");
     if manifest.is_file() && path.is_file() {
         let bytes =
@@ -665,7 +669,10 @@ struct PreparedPrimaryBatch {
 /// A new alignment selection must not alias a previously published coarse V5
 /// course. Old recipes retain their exact plan identity; the ASR identity is
 /// deliberately not changed by this outer processing decision.
-fn semantic_processing_identity(job: &ProcessingJob, base: String) -> Result<String, AppError> {
+fn semantic_alignment_processing_identity(
+    job: &ProcessingJob,
+    base: String,
+) -> Result<String, AppError> {
     use linewise_core::semantic_audio_identity::{
         semantic_audio_processing_identity, semantic_tail_processing_identity,
     };
@@ -702,6 +709,90 @@ fn semantic_processing_identity(job: &ProcessingJob, base: String) -> Result<Str
         &with_tail, fallback,
     )
     .map_err(|e| AppError::Invalid(e.into()))
+}
+/// Processing schedule/budget wrappers never alter the ASR delivery identity.
+fn semantic_processing_identity(job: &ProcessingJob, base: String) -> Result<String, AppError> {
+    use linewise_core::semantic_audio_identity::{
+        business_batch_window_processing_identity, semantic_source_budget_processing_identity,
+    };
+    let previous = semantic_alignment_processing_identity(job, base)?;
+    let business = crate::processing_queue::business_batch_window_recipe_for_job(job)
+        .map_err(AppError::Invalid)?;
+    let budget = crate::processing_queue::source_text_budget_recipe_for_job(job)
+        .map_err(AppError::Invalid)?;
+    let with_business = business_batch_window_processing_identity(&previous, business)
+        .map_err(|e| AppError::Invalid(e.into()))?;
+    semantic_source_budget_processing_identity(&with_business, budget)
+        .map_err(|e| AppError::Invalid(e.into()))
+}
+/// New cloud clip keys use only sealed PCM and the frozen ASR adapter.
+/// Historical None still selects its old plan/index path separately. Reuse is
+/// proved by the existing transcriber/journal, never by this folder hash alone.
+fn cloud_delivery_folder_id(source_pcm_hash: &str, asr_identity: &str) -> Result<String, AppError> {
+    Ok(content_hash(
+        &serde_json::to_vec(&(
+            "sealed-cloud-asr-safe-subwindows-v1",
+            source_pcm_hash,
+            asr_identity,
+        ))
+        .map_err(|_| AppError::Invalid("ASR delivery identity encoding failed".into()))?,
+    ))
+}
+/// Provider-safe input duration, independent of the publication schedule.
+fn cloud_delivery_plan(
+    plan: &CourseBatchPlan,
+    delivery_identity: String,
+    new_business_window: bool,
+    bytes_per_second: u64,
+) -> CourseBatchPlan {
+    let mut delivery = plan.clone();
+    delivery.processing_identity = delivery_identity;
+    let ceiling = if new_business_window {
+        24_000_000u64 - 4096
+    } else {
+        60_000_000u64
+    };
+    delivery.target_window_ms = linewise_core::course_batches::DEFAULT_COURSE_BATCH_MS
+        .min(ceiling.saturating_mul(1000) / bytes_per_second.max(1))
+        .max(1);
+    delivery
+}
+/// Pure coordinates only: no journal, queue or source ownership. A shorter
+/// provider input ends at its business boundary even when the two durations
+/// do not divide evenly (for example high-rate PCM).
+struct CloudDeliverySchedule {
+    source_ms: u64,
+    business_ms: u64,
+    delivery_ms: u64,
+}
+impl CloudDeliverySchedule {
+    fn new(business: &CourseBatchPlan, delivery: &CourseBatchPlan) -> Self {
+        Self {
+            source_ms: business.duration_ms,
+            business_ms: business.target_window_ms,
+            delivery_ms: delivery.target_window_ms,
+        }
+    }
+    fn per_business(&self) -> u64 {
+        self.business_ms.div_ceil(self.delivery_ms)
+    }
+    fn count(&self) -> u64 {
+        self.source_ms / self.business_ms * self.per_business()
+            + (self.source_ms % self.business_ms).div_ceil(self.delivery_ms)
+    }
+    fn end_ms(&self, index: u64) -> Result<u64, AppError> {
+        if index >= self.count() {
+            return Err(AppError::Invalid(
+                "cloud ASR delivery index outside source".into(),
+            ));
+        }
+        let business_start = index / self.per_business() * self.business_ms;
+        Ok(
+            (business_start + (index % self.per_business() + 1) * self.delivery_ms)
+                .min(business_start + self.business_ms)
+                .min(self.source_ms),
+        )
+    }
 }
 fn validate_semantic_pcm(
     media: &MediaAssets,
@@ -744,6 +835,7 @@ async fn prepare_primary_text_batch(
     fallback_recipe: Option<
         linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe,
     >,
+    source_budget: Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>,
     expected_pcm_hash: &str,
 ) -> Result<PreparedPrimaryBatch, AppError> {
     let spec = plan
@@ -784,11 +876,20 @@ async fn prepare_primary_text_batch(
         coarse_tail,
     };
     let mut result = if let Some(has_more) = has_more_source {
-        app.prepare_transcript_window(input, has_more, semantic_alignment)
-            .await?
+        app.prepare_transcript_window_with_budget(
+            input,
+            has_more,
+            semantic_alignment,
+            source_budget,
+        )
+        .await?
     } else {
-        app.prepare_transcript_batch_with_alignment(input, semantic_alignment)
-            .await?
+        app.prepare_transcript_batch_with_alignment_and_budget(
+            input,
+            semantic_alignment,
+            source_budget,
+        )
+        .await?
     };
     for (analysis, sentence) in result
         .candidate
@@ -915,17 +1016,35 @@ pub(crate) async fn run(
         crate::processing_queue::course_preparation_for_job(job).map_err(AppError::Invalid)?;
     plan.sentence_policy =
         crate::processing_queue::audio_sentence_policy_for_job(job).map_err(AppError::Invalid)?;
+    let business_window = crate::processing_queue::business_batch_window_recipe_for_job(job)
+        .map_err(AppError::Invalid)?;
+    plan.target_window_ms =
+        linewise_core::course_batches::business_batch_window_ms(business_window);
     plan.validate()
         .map_err(|error| AppError::Invalid(error.into()))?;
     let info = wav::inspect(Path::new(&request.audio_path))
         .map_err(|error| AppError::Invalid(error.to_string()))?;
-    // Leave room below the provider's 100 MB ceiling even for stereo/high-rate
-    // WAV. Typical decoded 16 kHz mono uses the requested ten-minute windows.
     let bytes_per_second = u64::from(info.sample_rate_hz) * u64::from(info.channels) * 2;
-    plan.target_window_ms = plan
-        .target_window_ms
-        .min(60_000_000u64.saturating_mul(1000) / bytes_per_second.max(1))
-        .max(1);
+    let delivery_plan = cloud_delivery_plan(
+        &plan,
+        semantic_alignment_processing_identity(job, job.command.service_identity.clone())?,
+        business_window.is_some(),
+        bytes_per_second,
+    );
+    if business_window.is_none() {
+        // Historical plans used the provider-safe delivery duration as their
+        // publication window too. Keep those plan IDs and request paths exact.
+        plan.target_window_ms = delivery_plan.target_window_ms;
+    }
+    let delivery_schedule = CloudDeliverySchedule::new(&plan, &delivery_plan);
+    let delivery_count = delivery_schedule.count();
+    let delivery_folder_id = if business_window.is_some() {
+        cloud_delivery_folder_id(&request.source_hash, asr.identity())?
+    } else {
+        delivery_plan
+            .id()
+            .map_err(|e| AppError::Invalid(e.into()))?
+    };
     let count = plan
         .batch_count()
         .map_err(|error| AppError::Invalid(error.into()))?;
@@ -989,9 +1108,16 @@ pub(crate) async fn run(
     let semantic_windows = crate::processing_queue::semantic_tail_recipe_for_job(job)
         .map_err(AppError::Invalid)?
         .is_some();
+    if business_window.is_some() && !semantic_windows {
+        return Err(AppError::Invalid(
+            "thirty-minute cloud input requires frozen semantic tail policy".into(),
+        ));
+    }
     let alignment_fallback =
         crate::processing_queue::semantic_alignment_fallback_recipe_for_job(job)
             .map_err(AppError::Invalid)?;
+    let source_budget = crate::processing_queue::source_text_budget_recipe_for_job(job)
+        .map_err(AppError::Invalid)?;
     let cancel = app.cancellation_token();
     let progress = app.processing_progress_sink();
     let counters = Arc::new(Counters::default());
@@ -1038,34 +1164,33 @@ pub(crate) async fn run(
     let base_transcriber = app.audio_batch_transcriber(asr, None);
     let start_input =
         |index: u64, start_ms: u64, replay_only: bool| -> Result<Prefetch, AppError> {
-            let window = plan
-                .window(index)
-                .map_err(|error| AppError::Invalid(error.into()))?;
+            let end_ms = delivery_schedule.end_ms(index)?;
             let sink: Option<Arc<dyn StageProgressSink>> = progress.as_ref().map(|target| {
                 Arc::new(BatchSink {
                     target: target.clone(),
                     counters: counters.clone(),
                     start_ms,
-                    end_ms: window.end_ms,
+                    end_ms,
                     source_ms: plan.duration_ms,
                     batch: BatchPosition {
                         index,
-                        total: count,
+                        total: delivery_count,
                     },
                 }) as Arc<dyn StageProgressSink>
             });
             start(InputSpec {
                 pcm: request.audio_path.clone().into(),
                 pcm_hash: request.source_hash.clone(),
-                folder: media_root.join("batch-inputs").join(&plan_id),
+                folder: media_root.join("batch-inputs").join(&delivery_folder_id),
                 language: request.language.clone(),
                 start_ms,
-                end_ms: window.end_ms,
+                end_ms,
                 index,
-                count,
+                count: delivery_count,
                 source_ms: plan.duration_ms,
                 transcriber: base_transcriber.with_progress(sink),
                 replay_only,
+                complete_delivery: business_window.is_some(),
                 cancel: cancel.clone(),
                 progress: progress.clone(),
                 counters: counters.clone(),
@@ -1073,13 +1198,24 @@ pub(crate) async fn run(
         };
     let mut source_buffer = SourceBuffer::new(request.language.clone());
     let mut asr_start_ms = prefix.raw.cues.last().map_or(0, |cue| cue.end_ms);
+    let mut delivery_index = first_index;
     if semantic_windows && first_index > 0 && first_index < count {
         // Reconstruct delivery and holdback from existing originals. Do not use
         // the earlier semantic publication end to schedule a different ASR clip.
         asr_start_ms = 0;
         let mut restored = 0;
-        for index in 0..first_index {
-            let input = start_input(index, asr_start_ms, true)?.receive().await?;
+        let published_window_end = plan
+            .window(first_index - 1)
+            .map_err(|e| AppError::Invalid(e.into()))?
+            .end_ms;
+        delivery_index = 0;
+        while delivery_index < delivery_count
+            && delivery_schedule.end_ms(delivery_index)? <= published_window_end
+        {
+            let input = start_input(delivery_index, asr_start_ms, true)?
+                .receive()
+                .await?;
+            delivery_index += 1;
             asr_start_ms = input.next_start_ms;
             source_buffer.append(input.recorded)?;
             let n = (prefix.raw.cues.len() - restored).min(source_buffer.raw.cues.len());
@@ -1093,26 +1229,51 @@ pub(crate) async fn run(
         }
     }
     if first_index < count {
-        let mut pending = Some(start_input(first_index, asr_start_ms, false)?);
+        let mut pending = Some(start_input(delivery_index, asr_start_ms, false)?);
         // A crash may follow prefix publication but precede its translation.
         // Reuse recorded work while the one next ASR request is already in flight.
         prepare_prefix(app, &prefix, &plan, job).await?;
         for index in first_index..count {
-            let input = pending
+            let mut input = pending
                 .take()
                 .expect("one bounded prefetch")
                 .receive()
                 .await?;
+            delivery_index += 1;
             app.check_cancelled()?;
-            // At most one next ASR request overlaps the current shared grouping.
-            // Its complete raw response is journaled even if current work fails.
-            if index + 1 < count {
-                pending = Some(start_input(index + 1, input.next_start_ms, false)?);
+            if business_window.is_some() {
+                // Provider-safe ASR deliveries are not business publications.
+                // Keep each accepted original and degradation band separately.
+                source_buffer.append_borrowed(&input.recorded)?;
+                let business_end = plan
+                    .window(index)
+                    .map_err(|e| AppError::Invalid(e.into()))?
+                    .end_ms;
+                while delivery_index < delivery_count
+                    && delivery_schedule.end_ms(delivery_index - 1)? < business_end
+                {
+                    input = start_input(delivery_index, input.next_start_ms, false)?
+                        .receive()
+                        .await?;
+                    delivery_index += 1;
+                    app.check_cancelled()?;
+                    source_buffer.append_borrowed(&input.recorded)?;
+                }
             }
-            if has_primary_batch(&plan) && !input.recorded.subtitle.cues.is_empty() {
+            // At most one next ASR delivery overlaps current text processing.
+            // Its complete original remains journaled even if the current batch fails.
+            if delivery_index < delivery_count {
+                pending = Some(start_input(delivery_index, input.next_start_ms, false)?);
+            }
+            if has_primary_batch(&plan)
+                && (!input.recorded.subtitle.cues.is_empty()
+                    || business_window.is_some() && !source_buffer.raw.cues.is_empty())
+            {
                 let semantic = semantic_windows;
                 let (raw, degraded_ranges, original_evidence) = if semantic {
-                    source_buffer.append(input.recorded)?;
+                    if business_window.is_none() {
+                        source_buffer.append(input.recorded)?;
+                    }
                     (
                         source_buffer.raw.clone(),
                         source_buffer.degraded_ranges.clone(),
@@ -1136,6 +1297,7 @@ pub(crate) async fn run(
                     initial_media.as_ref(),
                     alignment.as_ref(),
                     alignment_fallback,
+                    source_budget,
                     &request.source_hash,
                 )
                 .await?;
@@ -1534,6 +1696,10 @@ async fn run_recorded_inner(
         crate::processing_queue::course_preparation_for_job(job).map_err(AppError::Invalid)?;
     plan.sentence_policy =
         crate::processing_queue::audio_sentence_policy_for_job(job).map_err(AppError::Invalid)?;
+    let business_window = crate::processing_queue::business_batch_window_recipe_for_job(job)
+        .map_err(AppError::Invalid)?;
+    plan.target_window_ms =
+        linewise_core::course_batches::business_batch_window_ms(business_window);
     plan.validate()
         .map_err(|error| AppError::Invalid(error.into()))?;
     let count = plan
@@ -1572,6 +1738,8 @@ async fn run_recorded_inner(
     let alignment_fallback =
         crate::processing_queue::semantic_alignment_fallback_recipe_for_job(job)
             .map_err(AppError::Invalid)?;
+    let source_budget = crate::processing_queue::source_text_budget_recipe_for_job(job)
+        .map_err(AppError::Invalid)?;
     let fallback_batch = resolution
         .filter(|record| matches!(record.request.action, TextFailureAction::KeepOriginal {}))
         .map(|record| record.batch_index.unwrap_or(0));
@@ -1706,6 +1874,7 @@ async fn run_recorded_inner(
                 initial_media.as_ref(),
                 alignment.as_ref(),
                 alignment_fallback,
+                source_budget,
                 &request.source_hash,
             )
             .await?;
@@ -2211,6 +2380,93 @@ mod semantic_wiring_identity_tests {
         assert_eq!(
             semantic_processing_identity(&old, "original-v4-plan".into()).unwrap(),
             "original-v4-plan"
+        );
+    }
+}
+#[cfg(test)]
+mod business_delivery_schedule_tests {
+    use super::*;
+    #[test]
+    fn ninety_minutes_has_three_business_windows_and_nine_safe_asr_deliveries() {
+        let mut business =
+            CourseBatchPlan::new("a".repeat(64), "new-processing".into(), 5_400_000).unwrap();
+        business.target_window_ms = 1_800_000;
+        let delivery = cloud_delivery_plan(&business, "old-processing".into(), true, 32_000);
+        let schedule = CloudDeliverySchedule::new(&business, &delivery);
+        assert_eq!(business.batch_count().unwrap(), 3);
+        assert_eq!(schedule.count(), 9);
+        let mut start = 0;
+        for i in 0..schedule.count() {
+            let end = schedule.end_ms(i).unwrap();
+            assert!(end - start <= 600_000);
+            assert!((end - start) * 32_000 / 1000 + 44 < 25_000_000);
+            start = end;
+        }
+        assert_eq!(schedule.end_ms(2).unwrap(), 1_800_000);
+        assert_eq!(schedule.end_ms(8).unwrap(), 5_400_000);
+    }
+    #[test]
+    fn high_rate_subrequests_end_at_business_boundaries_without_exceeding_wire_limit() {
+        let mut business =
+            CourseBatchPlan::new("a".repeat(64), "new-processing".into(), 5_400_000).unwrap();
+        business.target_window_ms = 1_800_000;
+        let rate = 192_000;
+        let delivery = cloud_delivery_plan(&business, "old-processing".into(), true, rate);
+        let schedule = CloudDeliverySchedule::new(&business, &delivery);
+        let mut start = 0;
+        for i in 0..schedule.count() {
+            let end = schedule.end_ms(i).unwrap();
+            assert!(end > start);
+            assert!((end - start) * rate / 1000 + 44 < 25_000_000);
+            start = end;
+        }
+        assert_eq!(
+            schedule.end_ms(schedule.per_business() - 1).unwrap(),
+            1_800_000
+        );
+        assert_eq!(start, 5_400_000);
+    }
+    #[test]
+    fn legacy_none_delivery_plan_is_exact_and_new_cloud_keys_use_only_asr_source() {
+        let old = CourseBatchPlan::new("a".repeat(64), "existing-asr-processing".into(), 5_400_000)
+            .unwrap();
+        let mut business = old.clone();
+        business.target_window_ms = 1_800_000;
+        business.processing_identity = "new-business-and-budget-identity".into();
+        let delivery =
+            cloud_delivery_plan(&business, old.processing_identity.clone(), true, 32_000);
+        assert_eq!(delivery, old);
+        assert_eq!(delivery.id().unwrap(), old.id().unwrap());
+        assert_ne!(business.course_id().unwrap(), old.course_id().unwrap());
+        let schedule = CloudDeliverySchedule::new(&business, &delivery);
+        for i in 0..old.batch_count().unwrap() {
+            assert_eq!(schedule.end_ms(i).unwrap(), old.window(i).unwrap().end_ms);
+        }
+        let request = |plan: &CourseBatchPlan| LocalAsrRequest {
+            operation: "transcribe_audio".into(),
+            audio_path: format!("batch-inputs/{}/0-0-600000.wav", plan.id().unwrap()),
+            source_hash: "b".repeat(64),
+            language: "en".into(),
+        };
+        assert_eq!(
+            serde_json::to_vec(&request(&old)).unwrap(),
+            serde_json::to_vec(&request(&delivery)).unwrap()
+        );
+        let legacy = cloud_delivery_plan(&old, old.processing_identity.clone(), false, 32_000);
+        assert_eq!(legacy, old);
+        let stable = cloud_delivery_folder_id(&old.source_hash, "speech-only-identity").unwrap();
+        let same = cloud_delivery_folder_id(&business.source_hash, "speech-only-identity").unwrap();
+        assert_eq!(
+            stable, same,
+            "business/text/budget identity cannot change the ASR folder"
+        );
+        assert_ne!(
+            stable,
+            cloud_delivery_folder_id(&old.source_hash, "different-speech").unwrap()
+        );
+        assert_ne!(
+            stable,
+            cloud_delivery_folder_id(&"b".repeat(64), "speech-only-identity").unwrap()
         );
     }
 }

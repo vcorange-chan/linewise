@@ -1016,3 +1016,6 @@ fn joint_primary_queue_batches_reuse_asr_overlap_and_do_not_repeat_individual_te
 
 #[path = "support/course_batch_semantic_tail.rs"]
 mod semantic_tail_tests;
+
+#[path = "support/course_batch_thirty_minutes.rs"]
+mod thirty_minute_tests;

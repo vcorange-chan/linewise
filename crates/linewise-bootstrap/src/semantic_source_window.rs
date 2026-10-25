@@ -63,6 +63,15 @@ impl SourceBuffer {
         }
         Ok(())
     }
+    /// Keep one bounded delivery available to the legacy empty-input path while
+    /// accumulating its exact cues/provenance into a larger business window.
+    pub fn append_borrowed(&mut self, next: &RecordedAudioBatch) -> Result<(), AppError> {
+        self.append(RecordedAudioBatch {
+            subtitle: next.subtitle.clone(),
+            degraded_ranges: next.degraded_ranges.clone(),
+            evidence: next.evidence.clone(),
+        })
+    }
     pub fn publication_evidence(
         &self,
         consumed: usize,

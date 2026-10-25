@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "scope": "Thirty-minute business scheduling, provider-safe ASR aggregation and explicit large V5 source-text budgets; controlled tests only",
+  "dependencies": [
+    "c34f00f",
+    "ac532d4"
+  ],
+  "frozen_contract": {
+    "new_audio_v5": {
+      "business_batch_window_recipe": "thirty_minutes_v1",
+      "source_text_budget_recipe": "thirty_minute_joint_v1"
+    },
+    "previous_none": "Historical admitted payloads retain omitted fields, original ten-minute plan/processing identity and twelve-thousand-character request bytes",
+    "processing_identity_order": "old desktop CTC or native base -> tail -> alignment fallback -> business window -> source budget",
+    "not_migrated": [
+      "existing tasks/courses",
+      "TXT/subtitle non-batch routes",
+      "old explicit Prepare defaults",
+      "pure offline processing"
+    ]
+  },
+  "implementation": {
+    "App_input_shape_unchanged": true,
+    "new_thin_methods": [
+      "prepare_transcript_window_with_budget(input,has_more_source,alignment,budget_recipe)",
+      "prepare_transcript_batch_with_alignment_and_budget(input,alignment,budget_recipe)"
+    ],
+    "old_public_methods": "Always pass None; review clones the exact SourceTextWindow including its explicit budget",
+    "limits_from_shared_core": {
+      "new_source_characters": 48000,
+      "new_domain_bytes": 262144,
+      "new_decoded_reply_bytes": 524288,
+      "new_request_wire_bytes": 1048576,
+      "old_source_characters": 12000,
+      "old_domain_bytes": 65536,
+      "old_decoded_reply_bytes": 131072,
+      "old_request_wire_bytes": 196608,
+      "context_characters_unchanged": 1024
+    },
+    "per_sentence_translation_adoption": "New explicit budget may accept its matching larger reply limit; old None and legacy/purpose entry points retain the previous 64KiB per-item guard",
+    "cloud_asr": "New thirty-minute business input accumulates complete cues from multiple <=ten-minute provider-safe clips; byte ceiling leaves headroom under 25MB even at higher PCM rates; each input is persisted before use",
+    "cloud_delivery_cursor": "New branch advances to actual clip.end, independently of the semantic consumed prefix. Old None keeps its original punctuation-based reread behavior",
+    "cloud_delivery_keys": "New branch: fixed sealed-cloud-asr-safe-subwindows-v1 + sealed PCM SHA + frozen ASR identity, with actual frame range filename. No text provider, business or source-budget identity. Old None retains old plan/index/start/end path",
+    "cloud_old_cache_claim": "No assumed cache migration. Same audio-content/request proof can reuse an original only through existing transcriber/journal validation; no old file or response is overwritten",
+    "provenance": "SourceBuffer retains each original reference and degraded band through multiple ASR clips and semantic tails; publication evidence is selected from actual consumed source",
+    "progress": "ASR received input counted once per accepted unique delivery; text completion advances only by actually consumed cues; business and delivery indices are separate",
+    "native": "Same thirty-second chunk producer and ownership/cache/exit handshake; business consumer waits for its frozen thirty-minute prefix. No native recipe-sensitive source changed",
+    "preserved": [
+      "ordered raw source",
+      "semantic hold-last and EOF flush",
+      "same course append",
+      "existing choices/learning/playback preservation via existing append path",
+      "unknown not automatically resent",
+      "cancel waits actual producer/request exit",
+      "no second queue or recovery state machine"
+    ]
+  },
+  "tests": {
+    "app_source_budget_new": {
+      "passed": 3,
+      "target": "batched_text_source_budget",
+      "evidence": [
+        "More than 32k source characters in one primary call with matching 150000-byte translation retained",
+        "None still uses <=12000-character windows and omits budget wire key",
+        "Optional source review receives same frozen budget/window"
+      ]
+    },
+    "existing_app_v5": {
+      "passed": 2,
+      "names": [
+        "local_raw_alignment_resolves_only_missing_boundary_and_replays_without_new_calls",
+        "source_review_final_sentence_plan_is_aligned_once_and_not_reviewed_again_afterwards"
+      ]
+    },
+    "existing_app_outer_window": {
+      "passed": 5,
+      "target": "batched_text_outer_window"
+    },
+    "bootstrap_delivery_schedule_new": {
+      "passed": 3,
+      "filter": "business_delivery_schedule_tests",
+      "evidence": [
+        "90 minutes -> three business windows and nine <=ten-minute deliveries",
+        "High-rate clips remain below 25MB and stop at business boundaries",
+        "Old None delivery plan/request identity golden, new key uses only PCM/ASR source"
+      ]
+    },
+    "queue_contracts": {
+      "passed": 7,
+      "filter": "semantic_alignment_fallback_contract_tests",
+      "breakdown": "three new business/budget admission cases plus four affected existing fallback cases"
+    },
+    "native_stream": {
+      "passed": 2,
+      "names": [
+        "thirty_minute_native_stream_publishes_before_sixty_first_thirty_second_chunk_finishes",
+        "semantic_tail_native_stream_preserves_unfinished_source_until_eof_without_reinferring_chunks"
+      ],
+      "evidence": "New first thirty-minute prefix is published while chunk61 is held; checkpoint remains sample_rate*30 and no accepted chunk is inferred twice; legacy twenty/21 chunk fixture unchanged"
+    },
+    "cloud_public_queue_new": {
+      "passed": 3,
+      "filter": "thirty_minute_tests",
+      "evidence": [
+        "90-minute job: nine real distinct controlled PCM clips -> three same-course publications, eighteen original cues/units exact ordered coverage, three primary source requests, cold reopen zero new calls",
+        "Resume first three saved deliveries and retained semantic tail; unknown fourth never dispatched again",
+        "Explicit in-flight fourth-service barrier before cancellation; final cancelled, first committed prefix retained, active request exit joined"
+      ]
+    },
+    "legacy_none_public_queue": {
+      "passed": 4,
+      "filter": "semantic_tail_tests",
+      "evidence": "Pre-worker private test receipt omits the two new fields while preserving original payload ordering, command and sealed files; ten-minute cloud/whole-recorded tail, unknown and cancellation behavior remains"
+    },
+    "own_unique_passed": 29,
+    "peer_prior_checks_not_rerun": "Core/Provider13 + Core/Storage27 are in their independent receipts; not included in own_unique_passed",
+    "app_specified_strict": "cargo clippy -p linewise-app --offline --lib --test batched_text_source_budget --test batched_text_semantic_v5 --test batched_text_outer_window -- -D warnings: exit0",
+    "bootstrap_specified_strict": "cargo clippy -p linewise-bootstrap --offline --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib --test course_batch_pipeline -- -D warnings: exit0",
+    "mode": "single Cargo window, offline, CARGO_BUILD_JOBS=1, existing shared debug cache; public tests use private SQLite/temp files and controlled providers"
+  },
+  "first_failures_preserved": [
+    {
+      "phase": "First new cloud public group",
+      "failed_cases": 3,
+      "cause": "All sparse PCM clips were identical silence, so valid content-addressed ASR caching reused the first fake response; the fake incorrectly expected different text/call-number behavior. The new long-file cancel fixture also inherited a fifteen-second helper wait",
+      "correction": "Unique initial PCM sample per ten-minute clip; independent bounded120s new-fixture waits, no production timeout/cache change. Success and unknown replay passed on rerun"
+    },
+    {
+      "phase": "Second cloud cancellation case",
+      "failed_cases": 1,
+      "cause": "Cancellation correctly happened before the fourth remote call was dispatched (three calls rather than the test expected four)",
+      "correction": "Explicit fourth-provider-entry signal before requesting cancellation; strict four-call assertion retained and case passed"
+    },
+    {
+      "phase": "First legacy None test-seed preparation",
+      "failed_cases": 4,
+      "cause": "Fixture SQL guessed payload/payload_hash columns; actual migration0014 stores NewProcessingJob as command BLOB",
+      "correction": "Read actual schema and rewrite only the private queued command BLOB with omitted new fields and recalculated payload hash; original command/files and JSON field order preserved. All four tests then passed"
+    }
+  ],
+  "resource": {
+    "disk_stop_bytes": 536870912,
+    "lowest_observed_free_bytes": 969203712,
+    "cargo_stopped_after_checks": true,
+    "real_api_calls": 0,
+    "real_model_runs": 0,
+    "sdk_builds": 0,
+    "real_user_db_changes": 0
+  },
+  "limits_and_acceptance": [
+    "This proves controlled shared execution, not a real vendor throughput improvement or listening quality",
+    "Thirty minutes is a business scheduling window, not a promise of exactly one LLM request",
+    "Large source may still need internal bounded windows, optional review or legal auxiliary translation calls",
+    "No existing active V5 parent or published 696/754/757 course upgraded",
+    "No packaged GUI/Windows/Android acceptance in this batch",
+    "Native thirty-second ASR task/manifest/cache identity remains unchanged; cloud new safe delivery keys do not claim automatic old path reuse"
+  ]
+}

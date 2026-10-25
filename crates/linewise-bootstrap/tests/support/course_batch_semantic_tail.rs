@@ -65,6 +65,47 @@ fn tail_app(root: &Path, text: Arc<TailText>, asr: Arc<dyn RawProvider>) -> App 
     app.replace_services(text, Some(asr));
     app
 }
+// These pre-existing regressions represent already-admitted ten-minute V5
+// requests. New defaults must not silently change what they exercise. Seed a
+// private pre-worker receipt with the two historically absent fields omitted.
+fn seed_legacy_tail(
+    root: &Path,
+    text: Arc<TailText>,
+    asr: Arc<dyn RawProvider>,
+    command: ProcessingCommand,
+) {
+    let app = tail_app(root, text, asr);
+    let job = QueueIngress::from_app(&app)
+        .enqueue(command, 100, &ProcessControl::default())
+        .unwrap();
+    drop(app);
+    let original = String::from_utf8(job.command.payload.clone()).unwrap();
+    let bytes = original
+        .replace(
+            ",\"business_batch_window_recipe\":\"thirty_minutes_v1\"",
+            "",
+        )
+        .replace(
+            ",\"source_text_budget_recipe\":\"thirty_minute_joint_v1\"",
+            "",
+        )
+        .into_bytes();
+    let payload: Value = serde_json::from_slice(&bytes).unwrap();
+    assert!(payload.get("business_batch_window_recipe").is_none());
+    assert!(payload.get("source_text_budget_recipe").is_none());
+    let mut accepted = job.command;
+    accepted.payload_hash = linewise_core::cachekey::content_hash(&bytes);
+    accepted.payload = bytes;
+    let db = rusqlite::Connection::open(root.join("state.sqlite")).unwrap();
+    assert_eq!(
+        db.execute(
+            "UPDATE processing_jobs SET command=?1 WHERE request_id=?2 AND state='queued'",
+            rusqlite::params![serde_json::to_vec(&accepted).unwrap(), accepted.request_id]
+        )
+        .unwrap(),
+        1
+    );
+}
 #[test]
 fn cloud_tail_retention_preserves_asr_clip_cursor_and_counts_each_received_cue_once() {
     let root = root();
@@ -76,6 +117,7 @@ fn cloud_tail_retention_preserves_asr_clip_cursor_and_counts_each_received_cue_o
     let text = Arc::new(TailText {
         requests: Mutex::new(vec![]),
     });
+    seed_legacy_tail(&root, text.clone(), asr.clone(), tail_command(&audio, 8901));
     let mut runtime = ProcessingRuntime::start(
         tail_app(&root, text.clone(), asr.clone()),
         "tail-cloud".into(),
@@ -165,6 +207,7 @@ fn cloud_resume_recovers_unpublished_tail_from_originals_without_resending_unkno
     let text = Arc::new(TailText {
         requests: Mutex::new(vec![]),
     });
+    seed_legacy_tail(&root, text.clone(), asr.clone(), tail_command(&audio, 8902));
     let mut runtime = ProcessingRuntime::start(
         tail_app(&root, text.clone(), asr.clone()),
         "tail-unknown".into(),
@@ -224,6 +267,7 @@ fn cloud_cancel_joins_prefetch_without_publishing_the_uncommitted_tail() {
     let text = Arc::new(TailText {
         requests: Mutex::new(vec![]),
     });
+    seed_legacy_tail(&root, text.clone(), asr.clone(), tail_command(&audio, 8903));
     let mut runtime = ProcessingRuntime::start(
         tail_app(&root, text.clone(), asr.clone()),
         "tail-cancel".into(),
@@ -287,6 +331,7 @@ fn whole_recorded_asr_uses_actual_semantic_prefix_and_flushes_tail_at_eof() {
     let text = Arc::new(TailText {
         requests: Mutex::new(vec![]),
     });
+    seed_legacy_tail(&root, text.clone(), asr.clone(), tail_command(&audio, 8904));
     let mut runtime = ProcessingRuntime::start(
         tail_app(&root, text.clone(), asr.clone()),
         "whole-tail".into(),

@@ -1,4 +1,6 @@
 # 六阶段进度
+
+- **2026-10-25 新V5三十分钟业务窗与大文字预算已接共享链，69项相关检查通过，真实组合待跑。** CoreProvider13、CoreStorage27、App/队列/公开cloud/Native及旧None29去重；新预算48k/256KiB/512KiB/1MiB，DeepSeek131072输出，旧None保10分钟/12k字节。90分钟cloud模拟9安全子窗合成3同课发布，取消退出/unknown恢复/61个30秒Native块先发布30分钟前缀及EOF均过；文字/业务身份不耦回云ASR路径，旧原件/Native9不改。三组指定strict0，文档md/html24对漂移检查通过（不代签全文一致性）；实际API/模型、冷重开和备用触发证据仍待新冻结程序。见validation/source-text-large-budget-core-provider-20261025-01.json、validation/thirty-minute-business-identity-20261025-01.json及validation/thirty-minute-batch-consumer-and-budget-20261025-01.json。
 - **2026-10-25 有界锚点备用已接共享Rust并通过42项相关检查，未代签新模型/安装包。** 初次局部CTC之外最多3个不同、有双侧声学锚的备用窗，后续文本/声音界同时严格内缩；无锚/同scope/超60秒/运行库不可用提前保粗块，不凑次数、不造时间。已降级raw词不再当锚，局部词映射/零时长只结束搜索并保课程；取消/未知/原件身份/存储仍严格。新V5有CTC才冻结独立策略，旧None字节/ASR身份和Native9源不变。CoreStorage19、Queue4、App及小接线19共42唯一案例、指定strict0；首轮类型和fixture lint失败如实保留。此前8dbc整课不含此新备用或30分钟计划。见validation/semantic-alignment-anchored-fallback-app-20261025-01.json及两份contract/queue收条。
 - **2026-10-25 V5跨批尾句真实整课及冷重开通过，仍不扩大此前65项范围。** 固定8dbc2b9新headless复用154块Whisper，真实DeepSeek思考主处理8/8批、757单元/757译文、68个局部CTC窗口；实际运行1134.125秒（含新文字和CTC，不含新识别）。45项覆盖/身份/保存/冷重开及尾续接检查通过，7个非末批均保留尾部、EOF完整收尾；原SSR cable./of Astro.接缝已同一单元、不再跨批强拆。没有重跑识别，69native全stopped，冷重开零新原件。仍有粗块，未重新人工试听/更新安装包；此实验冻结原10分钟计划，不含刚批准的30分钟默认或三轮锚点备用。见validation/astro-v5-semantic-tail-full-headless-20261025-01.json。
 

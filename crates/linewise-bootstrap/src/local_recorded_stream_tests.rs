@@ -48,6 +48,7 @@ struct Text {
     reviews: AtomicUsize,
     batching: bool,
     semantic_tail: bool,
+    business_thirty: bool,
 }
 #[async_trait]
 impl RawProvider for Text {
@@ -88,6 +89,9 @@ impl RawProvider for Text {
         );
         let reply = match operation {
             "process_source_text_batch_v1" if self.semantic_tail => {
+                if self.business_thirty {
+                    assert_eq!(v["window"]["budget_recipe"], "thirty_minute_joint_v1");
+                }
                 let source = v["source_text"].as_str().unwrap();
                 let parts = source
                     .split_inclusive('.')
@@ -160,6 +164,7 @@ struct Session {
     entered: mpsc::Sender<()>,
     release: Mutex<mpsc::Receiver<()>>,
     gate: AtomicBool,
+    gate_index: u64,
 }
 fn publish(path: &Path, raw: &[u8]) {
     let mut f = std::fs::OpenOptions::new()
@@ -201,7 +206,7 @@ impl ChunkSessionIo for Session {
         path: &Path,
     ) -> Result<(), ChunkSessionError> {
         self.calls.lock().unwrap().push(w.index);
-        if w.index == 20 && self.gate.swap(false, Ordering::AcqRel) {
+        if w.index == self.gate_index && self.gate.swap(false, Ordering::AcqRel) {
             self.entered.send(()).unwrap();
             loop {
                 if self.cancelled.load(Ordering::Acquire) {
@@ -220,9 +225,9 @@ impl ChunkSessionIo for Session {
             }
         }
         let (r, p) = self.active.lock().unwrap().clone().unwrap();
-        let text = if w.index == 19 {
+        let text = if w.index + 1 == self.gate_index {
             "Unfinished clause".into()
-        } else if w.index == 20 {
+        } else if w.index == self.gate_index {
             "that ends now.".into()
         } else {
             format!("Complete sentence {}.", w.index)
@@ -283,6 +288,29 @@ fn fixture_with_semantic_tail(
     batching: bool,
     semantic_tail: bool,
 ) {
+    fixture_with_window(
+        cancel,
+        resume,
+        degrade,
+        review_failure,
+        batching,
+        semantic_tail,
+        false,
+    )
+}
+#[allow(clippy::too_many_arguments)]
+fn fixture_with_window(
+    cancel: bool,
+    resume: bool,
+    degrade: bool,
+    review_failure: Option<bool>,
+    batching: bool,
+    semantic_tail: bool,
+    business_thirty: bool,
+) {
+    let held_chunk = if business_thirty { 60u64 } else { 20u64 };
+    let duration_ms = (held_chunk + 1) * 30_000;
+    let business_ms = held_chunk * 30_000;
     let mut root = Root(std::env::temp_dir().join(format!(
             "linewise-local-stream-{}-{}",
             std::process::id(),
@@ -294,7 +322,7 @@ fn fixture_with_semantic_tail(
     std::fs::create_dir_all(&root.0).unwrap();
     root.0 = root.0.canonicalize().unwrap();
     let path = root.0.join("source.wav");
-    let frames = 8000u32 * 630;
+    let frames = 8000u32 * (duration_ms / 1000) as u32;
     let mut f = std::fs::File::create(&path).unwrap();
     f.write_all(b"RIFF").unwrap();
     f.write_all(&(36 + frames * 2).to_le_bytes()).unwrap();
@@ -321,6 +349,7 @@ fn fixture_with_semantic_tail(
         reviews: AtomicUsize::new(0),
         batching,
         semantic_tail,
+        business_thirty,
     });
     let mut app = App::new(clone_stores(&stores), text.clone());
     let key = "019a0000-0000-7000-8000-000000007821";
@@ -363,6 +392,10 @@ fn fixture_with_semantic_tail(
     if semantic_tail {
         payload["semantic_tail_recipe"] = serde_json::json!("hold_last_group_v1");
     }
+    if business_thirty {
+        payload["business_batch_window_recipe"] = serde_json::json!("thirty_minutes_v1");
+        payload["source_text_budget_recipe"] = serde_json::json!("thirty_minute_joint_v1");
+    }
     let payload = serde_json::to_vec(&payload).unwrap();
     let worker = stores
         .queue
@@ -397,6 +430,7 @@ fn fixture_with_semantic_tail(
         entered,
         release: Mutex::new(wait),
         gate: AtomicBool::new(true),
+        gate_index: held_chunk,
     });
     let provider = Arc::new(ChunkedAsrProvider::new(
         Arc::new(Legacy),
@@ -424,7 +458,7 @@ fn fixture_with_semantic_tail(
         source_hash: source_hash.clone(),
         origin_hash: None,
         language: "en".into(),
-        media_duration_ms: 630000,
+        media_duration_ms: duration_ms,
     };
     let mut plan = CourseBatchPlan::new(
         source_hash,
@@ -437,9 +471,12 @@ fn fixture_with_semantic_tail(
             ),
         )
         .unwrap(),
-        630000,
+        duration_ms,
     )
     .unwrap();
+    if business_thirty {
+        plan.target_window_ms = business_ms;
+    }
     plan.preparation = Some(prep);
     plan.sentence_policy = review_failure
         .map(|_| linewise_core::offline_sentences::SentenceUnitPolicy::SentenceFirstV1);
@@ -489,14 +526,14 @@ fn fixture_with_semantic_tail(
         }
         assert!(
             Instant::now() < until,
-            "first course must publish while native chunk21 is held"
+            "first course must publish while the next native checkpoint is held"
         );
         std::thread::sleep(Duration::from_millis(10));
     };
     assert_eq!(
         first.raw.cues.len(),
-        19,
-        "unfinished chunk20 belongs to the following batch"
+        held_chunk as usize - 1,
+        "unfinished boundary chunk belongs to the following batch"
     );
     assert_eq!(io.loads.load(Ordering::Acquire), 1);
     if degrade {
@@ -532,7 +569,7 @@ fn fixture_with_semantic_tail(
         .find(|p| p.measurement.stage == CourseBatchStage::Asr)
         .unwrap();
     assert_eq!(
-        asr.measurement.completed, 600000,
+        asr.measurement.completed, business_ms,
         "accepted-cursor milestone must survive contention before prefix becomes visible"
     );
     assert_eq!(asr.measurement.status, StageActivity::Running);
@@ -550,8 +587,9 @@ fn fixture_with_semantic_tail(
         .into_iter()
         .find_map(|(task, _)| stores.asr_chunks.journal_for_task(&task).unwrap())
         .unwrap();
-    assert_eq!(accepted.cursor.next_index, 20);
-    assert_eq!(accepted.cursor.next_frame, 8000 * 600);
+    assert_eq!(accepted.cursor.next_index, held_chunk);
+    assert_eq!(accepted.plan.chunk_frames, 8000 * 30);
+    assert_eq!(accepted.cursor.next_frame, 8000 * business_ms / 1000);
     assert!(accepted.manifest.is_none());
     if cancel {
         cancellation.cancel()
@@ -617,7 +655,7 @@ fn fixture_with_semantic_tail(
                 source_hash: plan.source_hash.clone(),
                 origin_hash: None,
                 language: "en".into(),
-                media_duration_ms: 630000,
+                media_duration_ms: duration_ms,
             };
             let _progress = app.enter_processing_progress(&job).unwrap();
             app.enable_course_batch_stages(CourseBatchPolicy::TenMinuteOriginalV1)
@@ -637,9 +675,9 @@ fn fixture_with_semantic_tail(
             assert_eq!(resumed.material_id, id);
             let after = stores.materials.get(&id).unwrap().unwrap();
             assert_eq!(&after.sentences[..first.sentences.len()], &first.sentences);
-            assert_eq!(after.raw.cues.len(), 21);
+            assert_eq!(after.raw.cues.len(), held_chunk as usize + 1);
             let calls = io.calls.lock().unwrap();
-            for accepted in 0..20 {
+            for accepted in 0..held_chunk {
                 assert_eq!(
                     calls.iter().filter(|&&i| i == accepted).count(),
                     1,
@@ -647,7 +685,7 @@ fn fixture_with_semantic_tail(
                 );
             }
             assert_eq!(
-                calls.iter().filter(|&&i| i == 20).count(),
+                calls.iter().filter(|&&i| i == held_chunk).count(),
                 2,
                 "only interrupted unaccepted chunk resumes"
             );
@@ -656,7 +694,7 @@ fn fixture_with_semantic_tail(
     } else {
         let result = result.unwrap();
         assert_eq!(result.material_id, id);
-        assert_eq!(final_material.raw.cues.len(), 21);
+        assert_eq!(final_material.raw.cues.len(), held_chunk as usize + 1);
         assert!(final_material
             .raw
             .cues
@@ -671,7 +709,10 @@ fn fixture_with_semantic_tail(
             &final_material.sentences[..first.sentences.len()],
             &first.sentences
         );
-        assert_eq!(*io.calls.lock().unwrap(), (0..21).collect::<Vec<_>>());
+        assert_eq!(
+            *io.calls.lock().unwrap(),
+            (0..=held_chunk).collect::<Vec<_>>()
+        );
         if !degrade {
             let app = old_app.processing_execution_context();
             let mut foreign_job = old_job;
@@ -697,8 +738,8 @@ fn fixture_with_semantic_tail(
                 },
             ));
             let mut cached =
-                RecordedSource::start(&app, provider, logical, 630000, new_parent).unwrap();
-            futures::executor::block_on(cached.ensure(600000, false)).unwrap();
+                RecordedSource::start(&app, provider, logical, duration_ms, new_parent).unwrap();
+            futures::executor::block_on(cached.ensure(business_ms, false)).unwrap();
             assert!(
                 cached.local_chunk_evidence.is_none(),
                 "foreign original cannot be relabelled as new partial evidence"
@@ -708,7 +749,7 @@ fn fixture_with_semantic_tail(
                 1,
                 "verified whole response stays reusable"
             );
-            assert_eq!(cached.subtitle.cues.len(), 21);
+            assert_eq!(cached.subtitle.cues.len(), held_chunk as usize + 1);
             assert_eq!(
                 io.loads.load(Ordering::Acquire),
                 1,
@@ -765,4 +806,9 @@ fn semantic_tail_native_stream_preserves_unfinished_source_until_eof_without_rei
 #[test]
 fn semantic_tail_native_interruption_restores_actual_published_prefix_and_accepted_chunk_cursor() {
     fixture_with_semantic_tail(true, true, false, None, true, true);
+}
+
+#[test]
+fn thirty_minute_native_stream_publishes_before_sixty_first_thirty_second_chunk_finishes() {
+    fixture_with_window(false, false, false, None, true, true, true);
 }

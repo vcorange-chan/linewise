@@ -97,6 +97,10 @@ struct Payload {
     semantic_tail_recipe: Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     semantic_alignment_fallback_recipe: Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    business_batch_window_recipe: Option<linewise_core::course_batches::BusinessBatchWindowRecipe>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    source_text_budget_recipe: Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>,
 }
 /// Non-secret execution identity captured before admission. Historical payloads
 /// without this field keep their explicitly persisted local configuration.
@@ -113,6 +117,26 @@ impl ProcessingCommand {
             Self::AudioSource { .. } | Self::AudioPcm { .. } | Self::NativeAudioSource { .. }
         ) && self.audio_preparation().and_then(|s| s.text_batch_recipe)
             == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
+    }
+    fn accepts_business_batch_window(&self) -> bool {
+        self.accepts_semantic_tail()
+    }
+    fn business_batch_window_for_admission(
+        &self,
+        previous: Option<&Payload>,
+    ) -> Option<linewise_core::course_batches::BusinessBatchWindowRecipe> {
+        if let Some(previous) = previous { return previous.business_batch_window_recipe; }
+        self.accepts_business_batch_window().then_some(
+            linewise_core::course_batches::BusinessBatchWindowRecipe::ThirtyMinutesV1)
+    }
+    fn source_text_budget_for_admission(
+        &self,
+        previous: Option<&Payload>,
+        window: Option<linewise_core::course_batches::BusinessBatchWindowRecipe>,
+    ) -> Option<linewise_core::source_text_batch::SourceTextBudgetRecipe> {
+        if let Some(previous) = previous { return previous.source_text_budget_recipe; }
+        (self.accepts_business_batch_window() && window == Some(linewise_core::course_batches::BusinessBatchWindowRecipe::ThirtyMinutesV1)).then_some(
+            linewise_core::source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1)
     }
     fn accepts_semantic_alignment_fallback(&self) -> bool {
         self.accepts_semantic_tail() && matches!(self,
@@ -292,6 +316,15 @@ impl ProcessingCommand {
             && !payload.command.accepts_semantic_alignment_fallback()
         {
             return Err("invalid semantic alignment fallback binding".into());
+        }
+        if payload.business_batch_window_recipe.is_some() && !payload.command.accepts_business_batch_window() {
+            return Err("invalid business batch window binding".into());
+        }
+        if payload.source_text_budget_recipe.is_some()
+            && (!payload.command.accepts_business_batch_window()
+                || payload.business_batch_window_recipe != Some(linewise_core::course_batches::BusinessBatchWindowRecipe::ThirtyMinutesV1))
+        {
+            return Err("invalid source text budget binding".into());
         }
         if payload.course_batch_policy.is_some()
             && (!matches!(payload.file_speech, Some(FileSpeechBinding::Cloud { .. }))
@@ -551,10 +584,14 @@ impl QueueIngress {
         } else {
             self.resolve_file_speech(&command)?
         };
+        let business_batch_window_recipe = command.business_batch_window_for_admission(previous_payload.as_ref());
+        let source_text_budget_recipe = command.source_text_budget_for_admission(previous_payload.as_ref(), business_batch_window_recipe);
         let payload = serde_json::to_vec(&Payload {
             version: 1,
             command: command.clone(),
             file_speech: file_speech.clone(),
+            business_batch_window_recipe,
+            source_text_budget_recipe,
             semantic_alignment_fallback_recipe: command.semantic_alignment_fallback_for_admission(previous_payload.as_ref()),
             semantic_tail_recipe: if let Some(previous) = &previous_payload {
                 previous.semantic_tail_recipe
@@ -2176,6 +2213,18 @@ pub(crate) fn semantic_alignment_fallback_recipe_for_job(
     Ok(ProcessingCommand::decode(job)?.semantic_alignment_fallback_recipe)
 }
 
+pub(crate) fn business_batch_window_recipe_for_job(
+    job: &ProcessingJob,
+) -> Result<Option<linewise_core::course_batches::BusinessBatchWindowRecipe>, String> {
+    Ok(ProcessingCommand::decode(job)?.business_batch_window_recipe)
+}
+
+pub(crate) fn source_text_budget_recipe_for_job(
+    job: &ProcessingJob,
+) -> Result<Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>, String> {
+    Ok(ProcessingCommand::decode(job)?.source_text_budget_recipe)
+}
+
 pub(crate) fn course_preparation_for_job(
     job: &ProcessingJob,
 ) -> Result<Option<linewise_core::course_batches::CoursePreparationSpec>, String> {
@@ -2485,5 +2534,118 @@ mod semantic_alignment_fallback_contract_tests {
         let now: Payload = serde_json::from_slice(&bytes).unwrap();
         assert!(now.semantic_alignment_fallback_recipe.is_none());
         assert_eq!(serde_json::to_vec(&now).unwrap(), bytes);
+    }
+    fn with_business_fields(
+        mut job: ProcessingJob,
+        business: Option<&str>,
+        budget: Option<&str>,
+    ) -> ProcessingJob {
+        let mut value: serde_json::Value = serde_json::from_slice(&job.command.payload).unwrap();
+        if let Some(policy) = business {
+            value["business_batch_window_recipe"] = serde_json::json!(policy);
+        }
+        if let Some(policy) = budget {
+            value["source_text_budget_recipe"] = serde_json::json!(policy);
+        }
+        job.command.payload = serde_json::to_vec(&value).unwrap();
+        job.command.payload_hash = content_hash(&job.command.payload);
+        job
+    }
+    #[test]
+    fn business_window_new_v5_freezes_thirty_and_joint_budget_for_three_audio_tags() {
+        use linewise_core::{
+            course_batches::BusinessBatchWindowRecipe, source_text_batch::SourceTextBudgetRecipe,
+        };
+        for tag in ["audio_source", "audio_pcm", "native_audio_source"] {
+            let command = command(
+                tag,
+                tag != "native_audio_source",
+                Some("semantic_text_first_v5"),
+            );
+            let window = command.business_batch_window_for_admission(None);
+            assert_eq!(window, Some(BusinessBatchWindowRecipe::ThirtyMinutesV1));
+            assert_eq!(
+                command.source_text_budget_for_admission(None, window),
+                Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1)
+            );
+            let j = with_business_fields(
+                job(&command, None),
+                Some("thirty_minutes_v1"),
+                Some("thirty_minute_joint_v1"),
+            );
+            assert_eq!(business_batch_window_recipe_for_job(&j).unwrap(), window);
+            assert_eq!(
+                source_text_budget_recipe_for_job(&j).unwrap(),
+                Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1)
+            );
+        }
+    }
+    #[test]
+    fn business_window_previous_none_is_preserved_independently_from_new_defaults() {
+        use linewise_core::course_batches::BusinessBatchWindowRecipe;
+        let command = command("audio_source", true, Some("semantic_text_first_v5"));
+        let old = job(&command, None);
+        let previous = ProcessingCommand::decode(&old).unwrap();
+        assert!(business_batch_window_recipe_for_job(&old)
+            .unwrap()
+            .is_none());
+        assert!(source_text_budget_recipe_for_job(&old).unwrap().is_none());
+        assert!(command
+            .business_batch_window_for_admission(Some(&previous))
+            .is_none());
+        assert!(command
+            .source_text_budget_for_admission(
+                Some(&previous),
+                Some(BusinessBatchWindowRecipe::ThirtyMinutesV1)
+            )
+            .is_none());
+        let window_only = with_business_fields(old, Some("thirty_minutes_v1"), None);
+        let previous = ProcessingCommand::decode(&window_only).unwrap();
+        assert_eq!(
+            command.business_batch_window_for_admission(Some(&previous)),
+            Some(BusinessBatchWindowRecipe::ThirtyMinutesV1)
+        );
+        assert!(command
+            .source_text_budget_for_admission(
+                Some(&previous),
+                Some(BusinessBatchWindowRecipe::ThirtyMinutesV1)
+            )
+            .is_none());
+    }
+    #[test]
+    fn business_window_unknown_values_non_v5_and_budget_without_window_are_rejected() {
+        let valid = command("audio_source", true, Some("semantic_text_first_v5"));
+        for (window, budget) in [
+            (Some("future_window"), None),
+            (Some("thirty_minutes_v1"), Some("future_budget")),
+            (None, Some("thirty_minute_joint_v1")),
+        ] {
+            assert!(ProcessingCommand::decode(&with_business_fields(
+                job(&valid, None),
+                window,
+                budget
+            ))
+            .is_err());
+        }
+        for old in [
+            command("audio_source", true, Some("cue_groups_and_text_v4")),
+            command("audio_source", false, None),
+        ] {
+            assert!(old.business_batch_window_for_admission(None).is_none());
+            assert!(ProcessingCommand::decode(&with_business_fields(
+                job(&old, None),
+                Some("thirty_minutes_v1"),
+                Some("thirty_minute_joint_v1")
+            ))
+            .is_err());
+        }
+        let subtitle:ProcessingCommand=serde_json::from_value(serde_json::json!({"subtitle":{"request":{"idempotency_key":ID,"source":[],"format":"srt","language":"en","media_duration_ms":null}}})).unwrap();
+        assert!(subtitle.business_batch_window_for_admission(None).is_none());
+        assert!(ProcessingCommand::decode(&with_business_fields(
+            job(&subtitle, None),
+            Some("thirty_minutes_v1"),
+            Some("thirty_minute_joint_v1")
+        ))
+        .is_err());
     }
 }

@@ -51,10 +51,10 @@ struct Row {
     join_previous: bool,
     review_notice: Option<String>,
 }
-fn text_end(text: &str, start: usize) -> usize {
+fn text_end(text: &str, start: usize, maximum: usize) -> usize {
     let limit = text[start..]
         .char_indices()
-        .nth(source::MAX_SOURCE_CHARACTERS)
+        .nth(maximum)
         .map_or(text.len(), |(n, _)| start + n);
     text[start..]
         .split_word_bound_indices()
@@ -164,9 +164,22 @@ impl App {
         input: TranscriptBatchInput<'_>,
         alignment: Option<SemanticAudioAlignment>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
+        self.prepare_transcript_batch_with_alignment_and_budget(input, alignment, None)
+            .await
+    }
+    pub async fn prepare_transcript_batch_with_alignment_and_budget(
+        &mut self,
+        input: TranscriptBatchInput<'_>,
+        alignment: Option<SemanticAudioAlignment>,
+        budget_recipe: Option<source::SourceTextBudgetRecipe>,
+    ) -> Result<PreparedTranscriptBatch, AppError> {
         if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
-            self.prepare_semantic_transcript(input, alignment, None)
+            self.prepare_semantic_transcript(input, alignment, None, budget_recipe)
                 .await
+        } else if budget_recipe.is_some() {
+            Err(AppError::Invalid(
+                "semantic source budget requires V5".into(),
+            ))
         } else {
             self.prepare_transcript_batch(input).await
         }
@@ -179,9 +192,25 @@ impl App {
         has_more_source: bool,
         alignment: Option<SemanticAudioAlignment>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
+        self.prepare_transcript_window_with_budget(input, has_more_source, alignment, None)
+            .await
+    }
+    /// Only an admitted/frozen budget opts into larger semantic requests. Old
+    /// public methods retain their exact twelve-thousand-character requests.
+    pub async fn prepare_transcript_window_with_budget(
+        &mut self,
+        input: TranscriptBatchInput<'_>,
+        has_more_source: bool,
+        alignment: Option<SemanticAudioAlignment>,
+        budget_recipe: Option<source::SourceTextBudgetRecipe>,
+    ) -> Result<PreparedTranscriptBatch, AppError> {
         if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
-            self.prepare_semantic_transcript(input, alignment, Some(has_more_source))
+            self.prepare_semantic_transcript(input, alignment, Some(has_more_source), budget_recipe)
                 .await
+        } else if budget_recipe.is_some() {
+            Err(AppError::Invalid(
+                "semantic source budget requires V5".into(),
+            ))
         } else {
             self.prepare_transcript_batch_with_alignment(input, alignment)
                 .await
@@ -192,6 +221,7 @@ impl App {
         input: TranscriptBatchInput<'_>,
         alignment: Option<SemanticAudioAlignment>,
         has_more_source: Option<bool>,
+        budget_recipe: Option<source::SourceTextBudgetRecipe>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
         require_recipe(input.spec)?;
         self.check_cancelled()?;
@@ -243,7 +273,11 @@ impl App {
             if start == plan.source_text.len() {
                 break;
             }
-            let mut end = text_end(&plan.source_text, start);
+            let mut end = text_end(
+                &plan.source_text,
+                start,
+                source::source_text_budget_limits(budget_recipe).max_source_characters,
+            );
             if end <= start {
                 end = plan.source_text.len();
                 let mut row = source_row(
@@ -285,6 +319,7 @@ impl App {
                 language: raw.lang.clone(),
                 target_language: input.spec.target_language.clone(),
                 window: source::SourceTextWindow {
+                    budget_recipe,
                     parent_request_hash: parent.clone(),
                     source_complete: end == plan.source_text.len()
                         && !has_more_source.unwrap_or(input.coarse_tail),
@@ -475,6 +510,9 @@ impl App {
                 input.coarse_tail && retained_raw.cues.is_empty(),
                 cap,
                 prepared,
+                budget_recipe.map_or(MAX_RESPONSE_BYTES, |budget| {
+                    source::source_text_budget_limits(Some(budget)).max_response_bytes
+                }),
             )
             .await?;
         result.consumed_raw_cues = consumed_raw_cues;
