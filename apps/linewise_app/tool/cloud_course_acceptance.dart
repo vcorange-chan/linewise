@@ -183,6 +183,11 @@ Future<void> main() async {
             api: api,
             root: root,
             device: output,
+            createAuditionDevice: (onEvent, onError) => MediaKitDevice(
+              onEvent: onEvent,
+              onError: onError,
+              onDiagnostic: () => controller.playbackDiagnostic(),
+            ),
             queueProcessing: true,
             cancelCurrent: api.cancel,
             loadSecrets: () => _credentials(services),
