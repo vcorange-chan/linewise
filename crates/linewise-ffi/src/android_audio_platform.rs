@@ -142,7 +142,34 @@ fn complete_words_recipe_hash() -> String {
     )
 }
 
+pub(crate) fn sentence_boundaries_recipe_hash() -> String {
+    content_hash(
+        &serde_json::to_vec(&(
+            "android-ort1.22-complete-ctc-silero-sentence-boundaries-v2",
+            complete_words_recipe_hash(),
+            content_hash(include_bytes!(
+                "../../linewise-bootstrap/src/native_sentence_boundary_report.rs"
+            )),
+            content_hash(include_bytes!("../../linewise-media/src/vad_onnx.rs")),
+        ))
+        .expect("static V2 alignment inputs"),
+    )
+}
+
 impl NativeAudioPlatform for AndroidAudioPlatform {
+    fn supports_alignment_evaluation_policy(
+        &self,
+        evaluation: linewise_core::native_stage::NativeAlignmentEvaluation,
+    ) -> bool {
+        cfg!(target_os = "android")
+            && match evaluation {
+                linewise_core::native_stage::NativeAlignmentEvaluation::CompleteWordsV1 => true,
+                linewise_core::native_stage::NativeAlignmentEvaluation::SentenceBoundariesV2 {
+                    policy,
+                } => policy.validate().is_ok(),
+            }
+    }
+
     fn supports_acoustic_boundaries(&self) -> bool {
         cfg!(target_os = "android")
     }
@@ -186,7 +213,12 @@ impl NativeAudioPlatform for AndroidAudioPlatform {
                 Err("Android native alignment runtime is unavailable".into())
             }
             Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. }) => {
-                Err("native sentence boundaries v2 is unavailable".into())
+                #[cfg(target_os = "android")]
+                {
+                    Ok(sentence_boundaries_recipe_hash())
+                }
+                #[cfg(not(target_os = "android"))]
+                Err("Android native alignment runtime is unavailable".into())
             }
         }
     }

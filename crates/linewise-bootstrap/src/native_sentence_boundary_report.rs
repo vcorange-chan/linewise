@@ -214,9 +214,15 @@ pub(crate) fn decode_saved(
     else {
         unreachable!()
     };
-    if input.operation != "align_text"
-        || input.audio_path != pcm.path
-        || input.source_hash != pcm.sha256
+    let semantic = input.semantic_window.as_ref();
+    let source_matches = if semantic.is_some() {
+        input.operation == "align_semantic_window_v5"
+    } else {
+        input.operation == "align_text"
+            && input.audio_path == pcm.path
+            && input.source_hash == pcm.sha256
+    };
+    if !source_matches
         || input.sentences != *sentences
         || input.language != *language
         || binding.model != *model
@@ -317,6 +323,65 @@ pub(crate) fn decode_saved(
     let inputs = complete
         .sentence_timing_inputs()
         .map_err(|error| error.to_string())?;
+    if let Some(scope) = semantic {
+        use linewise_app::text_import::{
+            SemanticAlignmentWindowResponse, SemanticAlignmentWord, TextAlignmentStatus,
+        };
+        if complete.binding.pcm.frames != scope.end_frame - scope.start_frame
+            || complete.binding.pcm.sample_rate_hz != scope.sample_rate_hz
+        {
+            return Err("semantic_alignment_pcm_scope_changed".into());
+        }
+        let inputs = complete
+            .sentence_timing_inputs_with_mode(
+                linewise_media::ctc_evaluation::SentenceTimingMode::SuppliedSemanticUnitsV5,
+            )
+            .map_err(|error| error.to_string())?;
+        let frames = report
+            .observation
+            .as_ref()
+            .map(|observation| observation.frames_v2(&complete.binding.pcm))
+            .transpose()
+            .map_err(str::to_owned)?
+            .unwrap_or_default();
+        let semantic_plan = linewise_core::sentence_boundary_v2::plan(
+            &inputs.sentences,
+            &inputs.words,
+            &frames,
+            &[],
+            inputs.duration_ms,
+            policy,
+        )
+        .map_err(str::to_owned)?;
+        return serde_json::to_vec(&SemanticAlignmentWindowResponse {
+            status: TextAlignmentStatus::Aligned,
+            reason: None,
+            semantic_window: scope.clone(),
+            sentences: input.sentences.clone(),
+            duration_ms: inputs.duration_ms,
+            source_offset_ms: linewise_media::ctc_evaluation::duration_ms(
+                scope.start_frame,
+                scope.sample_rate_hz,
+            ),
+            pcm_sha256: input.source_hash.clone(),
+            window_pcm_sha256: Some(complete.binding.pcm.sha256.clone()),
+            report_sha256: Some(envelope.report_sha256),
+            plan: Some(semantic_plan),
+            words: complete
+                .words
+                .iter()
+                .map(|word| SemanticAlignmentWord {
+                    word_index: word.word_index,
+                    sentence_index: word.sentence_index,
+                    original: word.original.clone(),
+                    start_ms: word.start_ms,
+                    end_ms: word.end_ms,
+                    confidence: word.confidence,
+                })
+                .collect(),
+        })
+        .map_err(|_| "semantic_alignment_response_encoding_failed".into());
+    }
     serde_json::to_vec(&SentenceAlignmentV2Response {
         recipe: linewise_app::text_import::OFFLINE_TEXT_BOUNDARIES_RECIPE.into(),
         report_sha256: envelope.report_sha256,

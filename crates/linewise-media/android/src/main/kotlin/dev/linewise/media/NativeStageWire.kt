@@ -17,7 +17,12 @@ internal object NativeStageWire {
         require(key.getString("request_hash") == request.getString("request_hash"))
         val operation = request.getJSONObject("operation")
         val evaluation = if (operation.has("evaluation") && !operation.isNull("evaluation")) {
-            operation.getString("evaluation").also { require(it == "complete_words_v1") { "Unsupported native alignment evaluation" } }
+            val value = operation.get("evaluation")
+            when {
+                value == "complete_words_v1" -> "complete_words_v1"
+                value is JSONObject && value.length() == 1 && value.has("sentence_boundaries_v2") -> "sentence_boundaries_v2"
+                else -> error("Unsupported native alignment evaluation")
+            }
         } else null
         require(evaluation == null || operation.getString("kind") == "align")
         val parsed = when (operation.getString("kind")) {

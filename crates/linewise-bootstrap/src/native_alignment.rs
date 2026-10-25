@@ -285,16 +285,33 @@ pub(crate) fn offline_provider(
 /// Historical offline/TXT constructors keep their original evaluation policy.
 fn semantic_config(config: &NativeCtcConfig) -> NativeCtcConfig {
     let mut config = config.clone();
-    // The V5 caller already supplies sealed PCM. Word anchors do not require
-    // a second VAD model; missing acoustic coverage remains explicit in V2.
+    // Historical None keeps its exact V5 identity. Explicit acoustic selection
+    // uses the existing complete CTC + Silero original, including low words.
     config.decode = None;
-    config.acoustic = None;
-    config.evaluation = Some(NativeAlignmentEvaluation::CompleteWordsV1);
+    config.evaluation = Some(if config.acoustic.is_some() {
+        NativeAlignmentEvaluation::SentenceBoundariesV2 {
+            policy: Default::default(),
+        }
+    } else {
+        NativeAlignmentEvaluation::CompleteWordsV1
+    });
     config
 }
 /// Pure admission identity. No installed path, model or runtime is probed.
 pub fn semantic_provider_identity(config: &NativeCtcConfig) -> Result<String, String> {
-    let base = offline_provider_identity(&semantic_config(config))?;
+    let config = semantic_config(config);
+    if config.acoustic.is_some() {
+        if config.model_path.as_os_str().is_empty() || config.job_root.as_os_str().is_empty() {
+            return Err("semantic alignment requires a model and job root".into());
+        }
+        let bytes = serde_json::to_vec(&("semantic-complete-ctc-silero-v1", &config))
+            .map_err(|_| "invalid semantic acoustic configuration")?;
+        return Ok(format!(
+            "local-semantic-ctc-silero-v1:{}",
+            content_hash(&bytes)
+        ));
+    }
+    let base = offline_provider_identity(&config)?;
     Ok(format!(
         "local-semantic-ctc-v5:{}",
         content_hash(base.as_bytes())
@@ -396,7 +413,19 @@ impl OfflineCtcProvider {
             let candidate = NativeAlignmentBinding {
                 model,
                 recipe_hash,
-                acoustic: None,
+                acoustic: self
+                    .config
+                    .acoustic
+                    .as_ref()
+                    .map(|config| {
+                        let model = file_ref(&config.model_path, &control)
+                            .map_err(|_| not_sent("alignment_model_unavailable"))?;
+                        Ok::<_, ProviderError>(linewise_core::native_stage::NativeAcousticConfig {
+                            model,
+                            policy: config.policy,
+                        })
+                    })
+                    .transpose()?,
                 evaluation: self.config.evaluation,
             };
             if !candidate.validate() {

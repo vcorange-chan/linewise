@@ -96,7 +96,7 @@ object LocalCtc {
         var invoked = false
         return LocalSpeechCall.runWithLifecycle(cancelled, {
             require(evaluation == null && recordJson == null ||
-                evaluation == "complete_words_v1" && !recordJson.isNullOrEmpty()) { "ctc_invalid_complete_transport" }
+                evaluation in setOf("complete_words_v1", "sentence_boundaries_v2") && !recordJson.isNullOrEmpty()) { "ctc_invalid_complete_transport" }
             invoked = true
             if (evaluation == null) {
                 native.align(job, runtime, model.path, model.sha256, pcm.path, language, sentencesJson,

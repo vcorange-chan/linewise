@@ -41,9 +41,14 @@ pub(super) fn stage_id(
     let Some(scope) = &input.semantic_window else {
         return Ok(alignment_stage_id());
     };
-    if binding.evaluation != Some(NativeAlignmentEvaluation::CompleteWordsV1)
-        || binding.acoustic.is_some()
-    {
+    if !matches!(
+        (binding.evaluation, binding.acoustic.is_some()),
+        (Some(NativeAlignmentEvaluation::CompleteWordsV1), false)
+            | (
+                Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. }),
+                true
+            )
+    ) {
         return Err(not_sent("alignment_evaluation_unavailable"));
     }
     let bytes = serde_json::to_vec(&(
@@ -273,6 +278,22 @@ pub(super) fn decode(
             != stage_id(input, binding).map_err(|_| "semantic_alignment_scope_changed")?
     {
         return Err("semantic_alignment_saved_scope_changed".into());
+    }
+    if matches!(
+        binding.evaluation,
+        Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
+    ) {
+        let decoded =
+            crate::native_sentence_boundary_report::decode_saved(raw, input, binding, record)?;
+        if serde_json::from_slice::<SemanticAlignmentWindowResponse>(&decoded).is_ok() {
+            return Ok(decoded);
+        }
+        let failed: linewise_media::alignment::AlignmentResponse =
+            serde_json::from_slice(&decoded).map_err(|_| "semantic_alignment_failure_invalid")?;
+        let mut output = response(input, failed.reason)?;
+        output.status = TextAlignmentStatus::Failed;
+        return serde_json::to_vec(&output)
+            .map_err(|_| "semantic_alignment_response_encoding_failed".into());
     }
     let (report, report_hash, strict) =
         crate::native_alignment_report::scoped_evaluation(raw, record, binding)?;
@@ -545,6 +566,93 @@ mod tests {
         });
         (input, binding, record, raw)
     }
+    #[test]
+    fn explicit_silero_uses_stopped_v2_original_and_preserves_semantic_units() {
+        use linewise_core::native_stage::NativeAcousticConfig;
+        use linewise_media::vad_observation::{
+            SileroObservation, VadSampleFrame, OBSERVATION_RECIPE, VAD_RECIPE,
+        };
+        let (input, mut binding, mut record, old) = saved();
+        let complete: CompleteAlignmentEvaluation = serde_json::from_value(
+            serde_json::from_slice::<serde_json::Value>(&old).unwrap()["complete_evaluation"]
+                .clone(),
+        )
+        .unwrap();
+        binding.acoustic = Some(NativeAcousticConfig {
+            model: NativeFileRef {
+                path: "missing/silero.onnx".into(),
+                sha256: "9".repeat(64),
+                byte_len: 10,
+            },
+            policy: Default::default(),
+        });
+        binding.evaluation = Some(NativeAlignmentEvaluation::SentenceBoundariesV2 {
+            policy: Default::default(),
+        });
+        let NativeStageOperation::Align { pcm, .. } = record.request.operation else {
+            unreachable!()
+        };
+        record.request = NativeStageRequest::new(
+            stage_id(&input, &binding).unwrap(),
+            NativeStageOperation::Align {
+                pcm,
+                model: binding.model.clone(),
+                acoustic: binding.acoustic.clone(),
+                evaluation: binding.evaluation,
+                sentences: input.sentences.clone(),
+                language: input.language.clone(),
+            },
+        )
+        .unwrap();
+        record.key.stage_id = record.request.stage_id.clone();
+        record.key.request_hash = record.request.request_hash.clone();
+        record.stop.as_mut().unwrap().key = record.key.clone();
+        let observation = SileroObservation {
+            schema_version: 1,
+            recipe: OBSERVATION_RECIPE.into(),
+            inference_recipe: VAD_RECIPE.into(),
+            model_sha256: binding.acoustic.as_ref().unwrap().model.sha256.clone(),
+            runtime_sha256: complete.binding.runtime_sha256.clone(),
+            resampler_recipe: complete.binding.resampler_recipe.clone(),
+            pcm: complete.binding.pcm.clone(),
+            frames: (0..1680u64)
+                .step_by(512)
+                .map(|n| VadSampleFrame {
+                    start_sample: n,
+                    end_sample: (n + 512).min(1680),
+                    speech_probability: 0.0,
+                })
+                .collect(),
+        };
+        let raw = crate::native_sentence_boundary_report::encode(
+            &record,
+            binding.recipe_hash.clone(),
+            br#"{"status":"failed","subtitle":null,"reason":"ctc_evidence_below_threshold"}"#
+                .to_vec(),
+            Some(complete),
+            Some(observation),
+            None,
+            None,
+        )
+        .unwrap();
+        record.artifact = Some(NativeStageArtifact {
+            file: NativeFileRef {
+                path: record.output_path.clone(),
+                sha256: content_hash(&raw),
+                byte_len: raw.len() as u64,
+            },
+        });
+        let response: SemanticAlignmentWindowResponse =
+            serde_json::from_slice(&decode(&input, &raw, &record, &binding).unwrap()).unwrap();
+        assert_eq!(response.status, TextAlignmentStatus::Aligned);
+        assert_eq!(response.plan.unwrap().source_sentence_count, 1);
+        assert!(response.words[0].confidence < 0.5);
+        assert_eq!(response.source_offset_ms, 60000);
+        let mut tampered = raw;
+        tampered.push(b' ');
+        assert!(decode(&input, &tampered, &record, &binding).is_err());
+    }
+
     #[test]
     fn exact_pcm_window_reuses_verified_slice_and_rejects_tampering_or_cancel() {
         use std::time::{SystemTime, UNIX_EPOCH};

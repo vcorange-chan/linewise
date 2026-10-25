@@ -25,6 +25,71 @@ pub fn encode_complete_words(
     crate::native_alignment_report::encode(permit, strict, report, failure)
 }
 
+/// Android uses the same complete observation and immutable V2 report as Windows.
+/// The CTC session must already have returned before this transport tail starts.
+#[cfg(feature = "factory-native-ctc")]
+pub fn encode_sentence_boundaries(
+    permit: &NativeStageRecord,
+    runtime_recipe: String,
+    runtime: &std::path::Path,
+    pcm: &std::path::Path,
+    strict: Vec<u8>,
+    complete: Option<linewise_media::ctc_evaluation::CompleteAlignmentEvaluation>,
+    failure: Option<String>,
+    cancel: &linewise_media::ctc_onnx::CtcCancellation,
+) -> Result<Vec<u8>, String> {
+    use crate::native_sentence_boundary_report::ObservationFailure;
+    use linewise_media::ctc_onnx::OnnxCtcError;
+    let linewise_core::native_stage::NativeStageOperation::Align {
+        acoustic: Some(acoustic),
+        ..
+    } = &permit.request.operation
+    else {
+        return Err("sentence_boundary_v2_vad_missing".into());
+    };
+    let mut observation_failure = None;
+    let observation = if let Some(complete) = &complete {
+        match linewise_media::vad_onnx::observe_audio(
+            runtime,
+            &linewise_media::vad_onnx::SileroConfig {
+                model_path: acoustic.model.path.clone().into(),
+                model_sha256: acoustic.model.sha256.clone(),
+                policy: acoustic.policy,
+            },
+            pcm,
+            &complete.binding.pcm,
+            cancel,
+        ) {
+            Ok(value) => Some(value),
+            Err(error) => {
+                observation_failure = Some(match error {
+                    OnnxCtcError::Cancelled => ObservationFailure::Cancelled,
+                    OnnxCtcError::Invalid(code)
+                        if crate::native_sentence_boundary_report::optional_observation_failure(
+                            code,
+                        ) =>
+                    {
+                        ObservationFailure::Unavailable(code.into())
+                    }
+                    other => ObservationFailure::Fatal(other.code().into()),
+                });
+                None
+            }
+        }
+    } else {
+        None
+    };
+    crate::native_sentence_boundary_report::encode(
+        permit,
+        runtime_recipe,
+        strict,
+        complete,
+        observation,
+        failure,
+        observation_failure,
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn complete(
     app: &mut App,

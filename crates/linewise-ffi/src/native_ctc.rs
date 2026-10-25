@@ -132,7 +132,11 @@ fn complete_words_permit(
         model: declared_model,
         language: declared_language,
         sentences: declared_sentences,
-        evaluation: Some(NativeAlignmentEvaluation::CompleteWordsV1),
+        evaluation:
+            Some(
+                NativeAlignmentEvaluation::CompleteWordsV1
+                | NativeAlignmentEvaluation::SentenceBoundariesV2 { .. },
+            ),
         ..
     } = &permit.request.operation
     else {
@@ -208,6 +212,28 @@ fn complete_alignment_raw(
             Some(error.code().into()),
         ),
     };
+    if matches!(
+        permit.request.operation,
+        linewise_core::native_stage::NativeStageOperation::Align {
+            evaluation: Some(
+                linewise_core::native_stage::NativeAlignmentEvaluation::SentenceBoundariesV2 { .. }
+            ),
+            ..
+        }
+    ) {
+        // The original Rust permit binds the acoustic model, not JVM arguments.
+        return linewise_bootstrap::native_semantic_audio::encode_sentence_boundaries(
+            permit,
+            crate::android_audio_platform::sentence_boundaries_recipe_hash(),
+            &config.runtime_library,
+            pcm,
+            strict,
+            report,
+            failure,
+            cancel,
+        )
+        .map_err(OnnxCtcError::Runtime);
+    }
     if let Some((vad, evidence)) = acoustic {
         strict =
             refine_alignment_raw(&config.runtime_library, vad, pcm, &strict, evidence, cancel)?;
