@@ -1666,3 +1666,14 @@ fn prompt_json_dialect_omits_rejected_format_for_legacy_and_joint_review_calls()
         worker.join().unwrap();
     }
 }
+
+#[test]
+fn twenty_minute_batch_review_remains_nonstream_and_keeps_frozen_window() {
+    let (url,incoming,worker)=server(200,"",envelope(r#"{"ok":true}"#),0);
+    let provider=registry(canonical_config(url));let mut input=source_review_request();
+    input["window"]["budget_recipe"]=json!("twenty_minute_joint_stream_v1");
+    block_on(provider.send("stream-recipe-review",&serde_json::to_vec(&input).unwrap())).unwrap();
+    let bytes=incoming.recv_timeout(Duration::from_secs(2)).unwrap();let end=bytes.windows(4).position(|w|w==b"\r\n\r\n").unwrap();
+    let body:Value=serde_json::from_slice(&bytes[end+4..]).unwrap();assert_eq!(body["stream"],false);
+    let sent:Value=serde_json::from_str(body["messages"][1]["content"].as_str().unwrap()).unwrap();assert_eq!(sent,input);worker.join().unwrap();
+}

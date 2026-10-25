@@ -224,14 +224,14 @@ fn schema23_upgrade_adds_observations_only_and_future_version_stays_rejected() {
     drop(s);
     let sql = rusqlite::Connection::open(&p).unwrap();
     sql.execute_batch(
-        "DROP TABLE course_batch_publications; DROP TABLE course_batch_production; ALTER TABLE processing_job_metadata DROP COLUMN progress_json; PRAGMA user_version=23;",
+        "DROP TABLE processing_text_stream_parts; DROP TABLE course_batch_publications; DROP TABLE course_batch_production; ALTER TABLE processing_job_metadata DROP COLUMN progress_json; PRAGMA user_version=23;",
     )
     .unwrap();
     let upgraded = SqliteStores::open(&p).unwrap();
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        25
+        26
     );
     assert_eq!(upgraded.queue.get(&cmd.request_id).unwrap(), Some(job));
     assert!(upgraded
@@ -240,11 +240,39 @@ fn schema23_upgrade_adds_observations_only_and_future_version_stays_rejected() {
         .unwrap()
         .is_empty());
     drop(upgraded);
-    sql.pragma_update(None, "user_version", 26).unwrap();
+    sql.pragma_update(None, "user_version", 27).unwrap();
     assert!(SqliteStores::open(&p).is_err());
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        26
+        27
     );
+}
+
+
+fn stream_update(sequence:u64,phase:linewise_core::text_stream::TextStreamPhase)->linewise_core::text_stream::TextStreamUpdate {
+ use linewise_core::text_stream::{TextStreamSnapshot,TextStreamUpdate};
+ TextStreamUpdate { snapshot:TextStreamSnapshot { call_id:"private-stream".into(),sequence,started_at_ms:1000,model:"account-model".into(),stage:CourseBatchStage::Text,batch:None,phase,elapsed_ms:sequence*100,received_bytes:sequence,received_sentences:sequence,error:None },raw:vec![sequence as u8],sentences:vec![serde_json::json!({"source_text":format!("Sentence {sequence}.")})] }
+}
+#[test]
+fn stream_prefix_is_durable_private_and_regular_ticks_preserve_its_snapshot() {
+ use linewise_core::text_stream::TextStreamPhase;
+ let p=path();let s=SqliteStores::open(&p).unwrap();let c=command();s.queue.enqueue(&c,None).unwrap();let w=worker(&s,"stream-owner");let job=s.queue.claim_next(&w).unwrap().unwrap();
+ for sequence in [1,2] {s.queue.record_text_stream(&w,&c.request_id,job.generation,&stream_update(sequence,TextStreamPhase::Writing)).unwrap();}
+ s.queue.record_stage_progress(&w,&c.request_id,job.generation,&measurement(1,10)).unwrap();
+ let reopened=SqliteStores::open(&p).unwrap();let views=reopened.queue.stage_progress(&c.request_id).unwrap();let stream=views.iter().find_map(|v|v.text_stream.as_ref()).unwrap();assert_eq!(stream.received_sentences,2);
+ let unchanged=reopened.queue.get(&c.request_id).unwrap().unwrap();assert_eq!(unchanged.revision,job.revision);assert_eq!(unchanged.command.payload,c.payload);
+ let sql=rusqlite::Connection::open(&p).unwrap();let parts:Vec<(Vec<u8>,String)> = sql.prepare("SELECT raw,sentences_json FROM processing_text_stream_parts ORDER BY sequence").unwrap().query_map([],|r|Ok((r.get(0)?,r.get(1)?))).unwrap().map(Result::unwrap).collect();assert_eq!(parts.len(),2);assert_eq!(parts[0].0,vec![1]);assert!(parts[1].1.contains("Sentence 2."));
+ assert_eq!(sql.query_row("SELECT count(*) FROM sentences",[],|r|r.get::<_,u64>(0)).unwrap(),0,"stream candidates must not be published course data");
+ s.queue.record_text_stream(&w,&c.request_id,job.generation,&stream_update(1,TextStreamPhase::Thinking)).unwrap();assert_eq!(s.queue.stage_progress(&c.request_id).unwrap().iter().find_map(|v|v.text_stream.as_ref()).unwrap().received_sentences,2);
+ let wrong=WorkerLease{owner_id:"other".into(),term:w.term};assert!(s.queue.record_text_stream(&wrong,&c.request_id,job.generation,&stream_update(3,TextStreamPhase::Writing)).is_err());
+ let stopping=s.queue.cancel(&c.request_id,job.revision).unwrap();let stopped=s.queue.settle_cancel(&w,&c.request_id,job.generation,stopping.revision).unwrap();s.queue.purge(&c.request_id,stopped.revision).unwrap();assert_eq!(sql.query_row("SELECT count(*) FROM processing_text_stream_parts",[],|r|r.get::<_,u64>(0)).unwrap(),0);
+}
+#[test]
+fn stream_journal_accepts_cancellation_exit_evidence_but_rejects_retired_generation() {
+ use linewise_core::text_stream::TextStreamPhase;
+ let p=path();let s=SqliteStores::open(&p).unwrap();let c=command();s.queue.enqueue(&c,None).unwrap();let w=worker(&s,"stream-owner");let job=s.queue.claim_next(&w).unwrap().unwrap();
+ let sql=rusqlite::Connection::open(&p).unwrap();sql.execute("UPDATE processing_jobs SET state='cancelling',cancel_requested=1 WHERE request_id=?1",[&c.request_id]).unwrap();
+ s.queue.record_text_stream(&w,&c.request_id,job.generation,&stream_update(1,TextStreamPhase::Writing)).unwrap();let view=s.queue.stage_progress(&c.request_id).unwrap();assert_eq!(view[0].text_stream.as_ref().unwrap().phase,TextStreamPhase::Stopped);
+ sql.execute("UPDATE processing_jobs SET state='cancelled' WHERE request_id=?1",[&c.request_id]).unwrap();assert!(s.queue.record_text_stream(&w,&c.request_id,job.generation,&stream_update(2,TextStreamPhase::Writing)).is_err());
 }

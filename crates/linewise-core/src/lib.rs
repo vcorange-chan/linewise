@@ -25,6 +25,7 @@ pub mod cachekey;
 pub mod consent;
 pub mod course_batch_publication;
 pub mod course_batches;
+pub mod text_stream;
 pub mod course_deletion;
 pub mod dispatch_audit;
 pub mod edit_script;

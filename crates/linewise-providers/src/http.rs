@@ -3,6 +3,7 @@
 mod batch_text;
 mod json_content;
 mod schedule;
+mod streaming;
 use crate::{
     config::{
         invalid, ChatProfile, ChatRequestOptions, Operation, ProviderConfig, Secret, SecretResolver,
@@ -74,9 +75,10 @@ fn chat_payload_with_source_budget(
     user: &str,
     source_budget: Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>,
 ) -> Value {
+    let stream = operation == Operation::ProcessSourceTextBatchV1 && source_budget == Some(linewise_core::source_text_batch::SourceTextBudgetRecipe::TwentyMinuteJointStreamV1);
     let mut payload = json!({
         "model": profile.model,
-        "stream": false,
+        "stream": stream,
         "response_format": { "type": "json_object" },
         "messages": [
             { "role": "system", "content": system },
@@ -95,9 +97,7 @@ fn chat_payload_with_source_budget(
         &profile.effective_request_options(operation)
     {
         payload["thinking"] = json!({"type": thinking});
-        if source_budget
-            == Some(linewise_core::source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1)
-        {
+        if matches!(source_budget, Some(linewise_core::source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1 | linewise_core::source_text_batch::SourceTextBudgetRecipe::TwentyMinuteJointStreamV1)) {
             payload["max_tokens"] = json!(131_072);
         }
     }
@@ -158,6 +158,13 @@ impl RawProvider for HttpRegistry {
         request: &[u8],
         cancelled: Arc<AtomicBool>,
     ) -> Result<Vec<u8>, ProviderFailure> {
+        self.send_detailed_with_context(task_id, request, crate::transport::ProviderExecutionContext { cancelled, progress:None }).await
+    }
+    async fn send_detailed_with_context(
+        &self, task_id: &str, request: &[u8], context: crate::transport::ProviderExecutionContext,
+    ) -> Result<Vec<u8>, ProviderFailure> {
+        let cancelled = context.cancelled;
+        let progress = context.progress;
         if request.len() > MAX_REQUEST_BYTES {
             return Err(invalid("provider request is too large").into());
         }
@@ -266,7 +273,7 @@ impl RawProvider for HttpRegistry {
             .name("linewise-provider".into())
             .spawn(move || {
                 let result =
-                    send_scheduled(&profile, limit, secret, &payload, &task_id, &cancelled);
+                    send_scheduled_observed(&profile, limit, secret, &payload, &task_id, &cancelled, progress);
                 let _ = tx.send(result);
             })
             .map_err(|_| ProviderError::NotSent {
@@ -329,6 +336,16 @@ pub(crate) fn send_scheduled(
     task_id: &str,
     cancelled: &AtomicBool,
 ) -> Result<Vec<u8>, ProviderFailure> {
+    send_scheduled_observed(profile, limit, secret, payload, task_id, cancelled, None)
+}
+fn send_scheduled_observed(
+    profile: &ChatProfile, limit: u16, secret: Secret, payload: &Value,
+    task_id: &str, cancelled: &AtomicBool,
+    progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
+) -> Result<Vec<u8>, ProviderFailure> {
+    if payload["stream"] == true {
+        return streaming::send(profile, limit, secret, payload, task_id, cancelled, progress);
+    }
     let permit = schedule::shared().acquire(
         (profile.endpoint.clone(), profile.credential_ref.clone()),
         limit,
@@ -491,6 +508,7 @@ fn retry_after_ms(value: &str, now: std::time::SystemTime) -> Option<u64> {
 
 /// 返回未修改的message.content字节；JSON DTO校验仍由app进行。
 pub fn decode_chat_response(raw: &[u8]) -> Result<Vec<u8>, String> {
+    if streaming::looks_like_sse(raw) { return decode_chat_response(&streaming::saved_envelope(raw)?); }
     let envelope: Value = serde_json::from_slice(raw).map_err(|e| {
         format!(
             "response envelope JSON: category={:?} line={} column={}",

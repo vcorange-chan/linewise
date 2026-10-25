@@ -265,6 +265,19 @@ impl ScopedStageProgressSink {
     }
 }
 impl StageProgressSink for ScopedStageProgressSink {
+    fn current_batch(&self, stage: linewise_core::course_batches::CourseBatchStage) -> Option<linewise_core::course_batches::BatchPosition> {
+        if self.active.closed.load(Ordering::Acquire) { return None; }
+        let job = self.active.repo.get(&self.active.key).ok()??;
+        if job.generation != self.active.generation || job.worker.as_ref() != Some(&self.active.worker) { return None; }
+        self.active.repo.stage_progress(&self.active.key).ok()?.into_iter().find(|v|v.measurement.stage == stage)?.measurement.batch
+    }
+    fn report_text_stream(&self, update: linewise_core::text_stream::TextStreamUpdate) {
+        if self.active.closed.load(Ordering::Acquire) { return; }
+        if self.active.repo.record_text_stream(&self.active.worker, &self.active.key, self.active.generation, &update).is_err() {
+            self.active.failures.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
     fn report_committed(&self, measurement: MeasuredStageProgress) {
         if self.active.closed.load(Ordering::Acquire) {
             return;

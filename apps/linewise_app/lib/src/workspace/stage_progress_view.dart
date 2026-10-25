@@ -107,10 +107,48 @@ class StageProgressView extends StatelessWidget {
           ],
           Text(counts),
           Text([_statuses[status] ?? '状态待确认', ?batchLabel].join(' · ')),
+          if (value['text_stream'] case final Map stream
+              when status != 'completed')
+            _TextStreamStatus(value: stream),
           if (basis == 'received_input')
             const Text('按当前已收到的内容计算；收到下一批后比例可能变化。'),
         ],
       ),
+    );
+  }
+}
+
+class _TextStreamStatus extends StatelessWidget {
+  const _TextStreamStatus({required this.value});
+  final Map value;
+  static const _phases = {
+    'queued': '等待请求名额',
+    'waiting': '请求已发起，等待服务响应',
+    'thinking': '服务正在思考',
+    'writing': '正在接收生成结果',
+    'received': '本次响应已收齐',
+    'failed': '本次请求未完成',
+    'stopped': '本次请求已停止',
+  };
+  @override
+  Widget build(BuildContext context) {
+    final model = value['model'] as String? ?? '文字服务';
+    final phase = value['phase'];
+    final seconds = (value['elapsed_ms'] as num? ?? 0).toInt() ~/ 1000;
+    final count = (value['received_sentences'] as num? ?? 0).toInt();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$model · ${_phases[phase] ?? '正在等待状态'} · 已用 ${seconds ~/ 60}分${seconds % 60}秒',
+        ),
+        Text('本次已返回 $count 句；尚未核对，不计为已发布课程。'),
+        if (value['error'] case final String error when error.isNotEmpty)
+          Text(
+            error,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
     );
   }
 }

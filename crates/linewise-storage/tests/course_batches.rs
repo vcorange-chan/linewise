@@ -518,12 +518,12 @@ fn schema24_upgrade_retains_stage_progress_and_command_bytes() {
         )
         .unwrap();
     drop(s);
-    sql.execute_batch("DROP TABLE course_batch_publications; DROP TABLE course_batch_production; PRAGMA user_version=24;").unwrap();
+    sql.execute_batch("DROP TABLE processing_text_stream_parts; DROP TABLE course_batch_publications; DROP TABLE course_batch_production; PRAGMA user_version=24;").unwrap();
     let upgraded = SqliteStores::open(&p).unwrap();
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        25
+        26
     );
     let after:(Vec<u8>,String)=sql.query_row("SELECT command,progress_json FROM processing_jobs JOIN processing_job_metadata USING(request_id) WHERE request_id=?1",[&a.parent_request_id],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
     assert_eq!(after, (command, "historical diagnostic".into()));
@@ -533,7 +533,7 @@ fn schema24_upgrade_retains_stage_progress_and_command_bytes() {
         .unwrap()
         .is_none());
     drop(upgraded);
-    sql.pragma_update(None, "user_version", 26).unwrap();
+    sql.pragma_update(None, "user_version", 27).unwrap();
     assert!(SqliteStores::open(&p).is_err());
 }
 #[test]
@@ -1980,19 +1980,19 @@ fn v5_publication_with_policy_options(
             &m.plan.processing_identity,
             p.business
                 .as_ref()
-                .map(|_| BusinessBatchWindowRecipe::ThirtyMinutesV1),
+                .map(|v| serde_json::from_value::<BusinessBatchWindowRecipe>(v.clone()).unwrap_or(BusinessBatchWindowRecipe::ThirtyMinutesV1)),
         )
         .unwrap();
         m.plan.processing_identity = semantic_source_budget_processing_identity(
             &m.plan.processing_identity,
             p.budget
                 .as_ref()
-                .map(|_| SourceTextBudgetRecipe::ThirtyMinuteJointV1),
+                .map(|v| serde_json::from_value::<SourceTextBudgetRecipe>(v.clone()).unwrap_or(SourceTextBudgetRecipe::ThirtyMinuteJointV1)),
         )
         .unwrap();
         if p.business.is_some() {
             m.plan.target_window_ms = linewise_core::course_batches::business_batch_window_ms(
-                Some(BusinessBatchWindowRecipe::ThirtyMinutesV1),
+                p.business.as_ref().map(|v| serde_json::from_value::<BusinessBatchWindowRecipe>(v.clone()).unwrap_or(BusinessBatchWindowRecipe::ThirtyMinutesV1)),
             );
         }
     }
@@ -2688,6 +2688,18 @@ fn business_window_thirty_budget_publication_accepts_desktop_pcm_and_native() {
         s.queue
             .bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0)
             .unwrap();
+        assert!(!s.materials.append_course_batch(&m).unwrap().replayed);
+    }
+}
+#[test]
+fn business_window_twenty_stream_publication_accepts_desktop_pcm_and_native() {
+    for (i, operation, native) in [(0,ProcessingOperation::AudioSource,false),(1,ProcessingOperation::AudioPcm,false),(2,ProcessingOperation::AudioSource,true)] {
+        let s=SqliteStores::memory().unwrap();let mut policies=thirty_policies(native);
+        policies.business=Some(serde_json::json!("twenty_minutes_v1"));
+        policies.budget=Some(serde_json::json!("twenty_minute_joint_stream_v1"));
+        let (m,_)=v5_publication_with_policy_options(&s,13300+i,true,false,operation,"semantic_text_first_v5",Some(policies));
+        assert_eq!(m.plan.target_window_ms,1_200_000);
+        s.queue.bind_text_failure_batch(&m.worker,&m.parent_request_id,m.generation,0).unwrap();
         assert!(!s.materials.append_course_batch(&m).unwrap().replayed);
     }
 }

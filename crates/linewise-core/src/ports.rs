@@ -719,6 +719,15 @@ pub trait ProcessingQueueRepo: Send + Sync {
     ) -> Result<(), StorageError> {
         self.record_stage_progress(worker, key, generation, measurement)
     }
+    fn record_text_stream(
+        &self,
+        _worker: &crate::processing_queue::WorkerLease,
+        _key: &str,
+        _generation: u64,
+        _update: &crate::text_stream::TextStreamUpdate,
+    ) -> Result<(), StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn stage_progress(
         &self,
         _key: &str,

@@ -580,6 +580,12 @@ impl ProcessingQueueRepo for SqliteStores {
     ) -> Result<(), StorageError> {
         super::stage_progress::record_committed(self, worker, key, generation, measurement)
     }
+    fn record_text_stream(
+        &self, worker: &WorkerLease, key: &str, generation: u64,
+        update: &linewise_core::text_stream::TextStreamUpdate,
+    ) -> Result<(), StorageError> {
+        super::stage_progress::record_stream(self, worker, key, generation, update)
+    }
     fn stage_progress(
         &self,
         key: &str,

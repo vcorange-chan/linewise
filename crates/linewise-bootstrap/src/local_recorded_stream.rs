@@ -24,6 +24,13 @@ impl WakeSink {
     }
 }
 impl StageProgressSink for WakeSink {
+    fn current_batch(&self, stage: CourseBatchStage) -> Option<linewise_core::course_batches::BatchPosition> {
+        self.target.as_ref().and_then(|s|s.current_batch(stage))
+    }
+    fn report_text_stream(&self, update: linewise_core::text_stream::TextStreamUpdate) {
+        if let Some(target) = &self.target { target.report_text_stream(update); }
+    }
+
     fn persistence_failure_count(&self) -> u64 {
         self.target
             .as_ref()

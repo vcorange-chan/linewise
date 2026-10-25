@@ -301,7 +301,7 @@ fn schema22_upgrade_only_adds_optional_course_metadata_and_retains_old_bytes() {
             |r| r.get(0),
         )
         .unwrap();
-    sql.execute_batch("DROP TABLE course_batch_publications; DROP TABLE course_batch_production; ALTER TABLE processing_job_metadata DROP COLUMN progress_json; DROP TABLE course_provenance; PRAGMA user_version=22;")
+    sql.execute_batch("DROP TABLE processing_text_stream_parts; DROP TABLE course_batch_publications; DROP TABLE course_batch_production; ALTER TABLE processing_job_metadata DROP COLUMN progress_json; DROP TABLE course_provenance; PRAGMA user_version=22;")
         .unwrap();
     let cold = SqliteStores::open(&path).unwrap();
     assert_eq!(
@@ -319,6 +319,6 @@ fn schema22_upgrade_only_adds_optional_course_metadata_and_retains_old_bytes() {
     assert_eq!(
         sql.pragma_query_value::<u32, _>(None, "user_version", |r| r.get(0))
             .unwrap(),
-        25
+        26
     );
 }

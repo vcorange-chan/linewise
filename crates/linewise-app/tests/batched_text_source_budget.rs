@@ -170,3 +170,14 @@ fn optional_source_review_receives_the_same_frozen_large_window_before_alignment
         assert_eq!(requests[0]["source_text"], requests[1]["source_text"]);
     });
 }
+
+#[test]
+fn twenty_minute_stream_recipe_collects_whole_primary_before_one_batch_review() {
+    let (_,text)=futures::executor::block_on(build(Some(SourceTextBudgetRecipe::TwentyMinuteJointStreamV1),true,false));
+    let requests=text.requests.lock().unwrap();
+    assert_eq!(requests.len(),2,"one primary plus one whole-window review, never one call per sentence");
+    assert_eq!(requests[0]["operation"],"process_source_text_batch_v1");
+    assert_eq!(requests[1]["operation"],"review_source_text_batch_v1");
+    assert_eq!(requests[0]["window"]["budget_recipe"],"twenty_minute_joint_stream_v1");
+    assert_eq!(requests[0]["source_text"],requests[1]["source_text"]);
+}

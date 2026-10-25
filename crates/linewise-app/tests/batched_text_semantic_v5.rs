@@ -873,3 +873,32 @@ fn source_review_cancellation_never_becomes_successful_fallback() {
         assert_eq!(model.seen.lock().unwrap().len(), 2);
     });
 }
+
+
+#[test]
+fn http_stream_progress_reaches_actual_app_executor_and_raw_journal() {
+ use std::{io::{Read,Write},net::TcpListener};
+ use linewise_providers::{config::{ChatProfile,ProviderConfig,OperationRoutes,MemorySecrets},http::HttpRegistry};
+ use linewise_core::{processing_queue::{NewProcessingJob,ProcessingOperation,ExclusiveWorkerProof},course_batches::{CourseBatchStage,MeasuredStageProgress,StageActivity,ProgressBasis,ProgressUnit,BatchPosition},source_text_batch::SourceTextBudgetRecipe};
+ let listener=TcpListener::bind("127.0.0.1:0").unwrap();let endpoint=format!("http://{}/chat/completions",listener.local_addr().unwrap());
+ let server=std::thread::spawn(move||{
+  let(mut socket,_)=listener.accept().unwrap();socket.set_read_timeout(Some(std::time::Duration::from_secs(3))).unwrap();
+  let mut wire=Vec::new();let mut buffer=[0;8192];
+  loop {let n=socket.read(&mut buffer).unwrap();assert!(n>0);wire.extend_from_slice(&buffer[..n]);if let Some(at)=wire.windows(4).position(|b|b==b"\r\n\r\n") {let head=String::from_utf8_lossy(&wire[..at]);let len=head.lines().find_map(|l|{let(k,v)=l.split_once(':')?;k.eq_ignore_ascii_case("content-length").then(||v.trim().parse::<usize>().unwrap())}).unwrap();if wire.len()>=at+4+len {break;}}}
+  let at=wire.windows(4).position(|b|b==b"\r\n\r\n").unwrap();let request:Value=serde_json::from_slice(&wire[at+4..]).unwrap();assert_eq!(request["stream"],true);
+  socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n").unwrap();
+  let pieces=[r#"{"schema_version":1,"sentences":[{"source_text":"First sentence.","edit_script":null,"translation":"MT first"},"#,r#"{"source_text":"Now we continue.","edit_script":null,"translation":"MT next"}]}"#];
+  for content in pieces {write!(socket,"data: {}\n\n",json!({"choices":[{"index":0,"delta":{"content":content},"finish_reason":null}]})).unwrap();socket.flush().unwrap();}
+  write!(socket,"data: {}\n\ndata: [DONE]\n\n",json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]})).unwrap();
+ });
+ let secrets=Arc::new(MemorySecrets::default());secrets.insert("key".into(),"synthetic-key".into()).unwrap();
+ let registry=HttpRegistry::new(ProviderConfig{profiles:vec![ChatProfile{id:"main".into(),endpoint,model:"fixture-model".into(),credential_ref:"key".into(),timeout_ms:2000,request_options:None,max_concurrency:None}],routes:OperationRoutes{text_processing:Some("main".into()),..Default::default()}},secrets).unwrap();
+ let stores=linewise_storage::SqliteStores::memory().unwrap();let queue=stores.queue.clone();let checkpoints=stores.checkpoints.clone();
+ let payload=br#"{"fixture":"streamed-text"}"#.to_vec();let command=NewProcessingJob{request_id:"019a0000-0000-7000-8000-000000009901".into(),operation:ProcessingOperation::AudioSource,payload_hash:linewise_core::cachekey::content_hash(&payload),payload,service_identity:registry.identity().into(),file_envelope:None,created_at_ms:100};
+ queue.enqueue(&command,None).unwrap();let worker=queue.start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock("stream-app".into())).unwrap();let job=queue.claim_next(&worker).unwrap().unwrap();
+ let mut app=App::new(stores,Arc::new(registry));let _guard=app.enter_processing_progress(&job).unwrap();
+ app.processing_progress_sink().unwrap().report_committed(MeasuredStageProgress{stage:CourseBatchStage::Text,status:StageActivity::Running,basis:ProgressBasis::ReceivedInput,unit:ProgressUnit::Items,completed:0,total:Some(1),batch:Some(BatchPosition{index:0,total:1})});
+ let ready=futures::executor::block_on(app.prepare_transcript_batch_with_alignment_and_budget(TranscriptBatchInput{prefix:&prefix(),raw:source(true,false),degraded_ranges:vec![],spec:&spec(),sentence_policy:None,coarse_tail:false},None,Some(SourceTextBudgetRecipe::TwentyMinuteJointStreamV1))).unwrap();
+ assert_eq!(ready.next_material.sentences.len(),2);let views=queue.stage_progress(&command.request_id).unwrap();let observed=views.iter().find_map(|v|v.text_stream.as_ref()).expect("actual App executor must forward task progress");assert_eq!(observed.received_sentences,2);assert_eq!(observed.batch,Some(BatchPosition{index:0,total:1}));
+ let raw=checkpoints.latest(&observed.call_id).unwrap().unwrap();assert_eq!(raw.step,linewise_core::DispatchStep::ResponsePersisted);assert!(raw.response_hash.is_some());server.join().unwrap();
+}

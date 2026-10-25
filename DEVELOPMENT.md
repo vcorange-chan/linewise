@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-26 新20分钟主文本流式、逐句私有保存与整批核对接线已过196项定向检查；尚未新包/整批真机。** 主处理SSE共用适配Kimi/Claude/DeepSeek/GLM/Mistral/Solar/方舟/OpenAI兼容地址，正常一窗口一次联合划句清洗及可选翻译；完整句对象/原始流片段先归当前任务私有日志，收齐后沿用全文校验、一次可选批次核对、声音对齐与同课保存，未回到逐句请求。App实际recorded派发绑定观察器及异步前批次，真实本地HTTP→App→SQLite联通通过；新流式以配置120秒作首包/空闲等待、至少15分钟总界限；取消中保全证据、实际退出后收尾。SQLite26只增表，正式purge清理流记录，旧None/30分钟不升级。两端共享组件显示模型、真实思考/正文事件、耗时与句数，阶段完成不留过期错误。真实Kimi短文稿43.436秒/10句/2.707秒首思考/40.630秒首正文、Claude合成1.316秒/1句，均全文覆盖通过；不是20分钟整课性能证据。严格Clippy及Dart静态通过。首轮夹具旧版本/30分钟假定、直接SQL删任务、误期Parsed等测试失败已修，不改生产守门。尚未构建新Windows/Android包，当前安装版未热更；见validation/twenty-minute-text-stream-20261026-01.json及docs/streaming-text-batches.md。
+
 - **2026-10-26 Kimi实际首30分钟文稿单次测时完成：HTTP200但思考耗尽输出预算，正文为空。** 用户批准后复用当前555ASR片段/31698字符及V5提示词，kimi-k2.6非流式，未添加max_tokens/thinking参数；诊断单次最长900秒、禁止重试，实际335.906秒/首网络字节334.733秒，finish_reason=length，completion32768中reasoning32767，content为空，未得到可制课JSON。端到端97.551token/s包含等待/思考，不是纯正文速度；证明只延长App120秒不足，不能归因于客户端JSON解析。诊断parent哈希重建、key与App vault未比对，不宣称wire完全一致或所有Kimi均如此。不改App设置、不新识别；原响应只留D私有验证目录，仓库仅脱敏收条validation/kimi-app-batch-latency-20261026-01.json。
 
 - **2026-10-26 Claude兼容请求格式修复已过79项定向检查，未打包或代签账号可用。** 用户实测HTTP400要求response_format.type=json_schema，原共用json_object在类型校验阶段被拒绝。新增显式prompt_json选项，省略该可选wire字段，仍用共用JSON提示词/原件保存/返回解包与业务校验；Rust目录提供Claude预设参数，GUI仅显式保存时采用，旧None和任务身份不升级、不自动重发。11服务检查+39HTTP+13目录+16设置页通过，providers lib严格Clippy通过；初次类型/测试宏编译失败已修，Dart空值风格提示修正后三条Claude设置路径复测通过、定向analyze无问题。不改语音接口、不新增Python运行依赖；尚未真实Claude账号请求/新两端包。见validation/claude-prompt-json-20261026-01.json。

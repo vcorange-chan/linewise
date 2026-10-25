@@ -11,6 +11,9 @@ use serde::{Deserialize, Serialize};
 /// settles a task or changes the immutable request/raw-response identity.
 pub trait StageProgressSink: Send + Sync {
     fn report(&self, measurement: MeasuredStageProgress);
+    fn report_text_stream(&self, _update: crate::text_stream::TextStreamUpdate) {}
+    /// Capture the observation scope before starting asynchronous IO.
+    fn current_batch(&self, _stage: CourseBatchStage) -> Option<BatchPosition> { None }
     /// A low-frequency observation AFTER its business transaction committed.
     /// Real stores may wait for a short connection lock; this remains diagnostic
     /// only and never authorizes work or changes business success.
@@ -37,6 +40,7 @@ pub enum CourseBatchPolicy {
 #[serde(rename_all = "snake_case")]
 pub enum BusinessBatchWindowRecipe {
     ThirtyMinutesV1,
+    TwentyMinutesV1,
 }
 
 /// Historical missing envelope selections keep ten-minute business windows.
@@ -44,6 +48,7 @@ pub fn business_batch_window_ms(recipe: Option<BusinessBatchWindowRecipe>) -> u6
     match recipe {
         None => DEFAULT_COURSE_BATCH_MS,
         Some(BusinessBatchWindowRecipe::ThirtyMinutesV1) => 30 * 60 * 1000,
+        Some(BusinessBatchWindowRecipe::TwentyMinutesV1) => 20 * 60 * 1000,
     }
 }
 
@@ -338,6 +343,8 @@ pub struct StageProgressView {
     pub measurement: MeasuredStageProgress,
     pub percent: Option<u8>,
     pub measurement_issue: Option<ProgressMeasurementIssue>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_stream: Option<crate::text_stream::TextStreamSnapshot>,
 }
 impl MeasuredStageProgress {
     /// Bad diagnostics disable the percentage, never mutate business state or
@@ -390,6 +397,7 @@ impl MeasuredStageProgress {
             measurement: self.clone(),
             percent,
             measurement_issue: issue,
+            text_stream: None,
         }
     }
 }

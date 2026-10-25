@@ -1,0 +1,102 @@
+{
+  "date": "2026-10-26",
+  "scope": "new20minute primary streaming and whole-window review",
+  "source_branch": "codex/batched-text-throughput-20261025",
+  "recipes": {
+    "business": "twenty_minutes_v1",
+    "primary": "twenty_minute_joint_stream_v1"
+  },
+  "behavior": [
+    "one primary request per sendable window jointly groups/cleans/optionally translates",
+    "stream objects and raw fragments are private until complete batch validation/review/publication",
+    "review remains nonstream, no one-request-per-sentence review",
+    "App actual recorded executor captures owner/generation and batch before IO",
+    "stream first-response/idle timeout uses configured timeout_ms; overall max at least900000ms",
+    "historical None and30minute requests retain identity and wire mode",
+    "SQLite26 adds only stream evidence table; formal task purge cascades evidence deletion",
+    "UI completion hides obsolete waiting/error/awaiting-review prompts"
+  ],
+  "checks": {
+    "provider_availability": 11,
+    "provider_http": 40,
+    "model_catalog": 13,
+    "stream_http": 5,
+    "stream_parser": 2,
+    "app_semantic_v5": 17,
+    "app_source_budget": 4,
+    "storage_course_batches": 58,
+    "storage_job_purge": 6,
+    "storage_native_sentence": 5,
+    "storage_native_stage": 14,
+    "storage_sentence_timing": 5,
+    "storage_stage_progress": 7,
+    "storage_text_memory_upgrade": 2,
+    "storage_schema18_upgrade": 1,
+    "core_twenty_minute_binding": 1,
+    "bootstrap_business_window": 4,
+    "flutter_stream_progress": 1
+  },
+  "total_targeted_tests": 196,
+  "strict_checks": "providers/storage/app library Clippy passed; targeted Dart analysis passed; shared bootstrap production feature check passed with existing unused encode warning when native-ctc feature omitted",
+  "real_service_short_tests": {
+    "kimi-short": {
+      "decoded": true,
+      "request_count": 1,
+      "sentences": 10,
+      "source_coverage_valid": true,
+      "validation_error": null,
+      "wire_bytes": 1097513,
+      "wire_hash": "14e40a9044b2c28ac07cb53607263536399d020191f1853b6bd8e0ebdb562614",
+      "elapsed_ms": 43436,
+      "first_thinking_ms": 2707,
+      "first_writing_ms": 40630,
+      "observed_sentence_counts": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "claude-config-check": {
+      "decoded": true,
+      "request_count": 1,
+      "sentences": 1,
+      "source_coverage_valid": true,
+      "validation_error": null,
+      "wire_bytes": 1624,
+      "wire_hash": "747262ca0072a328b937b7bb1551279d03029e0f3f6b153f1303be001f603fba",
+      "elapsed_ms": 1316,
+      "first_thinking_ms": null,
+      "first_writing_ms": 1198,
+      "observed_sentence_counts": [
+        0,
+        1
+      ]
+    }
+  },
+  "private_artifact_directory": "D:/Projects/Linewise-artifacts/validation/twenty-minute-stream-20261026-01",
+  "limitations": [
+    "no rebuilt Windows/Android installer or live-device acceptance in this batch",
+    "no20minute real full-batch performance or wholeAstro reproduction in this batch",
+    "other configured suppliers share SSE adapter but were not each called live",
+    "source char/wire budgets are application settings, not guarantees of model capacity; long thinking may still exhaust supplier output quota",
+    "Kimi short excerpt timing is not comparable to prior30minute nonstream request; no speedup ratio claimed."
+  ],
+  "initial_failures_and_repairs": [
+    "new stream delete test used direct SQL delete and hit existing FK; changed test to formal cancel/settle_cancel/purge and verified journal removed",
+    "simulated historical schema fixtures and expected current version25 needed updates to26, future version to27",
+    "one old fixture treated every business-window value as30minutes; updated valid20minute fixture derivation while retaining invalid policy cases",
+    "actual App text provider initially had no current-job observer; bound shared observer at recorded dispatch and added real local HTTP-to-App-to-SQL test",
+    "new App test initially expected Parsed checkpoint; corrected to actual immutable ResponsePersisted checkpoint plus saved hash",
+    "strict Clippy boolean-style suggestion corrected before pass"
+  ],
+  "approval": "initial combined real probe was blocked before execution; user explicitly authorized one Claude synthetic check, then one Kimi excerpt and one Claude synthetic request completed without retries",
+  "documentation_check": "passed:24 md/html heading and ADR-marker pairs; not a full-text consistency proof"
+}

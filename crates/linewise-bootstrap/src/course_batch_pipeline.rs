@@ -89,6 +89,12 @@ impl BatchSink {
     }
 }
 impl StageProgressSink for BatchSink {
+    fn current_batch(&self, _: CourseBatchStage) -> Option<BatchPosition> { Some(self.batch.clone()) }
+    fn report_text_stream(&self, mut update: linewise_core::text_stream::TextStreamUpdate) {
+        update.snapshot.batch = Some(self.batch.clone());
+        self.target.report_text_stream(update);
+    }
+
     fn report(&self, m: MeasuredStageProgress) {
         self.target.report(self.normalized(m));
     }

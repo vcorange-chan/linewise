@@ -652,10 +652,7 @@ fn semantic_parent_identity(
     if spec.text_batch_recipe != Some(BatchTextRecipe::SemanticTextFirstV5) {
         return Ok(None);
     }
-    if budget.is_some()
-        && business
-            != Some(linewise_core::course_batches::BusinessBatchWindowRecipe::ThirtyMinutesV1)
-    {
+    if !linewise_core::source_text_batch::budget_matches_business_window(budget, business) {
         return Ok(None);
     }
     let Some(config) = body["config"].as_object() else {

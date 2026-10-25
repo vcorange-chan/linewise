@@ -17,6 +17,24 @@ pub const MAX_CONTEXT_CHARACTERS: usize = 1024;
 #[serde(rename_all = "snake_case")]
 pub enum SourceTextBudgetRecipe {
     ThirtyMinuteJointV1,
+    TwentyMinuteJointStreamV1,
+}
+
+/// Bind transport/budget changes to newly admitted business windows only.
+pub fn budget_matches_business_window(
+    budget: Option<SourceTextBudgetRecipe>,
+    window: Option<crate::course_batches::BusinessBatchWindowRecipe>,
+) -> bool {
+    use crate::course_batches::BusinessBatchWindowRecipe as Window;
+    match budget {
+        None => true,
+        Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1) => {
+            window == Some(Window::ThirtyMinutesV1)
+        }
+        Some(SourceTextBudgetRecipe::TwentyMinuteJointStreamV1) => {
+            window == Some(Window::TwentyMinutesV1)
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +57,10 @@ pub const fn source_text_budget_limits(
             max_response_bytes: MAX_RESPONSE_BYTES,
             max_wire_bytes: 192 * 1024,
         },
-        Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1) => SourceTextBudgetLimits {
+        Some(
+            SourceTextBudgetRecipe::ThirtyMinuteJointV1
+            | SourceTextBudgetRecipe::TwentyMinuteJointStreamV1,
+        ) => SourceTextBudgetLimits {
             max_source_characters: 48_000,
             max_input_bytes: 256 * 1024,
             max_response_bytes: 512 * 1024,
@@ -768,5 +789,36 @@ mod tests {
         assert!(review
             .validate(review.window.budget_limits().max_input_bytes + 1)
             .is_err());
+    }
+}
+
+#[cfg(test)]
+mod twenty_minute_stream_tests {
+    use super::*;
+    use crate::course_batches::{business_batch_window_ms, BusinessBatchWindowRecipe as Window};
+    #[test]
+    fn new_stream_recipe_is_bound_to_twenty_minutes_and_old_thirty_is_not_upgraded() {
+        assert_eq!(
+            business_batch_window_ms(Some(Window::TwentyMinutesV1)),
+            1_200_000
+        );
+        assert_eq!(
+            business_batch_window_ms(Some(Window::ThirtyMinutesV1)),
+            1_800_000
+        );
+        assert_eq!(business_batch_window_ms(None), 600_000);
+        assert!(budget_matches_business_window(
+            Some(SourceTextBudgetRecipe::TwentyMinuteJointStreamV1),
+            Some(Window::TwentyMinutesV1)
+        ));
+        assert!(!budget_matches_business_window(
+            Some(SourceTextBudgetRecipe::TwentyMinuteJointStreamV1),
+            Some(Window::ThirtyMinutesV1)
+        ));
+        assert!(!budget_matches_business_window(
+            Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1),
+            Some(Window::TwentyMinutesV1)
+        ));
+        assert!(budget_matches_business_window(None, None));
     }
 }

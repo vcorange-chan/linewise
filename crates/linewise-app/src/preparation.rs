@@ -819,9 +819,14 @@ impl App {
         let task = content_hash(
             format!("{}:{}", self.provider.identity(), content_hash(&bytes)).as_bytes(),
         );
+        // The App's registry guard predates a claimed job. Bind observations
+        // now, without changing provider identity, request bytes or replay rules.
+        let observed = crate::cancellation::guard_provider_with_progress(
+            self.provider.clone(), self.cancellation.clone(), self.processing_progress_sink(),
+        );
         let result = crate::executor::execute(
             self.stores.checkpoints.as_ref(),
-            self.provider.as_ref(),
+            observed.as_ref(),
             &task,
             &bytes,
         )

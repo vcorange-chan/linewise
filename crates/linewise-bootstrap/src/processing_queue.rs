@@ -127,7 +127,7 @@ impl ProcessingCommand {
     ) -> Option<linewise_core::course_batches::BusinessBatchWindowRecipe> {
         if let Some(previous) = previous { return previous.business_batch_window_recipe; }
         self.accepts_business_batch_window().then_some(
-            linewise_core::course_batches::BusinessBatchWindowRecipe::ThirtyMinutesV1)
+            linewise_core::course_batches::BusinessBatchWindowRecipe::TwentyMinutesV1)
     }
     fn source_text_budget_for_admission(
         &self,
@@ -135,8 +135,8 @@ impl ProcessingCommand {
         window: Option<linewise_core::course_batches::BusinessBatchWindowRecipe>,
     ) -> Option<linewise_core::source_text_batch::SourceTextBudgetRecipe> {
         if let Some(previous) = previous { return previous.source_text_budget_recipe; }
-        (self.accepts_business_batch_window() && window == Some(linewise_core::course_batches::BusinessBatchWindowRecipe::ThirtyMinutesV1)).then_some(
-            linewise_core::source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1)
+        (self.accepts_business_batch_window() && window == Some(linewise_core::course_batches::BusinessBatchWindowRecipe::TwentyMinutesV1)).then_some(
+            linewise_core::source_text_batch::SourceTextBudgetRecipe::TwentyMinuteJointStreamV1)
     }
     fn semantic_alignment_config(&self) -> Option<&crate::native_alignment::NativeCtcConfig> {
         if !self.accepts_semantic_tail() { return None; }
@@ -328,7 +328,7 @@ impl ProcessingCommand {
         }
         if payload.source_text_budget_recipe.is_some()
             && (!payload.command.accepts_business_batch_window()
-                || payload.business_batch_window_recipe != Some(linewise_core::course_batches::BusinessBatchWindowRecipe::ThirtyMinutesV1))
+                || !linewise_core::source_text_batch::budget_matches_business_window(payload.source_text_budget_recipe, payload.business_batch_window_recipe))
         {
             return Err("invalid source text budget binding".into());
         }
@@ -2587,7 +2587,7 @@ mod semantic_alignment_fallback_contract_tests {
         job
     }
     #[test]
-    fn business_window_new_v5_freezes_thirty_and_joint_budget_for_three_audio_tags() {
+    fn business_window_new_v5_freezes_twenty_and_joint_budget_for_three_audio_tags() {
         use linewise_core::{
             course_batches::BusinessBatchWindowRecipe, source_text_batch::SourceTextBudgetRecipe,
         };
@@ -2598,20 +2598,20 @@ mod semantic_alignment_fallback_contract_tests {
                 Some("semantic_text_first_v5"),
             );
             let window = command.business_batch_window_for_admission(None);
-            assert_eq!(window, Some(BusinessBatchWindowRecipe::ThirtyMinutesV1));
+            assert_eq!(window, Some(BusinessBatchWindowRecipe::TwentyMinutesV1));
             assert_eq!(
                 command.source_text_budget_for_admission(None, window),
-                Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1)
+                Some(SourceTextBudgetRecipe::TwentyMinuteJointStreamV1)
             );
             let j = with_business_fields(
                 job(&command, None),
-                Some("thirty_minutes_v1"),
-                Some("thirty_minute_joint_v1"),
+                Some("twenty_minutes_v1"),
+                Some("twenty_minute_joint_stream_v1"),
             );
             assert_eq!(business_batch_window_recipe_for_job(&j).unwrap(), window);
             assert_eq!(
                 source_text_budget_recipe_for_job(&j).unwrap(),
-                Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1)
+                Some(SourceTextBudgetRecipe::TwentyMinuteJointStreamV1)
             );
         }
     }

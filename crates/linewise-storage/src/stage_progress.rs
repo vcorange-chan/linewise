@@ -18,6 +18,7 @@ type ProgressOwnerRow = (
 struct StoredProgress {
     generation: u64,
     stages: Vec<MeasuredStageProgress>,
+    streams: Vec<linewise_core::text_stream::TextStreamSnapshot>,
 }
 
 fn stored(json: Option<&str>, generation: u64) -> StoredProgress {
@@ -26,13 +27,20 @@ fn stored(json: Option<&str>, generation: u64) -> StoredProgress {
         .and_then(|v| {
             Some(StoredProgress {
                 generation: v["generation"].as_u64()?,
+                streams: serde_json::from_value(v["text_streams"].clone()).unwrap_or_default(),
                 stages: serde_json::from_value(v["stages"].clone()).ok()?,
             })
         })
-        .filter(|p| p.generation == generation && p.stages.len() <= 9)
+        .filter(|p| {
+            p.generation == generation
+                && p.stages.len() <= 9
+                && p.streams.len() <= 9
+                && p.streams.iter().all(|s| s.valid())
+        })
         .unwrap_or(StoredProgress {
             generation,
             stages: Vec::new(),
+            streams: Vec::new(),
         })
 }
 pub(super) fn project(
@@ -40,10 +48,25 @@ pub(super) fn project(
     generation: u64,
     state: TaskLifecycle,
 ) -> Vec<StageProgressView> {
-    stored(json, generation)
+    let saved = stored(json, generation);
+    saved
         .stages
         .iter()
-        .map(|p| p.view_for_task(state))
+        .map(|p| {
+            let mut view = p.view_for_task(state);
+            view.text_stream = saved
+                .streams
+                .iter()
+                .find(|s| {
+                    s.stage == p.stage
+                        && p.batch
+                            .as_ref()
+                            .zip(s.batch.as_ref())
+                            .is_none_or(|(p, s)| p.index <= s.index)
+                })
+                .map(|s| s.for_task(state));
+            view
+        })
         .collect()
 }
 pub(super) fn record(
@@ -150,11 +173,96 @@ fn record_with_policy(
     } else {
         next.stages.push(measurement.clone());
     }
-    let encoded = serde_json::to_string(
-        &serde_json::json!({"generation":next.generation,"stages":next.stages}),
-    )
-    .map_err(corrupt)?;
+    let encoded = serde_json::to_string(&encoded(&next)).map_err(corrupt)?;
     tx.execute("INSERT INTO processing_job_metadata(request_id,progress_json) VALUES(?1,?2) ON CONFLICT(request_id) DO UPDATE SET progress_json=excluded.progress_json",params![key,encoded]).map_err(io)?;
+    tx.commit().map_err(io)
+}
+fn encoded(progress: &StoredProgress) -> serde_json::Value {
+    let mut value = serde_json::json!({"generation":progress.generation,"stages":progress.stages});
+    if !progress.streams.is_empty() {
+        value["text_streams"] = serde_json::json!(progress.streams);
+    }
+    value
+}
+/// Evidence can still arrive while cancellation is being acknowledged, until
+/// this exact worker/generation exits. No queue state or slot is changed here.
+pub(super) fn record_stream(
+    stores: &SqliteStores,
+    worker: &WorkerLease,
+    key: &str,
+    generation: u64,
+    update: &linewise_core::text_stream::TextStreamUpdate,
+) -> Result<(), StorageError> {
+    use linewise_core::course_batches::{ProgressBasis, ProgressUnit};
+    if !update.snapshot.valid() || update.raw.len() > 1024 * 1024 || update.sentences.len() > 10000
+    {
+        return Err(corrupt("invalid stream observation"));
+    }
+    let mut connection = stores.lock()?;
+    let tx = connection
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(io)?;
+    let row: Option<ProgressOwnerRow> = tx.query_row(
+        "SELECT p.generation,p.owner_id,p.owner_term,p.state,p.cancel_requested,m.progress_json FROM processing_jobs p LEFT JOIN processing_job_metadata m ON m.request_id=p.request_id WHERE p.request_id=?1",
+        [key],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?)),
+    ).optional().map_err(io)?;
+    let Some((actual, owner, term, state, cancelled, json)) = row else {
+        return Err(StorageError::Conflict("stream job missing".into()));
+    };
+    let state: TaskLifecycle =
+        serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
+    if actual != generation
+        || owner.as_deref() != Some(worker.owner_id.as_str())
+        || term != Some(worker.term)
+        || !matches!(
+            state,
+            TaskLifecycle::Active | TaskLifecycle::Restoring | TaskLifecycle::Cancelling
+        )
+    {
+        return Err(StorageError::Conflict(
+            "stream owner is no longer active".into(),
+        ));
+    }
+    let mut next = stored(json.as_deref(), generation);
+    let mut snapshot = update.snapshot.clone();
+    if cancelled {
+        snapshot.phase = linewise_core::text_stream::TextStreamPhase::Stopped;
+    }
+    if let Some(old) = next.streams.iter_mut().find(|s| s.stage == snapshot.stage) {
+        if old.started_at_ms > snapshot.started_at_ms
+            || (old.call_id == snapshot.call_id && old.sequence >= snapshot.sequence)
+        {
+            return Ok(());
+        }
+        if old.call_id == snapshot.call_id
+            && (old.received_bytes > snapshot.received_bytes
+                || old.received_sentences > snapshot.received_sentences)
+        {
+            return Err(StorageError::Conflict(
+                "stream counters moved backwards".into(),
+            ));
+        }
+        *old = snapshot.clone();
+    } else {
+        next.streams.push(snapshot.clone());
+    }
+    if !next.stages.iter().any(|s| s.stage == snapshot.stage) {
+        next.stages.push(MeasuredStageProgress {
+            stage: snapshot.stage,
+            status: StageActivity::WaitingForProvider,
+            basis: ProgressBasis::ReceivedInput,
+            unit: ProgressUnit::Items,
+            completed: 0,
+            total: None,
+            batch: snapshot.batch.clone(),
+        });
+    }
+    if !update.raw.is_empty() || !update.sentences.is_empty() {
+        tx.execute("INSERT INTO processing_text_stream_parts(request_id,generation,call_id,sequence,raw,sentences_json) VALUES(?1,?2,?3,?4,?5,?6)",
+            params![key,generation,snapshot.call_id,snapshot.sequence,update.raw,serde_json::to_string(&update.sentences).map_err(corrupt)?]).map_err(io)?;
+    }
+    let json = serde_json::to_string(&encoded(&next)).map_err(corrupt)?;
+    tx.execute("INSERT INTO processing_job_metadata(request_id,progress_json) VALUES(?1,?2) ON CONFLICT(request_id) DO UPDATE SET progress_json=excluded.progress_json",params![key,json]).map_err(io)?;
     tx.commit().map_err(io)
 }
 pub(super) fn get(
