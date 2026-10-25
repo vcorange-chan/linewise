@@ -1028,6 +1028,7 @@ fn recipe_v2_internal_rewrite_and_translation_keep_the_existing_purpose_prompt()
             "cue_groups_and_text_v2",
             "cue_groups_and_text_v3",
             "cue_groups_and_text_v4",
+            "semantic_text_first_v5",
         ] {
             let (url, incoming, worker) =
                 server(200, "", envelope(r#"{"schema_version":1,"items":[]}"#), 0);
@@ -1183,6 +1184,11 @@ fn v4_prompt_prioritizes_semantic_groups_without_forcing_thinking_or_inventing_c
             serde_json::from_str(wire["messages"][1]["content"].as_str().unwrap()).unwrap();
         assert_eq!(sent, input);
         let system = wire["messages"][0]["content"].as_str().unwrap();
+        assert_eq!(system.len(), 7322);
+        assert_eq!(
+            linewise_core::cachekey::content_hash(system.as_bytes()),
+            "8668c9f79ac9ceceaf02648a1b3dbf712631f829c0d21306b69cdbacb6aca39e"
+        );
         for rule in [
             "cue_groups_and_text_v4",
             "FIRST plan semantic groups",
@@ -1211,4 +1217,108 @@ fn v4_prompt_prioritizes_semantic_groups_without_forcing_thinking_or_inventing_c
         }
         worker.join().unwrap();
     }
+}
+
+fn source_text_request(text: &str, target: &str) -> Value {
+    json!({"operation":"process_source_text_batch_v1","recipe":"semantic_text_first_v5","schema_version":1,
+    "language":"en","target_language":target,"window":{"parent_request_hash":"frozen-source-parent","source_complete":false},"context_before":["Prior complete utterance."],"context_after":[],"source_text":text})
+}
+#[test]
+fn source_text_v5_uses_timing_free_continuous_input_beyond_old_cue_budget() {
+    let text = "A complete utterance. ".repeat(100).trim_end().to_owned();
+    let raw=envelope(&json!({"schema_version":1,"sentences":[{"source_text":text,"edit_script":null,"translation":"valid MT"}]}).to_string());
+    let (url, incoming, worker) = server(200, "", raw.clone(), 0);
+    let mut cfg = canonical_config(url);
+    cfg.profiles[0].request_options =
+        serde_json::from_value(json!({"dialect":"deepseek","thinking":"enabled"})).unwrap();
+    let provider = registry(cfg);
+    let input = source_text_request(&text, "zh");
+    let request = serde_json::to_vec(&input).unwrap();
+    assert_eq!(block_on(provider.send("source-v5", &request)).unwrap(), raw);
+    let decoded = provider.decode_response_for(&request, &raw).unwrap();
+    let response: linewise_core::source_text_batch::SourceTextBatchResponse =
+        serde_json::from_slice(&decoded).unwrap();
+    let plan = linewise_core::source_text_batch::SourceTextPlan::from_text(&text);
+    assert!(
+        linewise_core::source_text_batch::validate_source_text_response(&plan, &response).is_ok()
+    );
+    let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+    let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+    let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+    let sent: Value =
+        serde_json::from_str(wire["messages"][1]["content"].as_str().unwrap()).unwrap();
+    assert_eq!(sent, input);
+    assert_eq!(wire["thinking"]["type"], "enabled");
+    assert!(wire.get("max_tokens").is_none());
+    for key in ["cues", "words", "timing", "start_ms", "end_ms"] {
+        assert!(sent.get(key).is_none());
+    }
+    let prompt = wire["messages"][0]["content"].as_str().unwrap();
+    for required in [
+        "semantic_text_first_v5",
+        "continuous canonical source_text",
+        "never from acoustic timing",
+        "FIRST decide coherent",
+        "EVERY non-whitespace Unicode scalar",
+        "Do not calculate offsets",
+        "aligns accepted semantic sentences",
+        "only the program retains",
+        "ts and grounded must be null",
+        "EditScript v2",
+    ] {
+        assert!(prompt.contains(required), "missing {required}");
+    }
+    assert!(!prompt.contains("cue_groups_and_text_v4"));
+    assert!(!prompt.contains("Astro"));
+    worker.join().unwrap();
+}
+#[test]
+fn source_text_v5_rejects_acoustic_keys_wrong_recipe_and_over_budget_before_dispatch() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let provider = registry(canonical_config(format!(
+        "http://{}/chat",
+        listener.local_addr().unwrap()
+    )));
+    let good = source_text_request("Valid text.", "");
+    let mut words = good.clone();
+    words["words"] = json!([]);
+    let mut recipe = good.clone();
+    recipe["recipe"] = json!("cue_groups_and_text_v4");
+    let mut large = good.clone();
+    large["source_text"] =
+        json!("x".repeat(linewise_core::source_text_batch::MAX_SOURCE_CHARACTERS + 1));
+    let mut legacy = batch_request("process_transcript_batch_v1", "");
+    legacy["recipe"] = json!("semantic_text_first_v5");
+    let mut context = good.clone();
+    context["context_before"] =
+        json!(["x".repeat(linewise_core::source_text_batch::MAX_CONTEXT_CHARACTERS + 1)]);
+    let mut noncanonical = good;
+    noncanonical["source_text"] = json!("unified  spaces");
+    for input in [words, recipe, large, legacy, context, noncanonical] {
+        assert!(matches!(
+            block_on(provider.send("invalid-source-v5", &serde_json::to_vec(&input).unwrap())),
+            Err(ProviderError::NotSent { .. })
+        ));
+    }
+    assert!(matches!(listener.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock));
+}
+#[test]
+fn source_text_v5_post_save_response_budget_is_separate_and_raw_bytes_stay_unchanged() {
+    let provider = registry(ProviderConfig::default());
+    let content = format!(
+        "{{\"schema_version\":1,\"sentences\":[]}}{}",
+        " ".repeat(70 * 1024)
+    );
+    let raw = envelope(&content);
+    let request = serde_json::to_vec(&source_text_request("Text.", "")).unwrap();
+    assert_eq!(
+        provider.decode_response_for(&request, &raw).unwrap(),
+        content.as_bytes()
+    );
+    let old = serde_json::to_vec(&batch_request("process_transcript_batch_v1", "")).unwrap();
+    assert!(provider.decode_response_for(&old, &raw).is_err());
+    let oversized = envelope(&" ".repeat(linewise_core::source_text_batch::MAX_RESPONSE_BYTES + 1));
+    assert!(provider.decode_response_for(&request, &oversized).is_err());
+    assert_eq!(provider.decode_response(&raw).unwrap(), content.as_bytes());
 }

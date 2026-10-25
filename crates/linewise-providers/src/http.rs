@@ -152,7 +152,9 @@ impl RawProvider for HttpRegistry {
         {
             return Err(invalid("invalid versioned batch review recipe").into());
         }
-        let system_prompt = if operation == Operation::ProcessTranscriptBatchV1
+        let system_prompt = if operation == Operation::ProcessSourceTextBatchV1 {
+            batch_text::PROCESS_SOURCE_TEXT_V5_PROMPT
+        } else if operation == Operation::ProcessTranscriptBatchV1
             && input["recipe"] == "cue_groups_and_text_v4"
         {
             batch_text::PROCESS_TRANSCRIPT_V4_PROMPT
@@ -195,7 +197,11 @@ impl RawProvider for HttpRegistry {
             && serde_json::to_vec(&payload)
                 .map_err(|_| invalid("invalid batch text wire payload"))?
                 .len()
-                > batch_text::MAX_WIRE_BYTES
+                > if operation == Operation::ProcessSourceTextBatchV1 {
+                    batch_text::MAX_SOURCE_WIRE_BYTES
+                } else {
+                    batch_text::MAX_WIRE_BYTES
+                }
         {
             return Err(invalid("batch text wire payload exceeds bounded request limit").into());
         }
@@ -247,9 +253,12 @@ impl RawProvider for HttpRegistry {
                     .as_str()
                     .and_then(|value| Operation::parse(value).ok())
             });
-        if operation.is_some_and(Operation::is_text_batch)
-            && content.len() > linewise_core::text_batch::MAX_RESPONSE_BYTES
-        {
+        let response_limit = if operation == Some(Operation::ProcessSourceTextBatchV1) {
+            linewise_core::source_text_batch::MAX_RESPONSE_BYTES
+        } else {
+            linewise_core::text_batch::MAX_RESPONSE_BYTES
+        };
+        if operation.is_some_and(Operation::is_text_batch) && content.len() > response_limit {
             return Err("saved batch text response exceeds bounded protocol limit".into());
         }
         if operation.is_some_and(|operation| {
@@ -487,6 +496,7 @@ fn translation_context_prompt(input: &Value) -> Result<&'static str, ProviderErr
 fn prompt(operation: Operation) -> &'static str {
     match operation {
         Operation::ProcessTranscriptBatchV1 => batch_text::PROCESS_TRANSCRIPT_PROMPT,
+        Operation::ProcessSourceTextBatchV1 => batch_text::PROCESS_SOURCE_TEXT_V5_PROMPT,
         Operation::RewriteBatchV1 => batch_text::REWRITE_BATCH_PROMPT,
         Operation::TranslateBatchV1 => batch_text::TRANSLATE_BATCH_PROMPT,
         Operation::GroupFragments => {

@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "V5 Core/provider text-first foundation only; App execution and media/Bootstrap alignment are separate dependent commits",
+  "status": "24_unique_targeted_checks_strict_and_probe_build_passed_default_admission_not_enabled",
+  "contract": {
+    "recipe": "semantic_text_first_v5",
+    "operation": "process_source_text_batch_v1",
+    "schema_version": 1,
+    "module": "linewise_core::source_text_batch",
+    "document": "crates/linewise-core/docs/source-text-batch-v5.md",
+    "response": "sentences[{source_text,edit_script?,script (legacy alias)?,translation?}]",
+    "input": "continuous canonical source_text plus independent read-only context and parent/source_complete metadata; no cue/word/time fields or generated offsets"
+  },
+  "source_plan": {
+    "joins": "Reuses existing shared segmentation::join_cue_texts rule, preserving raw original fragments and marking derived separators outside fragment ranges.",
+    "canonical": "Normalize only whitespace runs/outer whitespace; preserve every other scalar including punctuation, numbers, case and repetitions.",
+    "maps": "Exact per-fragment raw byte ranges and per-canonical-scalar raw byte ranges. Validator returns adopted canonical text/span and contiguous raw ownership text/span.",
+    "validation": "Strict full ordered non-whitespace Unicode scalar coverage, nonempty slices, no fuzzy repair/sorting/omission/duplication. Reject English word/contraction/abbreviation/decimal/grapheme internal cuts. Full semantic sentences may split inside any old acoustic fragment.",
+    "auxiliary": "V3 RawValue/presence/duplicate-key/alias rules reused per sentence. A differing response whitespace spelling cannot supply coordinates for a canonical script: reject only cleanup and associated MT. Reject every non-null ts/grounded field; sound evidence is bound later by program, not invented by the model. Existing App guard remains required."
+  },
+  "budgets": {
+    "source_characters": 12000,
+    "compact_input_bytes": 65536,
+    "decoded_output_bytes": 131072,
+    "combined_context_characters": 1024,
+    "escaped_http_wire_bytes": 196608,
+    "old_cue_item_budgets_unchanged": true,
+    "blind_max_tokens_added": false
+  },
+  "provider": "Same canonical primary route, shared account gate/cooldown, cancellation and single-send transport. Raw HTTP response still saved before decoding. V5 saved decoding accepts only the existing strict single JSON fence compatibility; no internal repair. Missing historical config fields/None are unchanged.",
+  "old_prompts_and_new_identity": {
+    "PROCESS_TRANSCRIPT_PROMPT": {
+      "bytes": 3020,
+      "sha256": "bbdf992a90c35734fa0573be36b95dd06a38474c09c84b103d159b01f53aca60"
+    },
+    "PROCESS_TRANSCRIPT_V2_PROMPT": {
+      "bytes": 4142,
+      "sha256": "cb4fa329359de74f9e85b114450df680067dddd3e82b957605bc89e4dadc2698"
+    },
+    "PROCESS_TRANSCRIPT_V3_PROMPT": {
+      "bytes": 4754,
+      "sha256": "382a9142c93639ce3d2499bb41eb96f705a84585791522b58bcd7bbdf4e973a7"
+    },
+    "PROCESS_TRANSCRIPT_V4_PROMPT": {
+      "bytes": 7322,
+      "sha256": "8668c9f79ac9ceceaf02648a1b3dbf712631f829c0d21306b69cdbacb6aca39e"
+    },
+    "PROCESS_SOURCE_TEXT_V5_PROMPT": {
+      "bytes": 4485,
+      "sha256": "0189d12aa08a0f64659b9801d7432eb631d7c2f70647ca1bd1f3af71c19dd1fd"
+    }
+  },
+  "checks": [
+    {
+      "target": "linewise-core --lib source_text_batch::tests",
+      "passed": 8
+    },
+    {
+      "target": "linewise-core --lib protocol_names_and_optional_fixed_groups_have_stable_json_shapes",
+      "passed": 1
+    },
+    {
+      "target": "linewise-providers --features http --test http_contract source_text_v5_",
+      "passed": 3
+    },
+    {
+      "target": "four affected old prompt/purpose HTTP tests, exact individual filters",
+      "passed": 4
+    },
+    {
+      "target": "linewise-providers --features http --example probe_text_batch",
+      "passed": 8
+    },
+    {
+      "target": "clippy -p linewise-core --lib -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "target": "clippy -p linewise-providers --features http --lib --test http_contract --example probe_text_batch -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "target": "build -p linewise-providers --features http --example probe_text_batch",
+      "exit_code": 0
+    },
+    {
+      "target": "canonical_whitespace_and_fragment_maps_preserve_every_raw_byte after lint-only constructor rewrite",
+      "passed": 1,
+      "included_in_unique_test_count": false
+    },
+    {
+      "target": "git diff --check owned files",
+      "exit_code": 0
+    }
+  ],
+  "unique_test_count": 24,
+  "retained_first_failure": {
+    "target": "first Core clippy",
+    "error": "single_range_in_vec_init on vec![0..raw.len()]",
+    "correction": "Explicit std::iter::once(range).collect(), preserving the single Range element; no allow/suppression. Rechecked strict and the affected constructor regression."
+  },
+  "probe_executable": {
+    "path": "D:/Projects/Linewise-integration-20261020/target/debug/examples/probe_text_batch.exe",
+    "bytes": 8715264,
+    "sha256": "529f1c99405e8afc67e99c0f6d031aba0937c23a63a842c891ea3fc8345ffc53",
+    "built_only": true
+  },
+  "environment": {
+    "jobs": 1,
+    "offline_cargo": true,
+    "target": "D:/Projects/Linewise-integration-20261020/target/debug",
+    "scope": "Only authorized reusable debug tests/developer probe; no integration tracked source, QA04 database/settings/raw/ASR, release package or model files changed."
+  },
+  "limits": "Core/provider mocks establish protocol and deterministic ownership only. No real semantic-quality, acoustic alignment, media adoption, default ingress or GUI acceptance is claimed. Old V4 request/parent and native whole-segment drop-word rules remain unchanged.",
+  "activity": {
+    "real_api_calls": 0,
+    "models": 0,
+    "gui_builds": 0,
+    "live_database_reads": 0,
+    "live_database_writes": 0,
+    "private_source_text_in_git": false
+  }
+}

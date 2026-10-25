@@ -14,6 +14,7 @@ pub enum BatchTextRecipe {
     CueGroupsAndTextV2,
     CueGroupsAndTextV3,
     CueGroupsAndTextV4,
+    SemanticTextFirstV5,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -26,6 +27,7 @@ pub struct TextBatchCapability {
 #[serde(rename_all = "snake_case")]
 pub enum TextBatchOperation {
     ProcessTranscriptBatchV1,
+    ProcessSourceTextBatchV1,
     RewriteBatchV1,
     TranslateBatchV1,
 }
