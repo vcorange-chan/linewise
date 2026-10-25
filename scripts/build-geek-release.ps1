@@ -1,5 +1,6 @@
 param(
     [ValidateSet('Windows', 'Android', 'Both')][string]$Target = 'Both',
+    [string]$OutputDirectory,
     [string]$Flutter = 'flutter',
     [string]$Python = 'python',
     [string]$AndroidSdk = $env:ANDROID_HOME,
@@ -26,7 +27,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $app = Join-Path $repo 'apps/linewise_app'
-$output = Join-Path $repo 'target/geek-release'
+$output = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $repo 'target/geek-release' }
 $mediaSupport = Join-Path $repo 'crates/linewise-media/android/release_support.py'
 $releaseSupport = Join-Path $repo 'scripts/release_support.py'
 $runtimeNoticeSupport = Join-Path $repo 'scripts/media_notice_bundle.py'
