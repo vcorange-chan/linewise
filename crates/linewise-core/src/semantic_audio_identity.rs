@@ -1,4 +1,4 @@
-//! Pure V5 identities shared by admission and publication authorization.
+//! Pure semantic audio identities shared by admission and publication authorization.
 //! Serialization below is frozen to the original Bootstrap V5 algorithm.
 use crate::cachekey::content_hash;
 use serde::{Deserialize, Serialize};
@@ -29,6 +29,50 @@ pub fn semantic_ctc_provider_identity(
     Ok(format!(
         "local-semantic-ctc-v5:{}",
         content_hash(base.as_bytes())
+    ))
+}
+
+/// Explicit CTC + Silero identity shared by the native producer and storage's
+/// frozen-parent authorization. Field order matches the admitted V2 transport.
+/// This is configuration normalization only; it performs no model/runtime IO.
+pub fn semantic_ctc_silero_provider_identity(
+    model_path: &str,
+    job_root: &str,
+    acoustic_model_path: &str,
+    acoustic_policy: crate::acoustic_boundary::BoundaryPolicy,
+) -> Result<String, &'static str> {
+    if model_path.is_empty() || job_root.is_empty() || acoustic_model_path.is_empty() {
+        return Err("semantic alignment requires model paths and a job root");
+    }
+    acoustic_policy.validate()?;
+    #[derive(Serialize)]
+    struct Acoustic<'a> {
+        model_path: &'a str,
+        policy: crate::acoustic_boundary::BoundaryPolicy,
+    }
+    #[derive(Serialize)]
+    struct NormalizedConfig<'a> {
+        model_path: &'a str,
+        job_root: &'a str,
+        acoustic: Acoustic<'a>,
+        evaluation: crate::native_stage::NativeAlignmentEvaluation,
+    }
+    let config = NormalizedConfig {
+        model_path,
+        job_root,
+        acoustic: Acoustic {
+            model_path: acoustic_model_path,
+            policy: acoustic_policy,
+        },
+        evaluation: crate::native_stage::NativeAlignmentEvaluation::SentenceBoundariesV2 {
+            policy: Default::default(),
+        },
+    };
+    let bytes = serde_json::to_vec(&("semantic-complete-ctc-silero-v1", config))
+        .map_err(|_| "invalid semantic acoustic configuration")?;
+    Ok(format!(
+        "local-semantic-ctc-silero-v1:{}",
+        content_hash(&bytes)
     ))
 }
 

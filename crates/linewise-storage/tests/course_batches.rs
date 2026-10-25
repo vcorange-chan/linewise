@@ -1856,8 +1856,9 @@ fn v5_publication_with_fallback(
         }),
     )
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct FrozenPublicationPolicies {
+    acoustic: Option<serde_json::Value>,
     native: bool,
     native_cloud: bool,
     tail: bool,
@@ -1906,6 +1907,9 @@ fn v5_publication_with_policy_options(
             "model_path":"models/english.onnx", "job_root":"private/alignment",
         });
     }
+    if let Some(acoustic) = policies.as_ref().and_then(|policy| policy.acoustic.as_ref()) {
+        config["offline_alignment"]["acoustic"] = acoustic.clone();
+    }
     let mut payload = serde_json::json!({
         "version":1,
         "command":{tag:{
@@ -1949,6 +1953,12 @@ fn v5_publication_with_policy_options(
         m.plan.processing_identity.clone()
     };
     let provider = alignment.then(|| {
+        if let Some(acoustic) = policies.as_ref().and_then(|policy| policy.acoustic.as_ref()) {
+            return linewise_core::semantic_audio_identity::semantic_ctc_silero_provider_identity(
+                "models/english.onnx", "private/alignment", acoustic["model_path"].as_str().unwrap(),
+                acoustic.get("policy").map(|policy| serde_json::from_value(policy.clone()).unwrap()).unwrap_or_default(),
+            ).unwrap();
+        }
         semantic_ctc_provider_identity("models/english.onnx", "private/alignment").unwrap()
     });
     m.plan.processing_identity = if native && !alignment {
@@ -3061,5 +3071,58 @@ fn v6_prepared_publication_and_replay_keep_exact_frozen_identity_for_desktop_and
         assert_eq!(m.plan.processing_identity,identity);
         let mut changed=m.clone();changed.plan.processing_identity.push_str("-changed");
         assert!(stores.materials.append_course_batch(&changed).is_err());
+    }
+}
+
+#[test]
+fn v6_ctc_silero_parent_scope_accepts_frozen_acoustic_identity_for_all_audio_entries() {
+    for (i, operation, native, native_cloud, recorded) in [
+        (0, ProcessingOperation::AudioSource, false, false, false),
+        (1, ProcessingOperation::AudioSource, false, false, true),
+        (2, ProcessingOperation::AudioPcm, false, false, false),
+        (3, ProcessingOperation::AudioSource, true, false, false),
+        (4, ProcessingOperation::AudioSource, true, true, false),
+    ] {
+        let stores = SqliteStores::memory().unwrap();
+        let (m, _) = v5_publication_with_policy_options(&stores, 15000+i, recorded, true, operation, "referenced_processed_text_v6", Some(FrozenPublicationPolicies {
+            native, native_cloud, tail: true, acoustic: Some(serde_json::json!({"model_path":"models/silero.onnx"})),
+            fallback: Some(serde_json::json!("anchored_three_rounds_v1")),
+            business: Some(serde_json::json!("twenty_minutes_v1")), budget: Some(serde_json::json!("twenty_minute_joint_stream_v1")),
+        }));
+        if recorded { stores.queue.bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0).unwrap(); }
+        assert!(!stores.materials.append_course_batch(&m).unwrap().replayed);
+    }
+}
+#[test]
+fn v6_ctc_silero_parent_scope_still_rejects_wrong_acoustic_identity_and_owner_generation_cancel() {
+    for mode in 0..6 {
+        let stores = SqliteStores::memory().unwrap();
+        let policies = FrozenPublicationPolicies {
+            acoustic: Some(serde_json::json!({"model_path":"models/silero.onnx"})), tail: true,
+            fallback: Some(serde_json::json!("anchored_three_rounds_v1")),
+            business: Some(serde_json::json!("twenty_minutes_v1")), budget: Some(serde_json::json!("twenty_minute_joint_stream_v1")),
+            ..Default::default()
+        };
+        let (mut m, _) = v5_publication_with_policy_options(&stores, 15100+mode, false, true, ProcessingOperation::AudioSource, "referenced_processed_text_v6", Some(policies.clone()));
+        match mode {
+            0..=2 => {
+                let mut wrong = policies;
+                wrong.acoustic = match mode {
+                    0 => None,
+                    1 => Some(serde_json::json!({"model_path":"models/another-silero.onnx"})),
+                    _ => { let mut policy = linewise_core::acoustic_boundary::BoundaryPolicy::default(); policy.preferred_padding_ms += 1;
+                        Some(serde_json::json!({"model_path":"models/silero.onnx","policy":policy})) },
+                };
+                let other = SqliteStores::memory().unwrap();
+                let (different, _) = v5_publication_with_policy_options(&other, 15100+mode, false, true, ProcessingOperation::AudioSource, "referenced_processed_text_v6", Some(wrong));
+                rebind_v5_plan(&mut m, different.plan.processing_identity);
+            }
+            3 => m.worker.term += 1,
+            4 => m.generation += 1,
+            5 => { let job = stores.queue.get(&m.parent_request_id).unwrap().unwrap(); stores.queue.cancel(&m.parent_request_id, job.revision).unwrap(); },
+            _ => unreachable!(),
+        }
+        assert!(stores.materials.append_course_batch(&m).is_err(), "mode {mode}");
+        assert!(stores.materials.list().unwrap().is_empty());
     }
 }

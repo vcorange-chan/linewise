@@ -283,7 +283,7 @@ pub(crate) fn offline_provider(
     }))
 }
 
-/// V5 only: complete evidence is explicitly part of this provider identity.
+/// Semantic timing: complete evidence is explicitly part of this provider identity.
 /// Historical offline/TXT constructors keep their original evaluation policy.
 fn semantic_config(config: &NativeCtcConfig) -> NativeCtcConfig {
     let mut config = config.clone();
@@ -302,16 +302,23 @@ fn semantic_config(config: &NativeCtcConfig) -> NativeCtcConfig {
 /// Pure admission identity. No installed path, model or runtime is probed.
 pub fn semantic_provider_identity(config: &NativeCtcConfig) -> Result<String, String> {
     let config = semantic_config(config);
-    if config.acoustic.is_some() {
-        if config.model_path.as_os_str().is_empty() || config.job_root.as_os_str().is_empty() {
-            return Err("semantic alignment requires a model and job root".into());
-        }
-        let bytes = serde_json::to_vec(&("semantic-complete-ctc-silero-v1", &config))
-            .map_err(|_| "invalid semantic acoustic configuration")?;
-        return Ok(format!(
-            "local-semantic-ctc-silero-v1:{}",
-            content_hash(&bytes)
-        ));
+    if let Some(acoustic) = &config.acoustic {
+        return linewise_core::semantic_audio_identity::semantic_ctc_silero_provider_identity(
+            config
+                .model_path
+                .to_str()
+                .ok_or("invalid semantic model path")?,
+            config
+                .job_root
+                .to_str()
+                .ok_or("invalid semantic job root")?,
+            acoustic
+                .model_path
+                .to_str()
+                .ok_or("invalid semantic acoustic model path")?,
+            acoustic.policy,
+        )
+        .map_err(str::to_owned);
     }
     let base = offline_provider_identity(&config)?;
     Ok(format!(

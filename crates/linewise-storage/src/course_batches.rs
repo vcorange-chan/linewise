@@ -573,7 +573,7 @@ fn assert_frozen_business_window(
     Ok(())
 }
 
-/// Recompute only the admitted V5 audio variant. A prefix is never authority;
+/// Recompute only the admitted semantic audio variant. A prefix is never authority;
 /// paths are non-secret frozen values and this helper performs no native IO.
 fn semantic_parent_identity(
     command: &linewise_core::processing_queue::NewProcessingJob,
@@ -588,8 +588,8 @@ fn semantic_parent_identity(
         semantic_audio_identity::{
             business_batch_window_processing_identity,
             semantic_alignment_fallback_processing_identity, semantic_audio_processing_identity,
-            semantic_ctc_provider_identity, semantic_source_budget_processing_identity,
-            semantic_tail_processing_identity,
+            semantic_ctc_provider_identity, semantic_ctc_silero_provider_identity,
+            semantic_source_budget_processing_identity, semantic_tail_processing_identity,
         },
         text_batch::BatchTextRecipe,
     };
@@ -649,7 +649,10 @@ fn semantic_parent_identity(
     ) else {
         return Ok(None);
     };
-    if !matches!(spec.text_batch_recipe, Some(BatchTextRecipe::SemanticTextFirstV5 | BatchTextRecipe::ReferencedProcessedTextV6)) {
+    if !matches!(
+        spec.text_batch_recipe,
+        Some(BatchTextRecipe::SemanticTextFirstV5 | BatchTextRecipe::ReferencedProcessedTextV6)
+    ) {
         return Ok(None);
     }
     if !linewise_core::source_text_batch::budget_matches_business_window(budget, business) {
@@ -702,7 +705,36 @@ fn semantic_parent_identity(
             else {
                 return Ok(None);
             };
-            let Ok(identity) = semantic_ctc_provider_identity(model, root) else {
+            let identity = match value.get("acoustic").filter(|value| !value.is_null()) {
+                None => semantic_ctc_provider_identity(model, root),
+                Some(value) => {
+                    let Some(acoustic) = value.as_object() else {
+                        return Ok(None);
+                    };
+                    if acoustic
+                        .keys()
+                        .any(|key| !matches!(key.as_str(), "model_path" | "policy"))
+                    {
+                        return Ok(None);
+                    }
+                    let Some(acoustic_model) = value["model_path"].as_str() else {
+                        return Ok(None);
+                    };
+                    let policy = match acoustic.get("policy") {
+                        None => Default::default(),
+                        Some(value) => {
+                            let Ok(policy) = serde_json::from_value::<
+                                linewise_core::acoustic_boundary::BoundaryPolicy,
+                            >(value.clone()) else {
+                                return Ok(None);
+                            };
+                            policy
+                        }
+                    };
+                    semantic_ctc_silero_provider_identity(model, root, acoustic_model, policy)
+                }
+            };
+            let Ok(identity) = identity else {
                 return Ok(None);
             };
             Some(identity)
@@ -736,8 +768,14 @@ fn has_native_semantic_alignment(
         .ok()
         .is_some_and(|p| {
             let native = &p["command"]["native_audio_source"];
-            native["request"]["preparation"]["text_batch_recipe"].as_str()
-                 .is_some_and(|recipe| matches!(recipe, "semantic_text_first_v5" | "referenced_processed_text_v6"))
+            native["request"]["preparation"]["text_batch_recipe"]
+                .as_str()
+                .is_some_and(|recipe| {
+                    matches!(
+                        recipe,
+                        "semantic_text_first_v5" | "referenced_processed_text_v6"
+                    )
+                })
                 && !native["config"]["offline_alignment"].is_null()
         })
 }
