@@ -389,7 +389,7 @@ impl QueueIngress {
                 );
             }
             requested.or_else(|| {
-                supported.then_some(linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV3)
+                supported.then_some(linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV4)
             })
         };
         command.set_text_batch_recipe(selected);

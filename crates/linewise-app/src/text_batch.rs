@@ -259,7 +259,10 @@ impl App {
         source: &[linewise_core::SubtitleCue],
         fixed: bool,
     ) -> Result<JointResponse, AppError> {
-        if spec.text_batch_recipe != Some(BatchTextRecipe::CueGroupsAndTextV3) {
+        if !matches!(
+            spec.text_batch_recipe,
+            Some(BatchTextRecipe::CueGroupsAndTextV3 | BatchTextRecipe::CueGroupsAndTextV4)
+        ) {
             let response: TranscriptBatchResponse = self.recorded(request).await?;
             return Ok(JointResponse {
                 auxiliary_issues: (0..response.groups.len())
@@ -333,7 +336,11 @@ impl App {
             .map_err(|_| AppError::Invalid("batch text source timeline invalid".into()))?;
         let semantic_v2 = matches!(
             input.spec.text_batch_recipe,
-            Some(BatchTextRecipe::CueGroupsAndTextV2 | BatchTextRecipe::CueGroupsAndTextV3)
+            Some(
+                BatchTextRecipe::CueGroupsAndTextV2
+                    | BatchTextRecipe::CueGroupsAndTextV3
+                    | BatchTextRecipe::CueGroupsAndTextV4
+            )
         );
         let (linear, coarse_atoms) = if semantic_v2 && linear.lang.split('-').next() == Some("en") {
             crate::offline_audio::english_semantic_atoms(&linear)?

@@ -49,7 +49,10 @@ impl RawProvider for Model {
         let groups: Vec<Vec<usize>> = if let Some(groups) = &self.groups {
             groups.clone()
         } else if n == 8 {
-            assert_eq!(v["recipe"], "cue_groups_and_text_v2");
+            assert!(matches!(
+                v["recipe"].as_str(),
+                Some("cue_groups_and_text_v2" | "cue_groups_and_text_v4")
+            ));
             assert_eq!(v["cues"][3]["text"], " as well.");
             assert!(v["cues"][4]["text"]
                 .as_str()
@@ -401,7 +404,13 @@ fn export_first_production_v2_request_without_network() {
         capture.clone(),
     );
     *capture.cancel.lock().unwrap() = Some(a.cancellation_token());
-    let mut selection = spec(BatchTextRecipe::CueGroupsAndTextV2);
+    let recipe = match std::env::var("LINEWISE_TEXT_BATCH_RECIPE").as_deref() {
+        Ok("cue_groups_and_text_v4") => BatchTextRecipe::CueGroupsAndTextV4,
+        Ok("cue_groups_and_text_v3") => BatchTextRecipe::CueGroupsAndTextV3,
+        Ok("cue_groups_and_text_v2") | Err(_) => BatchTextRecipe::CueGroupsAndTextV2,
+        Ok(other) => panic!("unsupported explicit export recipe: {other}"),
+    };
+    let mut selection = spec(recipe);
     selection.target_language = std::env::var("LINEWISE_V2_TARGET").unwrap_or_else(|_| "zh".into());
     let result = futures::executor::block_on(a.prepare_transcript_batch(TranscriptBatchInput {
         prefix: &prefix(),
@@ -415,4 +424,36 @@ fn export_first_production_v2_request_without_network() {
         matches!(result, Err(linewise_app::AppError::Cancelled)),
         "capture stops before any result adoption"
     );
+}
+
+#[test]
+fn v4_keeps_semantic_groups_over_asr_punctuation_with_original_word_evidence() {
+    futures::executor::block_on(async {
+        let (mut app, model) = app(false);
+        let raw = actual_shape();
+        let built = build(&mut app, raw.clone(), BatchTextRecipe::CueGroupsAndTextV4).await;
+        let mut expected_raw = raw;
+        for (index, cue) in expected_raw.cues.iter_mut().enumerate() {
+            cue.id = index as u64;
+        }
+        assert_eq!(built.next_material.raw, expected_raw);
+        assert_eq!(built.next_material.sentences.len(), 2);
+        assert_eq!(
+            (
+                built.next_material.sentences[0].start_ms,
+                built.next_material.sentences[0].end_ms
+            ),
+            (49880, 60560)
+        );
+        assert!(built.next_material.sentences[0]
+            .raw_text
+            .ends_with("application. as well."));
+        assert!(built.next_material.sentences[1]
+            .raw_text
+            .contains("code. Now,"));
+        assert_eq!(built.next_material.sentences[1].end_ms, 82240);
+        let sent = model.seen.lock().unwrap();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].1["recipe"], "cue_groups_and_text_v4");
+    });
 }

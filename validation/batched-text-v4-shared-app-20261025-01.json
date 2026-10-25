@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "feature": "cue_groups_and_text_v4_shared_app_admission",
+  "status": "controlled_checks_passed_private_request_exported",
+  "behavior": [
+    "V4 uses the V3 strict ownership-first per-group auxiliary isolation",
+    "V4 uses existing V2/V3 evidenced English semantic atoms and final model-group preservation without punctuation re-splitting",
+    "New supported admission defaults to V4; explicit V1/V2/V3 and historical None replay unchanged",
+    "No new retry policy, thinking default, timing synthesis, model or ASR run"
+  ],
+  "tests": {
+    "app_v4": 2,
+    "admission": 4,
+    "public_joint_queue_pipeline": 1,
+    "behavior_total": 7,
+    "private_ignored_production_export": 1,
+    "all_exit_codes": 0,
+    "features": "factory-media,factory-sqlite,factory-http,factory-native-ctc"
+  },
+  "strict": {
+    "app": "cargo clippy -p linewise-app --lib --test batched_text_sentence_v2 --test batched_text_partial_v3 -- -D warnings",
+    "bootstrap": "cargo clippy -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib --test audio_preparation_admission --test course_batch_pipeline -- -D warnings",
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  "first_failure": {
+    "kind": "new fixture expectation only",
+    "detail": "One semantic preservation fixture compared external cue IDs13..19 with existing production-normalized IDs0..n. Expected IDs were normalized according to the existing admission contract; full raw text/word/time fields are still strictly compared. Both new tests then passed. No production invariant was relaxed."
+  },
+  "export": {
+    "mechanism": "existing ignored production App.prepare_transcript_batch capture test; provider writes first request with create_new then cancels",
+    "recipe": "cue_groups_and_text_v4",
+    "target_language": "zh",
+    "input_source_cues": 179,
+    "input_source_span_ms": [
+      0,
+      599560
+    ],
+    "output_atoms": 24,
+    "output_bytes": 16170,
+    "sha256": "43e5b01fdf22341f5809ffb3852dead9975d25758adc440525db6546e36369a1",
+    "private_output": "C:/Users/1/Documents/OMP/working/astro-v4-first-window-20261025-01/request.json",
+    "note": "Logical cue DTO has no cue start/end fields; do not infer the output window end time from source batch duration."
+  },
+  "not_claimed": [
+    "No provider API/model requests, full SDK build, package update or real listening validation",
+    "Provider/Core V4 prompt and protocol tests recorded by separate foundation receipt",
+    "No real QA database, ASR originals, settings or published package modified"
+  ],
+  "files": [
+    "crates/linewise-app/src/text_batch.rs",
+    "crates/linewise-app/tests/batched_text_partial_v3.rs",
+    "crates/linewise-app/tests/batched_text_sentence_v2.rs",
+    "crates/linewise-bootstrap/src/processing_queue.rs",
+    "crates/linewise-bootstrap/tests/audio_preparation_admission.rs",
+    "crates/linewise-bootstrap/tests/course_batch_pipeline.rs"
+  ]
+}

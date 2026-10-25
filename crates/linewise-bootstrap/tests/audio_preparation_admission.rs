@@ -344,7 +344,7 @@ fn batch_text_freezes_all_audio_shells_and_explicit_prepare_without_required_rev
         } else {
             &body["request"]["preparation"]
         };
-        assert_eq!(selection["text_batch_recipe"], "cue_groups_and_text_v3");
+        assert_eq!(selection["text_batch_recipe"], "cue_groups_and_text_v4");
         assert!(selection["batch_review"].is_null());
         if kind != 3 {
             assert_eq!(
@@ -404,7 +404,7 @@ fn batch_text_source_only_is_explicit_but_no_spec_and_pure_offline_do_not_enable
     let payload: serde_json::Value = serde_json::from_slice(&accepted.command.payload).unwrap();
     assert_eq!(
         payload["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
-        "cue_groups_and_text_v3"
+        "cue_groups_and_text_v4"
     );
     let root2 = self::root();
     let (app2, _) = batch_app(&root2, true);
@@ -428,11 +428,12 @@ fn batch_text_source_only_is_explicit_but_no_spec_and_pure_offline_do_not_enable
 }
 
 #[test]
-fn batch_text_v1_v2_frozen_tasks_replay_original_recipe_while_new_intent_defaults_to_v3() {
+fn batch_text_v1_v2_v3_frozen_tasks_replay_original_recipe_while_new_intent_defaults_to_v4() {
     use linewise_core::text_batch::BatchTextRecipe;
     for historical in [
         BatchTextRecipe::CueGroupsAndTextV1,
         BatchTextRecipe::CueGroupsAndTextV2,
+        BatchTextRecipe::CueGroupsAndTextV3,
     ] {
         let root = root();
         let (app, _) = batch_app(&root, true);
@@ -461,7 +462,7 @@ fn batch_text_v1_v2_frozen_tasks_replay_original_recipe_while_new_intent_default
         let mut wrong_upgrade = original.clone();
         if let ProcessingCommand::AudioPcm { request, .. } = &mut wrong_upgrade {
             request.preparation.as_mut().unwrap().text_batch_recipe =
-                Some(BatchTextRecipe::CueGroupsAndTextV3);
+                Some(BatchTextRecipe::CueGroupsAndTextV4);
         }
         assert!(ingress
             .enqueue(wrong_upgrade, 3, &ProcessControl::default())
@@ -477,7 +478,7 @@ fn batch_text_v1_v2_frozen_tasks_replay_original_recipe_while_new_intent_default
         let payload: serde_json::Value = serde_json::from_slice(&new.command.payload).unwrap();
         assert_eq!(
             payload["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
-            "cue_groups_and_text_v3"
+            "cue_groups_and_text_v4"
         );
     }
 }

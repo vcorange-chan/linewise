@@ -52,7 +52,10 @@ impl RawProvider for Model {
     async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
         let v: Value = serde_json::from_slice(bytes).unwrap();
         self.seen.lock().unwrap().push(v.clone());
-        assert_eq!(v["recipe"], "cue_groups_and_text_v3");
+        assert!(matches!(
+            v["recipe"].as_str(),
+            Some("cue_groups_and_text_v3" | "cue_groups_and_text_v4")
+        ));
         match v["operation"].as_str().unwrap() {
             "process_transcript_batch_v1" => {
                 if matches!(self.fault, Fault::Malformed) {
@@ -318,5 +321,37 @@ fn fixed_existing_course_v3_uses_same_per_sentence_field_isolation_without_chang
         assert!(candidate.analyses[0].translation.starts_with("REPAIR "));
         assert_eq!(candidate.analyses[1].translation, "VALID 1");
         assert!(m.seen.lock().unwrap()[0].get("fixed_groups").is_some());
+    });
+}
+
+#[test]
+fn v4_reuses_per_group_auxiliary_isolation_without_losing_valid_ownership() {
+    futures::executor::block_on(async {
+        let (mut app, model) = app(Fault::StringScript);
+        let mut spec = selection();
+        spec.text_batch_recipe = Some(BatchTextRecipe::CueGroupsAndTextV4);
+        let result = app
+            .prepare_transcript_batch(TranscriptBatchInput {
+                prefix: &prefix(),
+                raw: source(),
+                degraded_ranges: vec![],
+                spec: &spec,
+                sentence_policy: Some(SentenceUnitPolicy::SentenceFirstV1),
+                coarse_tail: false,
+            })
+            .await
+            .unwrap();
+        assert_eq!(result.next_material.raw, source());
+        assert_eq!(result.next_material.sentences.len(), 2);
+        assert!(result.window_issues.is_empty());
+        assert!(result.candidate.analyses[0].script.is_none());
+        assert!(result.candidate.analyses[0]
+            .translation
+            .starts_with("REPAIR "));
+        assert_eq!(result.candidate.analyses[1].translation, "VALID 1");
+        let sent = model.seen.lock().unwrap();
+        assert_eq!(sent.len(), 2);
+        assert!(sent.iter().all(|r| r["recipe"] == "cue_groups_and_text_v4"));
+        assert_eq!(sent[1]["items"].as_array().unwrap().len(), 1);
     });
 }
