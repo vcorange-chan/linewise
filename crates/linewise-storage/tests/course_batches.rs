@@ -1831,6 +1831,17 @@ fn v5_prepared_publication(
     operation: ProcessingOperation,
     recipe: &str,
 ) -> CourseBatchAppendMutation {
+    v5_publication_with_fallback(stores, n, recorded, alignment, operation, recipe, None).0
+}
+fn v5_publication_with_fallback(
+    stores: &StoreBundle,
+    n: u64,
+    recorded: bool,
+    alignment: bool,
+    operation: ProcessingOperation,
+    recipe: &str,
+    fallback: Option<(serde_json::Value, bool)>,
+) -> (CourseBatchAppendMutation, String) {
     use linewise_core::semantic_audio_identity::{
         semantic_audio_processing_identity, semantic_ctc_provider_identity,
     };
@@ -1860,6 +1871,14 @@ fn v5_prepared_publication(
                 "language":"en", "preparation":spec}, "config":config,
         }},
     });
+    if let Some((policy, tail)) = &fallback {
+        payload["semantic_alignment_fallback_recipe"] = policy.clone();
+        if *tail {
+            payload["semantic_tail_recipe"] = serde_json::json!(
+                linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldLastGroupV1
+            );
+        }
+    }
     if recorded {
         payload["recorded_text_batch_recipe"] =
             linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE.into();
@@ -1881,6 +1900,25 @@ fn v5_prepared_publication(
     });
     m.plan.processing_identity =
         semantic_audio_processing_identity(&base, provider.as_deref()).unwrap();
+    let mut previous_identity = m.plan.processing_identity.clone();
+    if let Some((_, with_tail)) = &fallback {
+        use linewise_core::semantic_audio_identity::{
+            semantic_alignment_fallback_processing_identity, semantic_tail_processing_identity,
+            SemanticAlignmentFallbackRecipe, SemanticTailRecipe,
+        };
+        if *with_tail {
+            previous_identity = semantic_tail_processing_identity(
+                &previous_identity,
+                Some(SemanticTailRecipe::HoldLastGroupV1),
+            )
+            .unwrap();
+        }
+        m.plan.processing_identity = semantic_alignment_fallback_processing_identity(
+            &previous_identity,
+            Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1),
+        )
+        .unwrap();
+    }
     let raw = Subtitle {
         lang: "en".into(),
         cues: (0..179)
@@ -1938,7 +1976,7 @@ fn v5_prepared_publication(
         expected_media: media.clone(),
         next_media: media.clone(),
     });
-    m
+    (m, previous_identity)
 }
 fn rebind_v5_plan(m: &mut CourseBatchAppendMutation, identity: String) {
     m.plan.processing_identity = identity;
@@ -2375,4 +2413,170 @@ fn semantic_tail_internal_prepared_actor_uses_frozen_identity() {
         next_media: media,
     };
     s.materials.publish_prepared_course(&mutation).unwrap();
+}
+
+#[test]
+fn alignment_fallback_publication_authorizes_ctc_with_and_without_tail() {
+    use linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe;
+    for (i, operation) in [
+        ProcessingOperation::AudioSource,
+        ProcessingOperation::AudioPcm,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for tail in [false, true] {
+            let s = SqliteStores::memory().unwrap();
+            let recorded = operation == ProcessingOperation::AudioPcm;
+            let (m, _) = v5_publication_with_fallback(
+                &s,
+                12000 + i as u64 * 2 + u64::from(tail),
+                recorded,
+                true,
+                operation,
+                "semantic_text_first_v5",
+                Some((
+                    serde_json::json!(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1),
+                    tail,
+                )),
+            );
+            if recorded {
+                s.queue
+                    .bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0)
+                    .unwrap();
+            }
+            assert!(!s.materials.append_course_batch(&m).unwrap().replayed);
+        }
+    }
+}
+#[test]
+fn alignment_fallback_publication_rejects_old_ids_unknown_policy_missing_ctc_and_wrong_order() {
+    use linewise_core::semantic_audio_identity::{
+        semantic_alignment_fallback_processing_identity, semantic_tail_processing_identity,
+        SemanticAlignmentFallbackRecipe, SemanticTailRecipe,
+    };
+    for mode in 0..6 {
+        let s = SqliteStores::memory().unwrap();
+        let policy = if mode == 2 {
+            serde_json::json!("unknown_fallback")
+        } else {
+            serde_json::json!(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1)
+        };
+        let (mut m, previous) = v5_publication_with_fallback(
+            &s,
+            12100 + mode,
+            true,
+            mode != 0,
+            ProcessingOperation::AudioSource,
+            if mode == 1 {
+                "cue_groups_and_text_v4"
+            } else {
+                "semantic_text_first_v5"
+            },
+            Some((policy, true)),
+        );
+        match mode {
+            3 => rebind_v5_plan(&mut m, previous),
+            4 => rebind_v5_plan(
+                &mut m,
+                format!(
+                    "{}:batch-fixture-provider",
+                    linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
+                ),
+            ),
+            5 => {
+                let wrong_first = semantic_alignment_fallback_processing_identity(
+                    "batch-fixture-provider",
+                    Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1),
+                )
+                .unwrap();
+                rebind_v5_plan(
+                    &mut m,
+                    semantic_tail_processing_identity(
+                        &wrong_first,
+                        Some(SemanticTailRecipe::HoldLastGroupV1),
+                    )
+                    .unwrap(),
+                );
+            }
+            _ => {}
+        }
+        assert!(s.materials.append_course_batch(&m).is_err(), "mode {mode}");
+        assert!(s.materials.list().unwrap().is_empty());
+    }
+}
+#[test]
+fn alignment_fallback_internal_actor_keeps_cancel_generation_and_deleted_fences() {
+    use linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe;
+    for mode in 0..4 {
+        let s = SqliteStores::memory().unwrap();
+        let (mut m, _) = v5_publication_with_fallback(
+            &s,
+            12200 + mode,
+            true,
+            true,
+            ProcessingOperation::AudioSource,
+            "semantic_text_first_v5",
+            Some((
+                serde_json::json!(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1),
+                true,
+            )),
+        );
+        match mode {
+            0 => m.generation += 1,
+            1 => m.worker.term += 1,
+            2 | 3 => {
+                let job = s.queue.get(&m.parent_request_id).unwrap().unwrap();
+                let stopping = s.queue.cancel(&m.parent_request_id, job.revision).unwrap();
+                if mode == 3 {
+                    let stopped = s
+                        .queue
+                        .settle_cancel(
+                            &m.worker,
+                            &m.parent_request_id,
+                            m.generation,
+                            stopping.revision,
+                        )
+                        .unwrap();
+                    s.queue
+                        .purge(&m.parent_request_id, stopped.revision)
+                        .unwrap();
+                }
+            }
+            _ => unreachable!(),
+        }
+        assert!(s
+            .queue
+            .bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0)
+            .is_err());
+        assert!(s.materials.append_course_batch(&m).is_err());
+        assert!(s.materials.list().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn alignment_fallback_native_without_ctc_is_rejected() {
+    use linewise_core::semantic_audio_identity::{
+        semantic_alignment_fallback_processing_identity, SemanticAlignmentFallbackRecipe,
+    };
+    let s = SqliteStores::memory().unwrap();
+    let payload = serde_json::json!({"version":1,"semantic_alignment_fallback_recipe":"anchored_three_rounds_v1","command":{"native_audio_source":{
+        "request":{"idempotency_key":uuid(12300),"source_path":"native.mp4","language":"en","preparation":{"target_language":"zh","translation_recipe":"neighbor_context_v1","batch_review":{"mode":"disabled"},"text_batch_recipe":"semantic_text_first_v5"}},
+        "config":{"model_path":"native-whisper.bin","job_root":"native-jobs"}
+    }}});
+    let mut m = seed_with_payload(&s, 12300, serde_json::to_vec(&payload).unwrap());
+    let media = m.initial_media.clone().unwrap();
+    m.prepared_media = Some(CourseBatchPreparedMedia {
+        expected_prefix: None,
+        expected_media: media.clone(),
+        next_media: media,
+    });
+    let identity = semantic_alignment_fallback_processing_identity(
+        &m.plan.processing_identity,
+        Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1),
+    )
+    .unwrap();
+    rebind_v5_plan(&mut m, identity);
+    assert!(s.materials.append_course_batch(&m).is_err());
+    assert!(s.materials.list().unwrap().is_empty());
 }

@@ -493,18 +493,39 @@ fn semantic_tail_policy(
         .map_err(|_| conflict("course_batch.invalid_semantic_tail_policy"))
 }
 
+fn semantic_alignment_fallback_policy(
+    command: &linewise_core::processing_queue::NewProcessingJob,
+) -> Result<
+    Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>,
+    StorageError,
+> {
+    let Ok(payload) = serde_json::from_slice::<serde_json::Value>(&command.payload) else {
+        return Ok(None);
+    };
+    let Some(policy) = payload
+        .get("semantic_alignment_fallback_recipe")
+        .filter(|v| !v.is_null())
+    else {
+        return Ok(None);
+    };
+    serde_json::from_value(policy.clone())
+        .map(Some)
+        .map_err(|_| conflict("course_batch.invalid_semantic_alignment_fallback_policy"))
+}
+
 /// Recompute only the admitted V5 audio variant. A prefix is never authority;
 /// paths are non-secret frozen values and this helper performs no native IO.
 fn semantic_parent_identity(
     command: &linewise_core::processing_queue::NewProcessingJob,
     base: &str,
     tail: Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>,
+    fallback: Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>,
 ) -> Result<Option<String>, StorageError> {
     use linewise_core::{
         processing_queue::ProcessingOperation,
         semantic_audio_identity::{
-            semantic_audio_processing_identity, semantic_ctc_provider_identity,
-            semantic_tail_processing_identity,
+            semantic_alignment_fallback_processing_identity, semantic_audio_processing_identity,
+            semantic_ctc_provider_identity, semantic_tail_processing_identity,
         },
         text_batch::BatchTextRecipe,
     };
@@ -531,6 +552,7 @@ fn semantic_parent_identity(
                     | "course_batch_policy"
                     | "recorded_text_batch_recipe"
                     | "semantic_tail_recipe"
+                    | "semantic_alignment_fallback_recipe"
             )
         })
     {
@@ -568,6 +590,11 @@ fn semantic_parent_identity(
         return Ok(None);
     };
     if native {
+        // NativeAudioConfig currently contains only the ASR model/job root.
+        // It has no frozen CTC configuration authorizing this fallback rule.
+        if fallback.is_some() {
+            return Ok(None);
+        }
         if config.len() != 2
             || ["model_path", "job_root"].iter().any(|key| {
                 config
@@ -609,8 +636,12 @@ fn semantic_parent_identity(
             Some(identity)
         }
     };
+    if fallback.is_some() && provider.is_none() {
+        return Ok(None);
+    }
     let legacy = semantic_audio_processing_identity(base, provider.as_deref()).map_err(corrupt)?;
-    semantic_tail_processing_identity(&legacy, tail)
+    let selected_tail = semantic_tail_processing_identity(&legacy, tail).map_err(corrupt)?;
+    semantic_alignment_fallback_processing_identity(&selected_tail, fallback)
         .map(Some)
         .map_err(corrupt)
 }
@@ -621,10 +652,11 @@ pub(super) fn frozen_parent_scope_identity(
     command: &linewise_core::processing_queue::NewProcessingJob,
 ) -> Result<String, StorageError> {
     let tail = semantic_tail_policy(command)?;
-    if tail.is_none() {
+    let fallback = semantic_alignment_fallback_policy(command)?;
+    if tail.is_none() && fallback.is_none() {
         return Ok(command.service_identity.clone());
     }
-    semantic_parent_identity(command, &command.service_identity, tail)?
+    semantic_parent_identity(command, &command.service_identity, tail, fallback)?
         .ok_or_else(|| conflict("course_batch.invalid_semantic_tail_parent"))
 }
 
@@ -656,8 +688,10 @@ pub(super) fn assert_parent_scope(
     let state: TaskLifecycle =
         serde_json::from_value(serde_json::Value::String(state)).map_err(corrupt)?;
     let tail = semantic_tail_policy(&command)?;
-    let same_identity = tail.is_none() && command.service_identity == processing_identity;
-    let explicitly_recorded = tail.is_none()
+    let fallback = semantic_alignment_fallback_policy(&command)?;
+    let legacy_policy = tail.is_none() && fallback.is_none();
+    let same_identity = legacy_policy && command.service_identity == processing_identity;
+    let explicitly_recorded = legacy_policy
         && processing_identity
             == format!(
                 "{}:{}",
@@ -668,14 +702,14 @@ pub(super) fn assert_parent_scope(
     let semantic = if same_identity || explicitly_recorded {
         false
     } else {
-        let direct = semantic_parent_identity(&command, &command.service_identity, tail)?;
+        let direct = semantic_parent_identity(&command, &command.service_identity, tail, fallback)?;
         let recorded_base = format!(
             "{}:{}",
             linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
             command.service_identity
         );
         direct.as_deref() == Some(processing_identity)
-            || (semantic_parent_identity(&command, &recorded_base, tail)?.as_deref()
+            || (semantic_parent_identity(&command, &recorded_base, tail, fallback)?.as_deref()
                 == Some(processing_identity)
                 && super::text_failure_resolution::authorizes_recorded_batches(
                     connection, &command,

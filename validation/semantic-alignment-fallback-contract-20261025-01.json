@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "status": "Core/Storage validated; Bootstrap queue leaf checks pending shared App/Bootstrap source closure; uncommitted by instruction",
+  "contract": {
+    "type": "SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1",
+    "serde": "anchored_three_rounds_v1",
+    "field": "semantic_alignment_fallback_recipe",
+    "helper": "semantic_alignment_fallback_processing_identity(base: &str, policy: Option<SemanticAlignmentFallbackRecipe>) -> Result<String, &'static str>",
+    "composition": "original desktop/native identity -> existing semantic tail wrapper -> independent fallback wrapper",
+    "none": "Every previous identity byte retained."
+  },
+  "frozen_admission": "Only newly accepted V5 AudioSource/AudioPcm with an explicit nonempty CTC model_path/job_root freeze Some. Previous None remains None; current NativeAudioConfig has only ASR config and therefore cannot claim fallback.",
+  "storage": "Strict frozen field/CTC/tag/recipe authorization; either policy Some disables bare identities. bind_batch/prepared_course keep shared frozen actor derivation. No queue, retry or dispatch logic added.",
+  "checks": [
+    {
+      "command": "cargo test -p linewise-core --lib semantic_audio_identity",
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches alignment_fallback_",
+      "initial_passed": 3,
+      "initial_fixture_failed": 1,
+      "final_unique_passed": 4
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches alignment_fallback_native_without_ctc_is_rejected",
+      "passed": 1,
+      "note": "Only initial failing case rerun after fixture-only correction."
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches semantic_tail_",
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches v5_",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-core --lib -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-storage --lib --test course_batches -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "nine recipe source byte comparisons against 889d540 blobs",
+      "matched": 9
+    }
+  ],
+  "unique_tests_passed": 19,
+  "initial_fixture_failure": "alignment_fallback_native_without_ctc_is_rejected used the shared prepared-mutation rebinder on a plain seed lacking prepared_media. Added the matching expected/next fixture media pair before rebinding; no production code changed for the failure. The other three already-passed new cases were not repeated.",
+  "pending": [
+    "Four processing_queue semantic_alignment_fallback_contract_tests not compiled/run yet, as instructed while App struct is in progress.",
+    "Bootstrap getter and frozen flag still need coherent course_batch_pipeline/App consumption, owned by pipeline.",
+    "No real fallback alignment algorithm or whole-course acceptance established by this identity batch."
+  ],
+  "disk": {
+    "threshold_gib": 0.5,
+    "before_tests_gib": 1.929,
+    "before_strict_gib": 1.904,
+    "no_cleanup": true
+  },
+  "environment": {
+    "CARGO_HOME": "D:/Rustlang/cargo",
+    "RUSTUP_HOME": "D:/Rustlang/rustup",
+    "CARGO_TARGET_DIR": "D:/Projects/Linewise-integration-20261020/target",
+    "CARGO_BUILD_JOBS": 1,
+    "CARGO_NET_OFFLINE": true
+  },
+  "activity": {
+    "Bootstrap_compiled": false,
+    "App_compiled": false,
+    "model_calls": 0,
+    "API_calls": 0,
+    "new_real_jobs": 0,
+    "real_database_writes": 0,
+    "GUI": false,
+    "commit": false
+  },
+  "owned_files": [
+    "crates/linewise-core/src/semantic_audio_identity.rs",
+    "crates/linewise-storage/src/course_batches.rs",
+    "crates/linewise-storage/tests/course_batches.rs",
+    "crates/linewise-bootstrap/src/processing_queue.rs"
+  ]
+}

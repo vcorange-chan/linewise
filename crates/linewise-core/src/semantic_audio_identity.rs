@@ -62,6 +62,30 @@ pub fn semantic_tail_processing_identity(
     Ok(format!("semantic-audio-tail-v1:{}", content_hash(&bytes)))
 }
 
+/// Independent fallback rule; it never changes the frozen tail recipe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SemanticAlignmentFallbackRecipe {
+    AnchoredThreeRoundsV1,
+}
+
+/// Apply AFTER the original desktop/native and optional tail identities.
+/// Missing policy preserves every previous course/request identity byte.
+pub fn semantic_alignment_fallback_processing_identity(
+    base: &str,
+    policy: Option<SemanticAlignmentFallbackRecipe>,
+) -> Result<String, &'static str> {
+    let Some(policy) = policy else {
+        return Ok(base.to_owned());
+    };
+    let bytes = serde_json::to_vec(&("semantic-alignment-fallback-processing-v1", base, policy))
+        .map_err(|_| "invalid semantic alignment fallback identity")?;
+    Ok(format!(
+        "semantic-audio-fallback-v1:{}",
+        content_hash(&bytes)
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -156,5 +180,47 @@ mod tests {
             wrapped,
             semantic_tail_processing_identity("native-service-v1:fixture", Some(policy)).unwrap()
         );
+    }
+    #[test]
+    fn alignment_fallback_none_preserves_legacy_and_tail_identity_bytes() {
+        let tail = semantic_tail_processing_identity(
+            "native-service-v1:fixture",
+            Some(SemanticTailRecipe::HoldLastGroupV1),
+        )
+        .unwrap();
+        for base in [
+            "native-service-v1:fixture",
+            "semantic-audio-v5:fixture",
+            tail.as_str(),
+        ] {
+            assert_eq!(
+                semantic_alignment_fallback_processing_identity(base, None)
+                    .unwrap()
+                    .as_bytes(),
+                base.as_bytes()
+            );
+        }
+    }
+    #[test]
+    fn alignment_fallback_some_is_independent_ordered_and_strict() {
+        let policy = SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1;
+        assert_eq!(
+            serde_json::to_string(&policy).unwrap(),
+            "\"anchored_three_rounds_v1\""
+        );
+        assert!(serde_json::from_str::<SemanticAlignmentFallbackRecipe>("\"unknown\"").is_err());
+        assert_eq!(semantic_alignment_fallback_processing_identity("fixture-tail-identity",Some(policy)).unwrap(),"semantic-audio-fallback-v1:5a750a64d9dcc6851c48cd99c7504a3915fd1f3f0a9413b3669c91ddd05358d8");
+        let tail =
+            semantic_tail_processing_identity("base", Some(SemanticTailRecipe::HoldLastGroupV1))
+                .unwrap();
+        let forward = semantic_alignment_fallback_processing_identity(&tail, Some(policy)).unwrap();
+        let fallback =
+            semantic_alignment_fallback_processing_identity("base", Some(policy)).unwrap();
+        assert_ne!(
+            forward,
+            semantic_tail_processing_identity(&fallback, Some(SemanticTailRecipe::HoldLastGroupV1))
+                .unwrap()
+        );
+        assert_ne!(forward, tail);
     }
 }
