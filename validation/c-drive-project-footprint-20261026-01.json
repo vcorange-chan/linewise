@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "scope": "remaining C-drive Linewise storage audit and safe archive migration",
+  "user_facing_date": "2026-10-26",
+  "original_inventory": [
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\.audit_scratch",
+      "bytes": 169746,
+      "GiB": 0.0,
+      "files": 10
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\.omp",
+      "bytes": 748,
+      "GiB": 0.0,
+      "files": 2
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\.pi-meetings",
+      "bytes": 1754755,
+      "GiB": 0.002,
+      "files": 90
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\backups",
+      "bytes": 25953466,
+      "GiB": 0.024,
+      "files": 5
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\brand",
+      "bytes": 367629,
+      "GiB": 0.0,
+      "files": 40
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\deliverables",
+      "bytes": 1296881262,
+      "GiB": 1.208,
+      "files": 14
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\releases",
+      "bytes": 4270212744,
+      "GiB": 3.977,
+      "files": 88
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\review-out",
+      "bytes": 18110373,
+      "GiB": 0.017,
+      "files": 1766
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\review-snapshot",
+      "bytes": 0,
+      "GiB": 0.0,
+      "files": 0
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\waved-review",
+      "bytes": 472002,
+      "GiB": 0.0,
+      "files": 7
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\working",
+      "bytes": 11820419612,
+      "GiB": 11.009,
+      "files": 2419
+    },
+    {
+      "path": "C:\\Users\\1\\Documents\\OMP\\zhuju-step",
+      "bytes": 0,
+      "GiB": 0.0,
+      "files": 0
+    },
+    {
+      "path": "C:/Users/1/.cache/huggingface",
+      "bytes": 1,
+      "GiB": 0.0,
+      "files": 1
+    },
+    {
+      "path": "C:/Users/1/.cache/whisper",
+      "bytes": 2101558856,
+      "GiB": 1.957,
+      "files": 2
+    },
+    {
+      "path": "C:/Users/1/.gradle",
+      "bytes": 5559091439,
+      "GiB": 5.177,
+      "files": 49739
+    },
+    {
+      "path": "C:/Users/1/AppData/Local/Pub/Cache",
+      "bytes": 0,
+      "GiB": 0.0,
+      "files": 0
+    },
+    {
+      "path": "C:/Users/1/AppData/Local/Android",
+      "bytes": 0,
+      "GiB": 0.0,
+      "files": 0
+    },
+    {
+      "path": "C:/Users/1/AppData/Local/Programs/Python/Python312/Lib/site-packages/torch",
+      "bytes": 5913303878,
+      "GiB": 5.507,
+      "files": 12824
+    },
+    {
+      "path": "C:/Users/1/AppData/Roaming/dev.linewise",
+      "bytes": 6891384678,
+      "GiB": 6.418,
+      "files": 412
+    },
+    {
+      "path": "C:/Users/1/AppData/Local/Programs/ffmpeg",
+      "bytes": 385331283,
+      "GiB": 0.359,
+      "files": 38
+    }
+  ],
+  "pdb_cleanup": {
+    "scope": "80 historical debug PDB files only, manifest retained",
+    "source": "C:\\Users\\1\\Documents\\OMP\\working\\cache-archive-20261024-01",
+    "count": 80,
+    "logical_bytes": 8643092480.0,
+    "actual_C_reclaimed_GiB": 8.049,
+    "free_C_GiB": 387.327,
+    "models_courses_releases_untouched": true
+  },
+  "release_archive_migration": {
+    "before": [
+      {
+        "drive": "C",
+        "free_bytes": 415897624576
+      },
+      {
+        "drive": "D",
+        "free_bytes": 19333169152
+      }
+    ],
+    "after": [
+      {
+        "drive": "C",
+        "free_bytes": 421585743872
+      },
+      {
+        "drive": "D",
+        "free_bytes": 17916674048
+      }
+    ],
+    "new_unique_D_bytes": 1416262594,
+    "results": [
+      {
+        "old_path": "C:\\Users\\1\\Documents\\OMP\\deliverables",
+        "actual_d_path": "D:\\Projects\\Linewise-artifacts\\legacy-omp\\deliverables",
+        "files": 14,
+        "logical_bytes": 1296881262.0,
+        "already_in_d_shared_files": 3,
+        "all_file_sizes_and_sha256_match": true,
+        "old_path_compatible_junction": true
+      },
+      {
+        "old_path": "C:\\Users\\1\\Documents\\OMP\\releases",
+        "actual_d_path": "D:\\Projects\\Linewise-artifacts\\legacy-omp\\releases",
+        "files": 88,
+        "logical_bytes": 4270212744.0,
+        "already_in_d_shared_files": 20,
+        "all_file_sizes_and_sha256_match": true,
+        "old_path_compatible_junction": true
+      },
+      {
+        "old_path": "C:\\Users\\1\\Documents\\OMP\\working\\github-first-public-v1.0.0",
+        "actual_d_path": "D:\\Projects\\Linewise-artifacts\\working\\github-first-public-v1.0.0",
+        "files": 13,
+        "logical_bytes": 1302524039.0,
+        "already_in_d_shared_files": 3,
+        "all_file_sizes_and_sha256_match": true,
+        "old_path_compatible_junction": true
+      }
+    ],
+    "published_and_current_packages_preserved": true,
+    "running_course_workspace_and_shared_toolchains_untouched": true
+  },
+  "remaining_C_project_working_GiB": 1.747,
+  "remaining_not_moved": [
+    {
+      "path": "C:/Users/1/AppData/Roaming/dev.linewise",
+      "GiB": 6.418,
+      "reason": "Live user course/task/workspace data; app is running, no data migration performed"
+    },
+    {
+      "path": "C:/Users/1/.cache/whisper",
+      "GiB": 1.957,
+      "reason": "Retained old Python Whisper model weights, not application GGML bin; requires D capacity planning"
+    },
+    {
+      "path": "C:/Users/1/.gradle",
+      "GiB": 5.177,
+      "reason": "Shared Android/Gradle development cache, not all attributable to this project"
+    },
+    {
+      "path": "C:/Users/1/AppData/Local/Programs/Python/Python312/Lib/site-packages/torch",
+      "GiB": 5.507,
+      "reason": "Installed shared Python package, not safely moved as a project directory"
+    },
+    {
+      "path": "C:/Users/1/AppData/Local/Programs/ffmpeg",
+      "GiB": 0.359,
+      "reason": "Shared installed tool; current installation may reference its existing location"
+    }
+  ],
+  "free_disk": [
+    {
+      "drive": "C",
+      "free_gib": 392.412
+    },
+    {
+      "drive": "D",
+      "free_gib": 16.686
+    }
+  ],
+  "full_size_project_files_moved_GiB": 6.398,
+  "new_D_unique_GiB": 1.319,
+  "all_published_and_current_packages_preserved": true,
+  "user_credentials_and_system_settings_untouched": true,
+  "bytes_in_D_junction_targets_excluded_from_C_inventory": true,
+  "builds_or_model_runs_performed": 0,
+  "detailed_receipts": "D:/Projects/Linewise-artifacts/maintenance/c-drive-audit-20261025-01"
+}
