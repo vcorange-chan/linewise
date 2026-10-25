@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-26",
+  "release_url": "https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.2",
+  "tag": "v1.0.2-rc.2",
+  "source_commit": "8d76d927be8fe10f519a2aea75ff76b0c9ffa150",
+  "functional_base_commit": "58485ec",
+  "internal_version": "1.0.2+4",
+  "is_prerelease": true,
+  "published_utc": "2026-10-25T18:41:44Z",
+  "repository_visibility": "PRIVATE",
+  "default_branch_modified_by_this_task": false,
+  "source_branches_pushed": [
+    "codex/batched-text-throughput-20261025",
+    "codex/streaming-client-candidate-20261026"
+  ],
+  "server_asset_sha256_all_matched": true,
+  "assets": [
+    {
+      "name": "Linewise-v1.0.2-rc.2-windows-x64-setup.exe",
+      "size": 561598626,
+      "sha256": "cb7947952d1ddc1693980cc7aa64c16e62ae21d813fb0b5633e1c07d5fd54b42"
+    },
+    {
+      "name": "Linewise-v1.0.2-rc.2-windows-x64-portable.zip",
+      "size": 595300902,
+      "sha256": "be823776edc0c9cafb110bab4441faa49f247fe3ddb796c7ace3afbb7742be11"
+    },
+    {
+      "name": "Linewise-v1.0.2-rc.2-android-universal.apk",
+      "size": 143926886,
+      "sha256": "5ff985d99bac4bfa584b2f4e1720a8d09a29ab0fbfc5a777a676ff6af1af5a4a"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 330,
+      "sha256": "1047e22e1b2b1031b2ba07f4366bb8213c5c8a46ff38307e8a1f3828da545c6f"
+    }
+  ],
+  "prior_related_tests_reused": 196,
+  "windows": {
+    "build_seconds": 801.8724009,
+    "zip_entries": 87,
+    "native_components_verified": 15,
+    "actual_default_dll_and_temporary_sqlite_test": "passed",
+    "installed_version": "1.0.2+4",
+    "old_program_uninstalled": true,
+    "installer_exit_code": 0,
+    "user_db_settings_and_secure_storage_files_unchanged_before_launch": 10,
+    "install_path": "D:/Apps/Linewise",
+    "visible_startup_ready": true,
+    "existing_two_courses_visible": true,
+    "normal_close_processes": 0,
+    "cold_reopen_ready": true,
+    "left_open": true
+  },
+  "android": {
+    "version": "1.0.2+4",
+    "first_install_time_unchanged": true,
+    "installed_apk_sha256": "5ff985d99bac4bfa584b2f4e1720a8d09a29ab0fbfc5a777a676ff6af1af5a4a",
+    "release_apk_sha256": "5ff985d99bac4bfa584b2f4e1720a8d09a29ab0fbfc5a777a676ff6af1af5a4a",
+    "test_components_uninstalled": [
+      "dev.linewise.linewise_app.ctcproof",
+      "dev.linewise.linewise_app.test"
+    ],
+    "user_data_cleared": false,
+    "activity_start_exit_code": 0,
+    "time_utc": "2026-10-25T18:39:32.1833318Z",
+    "visible_ready": true,
+    "course_page_opened": true,
+    "observed_course_count": 0,
+    "pre_update_course_count": null,
+    "course_content_retention_compared": false
+  },
+  "android_build_seconds": 1400.7315656,
+  "android_mandatory_package_checks": "dual ABI;16KiB;native source and symbols;CTC libraries;signature passed",
+  "github_cleanup": {
+    "deleted_releases": [
+      "v1.0.1",
+      "v1.0.2-rc.1"
+    ],
+    "deleted_version_tags": [
+      "v1.0.0",
+      "v1.0.1",
+      "v1.0.2-rc.1"
+    ],
+    "deleted_remote_branches": [
+      "refs/heads/backup/astro-course-complete-20261025",
+      "refs/heads/release/v1.0.1",
+      "refs/heads/codex/thirty-minute-client-candidate-20261025"
+    ],
+    "kept_remote_branches": [
+      "master",
+      "codex/batched-text-throughput-20261025",
+      "codex/streaming-client-candidate-20261026"
+    ],
+    "local_old_refs_bundle_verified": true,
+    "old_release_artifacts_retained_locally": true
+  },
+  "runtime_python_required": false,
+  "old_uncommitted_work_included": false,
+  "user_data_clear_command_run": false,
+  "private_proof_directory": "D:/Projects/Linewise-artifacts/working/linewise-v1.0.2-rc.2-20261026-01",
+  "limits": [
+    "New20minute whole-course performance and human listening not completed",
+    "Android prior course count not captured; post-update course page is empty, so historical course-content retention not compared",
+    "196 targeted tests and short Kimi/Claude probes do not establish every model/provider performance",
+    "UI elapsed_ms is cumulative request time, not phase-specific thinking time"
+  ]
+}
