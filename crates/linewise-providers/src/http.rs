@@ -41,10 +41,8 @@ impl HttpRegistry {
         }
         let config_bytes =
             serde_json::to_vec(&config).map_err(|_| "settings.invalid_configuration")?;
-        let identity = format!(
-            "chat-json-v1:{}",
-            linewise_core::cachekey::content_hash(&config_bytes)
-        );
+        let identity =
+            registry_identity(&config_bytes, batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT);
         Ok(Self {
             config,
             secrets,
@@ -56,6 +54,16 @@ impl HttpRegistry {
     }
 }
 
+/// Prompt bytes are part of the provider protocol identity. The App includes
+/// this identity in its recorded request key, so upgrading this review prompt
+/// cannot reuse a historical dispatch UUID with different wire content.
+fn registry_identity(config_bytes: &[u8], referenced_review_prompt: &str) -> String {
+    format!(
+        "chat-json-v2:{}:{}",
+        linewise_core::cachekey::content_hash(config_bytes),
+        linewise_core::cachekey::content_hash(referenced_review_prompt.as_bytes()),
+    )
+}
 /// Production operations and explicit settings checks use the same wire options.
 pub(crate) fn chat_payload(
     profile: &ChatProfile,
@@ -683,6 +691,83 @@ const CUE_GROUPING_V2_PROMPT: &str = "You group audio/video transcript fragments
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn all_json_object_review_prompts_satisfy_json_mode_without_user_text_help() {
+        use crate::config::{ChatRequestOptions, DeepSeekThinking};
+        let profile = ChatProfile {
+            id: "review".into(),
+            endpoint: "https://example.invalid/chat".into(),
+            model: "compatible-model".into(),
+            credential_ref: "unused".into(),
+            timeout_ms: 1_000,
+            request_options: None,
+            max_concurrency: None,
+        };
+        for request_options in [
+            None,
+            Some(ChatRequestOptions::Deepseek {
+                thinking: DeepSeekThinking::Disabled,
+            }),
+        ] {
+            let profile = ChatProfile {
+                request_options,
+                ..profile.clone()
+            };
+            for operation in [
+                Operation::VerifyEquivalence,
+                Operation::ReviewBatch,
+                Operation::ReviewSourceTextBatchV1,
+                Operation::ReviewReferencedTextBatchV1,
+            ] {
+                let payload = chat_payload(
+                    &profile,
+                    operation,
+                    prompt(operation),
+                    "{\"processor_plan\":[]}",
+                );
+                assert_eq!(payload["response_format"]["type"], "json_object");
+                let system = payload["messages"][0]["content"].as_str().unwrap();
+                assert!(system.to_ascii_lowercase().contains("json"), "{operation:?} must satisfy JSON mode even when source/candidate never mention JSON");
+            }
+        }
+        let v6 = batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT;
+        assert!(v6.contains("Return exactly one compact JSON object"));
+        assert!(v6.contains("no markdown, code fences or commentary"));
+        assert!(v6.contains("SAME V6 response shape"));
+    }
+
+    #[test]
+    fn v6_review_prompt_changes_provider_identity_without_mutating_logical_recipe() {
+        let config = ProviderConfig::default();
+        let config_bytes = serde_json::to_vec(&config).unwrap();
+        let provider =
+            HttpRegistry::new(config, Arc::new(crate::config::MemorySecrets::default())).unwrap();
+        let current = provider.identity();
+        let historical = format!(
+            "chat-json-v1:{}",
+            linewise_core::cachekey::content_hash(&config_bytes)
+        );
+        assert_ne!(
+            current, historical,
+            "the old provider/request namespace must not be reused"
+        );
+        assert_eq!(
+            current,
+            registry_identity(&config_bytes, batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT)
+        );
+        let before_fix = batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT.replace(
+            "Return exactly one compact JSON object, with no markdown, code fences or commentary: a complete corrected plan",
+            "Return a complete corrected plan",
+        );
+        assert_ne!(before_fix, batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT);
+        assert_ne!(
+            current,
+            registry_identity(&config_bytes, &before_fix),
+            "prompt edits must invalidate the provider binding even with unchanged config"
+        );
+        assert!(batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT
+            .contains("review_recipe referenced_text_review_v1"));
+    }
     #[test]
     fn versioned_translation_context_is_reference_only_and_legacy_prompt_is_unchanged() {
         let prompt=translation_context_prompt(&json!({"translation_recipe":"neighbor_context_v1","context":{"version":1,"before":"It concerns calculus.","after":"Next sentence."}})).unwrap();
