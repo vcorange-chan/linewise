@@ -250,6 +250,7 @@ fn delete_course_learning_and_owned_receipts_but_keep_independent_revision_and_s
     stores
         .materials
         .save_sentence_choice(&SentenceChoice {
+            playback_bounds: None,
             sentence_id: sid.clone(),
             restored: true,
             adopted_ungrounded: false,

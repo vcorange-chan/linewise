@@ -94,6 +94,7 @@ impl App {
             sentence_id: request.sentence_id,
             restored: matches!(request.action, ReviewAction::Restore),
             adopted_ungrounded: matches!(request.action, ReviewAction::AdoptUngrounded),
+            playback_bounds: snapshot.choices[index].playback_bounds.clone(),
         };
         let mut changed = snapshot.clone();
         changed.choices[index] = choice.clone();

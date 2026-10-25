@@ -79,6 +79,8 @@ pub struct SentenceAnalysis {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SentenceChoice {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub playback_bounds: Option<crate::sentence_playback_bounds::UserPlaybackBounds>,
     pub sentence_id: String,
     pub restored: bool,
     pub adopted_ungrounded: bool,

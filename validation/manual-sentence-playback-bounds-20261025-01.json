@@ -1,0 +1,32 @@
+{
+ "date":"2026-10-25",
+ "scope":"Shared user sentence playback-range overlay, read/adjust/raw preview/atomic save commands",
+ "status":"Targeted source checks passed; not packaged or device/listening acceptance",
+ "implemented":[
+  "Four Workspace commands reuse App/SQLite and both generic transports; UI receives an opaque source-bound draft, actual duration, exact 300ms step and button availability.",
+  "Optional SentenceChoice.playback_bounds is omitted when None; existing table/UUID receipts reused without migration, no raw/word/grounded/script/time evidence mutation.",
+  "Storage CAS checks source, sentence, choice and media; updates only that user range plus canonical receipt in one transaction. Already learned courses do not fork or lose SRS.",
+  "Normal course_bounds/bookmarks/AB/slider and current selected sentence use the actual saved range on the same full processed track. Raw temporary preview uses the full original track and existing audition lifecycle, without fabricated CTC evidence.",
+  "Save keeps valid cached current sentence/position/mode; generation fences old callbacks. Old receipt replay returns its original record plus current projection without restoring older bounds.",
+  "Overlap warns without requiring reliable words. Real media endpoints clamp naturally; a 300ms move crossing the opposite edge is rejected and disabled rather than manufactured as a 1ms range.",
+  "Ordinary text Restore/UseClean/Adopt choice reconstruction explicitly inherits the overlay. Existing append code clones prior choices and defaults only new suffix rows.",
+  "Existing course removal cleans choice and related receipt; a replay cannot resurrect removed data."
+ ],
+ "checks":[
+  {"command":"cargo check -p linewise-app -p linewise-storage","exit_code":0},
+  {"command":"cargo test -p linewise-app --test manual_playback_bounds","passed":7,"exit_code":0},
+  {"command":"cargo test -p linewise-core --lib sentence_playback_bounds::tests","passed":1,"exit_code":0},
+  {"command":"cargo test -p linewise-app --lib playback::","passed":29,"exit_code":0},
+  {"command":"cargo clippy -p linewise-core -p linewise-app -p linewise-storage --lib -- -D warnings","exit_code":0},
+  {"command":"cargo clippy -p linewise-app --test manual_playback_bounds -- -D warnings","exit_code":0},
+  {"command":"cargo check -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc","exit_code":0},
+  {"command":"cargo clippy -p linewise-app -p linewise-core --lib -- -D warnings (after step correction)","exit_code":0},
+  {"command":"python scripts/check-drift.py","pairs":24,"exit_code":0}
+ ],
+ "unique_rust_cases":37,
+ "ui_commit":"71f3572a682bd4f08b4dfad068e283633320ef78",
+ "ui_evidence":"22 UI cases and selected analysis passed separately by UI agent; not recounted as Rust or actual device tests",
+ "first_failure":"New preview-close fixture compared a Pause response carrying progress_dirty=true with a later Snapshot carrying false. It now compares pre/post Snapshot, preserving exact position/mode/generation/media assertions; no production relaxation.",
+ "root_review_correction":"Initial crossing-edge clamp could shrink to 1ms. Replaced by explicit direction refusal plus matching can flags; Core negative assertions and overlapping-head selected-Clock regression passed.",
+ "non_claims":["No models, real API, live course DB, published package, SDK/GPU run, real native-device audition or human listening.","No new semantic grouping behavior; concurrent V4 prompt/recipe work remains a separate batch.","A saved user playback range does not verify word timestamps or certify adjacent sentences."]
+}

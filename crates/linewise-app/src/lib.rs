@@ -24,6 +24,7 @@ pub mod text_recovery;
 pub mod timing_confirmation;
 pub mod timing_course;
 pub mod workspace;
+pub mod manual_playback_bounds;
 
 pub use local_provider::local_request_identity_candidates;
 

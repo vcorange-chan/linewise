@@ -16,6 +16,10 @@ use linewise_core::{
 };
 
 const AUDITION_PREFIX: &str = "alignment-audition:";
+const MANUAL_PREFIX: &str = "alignment-audition:manual:";
+pub(super) fn is_manual_boundary_audition(id: &str) -> bool {
+    id.starts_with(MANUAL_PREFIX)
+}
 /// Bootstrap has already verified the actual PCM bytes against the saved report.
 /// The app only checks this supplied geometry and never reads or hashes a file.
 #[derive(Clone, Debug)]
@@ -46,6 +50,52 @@ pub(super) fn validate_cached_intent(intent: &PlaybackIntent) -> Result<(), AppE
     }
 }
 impl PlaybackReader {
+    /// User listening range on sealed full-source audio, without a fabricated
+    /// CTC review/report. The existing temporary transport owns its lifecycle.
+    pub(crate) fn open_manual_boundary_audition(
+        &self,
+        course: &CourseView,
+        index: usize,
+        range: linewise_core::acoustic_boundary::TimeRange,
+        media: MediaAssets,
+    ) -> Result<PlaybackView, AppError> {
+        linewise_core::sentence_playback_bounds::validate_range(
+            range,
+            media.contract.source_duration_ms(),
+        )
+        .map_err(|e| AppError::Invalid(e.into()))?;
+        let mut sentence = course
+            .sentences
+            .get(index)
+            .cloned()
+            .ok_or_else(|| AppError::Invalid("manual preview sentence missing".into()))?;
+        let id = format!("{MANUAL_PREFIX}{}", next_generation());
+        sentence.clean_text = sentence.raw_text.clone();
+        sentence.clean_text_spans = sentence.raw_text_spans.clone();
+        sentence.playback_bounds = Some(range);
+        let sentence_id = sentence.sentence_id.clone();
+        let mut preview = course.clone();
+        preview.material_id = id.clone();
+        preview.sentences = vec![sentence];
+        let mut state = PlaybackState::new();
+        state.set_mode(PlaybackMode::Intensive, range.start_ms, range.end_ms);
+        let mut session = PlaybackSession {
+            state,
+            course: preview,
+            assets: Some(media),
+            bounds: vec![(range.start_ms, range.end_ms)],
+            clean_ready: true,
+            invalidated: false,
+            generation: next_generation(),
+            pending_seek_ms: None,
+        };
+        let view = apply_cached(&id, &mut session, PlaybackIntent::Select { sentence_id })?;
+        self.sessions
+            .lock()
+            .map_err(|_| AppError::Invalid("playback state unavailable".into()))?
+            .insert(id, session);
+        Ok(view)
+    }
     pub fn open_alignment_audition(
         &self,
         binding: &TimingReviewBinding,
@@ -165,6 +215,7 @@ fn audition_session(
             restored: false,
             adopted_ungrounded: false,
             has_ungrounded: false,
+            playback_bounds: None,
             review_reason: None,
             information: Some("alignment listening preview; word timing remains unverified".into()),
             fallback_reason: Some(

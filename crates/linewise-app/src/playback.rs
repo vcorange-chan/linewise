@@ -77,6 +77,54 @@ pub struct PlaybackReader {
     sessions: std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<String, PlaybackSession>>>,
 }
 impl PlaybackReader {
+    /// A range-only user choice never rewrites learning/text or starts playback.
+    /// Keep lock ordering identical to publication: cache then short storage CAS.
+    pub(crate) fn commit_manual_boundary(
+        &self,
+        material_id: &str,
+        commit: impl FnOnce() -> Result<crate::workspace::CourseView, AppError>,
+    ) -> Result<crate::workspace::CourseView, AppError> {
+        let mut sessions = self
+            .sessions
+            .lock()
+            .map_err(|_| AppError::Invalid("playback state unavailable".into()))?;
+        let course = commit()?;
+        if let Some(session) = sessions.get_mut(material_id) {
+            if let Ok(bounds) = course_bounds(&course, &session.assets) {
+                let old_id = session
+                    .course
+                    .sentences
+                    .get(session.state.sentence_index)
+                    .map(|s| s.sentence_id.clone());
+                if let Some(index) =
+                    old_id.and_then(|id| course.sentences.iter().position(|s| s.sentence_id == id))
+                {
+                    session.state.sentence_index = index;
+                    let (start, end) = bounds[index];
+                    if session
+                        .state
+                        .loop_ab
+                        .is_some_and(|(a, b)| a < start || b > end)
+                    {
+                        session.state.loop_ab = None;
+                    }
+                    if session.state.mode == PlaybackMode::Intensive
+                        && session.state.playing
+                        && session.state.position_ms >= end
+                    {
+                        session.state.position_ms = end;
+                        session.state.playing = false;
+                    }
+                    session.state.extend_sentence_evidence(&bounds);
+                    session.bounds = bounds;
+                    session.course = course.clone();
+                    session.generation = next_generation();
+                    session.pending_seek_ms = Some(session.state.position_ms);
+                }
+            }
+        }
+        Ok(course)
+    }
     /// Text-only adoption has no native media command. A stale sounding cache
     /// is left alone; only an already media-less projection may be refreshed.
     pub(crate) fn commit_prepared_text(
@@ -206,24 +254,7 @@ impl PlaybackReader {
         {
             return;
         }
-        let bounds = course
-            .sentences
-            .iter()
-            .map(|s| {
-                s.start_ms
-                    .zip(s.end_ms)
-                    .filter(|(a, b)| a < b)
-                    .map(|(start_ms, end_ms)| {
-                        let evidence =
-                            linewise_core::acoustic_boundary::TimeRange { start_ms, end_ms };
-                        let range = assets
-                            .as_ref()
-                            .and_then(|a| a.acoustic_boundaries.as_ref())
-                            .map_or(evidence, |a| a.playback_for(evidence));
-                        (range.start_ms, range.end_ms)
-                    })
-            })
-            .collect::<Option<Vec<_>>>();
+        let bounds = course_bounds(&course, &assets).ok();
         let Some(bounds) = bounds else { return };
         if !bounds.starts_with(&session.bounds) {
             return;
@@ -405,10 +436,12 @@ impl App {
             end_ms: end,
         };
         let assets = self.stores.materials.media_assets(&request.material_id)?;
-        let range = assets
-            .as_ref()
-            .and_then(|assets| assets.acoustic_boundaries.as_ref())
-            .map_or(evidence, |boundaries| boundaries.playback_for(evidence));
+        let range = course.sentences[index].playback_bounds.unwrap_or_else(|| {
+            assets
+                .as_ref()
+                .and_then(|assets| assets.acoustic_boundaries.as_ref())
+                .map_or(evidence, |boundaries| boundaries.playback_for(evidence))
+        });
         let (start, end) = (range.start_ms, range.end_ms);
         let mut bookmark = linewise_core::playback::PlaybackBookmark {
             material_id: request.material_id,
@@ -612,6 +645,14 @@ fn course_bounds(
         .sentences
         .iter()
         .map(|s| {
+            if let Some(range) = s.playback_bounds {
+                let duration = assets
+                    .as_ref()
+                    .map_or(range.end_ms, |a| a.contract.source_duration_ms());
+                linewise_core::sentence_playback_bounds::validate_range(range, duration)
+                    .map_err(|e| AppError::Invalid(e.into()))?;
+                return Ok((range.start_ms, range.end_ms));
+            }
             s.start_ms
                 .zip(s.end_ms)
                 .map(|(start_ms, end_ms)| {
@@ -758,12 +799,20 @@ fn apply_cached(
         }
     }
     let sentence = &course.sentences[state.sentence_index];
-    let track = state.track();
+    let manual_preview = audition::is_manual_boundary_audition(material_id);
+    let track = if manual_preview {
+        AudioTrack::Raw
+    } else {
+        state.track()
+    };
     let source_path = assets.as_ref().and_then(|a| a.source_media_path.clone());
-    let path = assets
-        .as_ref()
-        .filter(|_| session.clean_ready)
-        .map(|a| a.clean_audio_path.clone());
+    let path = assets.as_ref().filter(|_| session.clean_ready).map(|a| {
+        if manual_preview {
+            a.raw_audio_path.clone()
+        } else {
+            a.clean_audio_path.clone()
+        }
+    });
     if path.is_none() {
         state.playing = false;
     }
@@ -855,6 +904,7 @@ mod mode_contract_tests {
                     adopted_ungrounded: false,
                     has_ungrounded: false,
                     fallback_reason: None,
+                    playback_bounds: None,
                     review_reason: None,
                     information: None,
                     diff: vec![],

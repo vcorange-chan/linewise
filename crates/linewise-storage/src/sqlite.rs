@@ -41,6 +41,8 @@ mod processing_commands;
 mod processing_queue;
 #[path = "review.rs"]
 mod review;
+#[path = "manual_playback_bounds.rs"]
+mod manual_playback_bounds;
 #[path = "sentence_timing_confirmations.rs"]
 mod sentence_timing_confirmations;
 #[path = "stage_progress.rs"]
@@ -505,6 +507,9 @@ impl CheckpointRepo for SqliteStores {
     }
 }
 impl MaterialRepo for SqliteStores {
+    fn commit_sentence_playback_bounds(&self, mutation:&linewise_core::ports::SentencePlaybackBoundsMutation)->Result<Vec<u8>,StorageError> {
+        manual_playback_bounds::commit(&mut *self.lock()?,mutation)
+    }
     fn publish_prepared_course(
         &self,
         mutation: &linewise_core::execution::PreparedCourseMutation,

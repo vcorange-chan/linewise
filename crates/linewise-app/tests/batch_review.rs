@@ -152,6 +152,7 @@ fn fixture(reply: Reply) -> Fixture {
             .sentence_ids()
             .into_iter()
             .map(|sentence_id| SentenceChoice {
+                playback_bounds: None,
                 sentence_id,
                 restored: false,
                 adopted_ungrounded: false,

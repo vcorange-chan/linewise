@@ -649,6 +649,7 @@ fn candidate_uses_frozen_choices_and_does_not_overwrite_a_concurrent_user_change
         if !mark.swap(true, Ordering::SeqCst) {
             materials
                 .save_sentence_choice(&linewise_core::execution::SentenceChoice {
+                    playback_bounds: None,
                     sentence_id: edited_id.clone(),
                     restored: true,
                     adopted_ungrounded: false,
@@ -709,6 +710,7 @@ fn original_fallback_keeps_a_user_choice_already_present_in_the_cas_baseline() {
     let sentence_id = f.mutation.next_material.sentence_ids()[1].clone();
     f.materials
         .save_sentence_choice(&linewise_core::execution::SentenceChoice {
+            playback_bounds: None,
             sentence_id,
             restored: true,
             adopted_ungrounded: false,

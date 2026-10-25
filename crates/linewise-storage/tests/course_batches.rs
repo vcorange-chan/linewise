@@ -214,6 +214,7 @@ fn first_batch_is_visible_and_append_keeps_old_learning_choices_media_and_analys
     let id = &a.next_material.sentence_ids()[0];
     s.materials
         .save_sentence_choice(&SentenceChoice {
+            playback_bounds: None,
             sentence_id: id.clone(),
             restored: true,
             adopted_ungrounded: false,
@@ -736,6 +737,7 @@ fn prefix_analysis_cas_preserves_explicit_user_choices() {
         let update = analysis_update(&s, &a);
         let id = &update.updates[0].expected.sentence_id;
         let choice = SentenceChoice {
+            playback_bounds: None,
             sentence_id: id.clone(),
             restored,
             adopted_ungrounded: !restored,
@@ -1688,6 +1690,7 @@ fn prepared_batch_append_adopts_text_and_media_together_preserving_old_choices_a
     let sid = first.next_material.sentence_ids()[0].clone();
     s.materials
         .save_sentence_choice(&SentenceChoice {
+            playback_bounds: None,
             sentence_id: sid.clone(),
             restored: true,
             adopted_ungrounded: false,
@@ -1732,6 +1735,7 @@ fn prepared_batch_rejects_changed_prefix_choice_or_media_without_partial_append(
         } else {
             s.materials
                 .save_sentence_choice(&SentenceChoice {
+                    playback_bounds: None,
                     sentence_id: first.next_material.sentence_ids()[0].clone(),
                     restored: true,
                     adopted_ungrounded: false,

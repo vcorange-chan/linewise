@@ -62,6 +62,8 @@ pub struct SentenceView {
     pub adopted_ungrounded: bool,
     pub has_ungrounded: bool,
     pub fallback_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub playback_bounds: Option<linewise_core::acoustic_boundary::TimeRange>,
     /// Shared risk projection; diagnostic presence alone is not a warning.
     #[serde(default)]
     pub review_reason: Option<String>,
@@ -104,6 +106,12 @@ pub struct ReviewEntry {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 pub enum WorkspaceCommand {
+    SentenceBoundaryDraft(crate::manual_playback_bounds::SentenceBoundaryReference),
+    SentenceBoundaryAdjust(crate::manual_playback_bounds::AdjustSentenceBoundaryRequest),
+    SentenceBoundaryPreview {
+        draft: crate::manual_playback_bounds::SentenceBoundaryDraft,
+    },
+    SentenceBoundarySave(crate::manual_playback_bounds::SaveSentenceBoundaryRequest),
     SetStudyLimits(crate::study::SetStudyLimitsRequest),
     ReviewQueueSummary {
         now_ms: i64,
@@ -240,7 +248,20 @@ pub(crate) fn course_from_snapshot(
             let has_ungrounded = analysis
                 .and_then(|a| a.script.as_ref())
                 .is_some_and(|script| script.ops.iter().any(|op| op.grounded == Some(false)));
-            let diagnostics = sentence_diagnostics(sentence, analysis, &clean_text, has_ungrounded);
+            let mut diagnostics =
+                sentence_diagnostics(sentence, analysis, &clean_text, has_ungrounded);
+            if choice
+                .playback_bounds
+                .as_ref()
+                .is_some_and(|b| !b.matches(&material.source_hash, sentence))
+            {
+                let notice = "原始材料已变化，旧手调播放范围未采用；请重新核对句界。";
+                diagnostics.1 = Some(
+                    diagnostics
+                        .1
+                        .map_or_else(|| notice.into(), |r| format!("{r}\n{notice}")),
+                );
+            }
             SentenceView {
                 restored: choice.restored,
                 adopted_ungrounded: choice.adopted_ungrounded,
@@ -248,6 +269,11 @@ pub(crate) fn course_from_snapshot(
                     .and_then(|a| a.script.as_ref())
                     .is_some_and(|script| script.ops.iter().any(|op| op.grounded == Some(false))),
                 fallback_reason: diagnostics.0,
+                playback_bounds: choice
+                    .playback_bounds
+                    .as_ref()
+                    .filter(|b| b.matches(&material.source_hash, sentence))
+                    .map(|b| b.playback),
                 review_reason: diagnostics.1,
                 information: diagnostics.2,
                 diff: analysis
@@ -411,6 +437,7 @@ impl App {
                             adopted_ungrounded: false,
                             has_ungrounded: false,
                             fallback_reason: None,
+                            playback_bounds: None,
                             review_reason: None,
                             information: None,
                             diff: vec![],
@@ -655,6 +682,18 @@ impl App {
         let command: WorkspaceCommand =
             serde_json::from_str(json).map_err(|e| AppError::Invalid(e.to_string()))?;
         let value = match command {
+            WorkspaceCommand::SentenceBoundaryDraft(request) => {
+                serde_json::to_value(self.sentence_boundary_draft(request)?)
+            }
+            WorkspaceCommand::SentenceBoundaryAdjust(request) => {
+                serde_json::to_value(self.adjust_sentence_boundary(request)?)
+            }
+            WorkspaceCommand::SentenceBoundaryPreview { draft } => {
+                serde_json::to_value(self.preview_sentence_boundary(draft)?)
+            }
+            WorkspaceCommand::SentenceBoundarySave(request) => {
+                serde_json::to_value(self.save_sentence_boundary(request)?)
+            }
             WorkspaceCommand::SetStudyLimits(request) => {
                 serde_json::to_value(self.set_study_limits(request)?)
             }

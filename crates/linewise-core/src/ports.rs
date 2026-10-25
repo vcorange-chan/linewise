@@ -73,7 +73,23 @@ pub trait CheckpointRepo: Send + Sync {
     }
 }
 
+pub struct SentencePlaybackBoundsMutation {
+    pub request_id: String,
+    pub fingerprint: String,
+    pub material_id: String,
+    pub expected_source_hash: String,
+    pub expected_sentence: crate::Sentence,
+    pub expected_choice: crate::execution::SentenceChoice,
+    pub expected_media: crate::execution::MediaAssets,
+    pub bounds: crate::sentence_playback_bounds::UserPlaybackBounds,
+}
 pub trait MaterialRepo: Send + Sync {
+    fn commit_sentence_playback_bounds(
+        &self,
+        _mutation: &SentencePlaybackBoundsMutation,
+    ) -> Result<Vec<u8>, StorageError> {
+        Err(StorageError::Unsupported)
+    }
     fn publish_prepared_course(
         &self,
         _mutation: &crate::execution::PreparedCourseMutation,

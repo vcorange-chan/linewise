@@ -52,6 +52,7 @@ pub mod sentence_boundary_v2;
 pub mod sentence_timing_confirmation;
 pub mod sentence_timing_course;
 pub mod sentence_timing_review;
+pub mod sentence_playback_bounds;
 pub mod study;
 pub mod subtitle;
 pub mod task;

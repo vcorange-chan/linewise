@@ -235,6 +235,7 @@ fn stale_review_snapshot_cannot_overwrite_a_newer_choice_or_commit_a_response() 
     );
     let expected = stores.materials.review_snapshot("c").unwrap().unwrap();
     let chosen = linewise_core::execution::SentenceChoice {
+        playback_bounds: None,
         sentence_id: id,
         restored: true,
         adopted_ungrounded: false,
