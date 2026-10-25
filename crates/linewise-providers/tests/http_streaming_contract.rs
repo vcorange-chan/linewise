@@ -75,9 +75,10 @@ fn provider(url: String) -> HttpRegistry {
 fn input() -> Vec<u8> {
     serde_json::to_vec(&json!({"operation":"process_source_text_batch_v1","recipe":"semantic_text_first_v5","schema_version":1,"language":"en","target_language":"", "window":{"parent_request_hash":"parent","source_complete":true,"budget_recipe":"twenty_minute_joint_stream_v1"},"context_before":[],"context_after":[],"source_text":"First sentence. Second sentence."})).unwrap()
 }
-fn run(
+fn run_input(
     parts: Vec<(Vec<u8>, u64)>,
     cancel_on_sentence: bool,
+    request: Vec<u8>,
 ) -> (
     Result<Vec<u8>, linewise_providers::transport::ProviderFailure>,
     Arc<Sink>,
@@ -140,7 +141,7 @@ fn run(
     let started = Instant::now();
     let result = block_on(provider.send_detailed_with_context(
         "stream-task",
-        &input(),
+        &request,
         ProviderExecutionContext {
             cancelled,
             progress: Some(sink.clone()),
@@ -149,6 +150,94 @@ fn run(
     let duration = started.elapsed();
     let wire = worker.join().unwrap();
     (result, sink, wire, duration)
+}
+fn run(
+    parts: Vec<(Vec<u8>, u64)>,
+    cancel_on_sentence: bool,
+) -> (
+    Result<Vec<u8>, linewise_providers::transport::ProviderFailure>,
+    Arc<Sink>,
+    Value,
+    Duration,
+) {
+    run_input(parts, cancel_on_sentence, input())
+}
+#[test]
+fn v6_stream_preserves_raw_and_counts_objects_while_bad_mt_stays_local() {
+    use linewise_core::{
+        processed_text_batch::{
+            validate_referenced_text_response, ReferencedTextBatchResponse, ReferencedTextPlan,
+        },
+        source_text_batch::SourceTextPlan,
+    };
+    let plan = ReferencedTextPlan::from_source_plan(&SourceTextPlan::from_text(
+        "First sentence. Second sentence.",
+    ));
+    let cut = plan
+        .units
+        .iter()
+        .position(|unit| unit.text.starts_with("Second"))
+        .unwrap();
+    let binding = plan.source_binding("parent");
+    let mut request: Value = serde_json::from_slice(&input()).unwrap();
+    request.as_object_mut().unwrap().remove("source_text");
+    request["operation"] = json!("process_referenced_text_batch_v1");
+    request["recipe"] = json!("referenced_processed_text_v6");
+    request["target_language"] = json!("zh");
+    request["source_binding"] = json!(binding);
+    request["source_units"] = serde_json::to_value(&plan.units).unwrap();
+    let response=json!({
+        "schema_version":1,"source_binding":binding,
+        "sentences":[
+            {"source_range":{"start":0,"end":cut},"processed_text":"FIRST SENTENCE!",
+                "deleted_ranges":[],"translation":{"text":"invalid MT shape"}},
+            {"source_range":{"start":cut,"end":plan.units.len()},"processed_text":"Second sentence.",
+                "deleted_ranges":[],"translation":"保留译文"}
+        ],"pending_tail":null
+    }).to_string();
+    let raw = [frame(&response), end("stop")].concat();
+    let (received, sink, wire, _) = run_input(
+        vec![(raw.clone(), 0)],
+        false,
+        serde_json::to_vec(&request).unwrap(),
+    );
+    let saved = received.unwrap();
+    assert_eq!(saved, raw);
+    assert_eq!(wire["stream"], true);
+    assert!(wire["messages"][0]["content"]
+        .as_str()
+        .unwrap()
+        .contains("referenced_processed_text_v6"));
+    let decoded = decode_chat_response(&saved).unwrap();
+    assert_eq!(decoded, response.as_bytes());
+    let response: ReferencedTextBatchResponse = serde_json::from_slice(&decoded).unwrap();
+    let adopted =
+        validate_referenced_text_response(&plan, &response, true, "zh", &binding, "en").unwrap();
+    assert_eq!(adopted.sentences[0].processed_text, "FIRST SENTENCE!");
+    assert!(adopted.sentences[0].script.is_some());
+    assert!(adopted.sentences[0].translation.is_none());
+    assert!(!adopted.sentences[0].diagnostics.is_empty());
+    assert_eq!(
+        adopted.sentences[1].translation.as_deref(),
+        Some("保留译文")
+    );
+    assert!(adopted.sentences[1].diagnostics.is_empty());
+    let events = sink.events.lock().unwrap();
+    assert_eq!(events.last().unwrap().snapshot.received_sentences, 2);
+    assert_eq!(
+        events
+            .iter()
+            .map(|event| event.sentences.len())
+            .sum::<usize>(),
+        2
+    );
+    assert_eq!(
+        events
+            .iter()
+            .flat_map(|event| event.raw.clone())
+            .collect::<Vec<_>>(),
+        raw
+    );
 }
 #[test]
 fn one_request_streams_complete_objects_and_preserves_original_wire_before_decode() {
@@ -272,18 +361,27 @@ fn nonstream_review_reports_its_actual_model_while_waiting_without_inventing_thi
     let (release_tx, release_rx) = std::sync::mpsc::channel();
     let server = std::thread::spawn(move || {
         let (mut socket, _) = listener.accept().unwrap();
-        socket.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
         let mut wire = Vec::new();
         let mut buffer = [0; 4096];
         let body = loop {
-            let n = socket.read(&mut buffer).unwrap(); assert!(n > 0);
+            let n = socket.read(&mut buffer).unwrap();
+            assert!(n > 0);
             wire.extend_from_slice(&buffer[..n]);
             if let Some(at) = wire.windows(4).position(|x| x == b"\r\n\r\n") {
-                let length = String::from_utf8_lossy(&wire[..at]).lines().find_map(|line| {
-                    let (name, value) = line.split_once(':')?;
-                    name.eq_ignore_ascii_case("content-length").then(|| value.trim().parse::<usize>().unwrap())
-                }).unwrap();
-                if wire.len() >= at + 4 + length { break serde_json::from_slice::<Value>(&wire[at+4..]).unwrap(); }
+                let length = String::from_utf8_lossy(&wire[..at])
+                    .lines()
+                    .find_map(|line| {
+                        let (name, value) = line.split_once(':')?;
+                        name.eq_ignore_ascii_case("content-length")
+                            .then(|| value.trim().parse::<usize>().unwrap())
+                    })
+                    .unwrap();
+                if wire.len() >= at + 4 + length {
+                    break serde_json::from_slice::<Value>(&wire[at + 4..]).unwrap();
+                }
             }
         };
         seen_tx.send(body).unwrap();
@@ -294,28 +392,57 @@ fn nonstream_review_reports_its_actual_model_while_waiting_without_inventing_thi
     let mut config = provider(url).config().clone();
     config.profiles[0].timeout_ms = 5000;
     let mut reviewer = config.profiles[0].clone();
-    reviewer.id = "reviewer".into(); reviewer.model = "independent-review-model".into();
-    config.profiles.push(reviewer); config.routes.verify_equivalence = Some("reviewer".into());
-    let secrets = Arc::new(MemorySecrets::default()); secrets.insert("key".into(),"synthetic-key".into()).unwrap();
-    let provider = HttpRegistry::new(config,secrets).unwrap();
-    let mut request:Value = serde_json::from_slice(&input()).unwrap();
+    reviewer.id = "reviewer".into();
+    reviewer.model = "independent-review-model".into();
+    config.profiles.push(reviewer);
+    config.routes.verify_equivalence = Some("reviewer".into());
+    let secrets = Arc::new(MemorySecrets::default());
+    secrets
+        .insert("key".into(), "synthetic-key".into())
+        .unwrap();
+    let provider = HttpRegistry::new(config, secrets).unwrap();
+    let mut request: Value = serde_json::from_slice(&input()).unwrap();
     request["operation"] = json!("review_source_text_batch_v1");
     request["review_recipe"] = json!("source_text_review_v1");
     request["thinking_recipe"] = json!("enabled_v1");
-    request["processor_plan"] = json!([{ "source_text":request["source_text"],"edit_script":null,"translation":null}]);
-    let sink = Arc::new(Sink::default()); let worker_sink=sink.clone();
-    let worker = std::thread::spawn(move || block_on(provider.send_detailed_with_context("review-task",&serde_json::to_vec(&request).unwrap(),ProviderExecutionContext {cancelled:Arc::new(AtomicBool::new(false)), progress:Some(worker_sink)})));
+    request["processor_plan"] =
+        json!([{ "source_text":request["source_text"],"edit_script":null,"translation":null}]);
+    let sink = Arc::new(Sink::default());
+    let worker_sink = sink.clone();
+    let worker = std::thread::spawn(move || {
+        block_on(provider.send_detailed_with_context(
+            "review-task",
+            &serde_json::to_vec(&request).unwrap(),
+            ProviderExecutionContext {
+                cancelled: Arc::new(AtomicBool::new(false)),
+                progress: Some(worker_sink),
+            },
+        ))
+    });
     let body = seen_rx.recv_timeout(Duration::from_secs(5)).unwrap();
     assert_ne!(body["stream"], true);
     {
-        let events=sink.events.lock().unwrap(); let last=&events.last().unwrap().snapshot;
-        assert_eq!(last.stage,linewise_core::course_batches::CourseBatchStage::Verification);
-        assert_eq!(last.model,"independent-review-model");
-        assert_eq!(last.phase,TextStreamPhase::Waiting);
-        assert!(events.iter().all(|e|e.snapshot.phase!=TextStreamPhase::Thinking));
+        let events = sink.events.lock().unwrap();
+        let last = &events.last().unwrap().snapshot;
+        assert_eq!(
+            last.stage,
+            linewise_core::course_batches::CourseBatchStage::Verification
+        );
+        assert_eq!(last.model, "independent-review-model");
+        assert_eq!(last.phase, TextStreamPhase::Waiting);
+        assert!(events
+            .iter()
+            .all(|e| e.snapshot.phase != TextStreamPhase::Thinking));
     }
-    release_tx.send(()).unwrap(); assert!(worker.join().unwrap().is_ok()); server.join().unwrap();
-    let events=sink.events.lock().unwrap();
-    assert_eq!(events.last().unwrap().snapshot.phase,TextStreamPhase::Received);
-    assert!(events.iter().all(|e|e.raw.is_empty() && e.sentences.is_empty()));
+    release_tx.send(()).unwrap();
+    assert!(worker.join().unwrap().is_ok());
+    server.join().unwrap();
+    let events = sink.events.lock().unwrap();
+    assert_eq!(
+        events.last().unwrap().snapshot.phase,
+        TextStreamPhase::Received
+    );
+    assert!(events
+        .iter()
+        .all(|e| e.raw.is_empty() && e.sentences.is_empty()));
 }

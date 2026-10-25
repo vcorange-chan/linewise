@@ -5,7 +5,7 @@ use crate::{
     source_text_batch::{
         SourceSentenceSpan, SourceTextPlan, SourceTextWindow, MAX_CONTEXT_CHARACTERS,
     },
-    text_batch::{BatchTextRecipe, TextBatchOperation},
+    text_batch::{BatchOptionalField, BatchTextRecipe, TextBatchOperation},
     EditOp, EditOpKind, EditScript, Reason, Span,
 };
 use serde::{Deserialize, Serialize};
@@ -252,13 +252,92 @@ pub struct DeletedSourceRange {
     pub source_range: SourceUnitRange,
     pub reason: SourceDeletionReason,
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// A syntactically present but invalid enhancement is never confused with a
+/// successful empty edit. These local diagnostics are not model wire fields.
+#[derive(Debug, Clone)]
+pub enum ProcessedTextFieldError {
+    ProcessedText(String),
+    DeletedRanges(String),
+    Translation(String),
+}
+#[derive(Debug, Clone, Serialize)]
 pub struct ProcessedTextSentence {
     pub source_range: SourceUnitRange,
     pub processed_text: String,
     pub deleted_ranges: Vec<DeletedSourceRange>,
     pub translation: Option<String>,
+    #[serde(skip)]
+    pub enhancement_errors: Vec<ProcessedTextFieldError>,
+}
+/// Ownership remains typed and strict; only per-sentence enhancements defer
+/// their field validation until after the complete source partition is known.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawProcessedTextSentence {
+    source_range: SourceUnitRange,
+    #[serde(default)]
+    processed_text: BatchOptionalField,
+    #[serde(default)]
+    deleted_ranges: BatchOptionalField,
+    #[serde(default)]
+    translation: BatchOptionalField,
+}
+impl<'de> Deserialize<'de> for ProcessedTextSentence {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let raw = RawProcessedTextSentence::deserialize(deserializer)?;
+        let mut enhancement_errors = Vec::new();
+        let processed_text = match &raw.processed_text {
+            BatchOptionalField::Present(value) => serde_json::from_str::<String>(value.get())
+                .unwrap_or_else(|_| {
+                    enhancement_errors.push(ProcessedTextFieldError::ProcessedText(
+                        "processed_text must be a string".into(),
+                    ));
+                    String::new()
+                }),
+            BatchOptionalField::Missing => {
+                enhancement_errors.push(ProcessedTextFieldError::ProcessedText(
+                    "processed_text is missing".into(),
+                ));
+                String::new()
+            }
+        };
+        let deleted_ranges = match &raw.deleted_ranges {
+            BatchOptionalField::Present(value) => serde_json::from_str::<Vec<DeletedSourceRange>>(
+                value.get(),
+            )
+            .unwrap_or_else(|_| {
+                enhancement_errors.push(ProcessedTextFieldError::DeletedRanges(
+                    "deleted_ranges must contain valid source ranges and known deletion reasons"
+                        .into(),
+                ));
+                Vec::new()
+            }),
+            BatchOptionalField::Missing => {
+                enhancement_errors.push(ProcessedTextFieldError::DeletedRanges(
+                    "deleted_ranges is missing".into(),
+                ));
+                Vec::new()
+            }
+        };
+        let translation = match &raw.translation {
+            BatchOptionalField::Present(value) => {
+                serde_json::from_str::<Option<String>>(value.get()).unwrap_or_else(|_| {
+                    enhancement_errors.push(ProcessedTextFieldError::Translation(
+                        "translation must be a string or null".into(),
+                    ));
+                    None
+                })
+            }
+            BatchOptionalField::Missing => None,
+        };
+        Ok(Self {
+            source_range: raw.source_range,
+            processed_text,
+            deleted_ranges,
+            translation,
+            enhancement_errors,
+        })
+    }
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -391,9 +470,15 @@ fn verify_deletion(
 fn adopt_sentence(
     plan: &ReferencedTextPlan,
     candidate: &ProcessedTextSentence,
-    target_language: &str,
     language: &str,
 ) -> Result<(String, Option<EditScript>), String> {
+    for error in &candidate.enhancement_errors {
+        match error {
+            ProcessedTextFieldError::ProcessedText(detail)
+            | ProcessedTextFieldError::DeletedRanges(detail) => return Err(detail.clone()),
+            ProcessedTextFieldError::Translation(_) => {}
+        }
+    }
     let mut cursor = candidate.source_range.start;
     let mut retained = String::new();
     for deleted in &candidate.deleted_ranges {
@@ -413,9 +498,6 @@ fn adopt_sentence(
         || content_signature(&retained) != content_signature(&candidate.processed_text)
     {
         return Err("processed text adds, drops or changes meaning-bearing source content".into());
-    }
-    if target_language.is_empty() && candidate.translation.is_some() {
-        return Err("translation returned without a target language".into());
     }
     let span = plan.span(candidate.source_range)?;
     let processed = candidate.processed_text.trim().to_owned();
@@ -636,9 +718,18 @@ pub fn validate_referenced_text_response(
         }
         let span = plan.span(candidate.source_range)?;
         cursor = candidate.source_range.end;
-        let mut diagnostics = Vec::new();
+        let mut diagnostics = candidate
+            .enhancement_errors
+            .iter()
+            .filter_map(|error| match error {
+                ProcessedTextFieldError::Translation(detail) => {
+                    Some(format!("V6 translation rejected: {detail}"))
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>();
         let (processed_text, script, mut translation) =
-            match adopt_sentence(plan, candidate, target_language, language) {
+            match adopt_sentence(plan, candidate, language) {
                 Ok((text, script)) => (text, script, candidate.translation.clone()),
                 Err(error) => {
                     diagnostics.push(format!(
@@ -647,6 +738,10 @@ pub fn validate_referenced_text_response(
                     (span.source_text.clone(), None, None)
                 }
             };
+        if target_language.is_empty() && translation.is_some() {
+            translation = None;
+            diagnostics.push("V6 unrequested translation rejected; adopted text retained".into());
+        }
         if translation.as_ref().is_some_and(|t| t.trim().is_empty()) {
             translation = None;
             diagnostics.push("V6 translation is empty; translation required again".into());
@@ -694,6 +789,7 @@ mod tests {
             processed_text: text.into(),
             deleted_ranges: vec![],
             translation: Some("译文".into()),
+            enhancement_errors: vec![],
         }
     }
     fn validate(
@@ -993,5 +1089,112 @@ mod tests {
             "en"
         )
         .is_err());
+    }
+
+    fn two_sentence_response(
+        plan: &ReferencedTextPlan,
+        first_text: &str,
+        second_text: &str,
+    ) -> serde_json::Value {
+        let cut = plan
+            .units
+            .iter()
+            .position(|unit| unit.text.starts_with("Next"))
+            .unwrap();
+        serde_json::json!({
+            "schema_version":1,"source_binding":plan.source_binding("window"),
+            "sentences":[
+                {"source_range":{"start":0,"end":cut},"processed_text":first_text,
+                 "deleted_ranges":[],"translation":"first translation"},
+                {"source_range":{"start":cut,"end":plan.units.len()},"processed_text":second_text,
+                 "deleted_ranges":[],"translation":"second translation"}
+            ],"pending_tail":null
+        })
+    }
+    fn parse_and_validate(
+        plan: &ReferencedTextPlan,
+        value: &serde_json::Value,
+    ) -> Result<ValidatedProcessedText, String> {
+        let response: ReferencedTextBatchResponse =
+            serde_json::from_str(&value.to_string()).map_err(|_| "response schema rejected")?;
+        validate_referenced_text_response(
+            plan,
+            &response,
+            true,
+            "zh",
+            &plan.source_binding("window"),
+            "en",
+        )
+    }
+    #[test]
+    fn invalid_translation_type_keeps_valid_body_and_adjacent_sentence() {
+        let p = plan("First claim. Next claim.");
+        for invalid in [
+            serde_json::json!({"text":"wrong shape"}),
+            serde_json::json!(42),
+            serde_json::json!(""),
+            serde_json::Value::Null,
+        ] {
+            let mut wire = two_sentence_response(&p, "FIRST CLAIM!", "Next claim.");
+            wire["sentences"][0]["translation"] = invalid;
+            let adopted = parse_and_validate(&p, &wire).unwrap();
+            assert_eq!(adopted.sentences[0].processed_text, "FIRST CLAIM!");
+            assert!(adopted.sentences[0].script.is_some());
+            assert!(adopted.sentences[0].translation.is_none());
+            assert!(!adopted.sentences[0].diagnostics.is_empty());
+            assert_eq!(
+                adopted.sentences[1].translation.as_deref(),
+                Some("second translation")
+            );
+            assert!(adopted.sentences[1].diagnostics.is_empty());
+        }
+    }
+    #[test]
+    fn invalid_deletion_reason_or_processed_text_falls_back_only_its_sentence() {
+        let p = plan("Um, first claim. Next claim.");
+        let base = two_sentence_response(&p, "First claim.", "Next claim.");
+        let mut unknown_reason = base.clone();
+        unknown_reason["sentences"][0]["deleted_ranges"] = serde_json::json!([
+            {"source_range":{"start":0,"end":1},"reason":"remove_anything"}]);
+        let mut bad_deleted_type = base.clone();
+        bad_deleted_type["sentences"][0]["deleted_ranges"] = serde_json::json!("not an array");
+        let mut bad_processed_type = base;
+        bad_processed_type["sentences"][0]["processed_text"] = serde_json::json!(true);
+        for wire in [unknown_reason, bad_deleted_type, bad_processed_type] {
+            let response: ReferencedTextBatchResponse =
+                serde_json::from_value(wire.clone()).unwrap();
+            assert!(!response.sentences[0].enhancement_errors.is_empty());
+            assert!(serde_json::to_value(&response).unwrap()["sentences"][0]
+                .get("enhancement_errors")
+                .is_none());
+            let adopted = parse_and_validate(&p, &wire).unwrap();
+            assert_eq!(adopted.sentences[0].processed_text, "Um, first claim.");
+            assert!(adopted.sentences[0].script.is_none());
+            assert!(adopted.sentences[0].translation.is_none());
+            assert!(!adopted.sentences[0].diagnostics.is_empty());
+            assert_eq!(adopted.sentences[1].processed_text, "Next claim.");
+            assert_eq!(
+                adopted.sentences[1].translation.as_deref(),
+                Some("second translation")
+            );
+            assert!(adopted.sentences[1].diagnostics.is_empty());
+        }
+    }
+    #[test]
+    fn invalid_source_range_or_binding_still_rejects_the_complete_response() {
+        let p = plan("First claim. Next claim.");
+        let base = two_sentence_response(&p, "First claim.", "Next claim.");
+        let mut bad_type = base.clone();
+        bad_type["sentences"][0]["source_range"]["start"] = serde_json::json!(true);
+        assert!(serde_json::from_value::<ReferencedTextBatchResponse>(bad_type).is_err());
+        let mut overlap = base.clone();
+        overlap["sentences"][1]["source_range"]["start"] = serde_json::json!(0);
+        assert!(parse_and_validate(&p, &overlap).is_err());
+        let mut outside = base.clone();
+        outside["sentences"][1]["source_range"]["end"] = serde_json::json!(p.units.len() + 1);
+        assert!(parse_and_validate(&p, &outside).is_err());
+        let mut wrong_binding = base;
+        wrong_binding["source_binding"] = serde_json::json!("another bound source");
+        assert!(parse_and_validate(&p, &wrong_binding).is_err());
     }
 }
