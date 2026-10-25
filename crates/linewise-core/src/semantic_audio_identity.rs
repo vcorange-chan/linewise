@@ -1,0 +1,105 @@
+//! Pure V5 identities shared by admission and publication authorization.
+//! Serialization below is frozen to the original Bootstrap V5 algorithm.
+use crate::cachekey::content_hash;
+use serde::Serialize;
+
+/// Equivalent to NativeCtcConfig after V5 removes decode/acoustic and selects
+/// CompleteWordsV1. Field order is part of the historical hash, not a map.
+pub fn semantic_ctc_provider_identity(
+    model_path: &str,
+    job_root: &str,
+) -> Result<String, &'static str> {
+    if model_path.is_empty() || job_root.is_empty() {
+        return Err("offline CTC requires a model and job root; decoded PCM is already sealed");
+    }
+    #[derive(Serialize)]
+    struct NormalizedConfig<'a> {
+        model_path: &'a str,
+        job_root: &'a str,
+        evaluation: &'static str,
+    }
+    let config = NormalizedConfig {
+        model_path,
+        job_root,
+        evaluation: "complete_words_v1",
+    };
+    let bytes = serde_json::to_vec(&("offline-native-ctc-boundaries-v1", config))
+        .map_err(|_| "invalid offline alignment configuration")?;
+    let base = format!("local-offline-ctc-v1:{}", content_hash(&bytes));
+    Ok(format!(
+        "local-semantic-ctc-v5:{}",
+        content_hash(base.as_bytes())
+    ))
+}
+
+pub fn semantic_audio_processing_identity(
+    base: &str,
+    provider_identity: Option<&str>,
+) -> Result<String, &'static str> {
+    let bytes = serde_json::to_vec(&(base, provider_identity))
+        .map_err(|_| "invalid semantic audio identity")?;
+    Ok(format!("semantic-audio-v5:{}", content_hash(&bytes)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn v5_identity_matches_frozen_bootstrap_algorithm_and_golden() {
+        // Original serde NativeCtcConfig layout, including skipped None fields.
+        #[derive(Serialize)]
+        struct LegacyConfig<'a> {
+            model_path: &'a std::path::Path,
+            job_root: &'a std::path::Path,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            decode: Option<()>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            acoustic: Option<()>,
+            evaluation: Option<crate::native_stage::NativeAlignmentEvaluation>,
+        }
+        let old = LegacyConfig {
+            model_path: std::path::Path::new("models/english.onnx"),
+            job_root: std::path::Path::new("private/alignment"),
+            decode: None,
+            acoustic: None,
+            evaluation: Some(crate::native_stage::NativeAlignmentEvaluation::CompleteWordsV1),
+        };
+        let bytes = serde_json::to_vec(&("offline-native-ctc-boundaries-v1", old)).unwrap();
+        let old_base = format!("local-offline-ctc-v1:{}", content_hash(&bytes));
+        let expected = format!(
+            "local-semantic-ctc-v5:{}",
+            content_hash(old_base.as_bytes())
+        );
+        let got =
+            semantic_ctc_provider_identity("models/english.onnx", "private/alignment").unwrap();
+        assert_eq!(got, expected);
+        assert_eq!(got, "local-semantic-ctc-v5:6f064a14501ff680266c635ba9c57be7cfe23afc1e78d30b246bb276590adfaf");
+        assert_eq!(
+            semantic_audio_processing_identity("fixture-service", Some(&got)).unwrap(),
+            "semantic-audio-v5:e244ec02fa97c5eb9c1f68ea0aac81e0214f134a458304e139adedf5faf67000"
+        );
+        let old_none = serde_json::to_vec(&("fixture-service", None::<String>)).unwrap();
+        assert_eq!(
+            semantic_audio_processing_identity("fixture-service", None).unwrap(),
+            format!("semantic-audio-v5:{}", content_hash(&old_none))
+        );
+    }
+    #[test]
+    fn v5_identity_keeps_exact_paths_and_optional_selection() {
+        let original = semantic_ctc_provider_identity("model.onnx", "jobs").unwrap();
+        assert_ne!(
+            original,
+            semantic_ctc_provider_identity("MODEL.onnx", "jobs").unwrap()
+        );
+        assert_ne!(
+            original,
+            semantic_ctc_provider_identity("model.onnx", "other").unwrap()
+        );
+        assert_ne!(
+            semantic_audio_processing_identity("a", Some(&original)).unwrap(),
+            semantic_audio_processing_identity("b", Some(&original)).unwrap()
+        );
+        assert!(semantic_ctc_provider_identity("", "jobs").is_err());
+        assert!(semantic_ctc_provider_identity("model", "").is_err());
+    }
+}

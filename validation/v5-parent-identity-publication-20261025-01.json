@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "problem": "V5 Bootstrap plan identity was semantic-audio-v5 while Storage parent-scope authorization recognized only the original or authorized recorded identity, independently preventing first publication.",
+  "fix": [
+    "Core semantic_audio_identity pure helpers retain the original normalized CTC config field order, offline-native-ctc-boundaries-v1 policy, nested hashing, optional provider tuple serialization, and all V5 identity prefixes.",
+    "Bootstrap semantic_provider_identity and semantic_processing_identity delegate to the same Core helpers. Native semantic_config execution normalization is unchanged.",
+    "Storage checks the frozen parent payload hash/version/single matching audio_source or audio_pcm command/request UUID/V5 preparation/normalized offline_alignment selection, then recomputes exact semantic identities from the original service base or recorded-asr-ten-minute-v1:service base.",
+    "The recorded base additionally requires existing authorizes_recorded_batches. No semantic prefix permits publication by itself. Global worker, generation, ownership, cancellation, deletion and append CAS guards remain."
+  ],
+  "checks": [
+    {
+      "command": "cargo test -p linewise-core --lib semantic_audio_identity",
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches v5_",
+      "passed": 3,
+      "failed": 0,
+      "scenarios": "Four successful audio_source/audio_pcm and optional CTC/recorded variants with 179 raw cues and 97 semantic linear units; four config/base/old-recipe/unapproved-recorded rejections; four generation/owner/cancel/operation fences."
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches newly_frozen_recorded_recipe_does_not_need_a_failure_decision_to_publish",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches first_batch_is_visible_and_append_keeps_old_learning_choices_media_and_analysis",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-core --lib -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy -p linewise-storage --lib --test course_batches -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check (owned files)",
+      "exit_code": 0
+    }
+  ],
+  "unique_tests_passed": 7,
+  "identity_evidence": "Core compares the original Path-based NativeCtcConfig serializer (including skipped decode/acoustic None and typed CompleteWordsV1 evaluation) and fixed provider/processing hash goldens; absent-CTC tuple serialization is compared with the original Option<String> None algorithm.",
+  "environment": {
+    "CARGO_HOME": "D:/Rustlang/cargo",
+    "RUSTUP_HOME": "D:/Rustlang/rustup",
+    "CARGO_TARGET_DIR": "D:/Projects/Linewise-integration-20261020/target",
+    "CARGO_BUILD_JOBS": 1,
+    "CARGO_NET_OFFLINE": true
+  },
+  "pending": "Root owns Bootstrap storage_failure_projection_tests and factory-media,factory-sqlite,factory-http,factory-native-ctc lib strict checks before freezing/rebuilding. This receipt does not claim real failed-course recovery or end-to-end publication.",
+  "compatibility": "V5 hashes remain byte-identical with and without CTC. Missing recipe and V1-V4 Bootstrap branches remain unchanged. No existing request, response, ASR cache or native alignment evidence was rewritten.",
+  "activity": {
+    "real_database_writes": 0,
+    "new_jobs": 0,
+    "API_calls": 0,
+    "model_calls": 0,
+    "GUI_tests": 0,
+    "release_builds": 0
+  },
+  "files": [
+    "crates/linewise-core/src/semantic_audio_identity.rs",
+    "crates/linewise-core/src/lib.rs",
+    "crates/linewise-bootstrap/src/native_alignment.rs",
+    "crates/linewise-bootstrap/src/course_batch_pipeline.rs",
+    "crates/linewise-storage/src/course_batches.rs",
+    "crates/linewise-storage/tests/course_batches.rs"
+  ]
+}

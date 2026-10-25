@@ -294,11 +294,17 @@ fn semantic_config(config: &NativeCtcConfig) -> NativeCtcConfig {
 }
 /// Pure admission identity. No installed path, model or runtime is probed.
 pub fn semantic_provider_identity(config: &NativeCtcConfig) -> Result<String, String> {
-    let base = offline_provider_identity(&semantic_config(config))?;
-    Ok(format!(
-        "local-semantic-ctc-v5:{}",
-        content_hash(base.as_bytes())
-    ))
+    linewise_core::semantic_audio_identity::semantic_ctc_provider_identity(
+        config
+            .model_path
+            .to_str()
+            .ok_or("invalid offline alignment configuration")?,
+        config
+            .job_root
+            .to_str()
+            .ok_or("invalid offline alignment configuration")?,
+    )
+    .map_err(str::to_owned)
 }
 pub fn semantic_provider(
     app: &App,

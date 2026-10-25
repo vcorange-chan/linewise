@@ -48,6 +48,7 @@ pub mod processing_queue;
 pub mod resegment;
 pub mod scoring;
 pub mod segmentation;
+pub mod semantic_audio_identity;
 pub mod sentence_boundary_v2;
 pub mod sentence_timing_confirmation;
 pub mod sentence_timing_course;

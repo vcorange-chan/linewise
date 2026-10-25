@@ -103,6 +103,14 @@ fn seed(stores: &StoreBundle, n: u64) -> CourseBatchAppendMutation {
     seed_with_payload(stores, n, b"{}".to_vec())
 }
 fn seed_with_payload(stores: &StoreBundle, n: u64, payload: Vec<u8>) -> CourseBatchAppendMutation {
+    seed_with_audio_operation(stores, n, payload, ProcessingOperation::AudioSource)
+}
+fn seed_with_audio_operation(
+    stores: &StoreBundle,
+    n: u64,
+    payload: Vec<u8>,
+    operation: ProcessingOperation,
+) -> CourseBatchAppendMutation {
     let plan = CourseBatchPlan::new(
         content_hash(b"whole-sealed-media"),
         "batch-fixture-provider".into(),
@@ -112,7 +120,7 @@ fn seed_with_payload(stores: &StoreBundle, n: u64, payload: Vec<u8>) -> CourseBa
 
     let parent = NewProcessingJob {
         request_id: uuid(n),
-        operation: ProcessingOperation::AudioSource,
+        operation,
         payload_hash: content_hash(&payload),
         payload,
         service_identity: plan.processing_identity.clone(),
@@ -1811,4 +1819,259 @@ fn prepared_batch_late_receipt_failure_rolls_back_media_text_and_course() {
         .course_batch_cursor(&m.next_material.material_id)
         .unwrap()
         .is_none());
+}
+
+// V5 authorization fixture: actual typed audio envelope, independently sized
+// immutable raw and semantic linear tracks, and real prepared publication port.
+fn v5_prepared_publication(
+    stores: &StoreBundle,
+    n: u64,
+    recorded: bool,
+    alignment: bool,
+    operation: ProcessingOperation,
+    recipe: &str,
+) -> CourseBatchAppendMutation {
+    use linewise_core::semantic_audio_identity::{
+        semantic_audio_processing_identity, semantic_ctc_provider_identity,
+    };
+    let tag = if operation == ProcessingOperation::AudioPcm {
+        "audio_pcm"
+    } else {
+        "audio_source"
+    };
+    let spec = serde_json::json!({
+        "target_language":"zh", "translation_recipe":"neighbor_context_v1",
+        "batch_review":{"mode":"disabled"}, "text_batch_recipe":recipe,
+    });
+    let mut config = serde_json::json!({
+        "runtime":"whisper_cpp_cuda_v1", "executable":"worker.exe",
+        "ffmpeg":"ffmpeg.exe", "model_dir":"models", "model":"whisper.bin",
+        "job_root":"jobs", "ffprobe_path":"ffprobe.exe",
+    });
+    if alignment {
+        config["offline_alignment"] = serde_json::json!({
+            "model_path":"models/english.onnx", "job_root":"private/alignment",
+        });
+    }
+    let mut payload = serde_json::json!({
+        "version":1,
+        "command":{tag:{
+            "request":{"idempotency_key":uuid(n), "source_path":"source.mp4",
+                "language":"en", "preparation":spec}, "config":config,
+        }},
+    });
+    if recorded {
+        payload["recorded_text_batch_recipe"] =
+            linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE.into();
+    }
+    let mut m =
+        seed_with_audio_operation(stores, n, serde_json::to_vec(&payload).unwrap(), operation);
+    m.plan.preparation = Some(serde_json::from_value(spec).unwrap());
+    let base = if recorded {
+        format!(
+            "{}:{}",
+            linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
+            m.plan.processing_identity
+        )
+    } else {
+        m.plan.processing_identity.clone()
+    };
+    let provider = alignment.then(|| {
+        semantic_ctc_provider_identity("models/english.onnx", "private/alignment").unwrap()
+    });
+    m.plan.processing_identity =
+        semantic_audio_processing_identity(&base, provider.as_deref()).unwrap();
+    let raw = Subtitle {
+        lang: "en".into(),
+        cues: (0..179)
+            .map(|i| SubtitleCue {
+                id: i,
+                start_ms: i * 100,
+                end_ms: (i + 1) * 100,
+                end_estimated: false,
+                text: format!("word{i}"),
+                words: vec![],
+            })
+            .collect(),
+    };
+    let mut at = 0;
+    let linear = Subtitle {
+        lang: "en".into(),
+        cues: (0..97)
+            .map(|i| {
+                let count = if i < 82 { 2 } else { 1 };
+                let first = at;
+                at += count;
+                SubtitleCue {
+                    id: i as u64,
+                    start_ms: raw.cues[first].start_ms,
+                    end_ms: raw.cues[at - 1].end_ms,
+                    end_estimated: false,
+                    text: raw.cues[first..at]
+                        .iter()
+                        .map(|c| c.text.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" "),
+                    words: vec![],
+                }
+            })
+            .collect(),
+    };
+    m.next_material = Material {
+        material_id: m.plan.course_id().unwrap(),
+        source_hash: m.plan.source_hash.clone(),
+        processing_fingerprint: m.plan.id().unwrap(),
+        raw,
+        sentences: linewise_core::segment_cues(
+            &linear.cues,
+            &(0..97).map(|i| vec![i]).collect::<Vec<_>>(),
+        )
+        .unwrap(),
+        linear,
+    };
+    m.new_analyses = analyses(&m.next_material, 0);
+    bind_prepared_suffix(&mut m);
+    let media = m.initial_media.as_mut().unwrap();
+    media.material_id = m.next_material.material_id.clone();
+    m.prepared_media = Some(CourseBatchPreparedMedia {
+        expected_prefix: None,
+        expected_media: media.clone(),
+        next_media: media.clone(),
+    });
+    m
+}
+fn rebind_v5_plan(m: &mut CourseBatchAppendMutation, identity: String) {
+    m.plan.processing_identity = identity;
+    m.next_material.material_id = m.plan.course_id().unwrap();
+    m.next_material.processing_fingerprint = m.plan.id().unwrap();
+    m.new_analyses = analyses(&m.next_material, 0);
+    bind_prepared_suffix(m);
+    let id = &m.next_material.material_id;
+    m.initial_media.as_mut().unwrap().material_id = id.clone();
+    let media = m.prepared_media.as_mut().unwrap();
+    media.expected_media.material_id = id.clone();
+    media.next_media.material_id = id.clone();
+}
+#[test]
+fn v5_first_publication_authorizes_exact_audio_source_and_pcm_with_or_without_ctc() {
+    for (i, operation, alignment, recorded) in [
+        (1, ProcessingOperation::AudioSource, true, false),
+        (2, ProcessingOperation::AudioPcm, false, false),
+        (3, ProcessingOperation::AudioSource, true, true),
+        (4, ProcessingOperation::AudioPcm, false, true),
+    ] {
+        let s = SqliteStores::memory().unwrap();
+        let m = v5_prepared_publication(
+            &s,
+            10000 + i,
+            recorded,
+            alignment,
+            operation,
+            "semantic_text_first_v5",
+        );
+        assert_eq!(m.next_material.raw.cues.len(), 179);
+        assert_eq!(m.next_material.linear.cues.len(), 97);
+        assert!(!s.materials.append_course_batch(&m).unwrap().replayed);
+        assert_eq!(s.materials.list().unwrap(), vec![m.next_material.clone()]);
+    }
+}
+#[test]
+fn v5_publication_rejects_changed_ctc_base_recipe_or_unapproved_recorded_identity() {
+    use linewise_core::semantic_audio_identity::{
+        semantic_audio_processing_identity, semantic_ctc_provider_identity,
+    };
+    for mode in 0..4 {
+        let s = SqliteStores::memory().unwrap();
+        let mut m = v5_prepared_publication(
+            &s,
+            10100 + mode,
+            false,
+            true,
+            ProcessingOperation::AudioSource,
+            if mode == 2 {
+                "cue_groups_and_text_v4"
+            } else {
+                "semantic_text_first_v5"
+            },
+        );
+        let provider = semantic_ctc_provider_identity(
+            if mode == 0 {
+                "other.onnx"
+            } else {
+                "models/english.onnx"
+            },
+            "private/alignment",
+        )
+        .unwrap();
+        let base = match mode {
+            1 => "other-service".into(),
+            3 => format!(
+                "{}:batch-fixture-provider",
+                linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
+            ),
+            _ => "batch-fixture-provider".into(),
+        };
+        rebind_v5_plan(
+            &mut m,
+            semantic_audio_processing_identity(&base, Some(&provider)).unwrap(),
+        );
+        assert!(s.materials.append_course_batch(&m).is_err(), "mode {mode}");
+        assert!(s.materials.list().unwrap().is_empty());
+    }
+}
+#[test]
+fn v5_publication_keeps_owner_generation_cancel_and_operation_fences() {
+    for mode in 0..4 {
+        let s = SqliteStores::memory().unwrap();
+        let mut m = v5_prepared_publication(
+            &s,
+            10200 + mode,
+            true,
+            true,
+            ProcessingOperation::AudioSource,
+            "semantic_text_first_v5",
+        );
+        match mode {
+            0 => m.generation += 1,
+            1 => m.worker.term += 1,
+            2 => {
+                let job = s.queue.get(&m.parent_request_id).unwrap().unwrap();
+                s.queue.cancel(&m.parent_request_id, job.revision).unwrap();
+            }
+            3 => {
+                // The frozen audio_source envelope cannot authorize an AudioPcm parent.
+                let p = path();
+                let disk = SqliteStores::open(&p).unwrap();
+                let m = v5_prepared_publication(
+                    &disk,
+                    10300,
+                    false,
+                    true,
+                    ProcessingOperation::AudioSource,
+                    "semantic_text_first_v5",
+                );
+                let sql = Connection::open(&p).unwrap();
+                let bytes: Vec<u8> = sql
+                    .query_row(
+                        "SELECT command FROM processing_jobs WHERE request_id=?1",
+                        [&m.parent_request_id],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                let mut command: NewProcessingJob = serde_json::from_slice(&bytes).unwrap();
+                command.operation = ProcessingOperation::AudioPcm;
+                sql.execute(
+                    "UPDATE processing_jobs SET command=?2 WHERE request_id=?1",
+                    rusqlite::params![m.parent_request_id, serde_json::to_vec(&command).unwrap()],
+                )
+                .unwrap();
+                assert!(disk.materials.append_course_batch(&m).is_err());
+                assert!(disk.materials.list().unwrap().is_empty());
+                continue;
+            }
+            _ => unreachable!(),
+        }
+        assert!(s.materials.append_course_batch(&m).is_err());
+        assert!(s.materials.list().unwrap().is_empty());
+    }
 }

@@ -681,9 +681,11 @@ fn semantic_processing_identity(job: &ProcessingJob, base: String) -> Result<Str
         .map(crate::native_alignment::semantic_provider_identity)
         .transpose()
         .map_err(AppError::Invalid)?;
-    let bytes =
-        serde_json::to_vec(&(base, identity)).map_err(|e| AppError::Invalid(e.to_string()))?;
-    Ok(format!("semantic-audio-v5:{}", content_hash(&bytes)))
+    linewise_core::semantic_audio_identity::semantic_audio_processing_identity(
+        &base,
+        identity.as_deref(),
+    )
+    .map_err(|error| AppError::Invalid(error.into()))
 }
 fn validate_semantic_pcm(
     media: &MediaAssets,

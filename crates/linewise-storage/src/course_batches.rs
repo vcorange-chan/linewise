@@ -477,6 +477,99 @@ pub(super) fn append(
     })
 }
 
+/// Recompute only the admitted V5 audio variant. A prefix is never authority;
+/// paths are non-secret frozen values and this helper performs no native IO.
+fn semantic_parent_identity(
+    command: &linewise_core::processing_queue::NewProcessingJob,
+    base: &str,
+) -> Result<Option<String>, StorageError> {
+    use linewise_core::{
+        processing_queue::ProcessingOperation,
+        semantic_audio_identity::{
+            semantic_audio_processing_identity, semantic_ctc_provider_identity,
+        },
+        text_batch::BatchTextRecipe,
+    };
+    let tag = match command.operation {
+        ProcessingOperation::AudioSource => "audio_source",
+        ProcessingOperation::AudioPcm => "audio_pcm",
+        _ => return Ok(None),
+    };
+    if content_hash(&command.payload) != command.payload_hash {
+        return Ok(None);
+    }
+    let payload: serde_json::Value = serde_json::from_slice(&command.payload).map_err(corrupt)?;
+    let Some(envelope) = payload.as_object() else {
+        return Ok(None);
+    };
+    if payload["version"].as_u64() != Some(1)
+        || envelope.keys().any(|key| {
+            !matches!(
+                key.as_str(),
+                "version"
+                    | "command"
+                    | "file_speech"
+                    | "course_batch_policy"
+                    | "recorded_text_batch_recipe"
+            )
+        })
+    {
+        return Ok(None);
+    }
+    let Some(variants) = payload["command"].as_object().filter(|v| v.len() == 1) else {
+        return Ok(None);
+    };
+    let Some(body) = variants.get(tag).and_then(|v| v.as_object()) else {
+        return Ok(None);
+    };
+    if body.len() != 2 || !body.contains_key("request") || !body.contains_key("config") {
+        return Ok(None);
+    }
+    let request = &body["request"];
+    if request["idempotency_key"].as_str() != Some(command.request_id.as_str()) {
+        return Ok(None);
+    }
+    let Ok(spec) = serde_json::from_value::<linewise_core::course_batches::CoursePreparationSpec>(
+        request["preparation"].clone(),
+    ) else {
+        return Ok(None);
+    };
+    if spec.text_batch_recipe != Some(BatchTextRecipe::SemanticTextFirstV5) {
+        return Ok(None);
+    }
+    let Some(config) = body["config"].as_object() else {
+        return Ok(None);
+    };
+    let provider = match config.get("offline_alignment").filter(|v| !v.is_null()) {
+        None => None,
+        Some(value) => {
+            let Some(alignment) = value.as_object() else {
+                return Ok(None);
+            };
+            if alignment.keys().any(|key| {
+                !matches!(
+                    key.as_str(),
+                    "model_path" | "job_root" | "decode" | "acoustic" | "evaluation"
+                )
+            }) {
+                return Ok(None);
+            }
+            let (Some(model), Some(root)) =
+                (value["model_path"].as_str(), value["job_root"].as_str())
+            else {
+                return Ok(None);
+            };
+            let Ok(identity) = semantic_ctc_provider_identity(model, root) else {
+                return Ok(None);
+            };
+            Some(identity)
+        }
+    };
+    semantic_audio_processing_identity(base, provider.as_deref())
+        .map(Some)
+        .map_err(corrupt)
+}
+
 pub(super) fn assert_parent_scope(
     connection: &Connection,
     parent: &str,
@@ -512,12 +605,28 @@ pub(super) fn assert_parent_scope(
             command.service_identity
         )
         && super::text_failure_resolution::authorizes_recorded_batches(connection, &command)?;
+    let semantic = if same_identity || explicitly_recorded {
+        false
+    } else {
+        let direct = semantic_parent_identity(&command, &command.service_identity)?;
+        let recorded_base = format!(
+            "{}:{}",
+            linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
+            command.service_identity
+        );
+        direct.as_deref() == Some(processing_identity)
+            || (semantic_parent_identity(&command, &recorded_base)?.as_deref()
+                == Some(processing_identity)
+                && super::text_failure_resolution::authorizes_recorded_batches(
+                    connection, &command,
+                )?)
+    };
     if current_generation != generation
         || owner.as_deref() != Some(worker.owner_id.as_str())
         || term != Some(worker.term)
         || cancelled
         || !matches!(state, TaskLifecycle::Active | TaskLifecycle::Restoring)
-        || !(same_identity || explicitly_recorded)
+        || !(same_identity || explicitly_recorded || semantic)
     {
         return Err(conflict("course batch parent scope changed or stopped"));
     }
