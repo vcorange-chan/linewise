@@ -344,8 +344,7 @@ class _SettingsPageState extends State<SettingsPage> {
               'timeout_ms': profile.timeoutMs,
               if (profile.maxConcurrency != null)
                 'max_concurrency': profile.maxConcurrency,
-              if (_savedRequestOptions(profile) case final options?)
-                'request_options': options,
+              'request_options': ?_savedRequestOptions(profile),
             },
         ],
         'routes': _savedRoutes(),
