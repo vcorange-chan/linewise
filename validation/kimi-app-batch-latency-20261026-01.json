@@ -1,0 +1,47 @@
+{
+  "probe_id": "kimi-app-batch-latency-20261026-01",
+  "model": "kimi-k2.6",
+  "request_count": 1,
+  "timeout_seconds": 900,
+  "source_chunks": 60,
+  "source_fragments": 555,
+  "source_characters": 31698,
+  "source_sha256": "f81e064a7985c5b58799d52ace4ea4fdf764b40f2673121c794ee556dea7de1d",
+  "prompt_sha256": "0189d12aa08a0f64659b9801d7432eb631d7c2f70647ca1bd1f3af71c19dd1fd",
+  "request_sha256": "e5d63fdc038c8667fb160e583512af20b3f714f4a68b974b749dfb603ba7c980",
+  "target_language": "",
+  "stream": false,
+  "model_options_same_as_current_app": true,
+  "extra_max_tokens_added": false,
+  "input_scope": "current job first30minutes, first555ASRfragments, canonical whitespace; same V5 prompt",
+  "wire_equality_limit": "Diagnostic parent_request_hash reconstructed from ASR identity; exact original text-request bytes were not stored. Do not claim byte-identical request.",
+  "credential_source": "user-authorized local KIMI_API_KEY; not printed or persisted; equality with App secret not verified",
+  "started_brisbane": "2026-10-26T02:19:13.258553+10:00",
+  "elapsed_seconds": 335.906,
+  "http_status": 200,
+  "first_network_byte_seconds": 334.733313,
+  "usage": {
+    "prompt_tokens": 7791,
+    "completion_tokens": 32768,
+    "total_tokens": 40559,
+    "completion_tokens_details": {
+      "reasoning_tokens": 32767
+    }
+  },
+  "response_sha256": "d4cde6ea1e39be8f93f9c649ab29fb32c39c0cb45f7c197b602fd818ecd71584",
+  "outer_json_valid": true,
+  "content_json_valid": false,
+  "returned_model": "kimi-k2.6",
+  "finish_reason": "length",
+  "content_characters": 0,
+  "end_to_end_completion_tokens_per_second": 97.551,
+  "speed_definition": "End-to-end rate includes connection, server queue, thinking and generation; not pure model decode speed. Nonstream transport does not reveal separate thinking/writing intervals.",
+  "conclusion": "HTTP200 after 335.906s; finish_reason=length; 32767/32768 completion tokens accounted as reasoning; returned content empty. Extending the App 120s timeout alone would not produce a usable JSON result for this diagnostic request.",
+  "limitations": [
+    "Single request; not a general Kimi performance claim.",
+    "Authorized local-file key not compared with App vault key.",
+    "Same source text and V5 prompt; reconstructed parent hash, not a byte-identical App request.",
+    "App timeout and model settings unchanged; no automatic retry."
+  ],
+  "private_artifact_directory": "D:/Projects/Linewise-artifacts/validation/kimi-app-batch-latency-20261026-01"
+}
