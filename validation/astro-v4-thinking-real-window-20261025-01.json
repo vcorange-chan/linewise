@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "source_commits": [
+    "0892a735bb244b44a37c3392dd13a625536c570d",
+    "0ac00d81be74761c6b8e703d7a319b4b84a6c4d6"
+  ],
+  "execution": {
+    "started_utc": "2026-10-25T10:52:41.9254519+10:00",
+    "finished_utc": "2026-10-25T10:53:41.539408+10:00",
+    "elapsed_seconds": 59.6175767,
+    "exit_code": 0,
+    "requested_recipe": "cue_groups_and_text_v4",
+    "thinking": "enabled",
+    "maximum_sends": 1,
+    "asr_inference_calls": 0,
+    "probe_sha256": "a47f0c5584c7ad159a5d145d6768d4c2c58b5d21a82479861f8817ae6da6c52e",
+    "request_sha256": "43e5b01fdf22341f5809ffb3852dead9975d25758adc440525db6546e36369a1"
+  },
+  "provider_summary": {
+    "auxiliary_fields_checked": true,
+    "auxiliary_fields_valid": true,
+    "business_adoption_checked": false,
+    "compact_request_bytes": 16156,
+    "cue_count": 24,
+    "edit_field_errors": 0,
+    "elapsed_seconds": 58.3989089,
+    "group_count": 11,
+    "grouping_valid": true,
+    "missing_required_translations": 0,
+    "raw_bytes": 46977,
+    "raw_saved": true,
+    "send_calls": 1,
+    "translation_field_errors": 0,
+    "usable_translations": 11,
+    "valid": true
+  },
+  "finish_reason": "stop",
+  "response_sha256": "cd0386ae0e55317b11624ccac3c8ab3cabce0684c894d551706072e58ba9fdd6",
+  "groups": [
+    [
+      0,
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3
+    ],
+    [
+      4
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      9,
+      10
+    ],
+    [
+      11,
+      12
+    ],
+    [
+      13,
+      14,
+      15,
+      16
+    ],
+    [
+      17,
+      18,
+      19,
+      20
+    ],
+    [
+      21,
+      22,
+      23
+    ]
+  ],
+  "edit_script_null_count": 11,
+  "usage": {
+    "prompt_tokens": 6819,
+    "completion_tokens": 10972,
+    "total_tokens": 17791,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 10437
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 6819
+  },
+  "observations": [
+    "Former separate trailing as-well atoms13..16 are now one semantic group.",
+    "Former Lastly/relative-clause continuations17..20 are now one continuous coarse group.",
+    "Input atom containing the internal Now transition lacks word timing; this probe does not establish a precise internal Now split.",
+    "Request is produced by the real App builder from the first179 saved source cues. Only the first24 derived atoms are sent."
+  ],
+  "limitations": [
+    "Both prompt and thinking mode differ from the V3 fast full run; do not attribute improvement to thinking alone.",
+    "One real window is not a full course, business-adoption, playback or human-listening signoff.",
+    "V4 all-course validation and actual 300ms UI/device save remain pending.",
+    "Original transcript and raw reasoning remain private on the host; no model rerun or source video upload."
+  ]
+}
