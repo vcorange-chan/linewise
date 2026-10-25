@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "scope": "actual Android fixed-release JNI CompleteWords component; not formal queue/FGS acceptance",
+  "fixed_main_candidate": "4b2c0de",
+  "head_when_recorded": "4ee93cac9348dd33673533a7c35f37cd059a8219",
+  "first_attempt": {
+    "implementation": "old Kotlin androidTest directly referenced production and stdlib classes",
+    "result": "NoClassDefFoundError kotlin/text/Regex before any native model execution",
+    "reason": "release R8 removes/renames non-kept Kotlin and production classes; old test was not compatible with shrunken release",
+    "original_log_retained": true
+  },
+  "repair": "independent Android Java Instrumentation, reflection into kept NativeStageRunner/LocalCtc; runtime ClassLoader official ORT verification; no direct Kotlin/app DTO references; no production shrink changes",
+  "release_mapping_sha256": "da1addc40b412b66b41bf163b22e157d6a8ac3dcd04722bd8b1f913cfefa9d04",
+  "fixed_mapping": {
+    "RuntimeLibrary": "we",
+    "Function0": "sa",
+    "fixture_method": "executeFixtureStage$android_app_release"
+  },
+  "sources_sha256": {
+    "crates/linewise-media/android/device-probes/CompleteWordsReleaseProbe.java": "9935fd6004f038aaffac0303da14ed688269332d2d149c7019b716d3998c90e4",
+    "crates/linewise-media/android/device-probes/AndroidManifest.xml": "24c4177d28264908669d027c7207c1180f5bc83acf9ab2b607a787636dddabf2",
+    "crates/linewise-media/android/device-probes/build_release_component_probe.py": "3ed812afdf5cd0884e1a1102593e9e8b75057d824165da35f1764145c5525f8c"
+  },
+  "build": {
+    "javac": 0,
+    "d8": 0,
+    "aapt2": 0,
+    "zipalign": 0,
+    "apksigner": 0,
+    "certificate_sha256": "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c",
+    "test_apk_sha256": "754d2135ffb45d3cfccd21a3efabd4e7ab13cfd611627b3e4aae46991118bd20",
+    "test_package": "dev.linewise.linewise_app.ctcproof",
+    "production_gradle_rust_or_main_apk_rebuilt": false
+  },
+  "preflight": {
+    "instrumentation_code": -1,
+    "marker": "CTC_RELEASE_REFLECTION_PREFLIGHT_OK",
+    "runtime_hash_verified": true,
+    "model_loaded": false,
+    "formal_workspace_opened": false
+  },
+  "real_device": {
+    "serial": "R5GL112SCMN",
+    "audio_duration_ms": 6558,
+    "source_sentences": 3,
+    "windows_reference_native_row": 45,
+    "synthetic_permit_owner": "synthetic-component-not-queue-authority",
+    "instrumentation_code": -1,
+    "marker": "LOCAL_CTC_COMPLETE_WORDS_COMPONENT_OK",
+    "actual_native_exit": true,
+    "strict_status": "aligned",
+    "complete_words": 22,
+    "original_model_and_pcm_unchanged": true,
+    "artifact_bytes": 8200,
+    "artifact_sha256": "82dd8931ccae44a0dc4714bdceae85c9a3c26a2b9b03e2405184933925ff6799",
+    "runtime_sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+    "formal_workspace_opened": false,
+    "asr_or_api_run": false,
+    "invocations": 1
+  },
+  "windows_comparison": {
+    "same_pcm_sha256": true,
+    "same_pcm_frames": true,
+    "same_model_sha256": true,
+    "same_sentences": true,
+    "same_word_indices_originals": true,
+    "max_endpoint_delta_ms": 0,
+    "max_confidence_delta": 1.0887781778934347e-05
+  },
+  "private_evidence_directory": "C:\\Users\\1\\Documents\\OMP\\working\\linewise-v1.0.2-candidate-20261025-01\\android-ctc-proof-01\\java-release-probe-01",
+  "private_logs_retained": [
+    "../device-instrumentation.log",
+    "device-preflight.log",
+    "device-actual-ctc.log",
+    "android-complete.json",
+    "windows-comparison.json",
+    "build-receipt.json"
+  ],
+  "formal_ui_after_test": "paused per Root latest instruction to avoid interfering with human device use; no MainActivity launch or navigation acceptance claim",
+  "not_claimed": [
+    "formal queue ownership and foreground-service complete device chain",
+    "whole Android course preparation",
+    "manual listening",
+    "post-test formal UI navigation",
+    "new ASR recognition",
+    "cloud API",
+    "runtime/model resource on host"
+  ],
+  "production_sources_modified": false,
+  "candidate_source_tree_modified": false
+}
