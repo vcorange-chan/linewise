@@ -533,3 +533,43 @@ fn v2_rejects_unbound_vad_or_corrupt_ctc_instead_of_repairing_evidence() {
         EvaluationError::TargetCoverageMismatch
     );
 }
+
+#[test]
+fn semantic_projection_preserves_the_exact_supplied_unit_and_old_projection() {
+    let mut value = report();
+    value.binding.sentences = vec![" A! B!".into()];
+    value.binding.sentences_sha256 = format!(
+        "{:x}",
+        Sha256::digest(serde_json::to_vec(&value.binding.sentences).unwrap())
+    );
+    let original = serde_json::to_vec(&value).unwrap();
+    assert_eq!(value.sentence_timing_inputs().unwrap().sentences.len(), 2);
+    let inputs = value
+        .sentence_timing_inputs_with_mode(SentenceTimingMode::SuppliedSemanticUnitsV5)
+        .unwrap();
+    assert_eq!(inputs.sentences.len(), 1);
+    assert_eq!(inputs.sentences[0].text, " A! B!");
+    assert_eq!(
+        (
+            inputs.sentences[0].source_start,
+            inputs.sentences[0].source_end
+        ),
+        (0, 6)
+    );
+    assert_eq!(
+        (inputs.sentences[0].word_start, inputs.sentences[0].word_end),
+        (0, 2)
+    );
+    assert_eq!(inputs.words.len(), 2);
+    assert!(inputs.words[0].confidence < 0.5);
+    assert_eq!(serde_json::to_vec(&value).unwrap(), original);
+}
+
+#[test]
+fn semantic_projection_does_not_bypass_saved_word_binding_checks() {
+    let mut value = report();
+    value.words[0].original = "invented".into();
+    assert!(value
+        .sentence_timing_inputs_with_mode(SentenceTimingMode::SuppliedSemanticUnitsV5)
+        .is_err());
+}

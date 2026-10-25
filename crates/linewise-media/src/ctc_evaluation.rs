@@ -193,16 +193,44 @@ impl EvaluationPcmBinding {
     }
 }
 
+/// Explicit projection only. It never rewrites a saved report or upgrades words.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SentenceTimingMode {
+    LegacyEnglishPunctuation,
+    SuppliedSemanticUnitsV5,
+}
+
 impl CompleteAlignmentEvaluation {
     /// The one exact original-text/lexical mapping shared by V1 review and V2
     /// acoustic planning. Low words are retained, never repaired or verified.
     pub fn sentence_timing_inputs(&self) -> Result<SentenceTimingInputs> {
-        use linewise_core::offline_sentences::english_sentence_spans;
+        self.sentence_timing_inputs_with_mode(SentenceTimingMode::LegacyEnglishPunctuation)
+    }
+
+    pub fn sentence_timing_inputs_with_mode(
+        &self,
+        mode: SentenceTimingMode,
+    ) -> Result<SentenceTimingInputs> {
+        use linewise_core::offline_sentences::{english_sentence_spans, OfflineSentenceSpan};
         self.validate()?;
         let mut source_ranges = Vec::new();
         let mut texts = Vec::new();
         for (source_index, source) in self.binding.sentences.iter().enumerate() {
-            for span in english_sentence_spans(source) {
+            let mut spans = english_sentence_spans(source);
+            if mode == SentenceTimingMode::SuppliedSemanticUnitsV5 {
+                // Keep the caller's semantic unit intact, including internal
+                // punctuation. The ending remains original punctuation evidence.
+                let ending = spans
+                    .last()
+                    .ok_or(EvaluationError::TargetCoverageMismatch)?
+                    .ending;
+                spans = vec![OfflineSentenceSpan {
+                    start: 0,
+                    end: source.len(),
+                    ending,
+                }];
+            }
+            for span in spans {
                 texts.push(source[span.start..span.end].to_owned());
                 source_ranges.push((source_index, span));
             }

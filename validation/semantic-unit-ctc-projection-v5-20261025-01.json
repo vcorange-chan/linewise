@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "scope": "Media-only explicit supplied-semantic-unit projection over retained complete CTC evidence; no model/ASR/API",
+  "mode": "supplied_semantic_units_v5",
+  "default": "legacy_english_punctuation unchanged",
+  "saved_report_bytes_unchanged": true,
+  "low_word_scores_retained": true,
+  "new_targeted_tests_passed": 2,
+  "strict": {
+    "package": "linewise-media",
+    "targets": [
+      "lib",
+      "ctc_evaluation_contract"
+    ],
+    "exit": 0
+  },
+  "first_fixture_failure": "Single-letter initial followed by a period is deliberately retained by existing abbreviation rules; the test changed to unambiguous terminal punctuation. No algorithm relaxation.",
+  "not_verified": [
+    "Bootstrap scoped native adapter tests pending",
+    "App/queue V5 entry wiring pending",
+    "Actual V5 production model execution",
+    "New packages/devices/human listening"
+  ],
+  "files": [
+    "crates/linewise-media/src/ctc_evaluation.rs",
+    "crates/linewise-media/tests/ctc_evaluation_contract.rs"
+  ]
+}
