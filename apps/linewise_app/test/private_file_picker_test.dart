@@ -85,6 +85,9 @@ class _UnusedApi implements WorkspaceApi {
 /// Transport-only fake. Real widgets/controller and the production typed queue
 /// builder run; this stub grants no evidence of Rust execution or cancellation.
 class _QueueCommandCapture extends _UnusedApi {
+  _QueueCommandCapture({this.outboxDirectory});
+  final Directory? outboxDirectory;
+  Map<String, dynamic>? durableIntentAtSubmit;
   final commands = <Map<String, dynamic>>[];
   final jobs = <Map<String, dynamic>>[];
   @override
@@ -95,10 +98,17 @@ class _QueueCommandCapture extends _UnusedApi {
     commands.add(command);
     if (command.containsKey('queue_get')) return null;
     if (command['queue_submit'] case final Map submit) {
-      final id = submit['command']['subtitle']['request']['idempotency_key'];
+      final command = submit['command'] as Map;
+      final operation = command.keys.single as String;
+      final id = command[operation]['request']['idempotency_key'];
+      if (outboxDirectory != null) {
+        durableIntentAtSubmit = jsonDecode(
+          await File('${outboxDirectory!.path}/$id.json').readAsString(),
+        ) as Map<String, dynamic>;
+      }
       final job = <String, dynamic>{
         'request_id': id,
-        'operation': 'subtitle',
+        'operation': operation,
         'enqueue_seq': 1,
         'state': 'queued',
         'stage': null,
@@ -458,6 +468,176 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       }
     },
+  );
+
+  testWidgets(
+    'MP4 confirmation and stop forward audio source config and saved UUID through typed queue transport',
+    (tester) async {
+      workspace.dispose();
+      const id = '019a0000-0000-7000-8000-000000000902';
+      final outboxDirectory = Directory('${root.path}/outbox');
+      final capture = _QueueCommandCapture(outboxDirectory: outboxDirectory);
+      final controller =
+          WorkspaceController(
+              api: capture,
+              root: root,
+              queueProcessing: true,
+              outbox: RequestOutbox(outboxDirectory, newId: () => id),
+            )
+            ..ready = true
+            ..preferences = {
+              'windows_gpu_offline_v1': true,
+              'windows_local_text_services_v1': true,
+              'local_whisper_model_path': '${root.path}/models/fixture.bin',
+              'local_alignment_model_path':
+                  '${root.path}/models/fixture-ctc.onnx',
+            }
+            ..serviceConfig = {
+              'profiles': [
+                {
+                  'id': 'text-fixture',
+                  'endpoint': 'https://example.invalid/v1/chat/completions',
+                  'model': 'fixture-model',
+                  'credential_ref': 'fixture-ref',
+                  'timeout_ms': 30000,
+                },
+              ],
+              'routes': {'text_processing': 'text-fixture'},
+              'speech': {
+                'routes': {
+                  'file_asr': {'kind': 'local_whisper'},
+                },
+              },
+            }
+            ..runtimePaths = {
+              'whisper_executable': '${root.path}/runtime/whisper.exe',
+              'ffmpeg_path': '${root.path}/runtime/ffmpeg.exe',
+              'ffprobe_path': '${root.path}/runtime/ffprobe.exe',
+            };
+      workspace = controller;
+      final nav = ShellNav();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: WorkspaceScope(
+                notifier: controller,
+                child: ImportPage(nav: nav),
+              ),
+            ),
+          ),
+        );
+        expect(controller.windowsLocalTextServicesSelected, isTrue);
+        expect(find.text('本地 GPU Whisper · 使用已配置的文字服务'), findsOneWidget);
+        picker.selected = _SelectedFile('lesson-video.mp4', [4, 5, 6]);
+        await _choose(tester, 'choose-media', '已选择音视频：lesson-video.mp4');
+        final target = find.byKey(const ValueKey('import-preparation-target'));
+        await _reveal(tester, target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('中文').last);
+        await tester.pumpAndSettle();
+        expect(
+          capture.commands.where((c) => c.containsKey('queue_submit')),
+          isEmpty,
+        );
+        final confirm = find.byKey(const ValueKey('start-course'));
+        await _reveal(tester, confirm);
+        await tester.runAsync(() async {
+          await tester.tap(confirm);
+          final deadline = DateTime.now().add(const Duration(seconds: 3));
+          while (controller.busy || controller.lastSubmittedJobId == null) {
+            if (DateTime.now().isAfter(deadline)) {
+              fail('Audio confirmation command did not settle');
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+        });
+        await tester.pump();
+        final submit =
+            capture.commands
+                    .where((c) => c.containsKey('queue_submit'))
+                    .single['queue_submit']
+                as Map;
+        final command = submit['command'] as Map;
+        expect(command.keys, ['audio_source']);
+        final audio = command['audio_source'] as Map;
+        final request = audio['request'] as Map;
+        final copiedPath = request['source_path'] as String;
+        expect(copiedPath, startsWith('${root.path}/imports'));
+        expect(copiedPath, endsWith('-lesson-video.mp4'));
+        expect(await tester.runAsync(() => File(copiedPath).readAsBytes()), [
+          4,
+          5,
+          6,
+        ]);
+        expect(request, {
+          'idempotency_key': id,
+          'source_path': copiedPath,
+          'language': 'en',
+          'sentence_policy': 'sentence_first_v1',
+          'preparation': {
+            'target_language': 'zh',
+            'translation_recipe': 'neighbor_context_v1',
+            'batch_review': {'mode': 'disabled'},
+          },
+        });
+        expect(audio['config'], {
+          'runtime': 'whisper_cpp_cuda_v1',
+          'offline_alignment': {
+            'model_path': '${root.path}/models/fixture-ctc.onnx',
+            'job_root': '${root.path}/offline-alignment',
+          },
+          'executable': '${root.path}/runtime/whisper.exe',
+          'ffmpeg': '${root.path}/runtime/ffmpeg.exe',
+          'model_dir': File('${root.path}/models/fixture.bin').parent.path,
+          'model': 'fixture.bin',
+          'job_root': '${root.path}/speech',
+          'ffprobe_path': '${root.path}/runtime/ffprobe.exe',
+        });
+        expect(capture.durableIntentAtSubmit!['id'], id);
+        expect(capture.durableIntentAtSubmit!['route'], 'queue_audio');
+        expect(
+          capture.durableIntentAtSubmit!['receipt_kind'],
+          'queueAdmission',
+        );
+        expect(
+          capture.durableIntentAtSubmit!['payload']['source_path'],
+          copiedPath,
+        );
+        expect(submit['default_display_name'], 'lesson-video.mp4');
+        expect(controller.lastSubmittedJobId, id);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: ProcessingJobsPanel(workspace: controller)),
+          ),
+        );
+        final stop = find.byKey(const ValueKey('cancel-job-$id'));
+        expect(stop, findsOneWidget);
+        await tester.runAsync(() async {
+          await tester.tap(stop);
+        });
+        await tester.pump();
+        expect(
+          capture.commands.where((c) => c.containsKey('queue_cancel')).single,
+          {
+            'queue_cancel': {'request_id': id, 'expected_revision': 7},
+          },
+        );
+        expect(
+          capture.commands.where((c) => c.containsKey('queue_submit')),
+          hasLength(1),
+        );
+        // Deliberately unchanged fake state proves transport only, not execution.
+        expect(capture.jobs.single['state'], 'queued');
+        expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        nav.dispose();
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+    skip: !Platform.isWindows,
   );
 
   testWidgets(

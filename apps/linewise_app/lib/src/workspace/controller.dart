@@ -1782,8 +1782,7 @@ class WorkspaceController extends ChangeNotifier {
                   : File(localWhisperModelPath).uri.pathSegments.last,
               'job_root': '${root.path}/speech',
               'ffprobe_path': runtimePaths['ffprobe_path'],
-              if (windowsGpuOfflineSelected &&
-                  localAlignmentModelPath.isNotEmpty)
+              if (Platform.isWindows && localAlignmentModelPath.isNotEmpty)
                 'offline_alignment': {
                   'model_path': localAlignmentModelPath,
                   'job_root': '${root.path}/offline-alignment',

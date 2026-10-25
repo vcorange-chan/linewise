@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Windows MP4 confirmation/stop transport check plus minimal missing-CTC configuration forwarding fix",
+  "case": "MP4 confirmation and stop forward audio source config and saved UUID through typed queue transport",
+  "test_file": "apps/linewise_app/test/private_file_picker_test.dart",
+  "checks": {
+    "selected_widget_case": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "diff_check": "passed",
+    "selected_widget_case_runs": 2,
+    "analyze_files": [
+      "lib/src/workspace/controller.dart",
+      "test/private_file_picker_test.dart"
+    ],
+    "analyze_issues": 0
+  },
+  "commands": [
+    "flutter test --no-pub test/private_file_picker_test.dart --plain-name 'MP4 confirmation and stop forward audio source config and saved UUID through typed queue transport'",
+    "flutter analyze --no-pub lib/src/workspace/controller.dart test/private_file_picker_test.dart"
+  ],
+  "evidence": [
+    "Real ImportPage uses picker fake only for MP4 file selection; real WorkspaceController.importAudio and unchanged production submitProcessing/processingCommand construct audio_source.",
+    "Already-configured local GPU Whisper and canonical text_processing service fixture are selected through controller saved settings; language en and explicit target zh are captured, optional review disabled.",
+    "Exact audio_source request/config checked: copied MP4 path and bytes, source/target language, Whisper runtime/executable/ffmpeg/ffprobe/model/job paths, sentence policy and preparation recipe.",
+    "At queue_submit reception, the fake API reads the already-persisted outbox UUID intent and asserts queue_audio/queueAdmission/path; it does not replace importAudio or queue builders.",
+    "Real ProcessingJobsPanel stop button sends queue_cancel with the SAME request_id and expected_revision 7; one submission only.",
+    "Fake job intentionally remains queued. This proves button/config/parameter transport, not Rust admission, ASR, CTC, V5 results, real cancellation or service availability.",
+    "The final single-case rerun passed with local CTC configuration asserted in the mixed GPU Whisper plus text-services mode; analysis of both changed Dart files reported zero issues."
+  ],
+  "initial_attempt": {
+    "outcome": "manually_interrupted_wait",
+    "cause": "New test awaited File.readAsBytes under widget fake clock outside tester.runAsync. Test-only assertion moved into runAsync; then the single selected case passed. No production code changed."
+  },
+  "not_run": [
+    "whole Flutter suite",
+    "previous 22 sentence boundary UI checks",
+    "native app/SDK build or install",
+    "DLL load",
+    "Cargo",
+    "real API",
+    "models",
+    "GUI automation",
+    "No real model/config path was opened; fixture model/runtime strings are transport inputs only."
+  ],
+  "changed_files": [
+    "apps/linewise_app/lib/src/workspace/controller.dart",
+    "apps/linewise_app/test/private_file_picker_test.dart",
+    "validation/ui-audio-command-mapping-v5-20261025-01.json"
+  ],
+  "limits": "This fixture represents saved service configuration and an API capture. Actual V5 business acceptance belongs to the separately running fixed headless binary, not this test.",
+  "production_fix": {
+    "file": "apps/linewise_app/lib/src/workspace/controller.dart",
+    "before": "importAudio sent offline_alignment only for windowsGpuOfflineSelected, omitting configured local CTC in GPU Whisper plus text-services mode.",
+    "after": "On Windows, any nonempty localAlignmentModelPath is forwarded as offline_alignment {model_path,job_root}. Android native_config branch unchanged.",
+    "authorization": "Root explicitly authorized this one-condition forwarding fix after checking real button/headless configuration mismatch.",
+    "test": "Same MP4 confirmation case now freezes local CTC fixture path and exactly asserts offline_alignment model_path/job_root in audio_source.config."
+  }
+}
