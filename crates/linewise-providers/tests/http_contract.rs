@@ -1254,6 +1254,11 @@ fn source_text_v5_uses_timing_free_continuous_input_beyond_old_cue_budget() {
         assert!(sent.get(key).is_none());
     }
     let prompt = wire["messages"][0]["content"].as_str().unwrap();
+    assert_eq!(prompt.len(), 4485);
+    assert_eq!(
+        linewise_core::cachekey::content_hash(prompt.as_bytes()),
+        "0189d12aa08a0f64659b9801d7432eb631d7c2f70647ca1bd1f3af71c19dd1fd"
+    );
     for required in [
         "semantic_text_first_v5",
         "continuous canonical source_text",
@@ -1321,4 +1326,153 @@ fn source_text_v5_post_save_response_budget_is_separate_and_raw_bytes_stay_uncha
     let oversized = envelope(&" ".repeat(linewise_core::source_text_batch::MAX_RESPONSE_BYTES + 1));
     assert!(provider.decode_response_for(&request, &oversized).is_err());
     assert_eq!(provider.decode_response(&raw).unwrap(), content.as_bytes());
+}
+
+fn source_review_request() -> Value {
+    let mut input = source_text_request("First. Next.", "zh");
+    input["operation"] = json!("review_source_text_batch_v1");
+    input["review_recipe"] = json!("source_text_review_v1");
+    input["thinking_recipe"] = json!("enabled_v1");
+    input["processor_plan"] =
+        json!([{"source_text":"First. Next.","edit_script":null,"translation":"processor MT"}]);
+    input
+}
+#[test]
+fn source_review_uses_independent_optional_route_and_supported_thinking_role() {
+    for dialect in [false, true] {
+        let content = r#"{"schema_version":1,"sentences":[{"source_text":"First.","edit_script":"invalid optional program","translation":"discard"},{"source_text":"Next.","edit_script":null,"translation":"reviewer MT"}]}"#;
+        let raw = envelope(&format!("```json\n{content}\n```"));
+        let (url, incoming, worker) = server(200, "", raw.clone(), 0);
+        let mut cfg = canonical_config(url);
+        if dialect {
+            for profile in &mut cfg.profiles {
+                profile.request_options =
+                    serde_json::from_value(json!({"dialect":"deepseek","thinking":"disabled"}))
+                        .unwrap();
+            }
+        }
+        let provider = registry(cfg);
+        let input = source_review_request();
+        let request = serde_json::to_vec(&input).unwrap();
+        assert_eq!(
+            block_on(provider.send("source-review-role", &request)).unwrap(),
+            raw
+        );
+        let decoded = provider.decode_response_for(&request, &raw).unwrap();
+        let response: linewise_core::source_text_batch::SourceTextBatchResponse =
+            serde_json::from_slice(&decoded).unwrap();
+        let plan = linewise_core::source_text_batch::SourceTextPlan::from_text(
+            input["source_text"].as_str().unwrap(),
+        );
+        let spans =
+            linewise_core::source_text_batch::validate_source_text_response(&plan, &response)
+                .unwrap();
+        assert_eq!(spans.len(), 2);
+        assert!(response.sentences[0]
+            .decode_auxiliary_for(&spans[0])
+            .edit_error
+            .is_some());
+        assert_eq!(
+            response.sentences[1]
+                .decode_auxiliary_for(&spans[1])
+                .translation
+                .as_deref(),
+            Some("reviewer MT")
+        );
+        let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+        assert_eq!(wire["model"], "independent-model");
+        if dialect {
+            assert_eq!(wire["thinking"]["type"], "enabled");
+        } else {
+            assert!(wire.get("thinking").is_none());
+        }
+        assert!(wire.get("max_tokens").is_none());
+        assert_eq!(
+            serde_json::from_str::<Value>(wire["messages"][1]["content"].as_str().unwrap())
+                .unwrap(),
+            input
+        );
+        let prompt = wire["messages"][0]["content"].as_str().unwrap();
+        for required in [
+            "BEFORE acoustic alignment",
+            "processor_plan",
+            "COMPLETE resulting plan",
+            "every non-whitespace source scalar",
+            "ts and grounded must be null",
+        ] {
+            assert!(prompt.contains(required), "missing {required}");
+        }
+        worker.join().unwrap();
+    }
+}
+#[test]
+fn source_review_missing_route_bad_policy_or_incomplete_plan_never_dispatches_primary() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let endpoint = format!("http://{}/chat", listener.local_addr().unwrap());
+    let mut no_review = canonical_config(endpoint.clone());
+    no_review.routes.verify_equivalence = None;
+    let provider = registry(no_review);
+    assert!(matches!(
+        block_on(provider.send(
+            "missing-review",
+            &serde_json::to_vec(&source_review_request()).unwrap()
+        )),
+        Err(ProviderError::NotSent { .. })
+    ));
+    let provider = registry(canonical_config(endpoint));
+    let mut bad_policy = source_review_request();
+    bad_policy["thinking_recipe"] = json!("disabled_v1");
+    let mut bad_plan = source_review_request();
+    bad_plan["processor_plan"] = json!([]);
+    let mut bad_shape = source_review_request();
+    bad_shape["material_id"] = json!("not-an-input");
+    for input in [bad_policy, bad_plan, bad_shape] {
+        assert!(matches!(
+            block_on(provider.send("bad-review", &serde_json::to_vec(&input).unwrap())),
+            Err(ProviderError::NotSent { .. })
+        ));
+    }
+    assert!(matches!(listener.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock));
+}
+
+#[test]
+fn source_protocol_capability_requires_explicit_adapter_support_and_matching_routes() {
+    struct LegacyJoint;
+    #[async_trait::async_trait]
+    impl RawProvider for LegacyJoint {
+        fn identity(&self) -> &str {
+            "legacy-joint-only"
+        }
+        fn text_batch_capability(
+            &self,
+            _: bool,
+        ) -> Option<linewise_core::text_batch::TextBatchCapability> {
+            Some(linewise_core::text_batch::TextBatchCapability {
+                joint: true,
+                rewrite: true,
+                translate: true,
+            })
+        }
+        async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            panic!("pure capability check must not dispatch")
+        }
+    }
+    assert!(LegacyJoint.text_batch_capability(true).unwrap().joint);
+    assert!(!LegacyJoint.supports_source_text_batch(false));
+    assert!(!LegacyJoint.supports_source_text_batch(true));
+    let cfg = canonical_config("https://example.invalid/chat".into());
+    let before = registry(cfg.clone()).identity().to_owned();
+    let provider = registry(cfg);
+    assert!(provider.supports_source_text_batch(false));
+    assert!(provider.supports_source_text_batch(true));
+    assert_eq!(provider.identity(), before);
+    let mut split = config("https://example.invalid/chat".into());
+    split.routes.translate = Some("independent".into());
+    let provider = registry(split);
+    assert!(provider.supports_source_text_batch(false));
+    assert!(!provider.supports_source_text_batch(true));
+    assert!(!registry(ProviderConfig::default()).supports_source_text_batch(false));
 }

@@ -28,6 +28,7 @@ pub struct TextBatchCapability {
 pub enum TextBatchOperation {
     ProcessTranscriptBatchV1,
     ProcessSourceTextBatchV1,
+    ReviewSourceTextBatchV1,
     RewriteBatchV1,
     TranslateBatchV1,
 }

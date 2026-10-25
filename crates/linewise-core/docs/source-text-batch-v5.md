@@ -41,3 +41,19 @@ An empty target language requires no translation and no MT route. Optional servi
 ## Developer probe
 
 The existing `probe_text_batch` accepts V5 request files through the same single-send path and saves original HTTP bytes before decoding. Its summaries contain only counts, hashes, elapsed time, ownership/auxiliary status. The saved-body decoder also recognizes V5 without configuration, credentials or network. Probe validation is not acoustic, semantic-quality, media-adoption or GUI acceptance.
+
+
+## Optional independent source review before alignment
+
+`ReviewSourceTextBatchRequest` is a separate versioned request; the primary `SourceTextBatchRequest` and its prompt remain byte-for-byte unchanged. Its `operation` is `review_source_text_batch_v1`, `recipe` remains `semantic_text_first_v5`, and explicit policy fields are `review_recipe: source_text_review_v1` and `thinking_recipe: enabled_v1`. It includes the same language/target/window/context/source_text fields plus `processor_plan: Vec<ProcessorTextSentence>`. Each input plan row has canonical `source_text`, `edit_script: Option<EditScript>` and `translation: Option<String>`. There is no Material, cue, word or timing placeholder.
+
+The review request validates the whole processor source partition with the same Core ownership rules before dispatch. Processor rows must match adopted canonical text; supplied edits cannot contain acoustic indices/grounding; targetless input cannot contain MT. The existing V5 input budget includes the entire processor_plan; it is not silently relaxed or truncated.
+
+The route reuses optional `verify_equivalence`, never the canonical primary route as a fallback. `ReviewBatch` and the new source-review role explicitly enable thinking only for the already-supported DeepSeek dialect. Generic compatible services receive no guessed reasoning field; historical `VerifyEquivalence` retains its configured options. No new setting/route/config field or feature-page availability call is added.
+
+The result is the same `SourceTextBatchResponse` with a COMPLETE `sentences` plan, not a corrections list. `validate_source_text_response` can accept corrected source sentence boundaries before audio mapping; the strict original coverage and `decode_auxiliary_for` guards still apply. Empty/failed/invalid ownership results must preserve the original processor plan; optional field errors remain local. No unknown request is automatically resent.
+
+Required integration order is **primary source plan -> optional source reviewer -> exact selected text/edits -> existing-word evidence reuse or local CTC -> material/media publication**. The source reviewer must not run as well as the old post-alignment per-material review for the same new selection. This Core/provider batch does not implement that App ordering, change admission defaults or certify an end-to-end review result; the old post-alignment `ReviewBatch` alone does not satisfy this contract.
+
+
+New admission may select V5 only when `RawProvider::supports_source_text_batch(include_translation)` explicitly returns true. Its default is false even for custom adapters advertising legacy `text_batch_capability().joint`; old mocks/adapters therefore keep their old recipe unless separately updated. HttpRegistry declares support only when its configured group/cleanup/(optional MT) effective services match. The pure flag does not change HTTP configuration identity, request bytes, old jobs or authorize any probe/resend.

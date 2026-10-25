@@ -103,6 +103,10 @@ impl RawProvider for HttpRegistry {
     ) -> Option<linewise_core::text_batch::TextBatchCapability> {
         self.config.text_batch_capability(include_translation)
     }
+    fn supports_source_text_batch(&self, include_translation: bool) -> bool {
+        self.config
+            .can_process_transcript_batch(include_translation)
+    }
     fn cue_grouping_version(&self) -> u32 {
         2
     }
@@ -152,7 +156,9 @@ impl RawProvider for HttpRegistry {
         {
             return Err(invalid("invalid versioned batch review recipe").into());
         }
-        let system_prompt = if operation == Operation::ProcessSourceTextBatchV1 {
+        let system_prompt = if operation == Operation::ReviewSourceTextBatchV1 {
+            batch_text::REVIEW_SOURCE_TEXT_V1_PROMPT
+        } else if operation == Operation::ProcessSourceTextBatchV1 {
             batch_text::PROCESS_SOURCE_TEXT_V5_PROMPT
         } else if operation == Operation::ProcessTranscriptBatchV1
             && input["recipe"] == "cue_groups_and_text_v4"
@@ -197,7 +203,10 @@ impl RawProvider for HttpRegistry {
             && serde_json::to_vec(&payload)
                 .map_err(|_| invalid("invalid batch text wire payload"))?
                 .len()
-                > if operation == Operation::ProcessSourceTextBatchV1 {
+                > if matches!(
+                    operation,
+                    Operation::ProcessSourceTextBatchV1 | Operation::ReviewSourceTextBatchV1
+                ) {
                     batch_text::MAX_SOURCE_WIRE_BYTES
                 } else {
                     batch_text::MAX_WIRE_BYTES
@@ -253,7 +262,10 @@ impl RawProvider for HttpRegistry {
                     .as_str()
                     .and_then(|value| Operation::parse(value).ok())
             });
-        let response_limit = if operation == Some(Operation::ProcessSourceTextBatchV1) {
+        let response_limit = if matches!(
+            operation,
+            Some(Operation::ProcessSourceTextBatchV1 | Operation::ReviewSourceTextBatchV1)
+        ) {
             linewise_core::source_text_batch::MAX_RESPONSE_BYTES
         } else {
             linewise_core::text_batch::MAX_RESPONSE_BYTES
@@ -497,6 +509,7 @@ fn prompt(operation: Operation) -> &'static str {
     match operation {
         Operation::ProcessTranscriptBatchV1 => batch_text::PROCESS_TRANSCRIPT_PROMPT,
         Operation::ProcessSourceTextBatchV1 => batch_text::PROCESS_SOURCE_TEXT_V5_PROMPT,
+        Operation::ReviewSourceTextBatchV1 => batch_text::REVIEW_SOURCE_TEXT_V1_PROMPT,
         Operation::RewriteBatchV1 => batch_text::REWRITE_BATCH_PROMPT,
         Operation::TranslateBatchV1 => batch_text::TRANSLATE_BATCH_PROMPT,
         Operation::GroupFragments => {

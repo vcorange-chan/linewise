@@ -68,6 +68,12 @@ pub trait RawProvider: Send + Sync {
     ) -> Option<linewise_core::text_batch::TextBatchCapability> {
         None
     }
+    /// Explicit new protocol declaration, independent of legacy cue-batch joint
+    /// support. A custom/old adapter must opt in before new jobs select V5.
+    /// This is pure capability metadata, never a preflight or resend authority.
+    fn supports_source_text_batch(&self, _include_translation: bool) -> bool {
+        false
+    }
     /// Trusted adapter-declared response recipes for the identical current
     /// configuration. Only already admitted jobs may select these identities;
     /// new jobs always use identity(). No account or runtime probing here.

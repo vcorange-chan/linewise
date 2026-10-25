@@ -20,6 +20,7 @@ fn main() {
 }
 #[cfg(feature = "http")]
 mod probe {
+    use linewise_core::source_text_batch::ReviewSourceTextBatchRequest;
     use linewise_core::source_text_batch::{
         validate_source_text_response, SourceTextBatchRequest, SourceTextBatchResponse,
         SourceTextPlan,
@@ -232,10 +233,18 @@ mod probe {
     enum ProbeInput {
         Transcript(TranscriptBatchRequest),
         Source(SourceTextBatchRequest),
+        Review(ReviewSourceTextBatchRequest),
     }
     impl ProbeInput {
         fn parse(input: Value, bytes: usize) -> Result<Self, &'static str> {
-            if input["operation"] == "process_source_text_batch_v1" {
+            if input["operation"] == "review_source_text_batch_v1" {
+                let typed: ReviewSourceTextBatchRequest =
+                    serde_json::from_value(input).map_err(|_| "request_schema_invalid")?;
+                typed
+                    .validate(bytes)
+                    .map_err(|_| "source_review_invalid_or_over_budget")?;
+                Ok(Self::Review(typed))
+            } else if input["operation"] == "process_source_text_batch_v1" {
                 let typed: SourceTextBatchRequest =
                     serde_json::from_value(input).map_err(|_| "request_schema_invalid")?;
                 typed
@@ -260,29 +269,32 @@ mod probe {
             match self {
                 Self::Transcript(r) => &r.target_language,
                 Self::Source(r) => &r.target_language,
+                Self::Review(r) => &r.target_language,
             }
         }
         fn cue_count(&self) -> Option<usize> {
             match self {
                 Self::Transcript(r) => Some(r.cues.len()),
-                Self::Source(_) => None,
+                Self::Source(_) | Self::Review(_) => None,
             }
         }
         fn source_characters(&self) -> Option<usize> {
             match self {
                 Self::Source(r) => Some(r.source_text.chars().count()),
+                Self::Review(r) => Some(r.source_text.chars().count()),
                 Self::Transcript(_) => None,
             }
         }
         fn stats(&self, bytes: &[u8]) -> ResponseStats {
-            let request = match self {
+            let (source_text, target_language) = match self {
                 Self::Transcript(request) => return response_stats(request, bytes),
-                Self::Source(request) => request,
+                Self::Source(request) => (&request.source_text, &request.target_language),
+                Self::Review(request) => (&request.source_text, &request.target_language),
             };
             let Ok(reply) = serde_json::from_slice::<SourceTextBatchResponse>(bytes) else {
                 return ResponseStats::default();
             };
-            let plan = SourceTextPlan::from_text(&request.source_text);
+            let plan = SourceTextPlan::from_text(source_text);
             let Ok(spans) = validate_source_text_response(&plan, &reply) else {
                 return ResponseStats {
                     group_count: reply.sentences.len(),
@@ -301,9 +313,9 @@ mod probe {
                 stats.edit_errors += usize::from(aux.edit_error.is_some());
                 stats.translation_errors += usize::from(
                     aux.translation_error.is_some()
-                        || (request.target_language.is_empty() && aux.translation.is_some()),
+                        || (target_language.is_empty() && aux.translation.is_some()),
                 );
-                if !request.target_language.is_empty() {
+                if !target_language.is_empty() {
                     stats.usable_translations += usize::from(aux.translation.is_some());
                     stats.missing_required_translations += usize::from(aux.translation.is_none());
                 }
@@ -357,11 +369,14 @@ mod probe {
         let config: ProviderConfig =
             serde_json::from_slice(&fs::read(config_path).map_err(|_| "config_unreadable")?)
                 .map_err(|_| "config_invalid_json")?;
+        let review_configured = config.profile(Operation::ReviewSourceTextBatchV1).is_ok();
         let provider =
             HttpRegistry::new(config, Arc::new(EnvSecrets)).map_err(|_| "config_invalid")?;
-        if !provider
-            .text_batch_capability(!typed.target_language().is_empty())
-            .is_some_and(|cap| cap.joint)
+        if (matches!(typed, ProbeInput::Review(_)) && !review_configured)
+            || (!matches!(typed, ProbeInput::Review(_))
+                && !provider
+                    .text_batch_capability(!typed.target_language().is_empty())
+                    .is_some_and(|cap| cap.joint))
         {
             return Err("joint_service_configuration_required");
         }
@@ -512,6 +527,19 @@ mod probe {
                 linewise_core::source_text_batch::MAX_INPUT_BYTES + 1
             )
             .is_err());
+        }
+        #[test]
+        fn source_review_probe_uses_text_schema_without_material_or_time() {
+            let input = json!({"operation":"review_source_text_batch_v1","recipe":"semantic_text_first_v5","schema_version":1,"review_recipe":"source_text_review_v1","thinking_recipe":"enabled_v1","language":"en","target_language":"","window":{"parent_request_hash":"parent","source_complete":true},"context_before":[],"context_after":[],"source_text":"First. Next.","processor_plan":[{"source_text":"First. Next.","edit_script":null,"translation":null}]});
+            let typed = ProbeInput::parse(input.clone(), serde_json::to_vec(&input).unwrap().len())
+                .unwrap();
+            let stats=typed.stats(br#"{"schema_version":1,"sentences":[{"source_text":"First.","edit_script":null,"translation":null},{"source_text":"Next.","edit_script":null,"translation":null}]}"#);
+            assert!(stats.valid && stats.auxiliary_fields_valid());
+            assert_eq!(stats.group_count, 2);
+            assert_eq!(typed.cue_count(), None);
+            let mut invalid = input;
+            invalid["processor_plan"] = json!([]);
+            assert!(ProbeInput::parse(invalid, 0).is_err());
         }
         fn request() -> TranscriptBatchRequest {
             serde_json::from_value(json!({"operation":"process_transcript_batch_v1","recipe":"cue_groups_and_text_v1","schema_version":1,"language":"en","target_language":"","window":{"parent_request_hash":"test","start":0,"end":3,"pending_tail_count":1,"source_complete":false},"context_before":[],"context_after":[],"cues":[{"index":0,"text":"Hello","words":[]},{"index":1,"text":"world.","words":[]},{"index":2,"text":"The unfinished","words":[]}]})).unwrap()

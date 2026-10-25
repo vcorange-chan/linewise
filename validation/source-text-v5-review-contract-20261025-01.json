@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Core/provider independent optional source review contract and explicit adapter V5 capability; App/prealignment execution is a separate dependent batch",
+  "status": "16_targeted_plus_1_incidental_historical_test_passed_strict_zero_not_packaged_or_executed",
+  "request": {
+    "operation": "review_source_text_batch_v1",
+    "recipe": "semantic_text_first_v5",
+    "schema_version": 1,
+    "review_recipe": "source_text_review_v1",
+    "thinking_recipe": "enabled_v1",
+    "dto": "ReviewSourceTextBatchRequest",
+    "processor_plan": "Vec<ProcessorTextSentence>{source_text:String,edit_script:Option<EditScript>,translation:Option<String>}",
+    "source": "same V5 canonical original source/context/window; no cue/word/time/Material placeholders"
+  },
+  "response": "Existing SourceTextBatchResponse with complete sentences plan, same strict source coverage/word-boundary validator and RawValue auxiliary isolation. Reviewer can correct boundaries before acoustic mapping. Invalid optional fields are rejected locally, not repaired into valid programs.",
+  "role_and_route": "Same optional verify_equivalence route as ReviewBatch; never fallback to canonical primary. Explicit supported DeepSeek dialect is enabled for the review role; no inferred Kimi/generic thinking field. Historical VerifyEquivalence/ReviewBatch behavior is preserved.",
+  "input_guards": "The full processor source partition must cover original input under V5 rules, with canonical adopted text, no acoustic fields, no unrequested MT, and the unchanged V5 complete-input budget including processor_plan. Unknown review/thinking recipes or material/time fields reject before credentials/dispatch.",
+  "unchanged_primary": {
+    "dto": "SourceTextBatchRequest fields and serialization unchanged",
+    "operation": "process_source_text_batch_v1",
+    "prompt": {
+      "bytes": 4485,
+      "sha256": "0189d12aa08a0f64659b9801d7432eb631d7c2f70647ca1bd1f3af71c19dd1fd"
+    },
+    "history": "No V1\u2013V4 or old None request/config bytes are upgraded. No new route/config field."
+  },
+  "new_review_prompt": {
+    "bytes": 3424,
+    "sha256": "d18d43870ab54a0e6b74e2fbd2f9298eaa6c7d23e057dde6d9c108579f1a7c6e"
+  },
+  "explicit_capability": {
+    "trait": "RawProvider::supports_source_text_batch(include_translation)->bool",
+    "default": false,
+    "http": "Only config.can_process_transcript_batch(include_translation) returns true",
+    "legacy": "A custom joint-only cue adapter stays false; support is not guessed from old text_batch_capability().joint. Pure declaration, no probe, identity or wire change.",
+    "app_forwarding": "Root owns App getter/forwarding/admission; not included here."
+  },
+  "integration_boundary": "Required App order remains primary source plan -> optional source review -> selected text/evidence/CTC -> publication. Review failures/empty/unusable source plans preserve the processor plan without unknown resend. This contract batch does not implement that order, enable defaults or claim old post-alignment review meets it.",
+  "checks": [
+    {
+      "target": "linewise-core --lib source_review_",
+      "targeted_passed": 2,
+      "incidental_historical_passed": 1,
+      "incidental_name": "sentence_timing_confirmation::tests::eligible_listened_accept_keeps_low_word_unverified_and_source_review_unchanged"
+    },
+    {
+      "target": "linewise-providers --features http --test http_contract source_review_",
+      "passed": 2
+    },
+    {
+      "target": "source_text_v5_uses_timing_free_continuous_input_beyond_old_cue_budget (primary V5 prompt golden)",
+      "passed": 1
+    },
+    {
+      "target": "batch_review_reuses_optional_route_with_versioned_thinking_on_without_changing_legacy",
+      "passed": 1
+    },
+    {
+      "target": "linewise-providers --features http --example probe_text_batch",
+      "passed": 9
+    },
+    {
+      "target": "source_protocol_capability_requires_explicit_adapter_support_and_matching_routes",
+      "passed": 1
+    },
+    {
+      "target": "clippy -p linewise-core --lib -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "target": "clippy -p linewise-providers --features http --lib --test http_contract --example probe_text_batch -- -D warnings (rechecked after explicit capability addition)",
+      "exit_code": 0
+    },
+    {
+      "target": "git diff --check owned files",
+      "exit_code": 0
+    }
+  ],
+  "targeted_test_count": 16,
+  "additional_historical_test_count": 1,
+  "total_actual_test_count": 17,
+  "first_failures": [],
+  "probe": "Source/saved-decoder support is tested through the existing generic V5 response schema; production raw-save ordering and one-send reservation remain. No standalone probe executable rebuilt in this batch.",
+  "headless_plan_separate_private_deliverable": "C:/Users/1/Documents/OMP/working/headless-astro-v5-acceptance-plan-20261025.md; preceding read-only planning task, not added to Git",
+  "activity": {
+    "real_api_calls": 0,
+    "models": 0,
+    "gui_builds": 0,
+    "database_writes": 0,
+    "private_source_text_in_git": false
+  },
+  "environment": {
+    "jobs": 1,
+    "cargo_offline": true,
+    "target": "D:/Projects/Linewise-integration-20261020/target/debug",
+    "app_bootstrap_tests_not_run_by_this_batch": true
+  }
+}

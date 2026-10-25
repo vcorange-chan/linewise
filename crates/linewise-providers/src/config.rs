@@ -13,6 +13,7 @@ pub enum Operation {
     Translate,
     ProcessTranscriptBatchV1,
     ProcessSourceTextBatchV1,
+    ReviewSourceTextBatchV1,
     RewriteBatchV1,
     TranslateBatchV1,
 }
@@ -26,6 +27,7 @@ impl Operation {
             "translate" => Ok(Self::Translate),
             "process_transcript_batch_v1" => Ok(Self::ProcessTranscriptBatchV1),
             "process_source_text_batch_v1" => Ok(Self::ProcessSourceTextBatchV1),
+            "review_source_text_batch_v1" => Ok(Self::ReviewSourceTextBatchV1),
             "rewrite_batch_v1" => Ok(Self::RewriteBatchV1),
             "translate_batch_v1" => Ok(Self::TranslateBatchV1),
             _ => Err(invalid("unsupported processing operation")),
@@ -36,6 +38,7 @@ impl Operation {
             self,
             Self::ProcessTranscriptBatchV1
                 | Self::ProcessSourceTextBatchV1
+                | Self::ReviewSourceTextBatchV1
                 | Self::RewriteBatchV1
                 | Self::TranslateBatchV1
         )
@@ -71,11 +74,12 @@ impl ChatProfile {
     /// Historical equivalence requests retain their configured wire options.
     pub fn effective_request_options(&self, operation: Operation) -> Option<ChatRequestOptions> {
         match (&self.request_options, operation) {
-            (Some(ChatRequestOptions::Deepseek { .. }), Operation::ReviewBatch) => {
-                Some(ChatRequestOptions::Deepseek {
-                    thinking: DeepSeekThinking::Enabled,
-                })
-            }
+            (
+                Some(ChatRequestOptions::Deepseek { .. }),
+                Operation::ReviewBatch | Operation::ReviewSourceTextBatchV1,
+            ) => Some(ChatRequestOptions::Deepseek {
+                thinking: DeepSeekThinking::Enabled,
+            }),
             _ => self.request_options.clone(),
         }
     }
@@ -109,7 +113,9 @@ impl OperationRoutes {
     pub fn profile_id(&self, operation: Operation) -> Option<&str> {
         if !matches!(
             operation,
-            Operation::VerifyEquivalence | Operation::ReviewBatch
+            Operation::VerifyEquivalence
+                | Operation::ReviewBatch
+                | Operation::ReviewSourceTextBatchV1
         ) {
             if let Some(id) = &self.text_processing {
                 return Some(id);
@@ -120,7 +126,9 @@ impl OperationRoutes {
             | Operation::ProcessTranscriptBatchV1
             | Operation::ProcessSourceTextBatchV1 => &self.group_fragments,
             Operation::RewriteSentence | Operation::RewriteBatchV1 => &self.rewrite_sentence,
-            Operation::VerifyEquivalence | Operation::ReviewBatch => &self.verify_equivalence,
+            Operation::VerifyEquivalence
+            | Operation::ReviewBatch
+            | Operation::ReviewSourceTextBatchV1 => &self.verify_equivalence,
             Operation::Translate | Operation::TranslateBatchV1 => &self.translate,
         }
         .as_deref()

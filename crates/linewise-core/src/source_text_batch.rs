@@ -60,6 +60,88 @@ impl SourceTextBatchRequest {
         Ok(())
     }
 }
+/// Independent optional review happens before acoustic alignment. This is a
+/// separate request, leaving the primary V5 request bytes unchanged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceTextReviewRecipe {
+    SourceTextReviewV1,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessorTextSentence {
+    pub source_text: String,
+    pub edit_script: Option<crate::EditScript>,
+    pub translation: Option<String>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewSourceTextBatchRequest {
+    pub operation: TextBatchOperation,
+    pub recipe: BatchTextRecipe,
+    pub schema_version: u32,
+    pub review_recipe: SourceTextReviewRecipe,
+    pub thinking_recipe: crate::course_batches::BatchReviewThinkingRecipe,
+    pub language: String,
+    pub target_language: String,
+    pub window: SourceTextWindow,
+    pub context_before: Vec<String>,
+    pub context_after: Vec<String>,
+    pub source_text: String,
+    pub processor_plan: Vec<ProcessorTextSentence>,
+}
+impl ReviewSourceTextBatchRequest {
+    pub fn validate(&self, input_bytes: usize) -> Result<(), String> {
+        if self.operation != TextBatchOperation::ReviewSourceTextBatchV1 {
+            return Err("invalid source review operation".into());
+        }
+        SourceTextBatchRequest {
+            operation: TextBatchOperation::ProcessSourceTextBatchV1,
+            recipe: self.recipe,
+            schema_version: self.schema_version,
+            language: self.language.clone(),
+            target_language: self.target_language.clone(),
+            window: self.window.clone(),
+            context_before: self.context_before.clone(),
+            context_after: self.context_after.clone(),
+            source_text: self.source_text.clone(),
+        }
+        .validate(input_bytes)?;
+        let plan = SourceTextPlan::from_text(&self.source_text);
+        let proposal = SourceTextBatchResponse {
+            schema_version: 1,
+            sentences: self
+                .processor_plan
+                .iter()
+                .map(|s| SourceTextSentence {
+                    source_text: s.source_text.clone(),
+                    edit_script: BatchOptionalField::Missing,
+                    script: BatchOptionalField::Missing,
+                    translation: BatchOptionalField::Missing,
+                })
+                .collect(),
+        };
+        let spans = validate_source_text_response(&plan, &proposal)?;
+        for (sentence, span) in self.processor_plan.iter().zip(spans) {
+            if sentence.source_text != span.source_text
+                || sentence.edit_script.as_ref().is_some_and(|script| {
+                    script.schema_version != crate::EDIT_SCRIPT_SCHEMA_VERSION
+                        || script
+                            .ops
+                            .iter()
+                            .any(|op| op.ts.is_some() || op.grounded.is_some())
+                })
+                || sentence
+                    .translation
+                    .as_ref()
+                    .is_some_and(|t| t.trim().is_empty() || self.target_language.is_empty())
+            {
+                return Err("source review processor plan is not canonical text-only input".into());
+            }
+        }
+        Ok(())
+    }
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SourceTextBatchResponse {
@@ -347,6 +429,75 @@ mod tests {
             context_after: vec![],
             source_text: text.into(),
         }
+    }
+    #[test]
+    fn source_review_freezes_role_policy_and_reuses_the_v5_source_response() {
+        let primary = request("The panel works. Now continue.");
+        let primary_before = serde_json::to_vec(&primary).unwrap();
+        let review:ReviewSourceTextBatchRequest=serde_json::from_value(json!({
+            "operation":"review_source_text_batch_v1","recipe":"semantic_text_first_v5","schema_version":1,
+            "review_recipe":"source_text_review_v1","thinking_recipe":"enabled_v1",
+            "language":"en","target_language":"zh","window":{"parent_request_hash":"parent","source_complete":false},
+            "context_before":[],"context_after":[],"source_text":primary.source_text,
+            "processor_plan":[{"source_text":"The panel works. Now continue.","edit_script":null,"translation":"existing MT"}]
+        })).unwrap();
+        assert!(review
+            .validate(serde_json::to_vec(&review).unwrap().len())
+            .is_ok());
+        // Reviewer may correct the source partition before any timing is bound.
+        let result = response(&["The panel works.", "Now continue."]);
+        assert_eq!(
+            validate_source_text_response(&SourceTextPlan::from_text(&review.source_text), &result)
+                .unwrap()
+                .len(),
+            2
+        );
+        assert_eq!(serde_json::to_vec(&primary).unwrap(), primary_before);
+        assert!(!String::from_utf8(primary_before)
+            .unwrap()
+            .contains("processor_plan"));
+        let mut invalid = serde_json::to_value(&review).unwrap();
+        invalid["thinking_recipe"] = json!("disabled_v1");
+        assert!(serde_json::from_value::<ReviewSourceTextBatchRequest>(invalid).is_err());
+        let mut invalid = review.clone();
+        invalid.processor_plan.clear();
+        assert!(invalid.validate(0).is_err());
+        let mut invalid = review;
+        invalid.processor_plan[0].source_text = "The panel works.".into();
+        assert!(invalid.validate(0).is_err());
+    }
+    #[test]
+    fn source_review_input_rejects_acoustic_plan_fields_and_unrequested_translation() {
+        let base = json!({"operation":"review_source_text_batch_v1","recipe":"semantic_text_first_v5","schema_version":1,"review_recipe":"source_text_review_v1","thinking_recipe":"enabled_v1","language":"en","target_language":"","window":{"parent_request_hash":"parent","source_complete":true},"context_before":[],"context_after":[],"source_text":"Hello.","processor_plan":[{"source_text":"Hello.","edit_script":null,"translation":null}]});
+        let good: ReviewSourceTextBatchRequest = serde_json::from_value(base.clone()).unwrap();
+        assert!(good
+            .validate(serde_json::to_vec(&good).unwrap().len())
+            .is_ok());
+        let mut no_target = base.clone();
+        no_target["processor_plan"][0]["translation"] = json!("unrequested");
+        assert!(
+            serde_json::from_value::<ReviewSourceTextBatchRequest>(no_target)
+                .unwrap()
+                .validate(0)
+                .is_err()
+        );
+        let mut acoustic = base.clone();
+        acoustic["processor_plan"][0]["edit_script"] = json!({"schema_version":2,"ops":[{"op":"keep","src_span":{"start":0,"end":6},"new_text":null,"ts":{"from_word":0,"to_word":1},"grounded":true,"reason":null}]});
+        assert!(
+            serde_json::from_value::<ReviewSourceTextBatchRequest>(acoustic)
+                .unwrap()
+                .validate(0)
+                .is_err()
+        );
+        let mut noncanonical = base;
+        noncanonical["processor_plan"][0]["source_text"] = json!(" Hello. ");
+        assert!(
+            serde_json::from_value::<ReviewSourceTextBatchRequest>(noncanonical)
+                .unwrap()
+                .validate(0)
+                .is_err()
+        );
+        assert!(good.validate(MAX_INPUT_BYTES + 1).is_err());
     }
     #[test]
     fn canonical_whitespace_and_fragment_maps_preserve_every_raw_byte() {
