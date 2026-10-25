@@ -62,6 +62,18 @@ pub(crate) fn chat_payload(
     system: &str,
     user: &str,
 ) -> Value {
+    chat_payload_with_source_budget(profile, operation, system, user, None)
+}
+
+/// Only an explicitly frozen large source-text recipe requests a larger output
+/// quota, and only for the configured DeepSeek dialect (never a model name).
+fn chat_payload_with_source_budget(
+    profile: &ChatProfile,
+    operation: Operation,
+    system: &str,
+    user: &str,
+    source_budget: Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>,
+) -> Value {
     let mut payload = json!({
         "model": profile.model,
         "stream": false,
@@ -75,6 +87,11 @@ pub(crate) fn chat_payload(
         &profile.effective_request_options(operation)
     {
         payload["thinking"] = json!({"type": thinking});
+        if source_budget
+            == Some(linewise_core::source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1)
+        {
+            payload["max_tokens"] = json!(131_072);
+        }
     }
     payload
 }
@@ -143,6 +160,7 @@ impl RawProvider for HttpRegistry {
             .and_then(Value::as_str)
             .ok_or_else(|| invalid("provider operation is required"))
             .and_then(Operation::parse)?;
+        let source_budget = batch_text::source_budget_recipe(operation, &input)?;
         let profile = if operation.is_text_batch() {
             let include_translation = batch_text::validate(operation, &input, request.len())?;
             self.config
@@ -190,7 +208,13 @@ impl RawProvider for HttpRegistry {
         } else {
             prompt(operation)
         };
-        let payload = chat_payload(&profile, operation, system_prompt, &input.to_string());
+        let payload = chat_payload_with_source_budget(
+            &profile,
+            operation,
+            system_prompt,
+            &input.to_string(),
+            source_budget,
+        );
         if operation == Operation::GroupFragments
             && serde_json::to_vec(&payload)
                 .map_err(|_| invalid("invalid semantic wire payload"))?
@@ -207,7 +231,8 @@ impl RawProvider for HttpRegistry {
                     operation,
                     Operation::ProcessSourceTextBatchV1 | Operation::ReviewSourceTextBatchV1
                 ) {
-                    batch_text::MAX_SOURCE_WIRE_BYTES
+                    linewise_core::source_text_batch::source_text_budget_limits(source_budget)
+                        .max_wire_bytes
                 } else {
                     batch_text::MAX_WIRE_BYTES
                 }
@@ -255,18 +280,22 @@ impl RawProvider for HttpRegistry {
     }
     fn decode_response_for(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         let content = self.decode_response(raw)?;
-        let operation = serde_json::from_slice::<Value>(request)
-            .ok()
-            .and_then(|input| {
-                input["operation"]
-                    .as_str()
-                    .and_then(|value| Operation::parse(value).ok())
-            });
+        let input = serde_json::from_slice::<Value>(request).ok();
+        let operation = input.as_ref().and_then(|input| {
+            input["operation"]
+                .as_str()
+                .and_then(|value| Operation::parse(value).ok())
+        });
         let response_limit = if matches!(
             operation,
             Some(Operation::ProcessSourceTextBatchV1 | Operation::ReviewSourceTextBatchV1)
         ) {
-            linewise_core::source_text_batch::MAX_RESPONSE_BYTES
+            let recipe = batch_text::source_budget_recipe(
+                operation.expect("source operation checked"),
+                input.as_ref().expect("parsed source input checked"),
+            )
+            .map_err(|_| "invalid saved source text budget window")?;
+            linewise_core::source_text_batch::source_text_budget_limits(recipe).max_response_bytes
         } else {
             linewise_core::text_batch::MAX_RESPONSE_BYTES
         };

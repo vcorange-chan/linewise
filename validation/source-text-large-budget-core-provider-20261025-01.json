@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "scope": "V5 explicitly frozen large source-text budget; Core and Provider only",
+  "base_commit": "c83e5ab6bf6b4c81e0284e5827dc25a40e7bd1cb",
+  "recipe": "thirty_minute_joint_v1",
+  "legacy_none": {
+    "source_characters": 12000,
+    "domain_bytes": 65536,
+    "decoded_response_bytes": 131072,
+    "http_request_wire_bytes": 196608,
+    "context_characters": 1024,
+    "max_tokens_injected": false
+  },
+  "explicit_large": {
+    "source_characters": 48000,
+    "domain_bytes": 262144,
+    "decoded_response_bytes": 524288,
+    "http_request_wire_bytes": 1048576,
+    "context_characters": 1024,
+    "configured_deepseek_max_tokens": 131072,
+    "other_dialects_new_parameters": false
+  },
+  "shared_contract": [
+    "SourceTextBudgetRecipe",
+    "SourceTextBudgetLimits",
+    "source_text_budget_limits",
+    "SourceTextWindow.budget_recipe",
+    "SourceTextWindow.budget_limits"
+  ],
+  "ownership_files": [
+    "crates/linewise-core/src/source_text_batch.rs",
+    "crates/linewise-providers/src/http.rs",
+    "crates/linewise-providers/src/http/batch_text.rs",
+    "crates/linewise-providers/tests/http_contract.rs"
+  ],
+  "checks": [
+    {
+      "command": "cargo test --offline -p linewise-core --lib source_budget",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline -p linewise-providers --features http --test http_contract source_",
+      "initial_passed": 9,
+      "initial_failed": 1,
+      "unique_tests": 10
+    },
+    {
+      "command": "cargo test --offline -p linewise-providers --features http --test http_contract source_budget_large_post_save_decode",
+      "passed": 1,
+      "failed": 0,
+      "rerun_of_initial_failure": true
+    },
+    {
+      "command": "cargo clippy --offline -p linewise-core --lib -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo clippy --offline -p linewise-providers --features http --lib --test http_contract -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check -- four owned source/test files",
+      "exit_code": 0
+    }
+  ],
+  "unique_related_tests": 13,
+  "unique_new_tests": 6,
+  "unique_legacy_regressions": 7,
+  "first_failure": {
+    "test": "source_budget_large_post_save_decode_uses_frozen_window_and_preserves_raw",
+    "cause": "Oversized response fixture was entirely whitespace; historical outer response decoder correctly rejected empty content before testing the size boundary.",
+    "change": "Use a valid JSON header followed by oversized whitespace; retain legacy rejection, large acceptance, 512KiB overflow rejection and unchanged raw decoder assertions.",
+    "production_fix_for_this_failure": false,
+    "targeted_rerun_passed": true
+  },
+  "evidence": [
+    "None window serializes to the exact historical JSON; unknown budget recipes are rejected.",
+    "32000-character primary and review requests are accepted only by the explicit larger recipe; byte/context limits remain enforced.",
+    "Loopback primary wire larger than 192KiB and below 1MiB is accepted; wire larger than 1MiB is rejected before dispatch.",
+    "Configured DeepSeek dialect, independent of model label, receives max_tokens=131072 only with the larger recipe; optional reviewer retains enabled thinking role.",
+    "Other configured dialect receives neither DeepSeek thinking nor max_tokens fields.",
+    "Operation-specific decode uses the saved request window: 160KiB content rejected by None and accepted by larger recipe for primary and review; content over 512KiB rejected while original outer decode remains intact.",
+    "Existing V5 prompt hash and no-max_tokens legacy assertions passed unchanged."
+  ],
+  "resource_limits": {
+    "jobs": 1,
+    "offline": true,
+    "disk_free_GiB_observed": [
+      1.16,
+      1.136,
+      1.093,
+      1.082,
+      1.077
+    ],
+    "stop_below_GiB": 0.5,
+    "new_models_or_downloads": false,
+    "real_API_calls": 0
+  },
+  "not_established": [
+    "No real provider large-request success or guarantee for other dialect output defaults.",
+    "No App/Bootstrap admission, window planning, large-review candidate publication or cold-reopen end-to-end acceptance in this batch; those callers are owned by the integration agent.",
+    "Provider contract tests emulate already-recorded raw input for decode; they do not independently establish App SQLite raw-journal persistence.",
+    "No GUI, package, device or model inference validation."
+  ]
+}

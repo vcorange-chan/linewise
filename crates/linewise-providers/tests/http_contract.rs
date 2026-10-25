@@ -1476,3 +1476,138 @@ fn source_protocol_capability_requires_explicit_adapter_support_and_matching_rou
     assert!(!provider.supports_source_text_batch(true));
     assert!(!registry(ProviderConfig::default()).supports_source_text_batch(false));
 }
+
+#[test]
+fn source_budget_large_32k_wire_and_output_quota_follow_dialect_for_primary_and_review() {
+    for (deepseek, review) in [(false, false), (true, false), (true, true)] {
+        let source = "x".repeat(32_000);
+        let raw = envelope(r#"{"schema_version":1,"sentences":[]}"#);
+        let (url, incoming, worker) = server(200, "", raw.clone(), 0);
+        let mut cfg = canonical_config(url);
+        // Artificial model-label length exercises complete wire size, not just
+        // the smaller domain JSON budget; no model-name conditional is allowed.
+        if !review {
+            cfg.profiles[0].model = "arbitrary-protocol-model".repeat(9_000);
+        }
+        if deepseek {
+            for profile in &mut cfg.profiles {
+                profile.request_options =
+                    serde_json::from_value(json!({"dialect":"deepseek","thinking":"disabled"}))
+                        .unwrap();
+            }
+        }
+        let provider = registry(cfg);
+        let mut input = source_text_request(&source, "zh");
+        input["window"]["budget_recipe"] = json!("thirty_minute_joint_v1");
+        if review {
+            input["operation"] = json!("review_source_text_batch_v1");
+            input["review_recipe"] = json!("source_text_review_v1");
+            input["thinking_recipe"] = json!("enabled_v1");
+            input["processor_plan"] =
+                json!([{"source_text":source,"edit_script":null,"translation":"processor MT"}]);
+        }
+        let request = serde_json::to_vec(&input).unwrap();
+        assert_eq!(
+            block_on(provider.send("source-large-dialect", &request)).unwrap(),
+            raw
+        );
+        let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let body = &bytes[end + 4..];
+        if !review {
+            assert!(body.len() > 192 * 1024);
+        }
+        assert!(body.len() < 1024 * 1024);
+        let wire: Value = serde_json::from_slice(body).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(wire["messages"][1]["content"].as_str().unwrap())
+                .unwrap(),
+            input
+        );
+        if deepseek {
+            assert_eq!(wire["max_tokens"], 131_072);
+            assert_eq!(
+                wire["thinking"]["type"],
+                if review { "enabled" } else { "disabled" }
+            );
+        } else {
+            assert!(wire.get("max_tokens").is_none());
+            assert!(wire.get("thinking").is_none());
+        }
+        worker.join().unwrap();
+    }
+}
+
+#[test]
+fn source_budget_large_rejects_domain_byte_and_wire_overflow_before_dispatch() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let endpoint = format!(
+        "http://{}/v1/chat/completions",
+        listener.local_addr().unwrap()
+    );
+    let provider = registry(canonical_config(endpoint.clone()));
+    let mut input = source_text_request(&"\0".repeat(48_000), "");
+    input["window"]["budget_recipe"] = json!("thirty_minute_joint_v1");
+    let bytes = serde_json::to_vec(&input).unwrap();
+    assert!(bytes.len() > 256 * 1024);
+    assert!(matches!(
+        block_on(provider.send("source-large-domain-overflow", &bytes)),
+        Err(ProviderError::NotSent { .. })
+    ));
+    input = source_text_request("Valid text.", "");
+    input["window"]["budget_recipe"] = json!("future_budget");
+    assert!(matches!(
+        block_on(provider.send("source-large-unknown", &serde_json::to_vec(&input).unwrap())),
+        Err(ProviderError::NotSent { .. })
+    ));
+    input["window"]["budget_recipe"] = json!("thirty_minute_joint_v1");
+    let mut cfg = canonical_config(endpoint);
+    cfg.profiles[0].model = "x".repeat(1024 * 1024);
+    let provider = registry(cfg);
+    assert!(matches!(
+        block_on(provider.send(
+            "source-large-wire-overflow",
+            &serde_json::to_vec(&input).unwrap()
+        )),
+        Err(ProviderError::NotSent { .. })
+    ));
+    assert!(matches!(listener.accept(), Err(e) if e.kind() == std::io::ErrorKind::WouldBlock));
+}
+
+#[test]
+fn source_budget_large_post_save_decode_uses_frozen_window_and_preserves_raw() {
+    let provider = registry(ProviderConfig::default());
+    let content = format!(
+        "{{\"schema_version\":1,\"sentences\":[]}}{}",
+        " ".repeat(160 * 1024)
+    );
+    let raw = envelope(&content);
+    let original = raw.clone();
+    for mut input in [source_text_request("Text.", ""), source_review_request()] {
+        let legacy = serde_json::to_vec(&input).unwrap();
+        assert!(provider.decode_response_for(&legacy, &raw).is_err());
+        input["window"]["budget_recipe"] = json!("thirty_minute_joint_v1");
+        let large = serde_json::to_vec(&input).unwrap();
+        assert_eq!(
+            provider.decode_response_for(&large, &raw).unwrap(),
+            content.as_bytes()
+        );
+        let oversized_content = format!(
+            "{{\"schema_version\":1,\"sentences\":[]}}{}",
+            " ".repeat(512 * 1024 + 1)
+        );
+        let oversized = envelope(&oversized_content);
+        assert!(provider.decode_response_for(&large, &oversized).is_err());
+        assert_eq!(
+            provider.decode_response(&oversized).unwrap(),
+            oversized_content.as_bytes()
+        );
+        input["window"]["budget_recipe"] = json!("future_budget");
+        assert!(provider
+            .decode_response_for(&serde_json::to_vec(&input).unwrap(), &raw)
+            .is_err());
+    }
+    assert_eq!(raw, original);
+    assert_eq!(provider.decode_response(&raw).unwrap(), content.as_bytes());
+}

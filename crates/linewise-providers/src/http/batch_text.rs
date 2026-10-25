@@ -10,7 +10,22 @@ use linewise_core::text_batch::{
 };
 use serde_json::Value;
 pub(super) const MAX_WIRE_BYTES: usize = 64 * 1024;
-pub(super) const MAX_SOURCE_WIRE_BYTES: usize = 192 * 1024;
+/// The window recipe is part of the recorded logical request, never live config.
+pub(super) fn source_budget_recipe(
+    operation: Operation,
+    input: &Value,
+) -> Result<Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>, ProviderError> {
+    if !matches!(
+        operation,
+        Operation::ProcessSourceTextBatchV1 | Operation::ReviewSourceTextBatchV1
+    ) {
+        return Ok(None);
+    }
+    let window: linewise_core::source_text_batch::SourceTextWindow =
+        serde_json::from_value(input["window"].clone())
+            .map_err(|_| invalid("invalid V5 source text budget window"))?;
+    Ok(window.budget_recipe)
+}
 
 fn common(
     schema: u32,

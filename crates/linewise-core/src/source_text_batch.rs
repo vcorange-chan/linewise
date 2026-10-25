@@ -12,11 +12,54 @@ pub const MAX_INPUT_BYTES: usize = 64 * 1024;
 pub const MAX_RESPONSE_BYTES: usize = 128 * 1024;
 pub const MAX_CONTEXT_CHARACTERS: usize = 1024;
 
+/// Explicit per-request resource recipe. Missing preserves the original V5 wire.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceTextBudgetRecipe {
+    ThirtyMinuteJointV1,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SourceTextBudgetLimits {
+    pub max_source_characters: usize,
+    pub max_input_bytes: usize,
+    pub max_response_bytes: usize,
+    pub max_wire_bytes: usize,
+}
+
+/// Shared by window planning, domain validation and the provider wire/decoder.
+/// These budgets do not change source ownership or prescribe sentence length.
+pub const fn source_text_budget_limits(
+    recipe: Option<SourceTextBudgetRecipe>,
+) -> SourceTextBudgetLimits {
+    match recipe {
+        None => SourceTextBudgetLimits {
+            max_source_characters: MAX_SOURCE_CHARACTERS,
+            max_input_bytes: MAX_INPUT_BYTES,
+            max_response_bytes: MAX_RESPONSE_BYTES,
+            max_wire_bytes: 192 * 1024,
+        },
+        Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1) => SourceTextBudgetLimits {
+            max_source_characters: 48_000,
+            max_input_bytes: 256 * 1024,
+            max_response_bytes: 512 * 1024,
+            max_wire_bytes: 1024 * 1024,
+        },
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SourceTextWindow {
     pub parent_request_hash: String,
     pub source_complete: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub budget_recipe: Option<SourceTextBudgetRecipe>,
+}
+impl SourceTextWindow {
+    pub const fn budget_limits(&self) -> SourceTextBudgetLimits {
+        source_text_budget_limits(self.budget_recipe)
+    }
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -40,8 +83,9 @@ impl SourceTextBatchRequest {
         {
             return Err("invalid V5 text-first recipe or schema".into());
         }
-        if input_bytes > MAX_INPUT_BYTES
-            || self.source_text.chars().count() > MAX_SOURCE_CHARACTERS
+        let limits = self.window.budget_limits();
+        if input_bytes > limits.max_input_bytes
+            || self.source_text.chars().count() > limits.max_source_characters
             || self
                 .context_before
                 .iter()
@@ -422,6 +466,7 @@ mod tests {
             language: "en".into(),
             target_language: "zh".into(),
             window: SourceTextWindow {
+                budget_recipe: None,
                 parent_request_hash: "parent".into(),
                 source_complete: false,
             },
@@ -662,5 +707,66 @@ mod tests {
             serde_json::to_value(input.operation).unwrap(),
             "process_source_text_batch_v1"
         );
+    }
+    #[test]
+    fn source_budget_none_keeps_exact_historical_window_bytes_and_strict_recipe() {
+        let old = r#"{"parent_request_hash":"parent","source_complete":false}"#;
+        let window: SourceTextWindow = serde_json::from_str(old).unwrap();
+        assert_eq!(window.budget_recipe, None);
+        assert_eq!(serde_json::to_string(&window).unwrap(), old);
+        assert_eq!(window.budget_limits(), source_text_budget_limits(None));
+        assert_eq!(window.budget_limits().max_source_characters, 12_000);
+        assert_eq!(window.budget_limits().max_wire_bytes, 192 * 1024);
+        let unknown =
+            r#"{"parent_request_hash":"parent","source_complete":false,"budget_recipe":"future"}"#;
+        assert!(serde_json::from_str::<SourceTextWindow>(unknown).is_err());
+        assert_eq!(
+            serde_json::to_string(&SourceTextBudgetRecipe::ThirtyMinuteJointV1).unwrap(),
+            "\"thirty_minute_joint_v1\""
+        );
+    }
+
+    #[test]
+    fn source_budget_large_accepts_32k_but_preserves_character_and_domain_limits() {
+        let mut large = request(&"x".repeat(32_000));
+        assert!(large
+            .validate(serde_json::to_vec(&large).unwrap().len())
+            .is_err());
+        large.window.budget_recipe = Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1);
+        let limits = large.window.budget_limits();
+        assert_eq!(limits.max_source_characters, 48_000);
+        assert_eq!(limits.max_input_bytes, 256 * 1024);
+        assert_eq!(limits.max_response_bytes, 512 * 1024);
+        assert_eq!(limits.max_wire_bytes, 1024 * 1024);
+        assert!(large
+            .validate(serde_json::to_vec(&large).unwrap().len())
+            .is_ok());
+        assert!(large.validate(limits.max_input_bytes + 1).is_err());
+        large.source_text = "x".repeat(limits.max_source_characters + 1);
+        assert!(large.validate(0).is_err());
+        large.source_text = "Text.".into();
+        large.context_before = vec!["x".repeat(MAX_CONTEXT_CHARACTERS + 1)];
+        assert!(large.validate(0).is_err());
+    }
+
+    #[test]
+    fn source_budget_review_uses_same_large_window_including_processor_draft_bytes() {
+        let source = "x".repeat(32_000);
+        let mut review: ReviewSourceTextBatchRequest = serde_json::from_value(json!({
+            "operation":"review_source_text_batch_v1","recipe":"semantic_text_first_v5","schema_version":1,
+            "review_recipe":"source_text_review_v1","thinking_recipe":"enabled_v1","language":"en","target_language":"zh",
+            "window":{"parent_request_hash":"parent","source_complete":true,"budget_recipe":"thirty_minute_joint_v1"},
+            "context_before":[],"context_after":[],"source_text":source,
+            "processor_plan":[{"source_text":source,"edit_script":null,"translation":"文".repeat(32_000)}]
+        })).unwrap();
+        let bytes = serde_json::to_vec(&review).unwrap().len();
+        assert!(bytes > MAX_INPUT_BYTES);
+        assert!(review.validate(bytes).is_ok());
+        review.window.budget_recipe = None;
+        assert!(review.validate(bytes).is_err());
+        review.window.budget_recipe = Some(SourceTextBudgetRecipe::ThirtyMinuteJointV1);
+        assert!(review
+            .validate(review.window.budget_limits().max_input_bytes + 1)
+            .is_err());
     }
 }
