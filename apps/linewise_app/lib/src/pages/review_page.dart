@@ -170,6 +170,27 @@ class _ReviewPageState extends State<ReviewPage> {
             ],
           ),
           const SizedBox(height: 16),
+          if (workspace.sentences.any(
+            (s) => (s['information'] as String? ?? '').trim().isNotEmpty,
+          ))
+            ExpansionTile(
+              key: const ValueKey('review-processing-records'),
+              title: const Text('处理记录'),
+              children: [
+                for (final information
+                    in workspace.sentences
+                        .map((s) => s['information'] as String? ?? '')
+                        .where((s) => s.trim().isNotEmpty)
+                        .toSet())
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      information,
+                      style: const TextStyle(color: ShellColors.fg1),
+                    ),
+                  ),
+              ],
+            ),
           for (final (index, sentence) in visibleSentences) ...[
             Text(
               '第 ${index + 1} 句',
@@ -217,9 +238,6 @@ class _ReviewPageState extends State<ReviewPage> {
             ),
             if (sentenceReviewReason(sentence) case final reason?)
               Text(reason, style: const TextStyle(color: ShellColors.err)),
-            if (sentence['information'] case final String information
-                when information.trim().isNotEmpty)
-              Text(information, style: const TextStyle(color: ShellColors.fg1)),
             Wrap(
               spacing: 8,
               runSpacing: 8,

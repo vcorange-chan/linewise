@@ -175,6 +175,8 @@ const COARSE_BOUNDARY_REVIEW: &str =
 // boundary/word uncertainty is not proof that the sentence boundary is safe.
 const NORMAL_PROCESSING_INFORMATION: &str =
     "程序保留完整句切点；组级脚本/译文未拆贴，按新句单元批量补处理。";
+const REVIEW_RESCUE_INFORMATION_PREFIX: &str =
+    "主处理候选未采用，已采用独立核对的完整原文计划；";
 fn sentence_diagnostics(
     sentence: &linewise_core::Sentence,
     analysis: Option<&linewise_core::execution::SentenceAnalysis>,
@@ -200,7 +202,9 @@ fn sentence_diagnostics(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        let target = if line == NORMAL_PROCESSING_INFORMATION {
+        let target = if line == NORMAL_PROCESSING_INFORMATION
+            || line.starts_with(REVIEW_RESCUE_INFORMATION_PREFIX)
+        {
             &mut information
         } else {
             &mut review
@@ -796,6 +800,28 @@ mod review_projection_tests {
         assert_eq!(information.as_deref(), Some(NORMAL_PROCESSING_INFORMATION));
         assert_eq!(saved, a.fallback_reason);
         assert_eq!(serde_json::to_vec(&(&sentence, &a)).unwrap(), before);
+    }
+    #[test]
+    fn reviewed_rescue_is_information_but_real_sentence_defects_remain_red() {
+        let mut s = sentence();
+        let reason = format!("{REVIEW_RESCUE_INFORMATION_PREFIX}response_format：原始响应已保存");
+        let mut a = analysis(&reason);
+        let before = serde_json::to_vec(&a).unwrap();
+        let (_, review, information) = sentence_diagnostics(&s, Some(&a), &s.raw_text, false);
+        assert!(review.is_none());
+        assert_eq!(information.as_deref(), Some(reason.as_str()));
+        assert_eq!(serde_json::to_vec(&a).unwrap(), before);
+        s.fidelity = SplitFidelity::Degraded;
+        a.translation.clear();
+        a.translation_source_hash = None;
+        let (_, review, information) = sentence_diagnostics(&s, Some(&a), &s.raw_text, false);
+        let review = review.unwrap();
+        assert!(review.contains(COARSE_BOUNDARY_REVIEW));
+        assert!(review.contains("译文未完成"));
+        assert!(!review.contains(REVIEW_RESCUE_INFORMATION_PREFIX));
+        assert_eq!(information.as_deref(), Some(reason.as_str()));
+        let failed = analysis("批次核对未完成：已保留主处理的原文计划与译文；result_unknown");
+        assert!(sentence_diagnostics(&sentence(), Some(&failed), &sentence().raw_text, false).1.is_some());
     }
     #[test]
     fn actual_model_rejection_or_missing_translation_remains_reviewable_separately() {

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Renders the shared engine's measured progress. Counts, percentage and stage
@@ -118,9 +121,35 @@ class StageProgressView extends StatelessWidget {
   }
 }
 
-class _TextStreamStatus extends StatelessWidget {
+class _TextStreamStatus extends StatefulWidget {
   const _TextStreamStatus({required this.value});
   final Map value;
+  @override
+  State<_TextStreamStatus> createState() => _TextStreamStatusState();
+}
+
+class _TextStreamStatusState extends State<_TextStreamStatus> {
+  Timer? _timer;
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _active) setState(() {});
+    });
+  }
+
+  bool get _active => const [
+    'queued',
+    'waiting',
+    'thinking',
+    'writing',
+  ].contains(widget.value['phase']);
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
   static const _phases = {
     'queued': '等待请求名额',
     'waiting': '请求已发起，等待服务响应',
@@ -132,17 +161,27 @@ class _TextStreamStatus extends StatelessWidget {
   };
   @override
   Widget build(BuildContext context) {
+    final value = widget.value;
     final model = value['model'] as String? ?? '文字服务';
     final phase = value['phase'];
-    final seconds = (value['elapsed_ms'] as num? ?? 0).toInt() ~/ 1000;
+    final savedElapsed = (value['elapsed_ms'] as num? ?? 0).toInt();
+    final started = (value['started_at_ms'] as num?)?.toInt();
+    final elapsed = _active && started != null
+        ? math.max(
+            savedElapsed,
+            math.max(0, DateTime.now().millisecondsSinceEpoch - started),
+          )
+        : savedElapsed;
+    final seconds = elapsed ~/ 1000;
     final count = (value['received_sentences'] as num? ?? 0).toInt();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$model · ${_phases[phase] ?? '正在等待状态'} · 已用 ${seconds ~/ 60}分${seconds % 60}秒',
+          '$model · ${_phases[phase] ?? '正在等待状态'} · 本次请求累计 ${seconds ~/ 60}分${seconds % 60}秒',
         ),
-        Text('本次已返回 $count 句；尚未核对，不计为已发布课程。'),
+        if (value['stage'] != 'verification')
+          Text('本次已返回 $count 个句子候选；保存进度见处理阶段。'),
         if (value['error'] case final String error when error.isNotEmpty)
           Text(
             error,

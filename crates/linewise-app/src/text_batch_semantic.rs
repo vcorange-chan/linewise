@@ -566,6 +566,8 @@ impl App {
         let logical = value(&review_request)?;
         let bytes = serde_json::to_vec(&logical)
             .map_err(|_| AppError::Invalid("source review serialization failed".into()))?;
+        let review_total = main.sentences.len() as u64;
+        report(self, CourseBatchStage::Verification, StageActivity::WaitingForProvider, 0, review_total);
         let result = match review_request.validate(bytes.len()) {
             Ok(()) => self
                 .recorded::<source::SourceTextBatchResponse>(logical)
@@ -580,6 +582,9 @@ impl App {
             Err(reason) => Err(AppError::ResponseFormat(reason)),
         };
         self.check_cancelled()?;
+        report(self, CourseBatchStage::Verification,
+            if result.is_ok() { StageActivity::Completed } else { StageActivity::Failed },
+            if result.is_ok() { review_total } else { 0 }, review_total);
         Ok(Some(match result {
             Ok(result) => Ok(result),
             Err(error) => Err(optional(error)?),

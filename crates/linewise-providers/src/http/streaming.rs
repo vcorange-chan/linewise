@@ -239,7 +239,7 @@ pub(super) fn saved_envelope(raw: &[u8]) -> Result<Vec<u8>, String> {
     stream.envelope()
 }
 
-struct Reporter {
+pub(super) struct Reporter {
     sink: Option<Arc<dyn StageProgressSink>>,
     snapshot: TextStreamSnapshot,
     began: Instant,
@@ -249,10 +249,13 @@ struct Reporter {
 }
 impl Reporter {
     fn new(profile: &ChatProfile, task: &str, sink: Option<Arc<dyn StageProgressSink>>) -> Self {
+        Self::for_stage(profile, task, sink, CourseBatchStage::Text)
+    }
+    pub(super) fn for_stage(profile: &ChatProfile, task: &str, sink: Option<Arc<dyn StageProgressSink>>, stage: CourseBatchStage) -> Self {
         let began = Instant::now();
         let batch = sink
             .as_ref()
-            .and_then(|s| s.current_batch(CourseBatchStage::Text));
+            .and_then(|s| s.current_batch(stage).or_else(|| s.current_batch(CourseBatchStage::Text)));
         let mut result = Self {
             sink,
             began,
@@ -276,7 +279,7 @@ impl Reporter {
                     .chars()
                     .take(120)
                     .collect(),
-                stage: CourseBatchStage::Text,
+                stage,
                 batch,
                 phase: Phase::Queued,
                 elapsed_ms: 0,
@@ -311,7 +314,7 @@ impl Reporter {
         }
         self.last = Instant::now();
     }
-    fn phase(&mut self, phase: Phase) {
+    pub(super) fn phase(&mut self, phase: Phase) {
         if self.snapshot.phase != phase {
             self.snapshot.phase = phase;
             self.emit(true);
@@ -331,7 +334,7 @@ impl Reporter {
         self.emit(any);
         parsed
     }
-    fn finish(&mut self, phase: Phase, error: Option<&str>) {
+    pub(super) fn finish(&mut self, phase: Phase, error: Option<&str>) {
         self.snapshot.phase = phase;
         self.snapshot.error = error.map(|s| s.chars().take(400).collect());
         self.emit(true);

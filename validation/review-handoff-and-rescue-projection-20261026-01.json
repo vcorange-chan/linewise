@@ -1,0 +1,81 @@
+{
+  "date": "2026-10-26",
+  "source_baseline": "8e6cedf",
+  "installed_source": "8d76d927",
+  "subject": "0910MATH2302.mp4",
+  "read_only_original_database": true,
+  "no_new_asr_or_api_requests": true,
+  "observed_course": {
+    "duration_ms": 3598200,
+    "business_batches": 3,
+    "sentences": 343,
+    "coarse_units": 14,
+    "repeated_rescue_notices": 165
+  },
+  "primary_replay": [
+    {
+      "batch": 1,
+      "markdown_unwrapped": true,
+      "actual_adapter_dto_and_core": "passed"
+    },
+    {
+      "processor": "each other?",
+      "batch": 2,
+      "result": "ordered source ownership rejected",
+      "original": "each other.",
+      "non_whitespace_source_differences": 1,
+      "adapter_and_dto": "passed"
+    },
+    {
+      "batch": 3,
+      "markdown_unwrapped": true,
+      "actual_adapter_dto_and_core": "passed"
+    }
+  ],
+  "handoff": {
+    "first_primary_started_local": "04:31:10",
+    "first_review_started_local": "04:32:46",
+    "second_primary_started_local": "04:34:53",
+    "review_to_next_primary_seconds_approx": 127,
+    "exact_review_roundtrip_not_recorded": true,
+    "review_reasoning_tokens": [
+      24525,
+      21756,
+      19491
+    ],
+    "cause": "V5 review had no progress reports; whole business-batch executor awaits review and save before next primary"
+  },
+  "changes": [
+    "V5 app emits review waiting and terminal progress",
+    "Shared HTTP observer names actual nonstream reviewer without fake thinking",
+    "Displayed time is explicitly cumulative request time; waiting clock advances locally",
+    "Successful review rescue classified informational; underlying diagnostic not deleted",
+    "Review page deduplicates informational processing records in a collapsed section"
+  ],
+  "tests": {
+    "app_review_projection": 3,
+    "app_semantic_v5": 18,
+    "provider_http_stream": 6,
+    "flutter_unique_related": 42,
+    "rust_clippy_with_http": "passed",
+    "targeted_dart_analyze": "passed",
+    "first_flutter_failure": "old test expected now-collapsed information to be expanded; updated to assert explicit expansion",
+    "unused_import": "removed and new actual-stage integration test rerun"
+  },
+  "real_saved_course_projection": {
+    "source": "SQLite backup; original untouched",
+    "shared_app_query": true,
+    "sentences": 343,
+    "review_required": 14,
+    "information": 165,
+    "provider": "Unconfigured; no calls"
+  },
+  "not_yet_implemented": [
+    "Parallel next primary while previous review runs",
+    "Processed-text output protocol without source replication",
+    "Manual split and merge UI/commands"
+  ],
+  "packaged": false,
+  "user_current_installed_app_unchanged": true,
+  "private_evidence_directory": "D:/Projects/Linewise-artifacts/validation/text-batch-handoff-20261026-01"
+}

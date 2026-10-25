@@ -264,3 +264,58 @@ fn output_length_finish_never_looks_like_a_complete_batch() {
         TextStreamPhase::Failed
     );
 }
+#[test]
+fn nonstream_review_reports_its_actual_model_while_waiting_without_inventing_thinking() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/chat/completions", listener.local_addr().unwrap());
+    let (seen_tx, seen_rx) = std::sync::mpsc::channel();
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
+    let server = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut wire = Vec::new();
+        let mut buffer = [0; 4096];
+        let body = loop {
+            let n = socket.read(&mut buffer).unwrap(); assert!(n > 0);
+            wire.extend_from_slice(&buffer[..n]);
+            if let Some(at) = wire.windows(4).position(|x| x == b"\r\n\r\n") {
+                let length = String::from_utf8_lossy(&wire[..at]).lines().find_map(|line| {
+                    let (name, value) = line.split_once(':')?;
+                    name.eq_ignore_ascii_case("content-length").then(|| value.trim().parse::<usize>().unwrap())
+                }).unwrap();
+                if wire.len() >= at + 4 + length { break serde_json::from_slice::<Value>(&wire[at+4..]).unwrap(); }
+            }
+        };
+        seen_tx.send(body).unwrap();
+        release_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let response = json!({"choices":[{"finish_reason":"stop","message":{"content":"{\"schema_version\":1,\"sentences\":[]}"}}]}).to_string();
+        write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",response.len(),response).unwrap();
+    });
+    let mut config = provider(url).config().clone();
+    config.profiles[0].timeout_ms = 5000;
+    let mut reviewer = config.profiles[0].clone();
+    reviewer.id = "reviewer".into(); reviewer.model = "independent-review-model".into();
+    config.profiles.push(reviewer); config.routes.verify_equivalence = Some("reviewer".into());
+    let secrets = Arc::new(MemorySecrets::default()); secrets.insert("key".into(),"synthetic-key".into()).unwrap();
+    let provider = HttpRegistry::new(config,secrets).unwrap();
+    let mut request:Value = serde_json::from_slice(&input()).unwrap();
+    request["operation"] = json!("review_source_text_batch_v1");
+    request["review_recipe"] = json!("source_text_review_v1");
+    request["thinking_recipe"] = json!("enabled_v1");
+    request["processor_plan"] = json!([{ "source_text":request["source_text"],"edit_script":null,"translation":null}]);
+    let sink = Arc::new(Sink::default()); let worker_sink=sink.clone();
+    let worker = std::thread::spawn(move || block_on(provider.send_detailed_with_context("review-task",&serde_json::to_vec(&request).unwrap(),ProviderExecutionContext {cancelled:Arc::new(AtomicBool::new(false)), progress:Some(worker_sink)})));
+    let body = seen_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_ne!(body["stream"], true);
+    {
+        let events=sink.events.lock().unwrap(); let last=&events.last().unwrap().snapshot;
+        assert_eq!(last.stage,linewise_core::course_batches::CourseBatchStage::Verification);
+        assert_eq!(last.model,"independent-review-model");
+        assert_eq!(last.phase,TextStreamPhase::Waiting);
+        assert!(events.iter().all(|e|e.snapshot.phase!=TextStreamPhase::Thinking));
+    }
+    release_tx.send(()).unwrap(); assert!(worker.join().unwrap().is_ok()); server.join().unwrap();
+    let events=sink.events.lock().unwrap();
+    assert_eq!(events.last().unwrap().snapshot.phase,TextStreamPhase::Received);
+    assert!(events.iter().all(|e|e.raw.is_empty() && e.sentences.is_empty()));
+}

@@ -273,7 +273,7 @@ impl RawProvider for HttpRegistry {
             .name("linewise-provider".into())
             .spawn(move || {
                 let result =
-                    send_scheduled_observed(&profile, limit, secret, &payload, &task_id, &cancelled, progress);
+                    send_scheduled_observed(&profile, limit, secret, &payload, &task_id, &cancelled, (progress, Some(operation)));
                 let _ = tx.send(result);
             })
             .map_err(|_| ProviderError::NotSent {
@@ -336,21 +336,30 @@ pub(crate) fn send_scheduled(
     task_id: &str,
     cancelled: &AtomicBool,
 ) -> Result<Vec<u8>, ProviderFailure> {
-    send_scheduled_observed(profile, limit, secret, payload, task_id, cancelled, None)
+    send_scheduled_observed(profile, limit, secret, payload, task_id, cancelled, (None, None))
 }
 fn send_scheduled_observed(
     profile: &ChatProfile, limit: u16, secret: Secret, payload: &Value,
     task_id: &str, cancelled: &AtomicBool,
-    progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
+    observation: (Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>, Option<Operation>),
 ) -> Result<Vec<u8>, ProviderFailure> {
+    let (progress, operation) = observation;
     if payload["stream"] == true {
         return streaming::send(profile, limit, secret, payload, task_id, cancelled, progress);
     }
+    let mut review_observation = if progress.is_some() && matches!(operation,
+        Some(Operation::ReviewBatch | Operation::ReviewSourceTextBatchV1)) {
+        Some(streaming::Reporter::for_stage(profile, task_id, progress,
+            linewise_core::course_batches::CourseBatchStage::Verification))
+    } else { None };
     let permit = schedule::shared().acquire(
         (profile.endpoint.clone(), profile.credential_ref.clone()),
         limit,
         cancelled,
     )?;
+    if let Some(observation) = &mut review_observation {
+        observation.phase(linewise_core::text_stream::TextStreamPhase::Waiting);
+    }
     let result = send_blocking(
         &profile.endpoint,
         profile.timeout_ms,
@@ -359,6 +368,15 @@ fn send_scheduled_observed(
         task_id,
         cancelled,
     );
+    if let Some(observation) = &mut review_observation {
+        use linewise_core::text_stream::TextStreamPhase;
+        match &result {
+            Ok(_) => observation.finish(TextStreamPhase::Received, None),
+            Err(failure) => observation.finish(
+                if matches!(failure.error, ProviderError::Cancelled) { TextStreamPhase::Stopped } else { TextStreamPhase::Failed },
+                Some("本次核对请求未完成，已保存的主处理结果保留。")),
+        }
+    }
     if let Err(ProviderFailure {
         error: ProviderError::RateLimited { retry_after },
         ..

@@ -902,3 +902,26 @@ fn http_stream_progress_reaches_actual_app_executor_and_raw_journal() {
  assert_eq!(ready.next_material.sentences.len(),2);let views=queue.stage_progress(&command.request_id).unwrap();let observed=views.iter().find_map(|v|v.text_stream.as_ref()).expect("actual App executor must forward task progress");assert_eq!(observed.received_sentences,2);assert_eq!(observed.batch,Some(BatchPosition{index:0,total:1}));
  let raw=checkpoints.latest(&observed.call_id).unwrap().unwrap();assert_eq!(raw.step,linewise_core::DispatchStep::ResponsePersisted);assert!(raw.response_hash.is_some());server.join().unwrap();
 }
+#[test]
+fn semantic_review_reports_running_and_terminal_stage_in_the_actual_job() {
+    use linewise_core::{course_batches::{CourseBatchStage,StageActivity},
+      processing_queue::{ExclusiveWorkerProof,NewProcessingJob,ProcessingOperation}};
+    for (mode, expected) in [(SourceReviewMode::Split,StageActivity::Completed),(SourceReviewMode::Unknown,StageActivity::Failed)] {
+        let (_, model) = source_review_fixture(mode, false);
+        let stores=linewise_storage::SqliteStores::memory().unwrap();let queue=stores.queue.clone();
+        let payload=br#"{"fixture":"source-review-progress"}"#.to_vec();
+        let command=NewProcessingJob{request_id:"019a0000-0000-7000-8000-000000009902".into(),operation:ProcessingOperation::AudioSource,payload_hash:linewise_core::cachekey::content_hash(&payload),payload,service_identity:model.identity().into(),file_envelope:None,created_at_ms:100};
+        queue.enqueue(&command,None).unwrap();
+        let worker=queue.start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock("review-progress".into())).unwrap();
+        let job=queue.claim_next(&worker).unwrap().unwrap();
+        let mut app=App::new(stores,model);let _guard=app.enter_processing_progress(&job).unwrap();
+        let result=futures::executor::block_on(build_reviewed(&mut app,source(true,false),None)).unwrap();
+        assert!(!result.next_material.sentences.is_empty());
+        let stages=queue.stage_progress(&command.request_id).unwrap();
+        let stage=stages.iter().find(|s|s.measurement.stage==CourseBatchStage::Verification).expect("V5 review needs its own visible stage");
+        assert_eq!(stage.measurement.status,expected);
+        assert_eq!(stage.measurement.total,Some(1));
+        assert_eq!(stage.measurement.completed,if expected==StageActivity::Completed {1}else{0});
+    }
+}
+

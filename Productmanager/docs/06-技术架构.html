@@ -265,4 +265,6 @@ struct EditOp {
 <p>新V5音频任务冻结business_batch_window_recipe=thirty_minutes_v1和source_text_budget_recipe=thirty_minute_joint_v1；历史缺字段继续10分钟/12,000字符。业务计划、提前业务缓存与Storage按同一Core函数重算身份。ASR原生30秒checkpoint不变；新云通用传输预算为不超过10分钟且低于24MB的安全子窗（是本机生产预算，不冒称各供应商统一上限），完整cue和所有原件证据累计到30分钟业务批。新云子窗以封存PCM、ASR身份和实际帧范围寻址，与文字配置/业务窗/文字预算无关；旧None保原路径与回读。SourceBuffer负责语义尾组续接和EOF收尾。新文字预算48,000字符/256KiB输入/512KiB解包响应/1MiB请求，DeepSeek新预算显式max_tokens=131072，其他方言保持既有合法参数，不假定服务端默认输出相同。主处理与可选核对使用同一窗口预算，逐句译文采用也相应允许合法大结果；旧None保持所有旧门和字节。共用接线及定向验证见validation/thirty-minute-batch-consumer-and-budget-20261025-01.json，真实运行与速度另验。</p>
 </section>
 <section class="wrap"><p>2026-10-26增量：新任务20分钟业务批＋主文字处理SSE共用接收＋完整句候选私有增量保存＋整批核对后发布。App在实际派发前绑定任务/代次/批次，core观察与课程成果分开，SQLite26只增存储，两端只渲染状态。旧任务及非流式核对不自动升级；<a href="../../docs/streaming-text-batches.md">设计补充</a>。本批短测不代签新包/真机/整批性能。</p></section>
+<section id="review-handoff-20261026"><h2>2026-10-26 核对反馈与人工修订边界</h2><p>核对观察共用阶段与模型状态；成功替代诊断与本句质量标记分开。后续加工稿来源引用、按批并发与手动分合句继续共用Rust规则和原子修订，旧任务不套新协议。</p><p><a href="../../docs/review-handoff-and-manual-editing.md">实现状态与需求记录</a></p></section>
 </body></html>
+

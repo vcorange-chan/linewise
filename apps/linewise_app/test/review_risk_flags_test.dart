@@ -245,6 +245,12 @@ void main() {
         find.byKey(const ValueKey('review-flag-boundary')),
         findsOneWidget,
       );
+      expect(find.text(note), findsNothing);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('review-processing-records')),
+      );
+      await tester.tap(find.byKey(const ValueKey('review-processing-records')));
+      await tester.pumpAndSettle();
       final information = tester.widget<Text>(find.text(note));
       expect(information.style?.color, ShellColors.fg1);
       expect(workspace.intents, isEmpty);
