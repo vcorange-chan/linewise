@@ -119,7 +119,7 @@ const fn is_immutable_scalar(c: char) -> bool {
 /// 「one」等兼作日常词的成员保留在锁内：误锁的代价＝整句回退原文
 /// （安全方向），漏锁的代价＝数字被无据改写。罗马数字等其余书写系统
 /// 归后续语种插件（同 CJK 数字词口径）。
-const EN_NUMBER_WORDS: &[&str] = &[
+pub(crate) const EN_NUMBER_WORDS: &[&str] = &[
     // 基数
     "zero",
     "one",

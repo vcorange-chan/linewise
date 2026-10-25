@@ -78,11 +78,16 @@ impl SentenceObjects {
                         if let Some(start) = self.object_start.take() {
                             let object: Value = serde_json::from_slice(&self.bytes[start..=i])
                                 .map_err(|_| "invalid complete sentence JSON")?;
-                            if object
+                            let legacy = object
                                 .get("source_text")
                                 .and_then(Value::as_str)
+                                .is_some_and(|s| !s.trim().is_empty());
+                            let referenced = object
+                                .get("processed_text")
+                                .and_then(Value::as_str)
                                 .is_some_and(|s| !s.trim().is_empty())
-                            {
+                                && object.get("source_range").is_some_and(Value::is_object);
+                            if legacy || referenced {
                                 self.complete.push(object);
                             }
                         }
@@ -251,11 +256,17 @@ impl Reporter {
     fn new(profile: &ChatProfile, task: &str, sink: Option<Arc<dyn StageProgressSink>>) -> Self {
         Self::for_stage(profile, task, sink, CourseBatchStage::Text)
     }
-    pub(super) fn for_stage(profile: &ChatProfile, task: &str, sink: Option<Arc<dyn StageProgressSink>>, stage: CourseBatchStage) -> Self {
+    pub(super) fn for_stage(
+        profile: &ChatProfile,
+        task: &str,
+        sink: Option<Arc<dyn StageProgressSink>>,
+        stage: CourseBatchStage,
+    ) -> Self {
         let began = Instant::now();
-        let batch = sink
-            .as_ref()
-            .and_then(|s| s.current_batch(stage).or_else(|| s.current_batch(CourseBatchStage::Text)));
+        let batch = sink.as_ref().and_then(|s| {
+            s.current_batch(stage)
+                .or_else(|| s.current_batch(CourseBatchStage::Text))
+        });
         let mut result = Self {
             sink,
             began,
@@ -511,7 +522,13 @@ async fn run(
     while let Some(chunk) = observed(response.chunk(), cancelled, reporter, &clock).await? {
         clock.active = Instant::now();
         raw.extend_from_slice(&chunk);
-        if raw.len() as u64 > if is_stream { MAX_STREAM_WIRE_BYTES } else { MAX_RESPONSE_BYTES } {
+        if raw.len() as u64
+            > if is_stream {
+                MAX_STREAM_WIRE_BYTES
+            } else {
+                MAX_RESPONSE_BYTES
+            }
+        {
             return Err(unknown_transport_failure(
                 task,
                 Some(status),
@@ -586,6 +603,21 @@ async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn referenced_objects_count_only_after_complete_object_and_include_nested_deletions() {
+        let body = json!({"schema_version":1,"source_binding":"b","sentences":[
+            {"source_range":{"start":0,"end":3},"processed_text":r#"Case { and "" quotes."#,
+             "deleted_ranges":[{"source_range":{"start":0,"end":1},"reason":"filler"}],"translation":"译文"},
+            {"source_range":{"start":3,"end":5},"processed_text":"Last.","deleted_ranges":[],"translation":null}
+        ],"pending_tail":null}).to_string();
+        let mut objects = SentenceObjects::default();
+        for ch in body.chars() {
+            objects.push(&ch.to_string()).unwrap();
+        }
+        assert_eq!(objects.complete.len(), 2);
+        assert_eq!(objects.complete[0]["source_range"]["end"], 3);
+        assert_eq!(objects.complete[1]["processed_text"], "Last.");
+    }
     #[test]
     fn sentence_parser_accepts_chunk_boundaries_but_never_counts_partial_objects() {
         let body=json!({"schema_version":1,"sentences":[{"source_text":"中文 { } \"quoted\"","edit_script":{"ops":[]}},{"source_text":"Last."}]}).to_string();

@@ -14,6 +14,8 @@ pub enum Operation {
     ProcessTranscriptBatchV1,
     ProcessSourceTextBatchV1,
     ReviewSourceTextBatchV1,
+    ProcessReferencedTextBatchV1,
+    ReviewReferencedTextBatchV1,
     RewriteBatchV1,
     TranslateBatchV1,
 }
@@ -28,6 +30,8 @@ impl Operation {
             "process_transcript_batch_v1" => Ok(Self::ProcessTranscriptBatchV1),
             "process_source_text_batch_v1" => Ok(Self::ProcessSourceTextBatchV1),
             "review_source_text_batch_v1" => Ok(Self::ReviewSourceTextBatchV1),
+            "process_referenced_text_batch_v1" => Ok(Self::ProcessReferencedTextBatchV1),
+            "review_referenced_text_batch_v1" => Ok(Self::ReviewReferencedTextBatchV1),
             "rewrite_batch_v1" => Ok(Self::RewriteBatchV1),
             "translate_batch_v1" => Ok(Self::TranslateBatchV1),
             _ => Err(invalid("unsupported processing operation")),
@@ -39,6 +43,8 @@ impl Operation {
             Self::ProcessTranscriptBatchV1
                 | Self::ProcessSourceTextBatchV1
                 | Self::ReviewSourceTextBatchV1
+                | Self::ProcessReferencedTextBatchV1
+                | Self::ReviewReferencedTextBatchV1
                 | Self::RewriteBatchV1
                 | Self::TranslateBatchV1
         )
@@ -76,7 +82,9 @@ impl ChatProfile {
         match (&self.request_options, operation) {
             (
                 Some(ChatRequestOptions::Deepseek { .. }),
-                Operation::ReviewBatch | Operation::ReviewSourceTextBatchV1,
+                Operation::ReviewBatch
+                | Operation::ReviewSourceTextBatchV1
+                | Operation::ReviewReferencedTextBatchV1,
             ) => Some(ChatRequestOptions::Deepseek {
                 thinking: DeepSeekThinking::Enabled,
             }),
@@ -121,6 +129,7 @@ impl OperationRoutes {
             Operation::VerifyEquivalence
                 | Operation::ReviewBatch
                 | Operation::ReviewSourceTextBatchV1
+                | Operation::ReviewReferencedTextBatchV1
         ) {
             if let Some(id) = &self.text_processing {
                 return Some(id);
@@ -129,11 +138,13 @@ impl OperationRoutes {
         match operation {
             Operation::GroupFragments
             | Operation::ProcessTranscriptBatchV1
-            | Operation::ProcessSourceTextBatchV1 => &self.group_fragments,
+            | Operation::ProcessSourceTextBatchV1
+            | Operation::ProcessReferencedTextBatchV1 => &self.group_fragments,
             Operation::RewriteSentence | Operation::RewriteBatchV1 => &self.rewrite_sentence,
             Operation::VerifyEquivalence
             | Operation::ReviewBatch
-            | Operation::ReviewSourceTextBatchV1 => &self.verify_equivalence,
+            | Operation::ReviewSourceTextBatchV1
+            | Operation::ReviewReferencedTextBatchV1 => &self.verify_equivalence,
             Operation::Translate | Operation::TranslateBatchV1 => &self.translate,
         }
         .as_deref()
@@ -239,7 +250,9 @@ impl ProviderConfig {
     ) -> Result<ChatProfile, ProviderError> {
         if !matches!(
             operation,
-            Operation::ProcessTranscriptBatchV1 | Operation::ProcessSourceTextBatchV1
+            Operation::ProcessTranscriptBatchV1
+                | Operation::ProcessSourceTextBatchV1
+                | Operation::ProcessReferencedTextBatchV1
         ) {
             return self.profile(operation).cloned();
         }

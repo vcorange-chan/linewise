@@ -368,7 +368,10 @@ pub struct SourceSentenceSpan {
     pub source_text: String,
     pub raw_text: String,
 }
-fn safe_text_cut(text: &str, cut: usize) -> bool {
+pub fn safe_text_cut(text: &str, cut: usize) -> bool {
+    if cut == 0 || cut >= text.len() || !text.is_char_boundary(cut) {
+        return false;
+    }
     if text
         .grapheme_indices(true)
         .any(|(i, g)| i < cut && cut < i + g.len())
