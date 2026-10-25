@@ -422,6 +422,7 @@ fn fixture(
             &media_root,
             &path,
             2,
+            None,
         ));
         (result, app, job)
     });
@@ -594,6 +595,7 @@ fn fixture(
                 &root.0.join("media"),
                 &root.0.join("source.wav"),
                 3,
+                None,
             ))
             .unwrap();
             assert_eq!(resumed.material_id, id);

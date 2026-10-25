@@ -51,6 +51,7 @@ pub fn provider(
         chunks: app.asr_chunk_repo(),
         queue: app.processing_queue_repo(),
         ready: Mutex::new(None),
+        replay_only: std::env::var_os("LINEWISE_ASR_REPLAY_ONLY").is_some_and(|v| v == "1"),
     }))
 }
 struct LazyProvider {
@@ -62,6 +63,7 @@ struct LazyProvider {
     chunks: Arc<dyn AsrChunkRepo>,
     queue: Arc<dyn ProcessingQueueRepo>,
     ready: Mutex<Option<Arc<ChunkedAsrProvider>>>,
+    replay_only: bool,
 }
 fn invalid(detail: &'static str) -> ProviderError {
     ProviderError::NotSent {
@@ -135,6 +137,12 @@ fn require_cuda_runtime(runtime: Option<WhisperRuntime>) -> Result<(), ProviderE
     }
     Ok(())
 }
+fn require_fresh_asr_allowed(replay_only: bool) -> Result<(), ProviderError> {
+    if replay_only {
+        return Err(invalid("native.asr_cache_miss_replay_only"));
+    }
+    Ok(())
+}
 fn ambiguous(task: &str) -> ProviderError {
     ProviderError::Ambiguous {
         task_ref: task.into(),
@@ -169,6 +177,9 @@ impl LazyProvider {
         if self.cancellation.is_cancelled() {
             return Err(ProviderError::Cancelled);
         }
+        // A developer's explicit replay-only run must never start a model,
+        // probe the GPU, or resume an incomplete inference domain.
+        require_fresh_asr_allowed(self.replay_only)?;
         require_cuda_runtime(self.config.runtime)?;
         let worker = self
             .config
@@ -436,6 +447,15 @@ impl RawProvider for LazyProvider {
 #[cfg(test)]
 mod cuda_runtime_tests {
     use super::*;
+
+    #[test]
+    fn replay_only_refuses_new_inference_without_inspecting_any_runtime() {
+        assert!(matches!(
+            require_fresh_asr_allowed(true),
+            Err(ProviderError::NotSent { .. })
+        ));
+        assert!(require_fresh_asr_allowed(false).is_ok());
+    }
 
     #[test]
     fn configured_text_receipt_keeps_cuda_backend_and_does_not_claim_local_sentence_policy() {

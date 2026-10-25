@@ -96,6 +96,9 @@ struct ScopedText {
 }
 #[async_trait]
 impl RawProvider for ScopedText {
+    fn supports_source_text_batch(&self, include_translation: bool) -> bool {
+        self.inner.supports_source_text_batch(include_translation)
+    }
     fn text_batch_capability(
         &self,
         include_translation: bool,

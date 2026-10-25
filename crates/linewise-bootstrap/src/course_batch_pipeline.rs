@@ -653,6 +653,60 @@ struct PreparedPrimaryBatch {
     analyses: Vec<SentenceAnalysis>,
     prepared_media: CourseBatchPreparedMedia,
 }
+/// A new alignment selection must not alias a previously published coarse V5
+/// course. Old recipes retain their exact plan identity; the ASR identity is
+/// deliberately not changed by this outer processing decision.
+fn semantic_processing_identity(job: &ProcessingJob, base: String) -> Result<String, AppError> {
+    use linewise_core::text_batch::BatchTextRecipe;
+    let command =
+        crate::processing_queue::ProcessingCommand::for_job(job).map_err(AppError::Invalid)?;
+    let (request, config) = match &command {
+        crate::processing_queue::ProcessingCommand::AudioSource { request, config }
+        | crate::processing_queue::ProcessingCommand::AudioPcm { request, config } => {
+            (request, config)
+        }
+        _ => return Ok(base),
+    };
+    if request
+        .preparation
+        .as_ref()
+        .and_then(|s| s.text_batch_recipe)
+        != Some(BatchTextRecipe::SemanticTextFirstV5)
+    {
+        return Ok(base);
+    }
+    let identity = config
+        .offline_alignment
+        .as_ref()
+        .map(crate::native_alignment::semantic_provider_identity)
+        .transpose()
+        .map_err(AppError::Invalid)?;
+    let bytes =
+        serde_json::to_vec(&(base, identity)).map_err(|e| AppError::Invalid(e.to_string()))?;
+    Ok(format!("semantic-audio-v5:{}", content_hash(&bytes)))
+}
+fn validate_semantic_pcm(
+    media: &MediaAssets,
+    expected_hash: &str,
+    control: &ProcessControl,
+) -> Result<(), AppError> {
+    let path = Path::new(&media.raw_audio_path);
+    let actual = file_sha256(path, control).map_err(|e| AppError::Invalid(e.to_string()))?;
+    if actual != expected_hash {
+        return Err(AppError::Invalid(
+            "semantic alignment PCM differs from saved ASR source".into(),
+        ));
+    }
+    let info = wav::inspect(path).map_err(|e| AppError::Invalid(e.to_string()))?;
+    if info.sample_rate_hz != media.contract.sample_rate_hz
+        || info.frames != media.contract.source_pcm_samples
+    {
+        return Err(AppError::Invalid(
+            "semantic alignment PCM contract changed".into(),
+        ));
+    }
+    Ok(())
+}
 fn has_primary_batch(plan: &CourseBatchPlan) -> bool {
     plan.preparation
         .as_ref()
@@ -667,6 +721,8 @@ async fn prepare_primary_text_batch(
     plan: &CourseBatchPlan,
     coarse_tail: bool,
     initial_media: Option<&MediaAssets>,
+    alignment: Option<&Arc<dyn linewise_providers::transport::RawProvider>>,
+    expected_pcm_hash: &str,
 ) -> Result<PreparedPrimaryBatch, AppError> {
     let spec = plan
         .preparation
@@ -677,15 +733,37 @@ async fn prepare_primary_text_batch(
         .media_assets(&prefix.material_id)?
         .or_else(|| initial_media.cloned())
         .ok_or_else(|| AppError::Invalid("text batch retained media missing".into()))?;
-    let mut result = app
-        .prepare_transcript_batch(linewise_app::TranscriptBatchInput {
-            prefix,
-            raw,
-            degraded_ranges,
-            spec,
-            sentence_policy: plan.sentence_policy,
-            coarse_tail,
+    let semantic_alignment = alignment
+        .filter(|_| {
+            spec.text_batch_recipe
+                == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
         })
+        .map(|provider| {
+            let control =
+                ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+            validate_semantic_pcm(&expected_media, expected_pcm_hash, &control)?;
+            let audio_hash = expected_pcm_hash.to_owned();
+            Ok::<_, AppError>(linewise_app::SemanticAudioAlignment {
+                provider: provider.clone(),
+                audio_path: expected_media.raw_audio_path.clone(),
+                audio_hash,
+                sample_rate_hz: expected_media.contract.sample_rate_hz,
+                source_frames: expected_media.contract.source_pcm_samples,
+            })
+        })
+        .transpose()?;
+    let mut result = app
+        .prepare_transcript_batch_with_alignment(
+            linewise_app::TranscriptBatchInput {
+                prefix,
+                raw,
+                degraded_ranges,
+                spec,
+                sentence_policy: plan.sentence_policy,
+                coarse_tail,
+            },
+            semantic_alignment,
+        )
         .await?;
     for (analysis, sentence) in result
         .candidate
@@ -792,6 +870,7 @@ pub(crate) async fn run(
     media_root: &Path,
     source: &Path,
     now_ms: i64,
+    alignment: Option<Arc<dyn linewise_providers::transport::RawProvider>>,
 ) -> Result<CommandResult, AppError> {
     app.check_cancelled()?;
     let mut plan = CourseBatchPlan::new(
@@ -799,7 +878,7 @@ pub(crate) async fn run(
             .origin_hash
             .clone()
             .unwrap_or_else(|| request.source_hash.clone()),
-        job.command.service_identity.clone(),
+        semantic_processing_identity(job, job.command.service_identity.clone())?,
         request.media_duration_ms,
     )
     .map_err(|error| AppError::Invalid(error.into()))?;
@@ -982,6 +1061,8 @@ pub(crate) async fn run(
                     &plan,
                     input.coarse_tail,
                     initial_media.as_ref(),
+                    alignment.as_ref(),
+                    &request.source_hash,
                 )
                 .await?;
                 let mutation = CourseBatchAppendMutation {
@@ -1250,9 +1331,10 @@ pub(crate) async fn run_recorded(
     media_root: &Path,
     source: &Path,
     now_ms: i64,
+    alignment: Option<Arc<dyn linewise_providers::transport::RawProvider>>,
 ) -> Result<CommandResult, AppError> {
     run_recorded_inner(
-        app, request, asr, job, resolution, media_root, source, now_ms, false,
+        app, request, asr, job, resolution, media_root, source, now_ms, false, alignment,
     )
     .await
 }
@@ -1266,9 +1348,10 @@ pub(crate) async fn run_live_recorded(
     media_root: &Path,
     source: &Path,
     now_ms: i64,
+    alignment: Option<Arc<dyn linewise_providers::transport::RawProvider>>,
 ) -> Result<CommandResult, AppError> {
     run_recorded_inner(
-        app, request, asr, job, resolution, media_root, source, now_ms, true,
+        app, request, asr, job, resolution, media_root, source, now_ms, true, alignment,
     )
     .await
 }
@@ -1283,6 +1366,7 @@ async fn run_recorded_inner(
     source: &Path,
     now_ms: i64,
     stream_local: bool,
+    alignment: Option<Arc<dyn linewise_providers::transport::RawProvider>>,
 ) -> Result<CommandResult, AppError> {
     use linewise_core::text_failure_resolution::{TextFailureAction, TEXT_FAILURE_RECIPE};
     app.check_cancelled()?;
@@ -1299,13 +1383,23 @@ async fn run_recorded_inner(
         crate::processing_queue::audio_sentence_policy_for_job(job).map_err(AppError::Invalid)?;
     let frozen_preparation =
         crate::processing_queue::course_preparation_for_job(job).map_err(AppError::Invalid)?;
-    let (fingerprint, replay) = app.begin_configured_recorded_audio_recovery_with_preparation(
-        &request,
-        asr.identity(),
-        sentence_policy,
-        frozen_preparation.as_ref(),
-        now_ms,
-    )?;
+    let variant = frozen_preparation
+        .as_ref()
+        .filter(|spec| {
+            spec.text_batch_recipe
+                == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
+        })
+        .map(|_| semantic_processing_identity(job, "recorded-processing".into()))
+        .transpose()?;
+    let (fingerprint, replay) = app
+        .begin_configured_recorded_audio_recovery_with_preparation_and_variant(
+            &request,
+            asr.identity(),
+            sentence_policy,
+            frozen_preparation.as_ref(),
+            variant.as_deref(),
+            now_ms,
+        )?;
     if let Some(result) = replay {
         return Ok(result);
     }
@@ -1342,7 +1436,10 @@ async fn run_recorded_inner(
             .origin_hash
             .clone()
             .unwrap_or_else(|| request.source_hash.clone()),
-        format!("{TEXT_FAILURE_RECIPE}:{}", job.command.service_identity),
+        semantic_processing_identity(
+            job,
+            format!("{TEXT_FAILURE_RECIPE}:{}", job.command.service_identity),
+        )?,
         request.media_duration_ms,
     )
     .map_err(|error| AppError::Invalid(error.into()))?;
@@ -1481,6 +1578,8 @@ async fn run_recorded_inner(
                 &plan,
                 coarse_tail,
                 initial_media.as_ref(),
+                alignment.as_ref(),
+                &request.source_hash,
             )
             .await?;
             let mutation = CourseBatchAppendMutation {
@@ -1818,5 +1917,159 @@ mod committed_progress_tests {
         assert_eq!(m.completed, 600000);
         assert_eq!(m.total, Some(1200000));
         assert_eq!(m.unit, ProgressUnit::AudioMs);
+    }
+}
+
+#[cfg(test)]
+mod semantic_wiring_identity_tests {
+    use super::*;
+    use linewise_core::{
+        course_batches::{CoursePreparationSpec, PreparationTranslationRecipe},
+        processing_queue::{NewProcessingJob, ProcessingOperation},
+        text_batch::BatchTextRecipe,
+        TaskLifecycle,
+    };
+
+    fn job(recipe: BatchTextRecipe, model: Option<&str>) -> ProcessingJob {
+        let config = crate::speech::WhisperConfig {
+            executable: "worker.exe".into(),
+            ffmpeg: "ffmpeg.exe".into(),
+            ffprobe_path: None,
+            model_dir: "models".into(),
+            model: "model.bin".into(),
+            job_root: "jobs".into(),
+            runtime: Some(crate::speech::WhisperRuntime::WhisperCppCudaV1),
+            offline_alignment: model.map(|model| crate::native_alignment::NativeCtcConfig {
+                model_path: model.into(),
+                job_root: "ctc-jobs".into(),
+                decode: None,
+                acoustic: None,
+                evaluation: None,
+            }),
+        };
+        let key = "019a0000-0000-7000-8000-000000009931";
+        let command = crate::processing_queue::ProcessingCommand::AudioPcm {
+            request: crate::speech::AudioFileRequest {
+                preparation: Some(CoursePreparationSpec {
+                    target_language: "zh".into(),
+                    translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+                    batch_review: None,
+                    text_batch_recipe: Some(recipe),
+                }),
+                sentence_policy: None,
+                idempotency_key: key.into(),
+                pcm_path: "audio.wav".into(),
+                language: "en".into(),
+            },
+            config,
+        };
+        let payload = serde_json::to_vec(&serde_json::json!({
+            "version":1,"command":command,
+            "file_speech":{"kind":"local_whisper","identity":"asr"},
+            "recorded_text_batch_recipe":linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE
+        }))
+        .unwrap();
+        ProcessingJob {
+            command: NewProcessingJob {
+                request_id: key.into(),
+                operation: ProcessingOperation::AudioPcm,
+                payload_hash: content_hash(&payload),
+                payload,
+                service_identity: "frozen-text-and-speech".into(),
+                file_envelope: None,
+                created_at_ms: 1,
+            },
+            enqueue_seq: 1,
+            state: TaskLifecycle::Active,
+            stage: None,
+            revision: 1,
+            generation: 1,
+            worker: None,
+            cancel_requested: false,
+            result: None,
+            failure: None,
+        }
+    }
+
+    #[test]
+    fn v5_optional_ctc_selection_changes_course_identity_without_changing_asr_selection() {
+        let none = job(BatchTextRecipe::SemanticTextFirstV5, None);
+        let first = job(BatchTextRecipe::SemanticTextFirstV5, Some("a.onnx"));
+        let second = job(BatchTextRecipe::SemanticTextFirstV5, Some("b.onnx"));
+        let identities = [&none, &first, &second]
+            .map(|j| semantic_processing_identity(j, "base".into()).unwrap());
+        assert_ne!(identities[0], identities[1]);
+        assert_ne!(identities[1], identities[2]);
+        assert_eq!(
+            identities[1],
+            semantic_processing_identity(&first, "base".into()).unwrap()
+        );
+        for j in [&none, &first, &second] {
+            let value: serde_json::Value = serde_json::from_slice(&j.command.payload).unwrap();
+            assert_eq!(value["file_speech"]["identity"], "asr");
+        }
+    }
+
+    #[test]
+    fn semantic_pcm_cannot_be_rebound_to_tampered_audio_or_frame_contract() {
+        let root = std::env::temp_dir().join(format!(
+            "linewise-v5-pcm-{}-{}",
+            std::process::id(),
+            unique_stamp()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join("raw.wav");
+        let mut bytes = b"RIFF".to_vec();
+        bytes.extend_from_slice(&40u32.to_le_bytes());
+        bytes.extend_from_slice(b"WAVEfmt ");
+        bytes.extend_from_slice(&16u32.to_le_bytes());
+        bytes.extend_from_slice(&1u16.to_le_bytes());
+        bytes.extend_from_slice(&1u16.to_le_bytes());
+        bytes.extend_from_slice(&16000u32.to_le_bytes());
+        bytes.extend_from_slice(&32000u32.to_le_bytes());
+        bytes.extend_from_slice(&2u16.to_le_bytes());
+        bytes.extend_from_slice(&16u16.to_le_bytes());
+        bytes.extend_from_slice(b"data");
+        bytes.extend_from_slice(&4u32.to_le_bytes());
+        bytes.extend_from_slice(&[0, 0, 0, 0]);
+        std::fs::write(&path, &bytes).unwrap();
+        let control = ProcessControl::default();
+        let hash = file_sha256(&path, &control).unwrap();
+        let mut media = MediaAssets {
+            acoustic_media_identity: None,
+            acoustic_boundaries: None,
+            source_media_path: None,
+            material_id: "private-fixture".into(),
+            raw_audio_path: path.to_string_lossy().into_owned(),
+            clean_audio_path: path.to_string_lossy().into_owned(),
+            rendered_sha256: hash.clone(),
+            contract: ProcessedAudioContract {
+                source_pcm_samples: 2,
+                rendered_pcm_samples: 2,
+                sample_rate_hz: 16000,
+                mute_spans: MuteSpans::default(),
+            },
+        };
+        assert!(validate_semantic_pcm(&media, &hash, &control).is_ok());
+        media.contract.sample_rate_hz = 8000;
+        assert!(validate_semantic_pcm(&media, &hash, &control).is_err());
+        media.contract.sample_rate_hz = 16000;
+        media.contract.source_pcm_samples = 3;
+        assert!(validate_semantic_pcm(&media, &hash, &control).is_err());
+        media.contract.source_pcm_samples = 2;
+        bytes[44] = 1;
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(validate_semantic_pcm(&media, &hash, &control).is_err());
+        std::fs::remove_file(&path).unwrap();
+        std::fs::remove_dir(&root).unwrap();
+    }
+
+    #[test]
+    fn old_v4_plan_identity_is_not_upgraded_by_a_new_alignment_field() {
+        let old = job(BatchTextRecipe::CueGroupsAndTextV4, Some("a.onnx"));
+        assert_eq!(
+            semantic_processing_identity(&old, "original-v4-plan".into()).unwrap(),
+            "original-v4-plan"
+        );
     }
 }

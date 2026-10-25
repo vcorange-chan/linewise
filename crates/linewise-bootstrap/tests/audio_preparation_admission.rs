@@ -482,3 +482,83 @@ fn batch_text_v1_v2_v3_frozen_tasks_replay_original_recipe_while_new_intent_defa
         );
     }
 }
+
+struct SemanticCapable;
+#[async_trait]
+impl RawProvider for SemanticCapable {
+    fn identity(&self) -> &str {
+        "semantic-v5-admission"
+    }
+    fn supports_source_text_batch(&self, _: bool) -> bool {
+        true
+    }
+    fn text_batch_capability(
+        &self,
+        mt: bool,
+    ) -> Option<linewise_core::text_batch::TextBatchCapability> {
+        Some(linewise_core::text_batch::TextBatchCapability {
+            joint: true,
+            rewrite: true,
+            translate: mt,
+        })
+    }
+    async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        panic!("admission must not dispatch")
+    }
+}
+
+#[test]
+fn semantic_source_capability_freezes_v5_for_new_audio_but_never_upgrades_old_recipe() {
+    let root = root();
+    let mut app =
+        assemble(defaults::sqlite(root.join("state.sqlite"), Arc::new(SemanticCapable)).unwrap());
+    app.replace_services(Arc::new(SemanticCapable), Some(Arc::new(WholeFileOnly)));
+    let ingress = QueueIngress::from_app(&app);
+    let input = command(&root, Some("zh"));
+    let accepted = ingress
+        .enqueue(input.clone(), 1, &ProcessControl::default())
+        .unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&accepted.command.payload).unwrap();
+    assert_eq!(
+        body["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
+        "semantic_text_first_v5"
+    );
+    assert_eq!(
+        accepted.command,
+        ingress
+            .enqueue(input, 2, &ProcessControl::default())
+            .unwrap()
+            .command
+    );
+    let old_root = self::root();
+    let (mut old_app, _) = batch_app(&old_root, true);
+    let old_input = command(&old_root, Some("zh"));
+    let old = QueueIngress::from_app(&old_app)
+        .enqueue(old_input.clone(), 1, &ProcessControl::default())
+        .unwrap();
+    old_app.replace_services(Arc::new(SemanticCapable), Some(Arc::new(WholeFileOnly)));
+    // Identity changes are rejected, never used as permission to upgrade an old UUID.
+    assert!(QueueIngress::from_app(&old_app)
+        .enqueue(old_input, 2, &ProcessControl::default())
+        .is_err());
+    let body: serde_json::Value = serde_json::from_slice(&old.command.payload).unwrap();
+    assert_eq!(
+        body["command"]["audio_pcm"]["request"]["preparation"]["text_batch_recipe"],
+        "cue_groups_and_text_v4"
+    );
+}
+
+#[test]
+fn an_old_joint_adapter_cannot_claim_the_new_source_protocol() {
+    let root = root();
+    let (app, _) = batch_app(&root, true);
+    let mut input = command(&root, Some("zh"));
+    if let ProcessingCommand::AudioPcm { request, .. } = &mut input {
+        request.preparation.as_mut().unwrap().text_batch_recipe =
+            Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5);
+    }
+    assert!(QueueIngress::from_app(&app)
+        .enqueue(input, 1, &ProcessControl::default())
+        .unwrap_err()
+        .contains("semantic source batches"));
+}

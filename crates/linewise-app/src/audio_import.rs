@@ -174,6 +174,26 @@ impl App {
         preparation: Option<&linewise_core::course_batches::CoursePreparationSpec>,
         now_ms: i64,
     ) -> Result<(String, Option<CommandResult>), AppError> {
+        self.begin_configured_recorded_audio_recovery_with_preparation_and_variant(
+            request,
+            asr_identity,
+            sentence_policy,
+            preparation,
+            None,
+            now_ms,
+        )
+    }
+    /// V5 may select local alignment without changing the ASR provider or its
+    /// durable raw request. This variant affects only the outer business cache.
+    pub fn begin_configured_recorded_audio_recovery_with_preparation_and_variant(
+        &mut self,
+        request: &ProcessAudioRequest,
+        asr_identity: &str,
+        sentence_policy: Option<linewise_core::offline_sentences::SentenceUnitPolicy>,
+        preparation: Option<&linewise_core::course_batches::CoursePreparationSpec>,
+        processing_variant: Option<&str>,
+        now_ms: i64,
+    ) -> Result<(String, Option<CommandResult>), AppError> {
         self.check_cancelled()?;
         let configured = self.active_processing_job()?.is_none_or(|job| {
             job.command
@@ -200,6 +220,13 @@ impl App {
             )
         } else {
             fingerprint
+        };
+        let fingerprint = match processing_variant {
+            None => fingerprint,
+            Some(variant) => content_hash(
+                &serde_json::to_vec(&("recorded-semantic-alignment-v5", variant, &fingerprint))
+                    .map_err(|error| AppError::Invalid(error.to_string()))?,
+            ),
         };
         let result = if configured {
             self.begin_import_command_with_service_identity(

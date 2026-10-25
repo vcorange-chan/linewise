@@ -19,12 +19,12 @@ mod sentence_boundary_course;
 pub mod study;
 mod text_batch;
 pub use text_batch::{PreparedTranscriptBatch, SemanticAudioAlignment, TranscriptBatchInput};
+pub mod manual_playback_bounds;
 pub mod text_import;
 pub mod text_recovery;
 pub mod timing_confirmation;
 pub mod timing_course;
 pub mod workspace;
-pub mod manual_playback_bounds;
 
 pub use local_provider::local_request_identity_candidates;
 
@@ -93,7 +93,14 @@ pub struct App {
         Arc<std::sync::Mutex<std::collections::BTreeMap<String, crate::playback::PlaybackSession>>>,
 }
 impl App {
-    pub fn text_batch_capability(&self, include_translation: bool) -> Option<linewise_core::text_batch::TextBatchCapability> {
+    pub fn supports_source_text_batch(&self, include_translation: bool) -> bool {
+        self.provider
+            .supports_source_text_batch(include_translation)
+    }
+    pub fn text_batch_capability(
+        &self,
+        include_translation: bool,
+    ) -> Option<linewise_core::text_batch::TextBatchCapability> {
         self.provider.text_batch_capability(include_translation)
     }
     /// 唯一构造调用点在共享 bootstrap；初始化零请求、零预检。
@@ -559,7 +566,14 @@ impl App {
         .await?;
         // executor已持久化完整wire原件；取消只阻止下一工序，不丢弃已收到的响应。
         self.check_cancelled()?;
-        self.build_audio_grouped_material(source_hash, fingerprint, (raw, linear), grouping, degraded_ranges, sentence_policy)
+        self.build_audio_grouped_material(
+            source_hash,
+            fingerprint,
+            (raw, linear),
+            grouping,
+            degraded_ranges,
+            sentence_policy,
+        )
     }
     fn build_audio_grouped_material(
         &mut self,

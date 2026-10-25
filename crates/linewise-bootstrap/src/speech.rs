@@ -89,6 +89,14 @@ pub(crate) async fn process_source_file_with_provider_typed(
         ),
     )
     .map_err(AppError::Invalid)?;
+    let semantic_alignment = request
+        .preparation
+        .as_ref()
+        .filter(|s| {
+            s.text_batch_recipe
+                == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
+        })
+        .and(alignment.clone());
     let execution = match config.audio_text_policy() {
         AudioTextPolicy::Legacy => AudioExecution::Legacy,
         AudioTextPolicy::PreserveEnglishSentencesV1 => {
@@ -153,6 +161,7 @@ pub(crate) async fn process_source_file_with_provider_typed(
             media_root,
             source_media: owned,
             execution,
+            semantic_alignment,
         },
     )
     .await
@@ -648,7 +657,16 @@ pub async fn process_audio_typed(
     asr: Arc<dyn RawProvider>,
     now_ms: i64,
 ) -> Result<CommandResult, AppError> {
-    process_pcm_audio_typed(app, request, asr, now_ms, AudioExecution::Legacy).await
+    process_pcm_audio_typed(app, request, asr, now_ms, AudioExecution::Legacy, None).await
+}
+pub(crate) async fn process_audio_v5_or_legacy_typed(
+    app: &mut App,
+    request: AudioFileRequest,
+    asr: Arc<dyn RawProvider>,
+    now_ms: i64,
+    alignment: Option<Arc<dyn RawProvider>>,
+) -> Result<CommandResult, AppError> {
+    process_pcm_audio_typed(app, request, asr, now_ms, AudioExecution::Legacy, alignment).await
 }
 /// Explicit cloud-free PCM route used by an admitted Windows GPU job.
 pub(crate) async fn process_audio_offline_typed(
@@ -664,6 +682,7 @@ pub(crate) async fn process_audio_offline_typed(
         asr,
         now_ms,
         AudioExecution::Offline(execution),
+        None,
     )
     .await
 }
@@ -672,6 +691,7 @@ pub(crate) async fn process_audio_configured_text_typed(
     request: AudioFileRequest,
     asr: Arc<dyn RawProvider>,
     now_ms: i64,
+    alignment: Option<Arc<dyn RawProvider>>,
 ) -> Result<CommandResult, AppError> {
     process_pcm_audio_typed(
         app,
@@ -679,6 +699,7 @@ pub(crate) async fn process_audio_configured_text_typed(
         asr,
         now_ms,
         AudioExecution::ConfiguredTextServices,
+        alignment,
     )
     .await
 }
@@ -688,6 +709,7 @@ async fn process_pcm_audio_typed(
     asr: Arc<dyn RawProvider>,
     now_ms: i64,
     execution: AudioExecution,
+    semantic_alignment: Option<Arc<dyn RawProvider>>,
 ) -> Result<CommandResult, AppError> {
     require_preparation_parent(app, &request)?;
     app.check_cancelled()?;
@@ -743,6 +765,7 @@ async fn process_pcm_audio_typed(
             media_root,
             source_media: owned,
             execution,
+            semantic_alignment,
         },
     )
     .await
@@ -766,6 +789,7 @@ pub(crate) async fn process_audio_with_origin_typed(
             media_root,
             source_media,
             execution: AudioExecution::Legacy,
+            semantic_alignment: None,
         },
     )
     .await
@@ -804,6 +828,7 @@ struct AudioCompletion {
     media_root: PathBuf,
     source_media: PathBuf,
     execution: AudioExecution,
+    semantic_alignment: Option<Arc<dyn RawProvider>>,
 }
 async fn process_audio_with_context(
     app: &mut App,
@@ -817,6 +842,7 @@ async fn process_audio_with_context(
         media_root,
         source_media,
         execution,
+        semantic_alignment,
     } = completion;
     app.check_cancelled()?;
     let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
@@ -882,6 +908,7 @@ async fn process_audio_with_context(
                     &media_root,
                     &source_media,
                     now_ms,
+                    semantic_alignment.clone(),
                 )
                 .await;
             }
@@ -894,6 +921,7 @@ async fn process_audio_with_context(
                 &media_root,
                 &source_media,
                 now_ms,
+                semantic_alignment.clone(),
             )
             .await;
         }
@@ -912,6 +940,7 @@ async fn process_audio_with_context(
                 &media_root,
                 &source_media,
                 now_ms,
+                semantic_alignment.clone(),
             )
             .await;
         }
@@ -933,6 +962,7 @@ async fn process_audio_with_context(
                     &media_root,
                     &source_media,
                     now_ms,
+                    semantic_alignment.clone(),
                 )
                 .await;
             }
@@ -959,6 +989,7 @@ async fn process_audio_with_context(
                 &media_root,
                 &source_media,
                 now_ms,
+                semantic_alignment.clone(),
             )
             .await;
         }

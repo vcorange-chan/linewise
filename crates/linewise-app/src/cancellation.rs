@@ -58,6 +58,10 @@ pub(crate) fn guard_provider_with_progress(
 }
 #[async_trait::async_trait]
 impl RawProvider for CancellationGuardProvider {
+    fn supports_source_text_batch(&self, include_translation: bool) -> bool {
+        self.provider
+            .supports_source_text_batch(include_translation)
+    }
     fn course_batch_policy(&self) -> Option<linewise_core::course_batches::CourseBatchPolicy> {
         self.provider.course_batch_policy()
     }

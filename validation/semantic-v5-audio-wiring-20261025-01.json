@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-25T02:11:43.544915+00:00",
+  "scope": "shared V5 source-audio wiring and replay-only developer execution policy",
+  "changes": [
+    "frozen optional CTC forwarded from admitted AudioSource/Pcm to shared primary batch",
+    "V5 outer course and early business cache bind the selected alignment without changing ASR identity",
+    "raw PCM must match original ASR hash and frame/sample-rate contract",
+    "new audio defaults to V5 only when adapter explicitly supports source batches; old adapters/Prepare and old requests preserve earlier recipe",
+    "normal cancellation and explicit recovery wrappers forward the same capability",
+    "LINEWISE_ASR_REPLAY_ONLY=1 freezes a developer run policy which refuses fresh/incomplete ASR before model or GPU probing; complete raw decode remains available"
+  ],
+  "checks": {
+    "unique_passed": 28,
+    "bootstrap_semantic_identity_and_pcm": 3,
+    "bootstrap_audio_preparation_admission": 12,
+    "bootstrap_native_stream_related": 9,
+    "app_batched_text_identity": 3,
+    "replay_only_guard": 1,
+    "bootstrap_production_feature_lib_clippy": "exit 0"
+  },
+  "resource": "Cargo jobs=1; shared debug target only; no model/API/GUI/package execution in this batch",
+  "pending": [
+    "V5 prealignment optional review App wiring",
+    "fixed headless binary/cache-miss integration proof",
+    "Astro full real API course/CTC validation",
+    "small UI command mapping verification"
+  ],
+  "preserved": [
+    "published v1.0.1 and installed client",
+    "old recipe request/raw bytes and original ASR identity",
+    "unrelated preexisting source WIP",
+    "all original 154 ASR chunks and real user databases"
+  ]
+}

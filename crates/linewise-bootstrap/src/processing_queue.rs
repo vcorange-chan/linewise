@@ -312,6 +312,8 @@ pub struct QueueIngress {
     cue_grouping_version: u32,
     text_batch_without_translation: bool,
     text_batch_with_translation: bool,
+    source_text_without_translation: bool,
+    source_text_with_translation: bool,
     file_speech_identity: Option<String>,
     course_batch_policy: Option<linewise_core::course_batches::CourseBatchPolicy>,
     file_speech_versions: std::collections::BTreeMap<String, String>,
@@ -339,6 +341,8 @@ impl QueueIngress {
             cue_grouping_version: app.cue_grouping_version(),
             text_batch_without_translation: app.text_batch_capability(false).is_some(),
             text_batch_with_translation: app.text_batch_capability(true).is_some(),
+            source_text_without_translation: app.supports_source_text_batch(false),
+            source_text_with_translation: app.supports_source_text_batch(true),
             text_service_identity: app
                 .processing_identity_for(ProcessingOperation::TextMemory)
                 .to_owned(),
@@ -388,8 +392,20 @@ impl QueueIngress {
                     "configured text service does not support the requested batch recipe".into(),
                 );
             }
+            let source_supported = if translation {
+                self.source_text_with_translation
+            } else {
+                self.source_text_without_translation
+            };
+            if requested == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5) && !source_supported {
+                return Err("configured text service does not support semantic source batches".into());
+            }
             requested.or_else(|| {
-                supported.then_some(linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV4)
+                supported.then_some(if source_supported && !matches!(command, ProcessingCommand::Prepare { .. }) {
+                    linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
+                } else {
+                    linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV4
+                })
             })
         };
         command.set_text_batch_recipe(selected);
@@ -1534,6 +1550,8 @@ async fn execute_command(
         ProcessingCommand::AudioPcm { request, config } => {
             let provider =
                 speech_for_job(app, job, &config, file_speech, local_gpu).map_err(local_failure)?;
+            let semantic_alignment = offline_alignment_for_job(app, job, &config, native_platform.clone())
+                .map_err(local_failure)?;
             let result = match config.audio_text_policy() {
                 crate::speech::AudioTextPolicy::PreserveEnglishSentencesV1 => {
                     let alignment = offline_alignment_for_job(app, job, &config, native_platform)
@@ -1551,11 +1569,11 @@ async fn execute_command(
                     .await
                 }
                 crate::speech::AudioTextPolicy::ConfiguredTextServices => {
-                    crate::speech::process_audio_configured_text_typed(app, request, provider, now)
+                    crate::speech::process_audio_configured_text_typed(app, request, provider, now, semantic_alignment)
                         .await
                 }
                 crate::speech::AudioTextPolicy::Legacy => {
-                    crate::speech::process_audio_typed(app, request, provider, now).await
+                    crate::speech::process_audio_v5_or_legacy_typed(app, request, provider, now, semantic_alignment).await
                 }
             };
             serde_json::to_vec(&result.map_err(app_failure)?)
@@ -1653,6 +1671,11 @@ fn offline_alignment_for_job(
     config: &WhisperConfig,
     platform: Option<Arc<dyn crate::native_audio::NativeAudioPlatform>>,
 ) -> Result<Option<Arc<dyn linewise_providers::transport::RawProvider>>, String> {
+    if course_preparation_for_job(job)?.is_some_and(|s| s.text_batch_recipe == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)) {
+        return config.offline_alignment.as_ref()
+            .map(|config| crate::native_alignment::semantic_provider(app, job, config, platform))
+            .transpose();
+    }
     if config.audio_text_policy() != crate::speech::AudioTextPolicy::PreserveEnglishSentencesV1 {
         return Ok(None);
     }
