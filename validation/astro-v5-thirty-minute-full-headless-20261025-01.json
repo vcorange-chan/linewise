@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-25T08:10:54.091502+00:00",
+  "status": "passed: bounded anchored fallback and thirty-minute business batches, real full-course shared runtime acceptance",
+  "source_commit": "50dbd3aaf15f8d05774308c3c0610cb594690df8",
+  "headless_sha256": "b49c78f58a579a79846301e6d9b6a3f317ae3d1106986a06c33a39a8bc1c18ee",
+  "scope": "Existing public headless JSON-RPC queue and shared Windows runtime; saved original ASR replay, newly requested thinking-mode DeepSeek text, real native CTC; no GUI/package update",
+  "parent_request_id": "01a17209-de2a-71af-a4fe-4dd565753633",
+  "material_id": "105d65de061a6ae3cc58b0ff9d52d2607b1ad5cf522aa05a1dcb13b962fd706d",
+  "duration_ms": 4607675,
+  "elapsed_seconds": 754.344,
+  "new_api_calls": 3,
+  "supplementary_translation_calls": 0,
+  "reviewer_enabled": false,
+  "business_batches": 3,
+  "target_window_ms": 1800000,
+  "units": 531,
+  "translated_units": 531,
+  "missing_translation": 0,
+  "original_asr_chunks": 154,
+  "original_native_transcribe_rows": 1,
+  "new_native_transcribe_rows": 0,
+  "new_native_align_rows": 55,
+  "all_native_stopped": true,
+  "marked_original_coarse_units": 37,
+  "other_units": 494,
+  "raw_rows_before_and_after_reopen": 59,
+  "checks": {
+    "ASR_original_closure_byte_equal": true,
+    "ASR_evidence_digest_unchanged": true,
+    "ASR_exactly_154_accepted_no_extra_plan": true,
+    "no_new_native_Transcribe": true,
+    "actual_parent_V5": true,
+    "parent_completed": true,
+    "metadata_and_result_agree": true,
+    "raw_covers_full_original_ASR": true,
+    "raw_linear_sentences_full_nonspace_coverage": true,
+    "each_sentence_owns_its_full_linear_text": true,
+    "linear_cue_partition_exact": true,
+    "positive_sentence_ranges": true,
+    "neighbor_sentence_ranges_do_not_overlap": true,
+    "sentence_ranges_within_full_audio": true,
+    "linear_ranges_positive": true,
+    "sentence_sound_ranges_match_owned_linear_cues": true,
+    "sentence_table_matches_material": true,
+    "all_sentences_have_exact_analysis_partition": true,
+    "stored_selection_scripts_interpretable": true,
+    "MT_sourcehash_matches_actual_selected_text": true,
+    "required_MT_complete": true,
+    "planned_batch_publications": true,
+    "all_saved_raw_hashes_valid": true,
+    "sqlite_quick_check": true,
+    "external_actual_cold_reopen_receipt": true,
+    "cold_reopen_zero_new_raw": true,
+    "same_executable_for_guard_and_course": true,
+    "actual_empty_cache_rejected_before_new_ASR": true,
+    "frozen_source_receipt_verified": true,
+    "zero_new_ASR_under_tested_replay_only_binary": true,
+    "media_source_media_matches_original": true,
+    "media_raw_and_playback_audio_equal_original_pcm": true,
+    "media_audio_frame_contract_matches": true
+  },
+  "checks_passed": 33,
+  "model_finish_reasons": {
+    "stop": 3
+  },
+  "frozen_contract": {
+    "business_batch_window_recipe": "thirty_minutes_v1",
+    "source_text_budget_recipe": "thirty_minute_joint_v1",
+    "semantic_alignment_fallback_recipe": "anchored_three_rounds_v1",
+    "semantic_tail_recipe": "hold_last_group_v1"
+  },
+  "private_evidence_root": "C:\\Users\\1\\Documents\\OMP\\working\\headless-astro-v5-20261025-01\\thirty-minute-live",
+  "evidence_files": {
+    "source-receipt.json": "f14af99e051da9843e637eabb483b42c20b48d244356bf970831c7620e083600",
+    "runtime-receipt.json": "ef5414496d230fc7eb572894484569bd6cead9f860e200eeefb38b13b556dbc8",
+    "run-result.json": "d518f2b5ce0ccead95871680484f2030b3f6c55e9c17d59b6b20ac0a43f923db",
+    "cold-reopen-result.json": "7eee0be0ae3fd05df7ca26d29389df11f630b99c7d1527993453ccc8731e2a27",
+    "headless-v5-dynamic-audit-summary.json": "ce9ba83da30d2c9664966ce6fe8d75ce77c0fd2654c4aa76177b6a67a01ee6cf",
+    "headless-v5-dynamic-audit-private.json": "aab7c169950f9685f951d66195797f16d0a96b36dda91897c65daccd9d8ea995",
+    "thirty-minute-acceptance-private.json": "485654ab74838a9828caf3c08213e1ae54aa30324843625f0edd6a8773d851c8",
+    "media-files-verified.json": "570220c6bbf9f8d81688054675de688fab371e3f3c01d6011e1a6cbd731e2f35",
+    "legacy-completed-compat-result.json": "abe0bfb1187b531f28e500449d8125112c435db37f714373cf9d77a7f11626e2",
+    "cache-miss-result.json": "02d1671a5685caf53385bcab04754f7ece2abde3052d009d21d49fffb8b2899e",
+    "fallback-chain-final-body-free-summary-20261025.json": "0e691468fc6608546d2adf88dcf57d93cac955eef4fb3adde2a62048a4d894b4",
+    "fallback-chain-readonly-20261025-080755.json": "d65b59c0244af8c3e15b400222cdbb92734f33bbd687de2a92a6fc325b3a9ae0"
+  },
+  "limits": [
+    "Source and deterministic integrity are checked; no human listening claimed.",
+    "No GUI, FFI, installer or APK rebuilt or installed by this batch.",
+    "No cloud-ASR real vendor reruns; shared safe subwindow behavior has controlled fixture evidence.",
+    "Original audio used; substantive audio cleaning not adopted.",
+    "Three actual primary responses on this source do not promise three requests for every source/provider.",
+    "No statistically controlled speed comparison with historical runs.",
+    "Current released v1.0.1 and ten unrelated worktree modifications preserved."
+  ],
+  "native_states": {
+    "stopped": 56
+  },
+  "fallback_runtime": {
+    "native_align_count": 55,
+    "stage_id_scope_reconstruction_passed": 55,
+    "raw_stage_clip_hash_verification_passed": 55,
+    "independent_consecutive_unique_target_fallback_chains": 7,
+    "additional_native_fallback_calls": 8,
+    "chains_with_two_actual_fallback_calls_and_strict_text_time_narrowing": 1,
+    "chains_with_final_source_boundary_retained": 2,
+    "chains_remaining_in_combined_units": 5,
+    "combined_final_unit_ordinals": [
+      62,
+      160,
+      234
+    ],
+    "public_receipt": "validation/astro-v5-anchored-fallback-real-20261025-01.json"
+  },
+  "requirements_audit": [
+    {
+      "requirement": "shared bounded anchored fallback, at most three distinct additional attempts; old None remains unchanged",
+      "proven_by": [
+        "c83e5ab shared implementation",
+        "semantic-alignment-anchored-fallback-app-20261025-01.json: seven new business cases and related regressions",
+        "semantic-alignment-fallback-contract-20261025-01.json and queue receipt",
+        "actual 50db native execution seven chains/eight additional requests; a two-round text+time narrowing chain"
+      ],
+      "result": "passed"
+    },
+    {
+      "requirement": "failure/no anchors/repeated scope/cancellation/unknown do not cause unbounded attempts; optional local failure preserves usable course",
+      "proven_by": [
+        "existing seven named fallback regression cases",
+        "real five failed chains kept in three coarse units, final whole course completed",
+        "raw native evidence retained and all56 native stages stopped"
+      ],
+      "result": "passed"
+    },
+    {
+      "requirement": "new audio business windows thirty minutes, independent from native checkpoints and safe cloud ASR subrequests",
+      "proven_by": [
+        "actual frozen job and 1800000ms plan, three publications ending1800000/3600000/4607675ms to one course",
+        "thirty-minute-batch-consumer-and-budget-20261025-01.json: native checkpoints/cloud90minute safe subrequests/cancel/unknown/oldNone cases"
+      ],
+      "result": "passed"
+    },
+    {
+      "requirement": "enlarged text budget is explicit and old request identity/cache/replay is preserved",
+      "proven_by": [
+        "core/provider13 and core/storage27 batch receipts",
+        "real newjob 48k recipe/three primary responses, all finish_reason stop, no extraMT",
+        "actual historical completed UUID replay nine checks with byte-identical course/command and unchanged request counters",
+        "same newbinary rejects empty-ASR cache before new transcribe"
+      ],
+      "result": "passed"
+    },
+    {
+      "requirement": "Astro saved ASR reused, original text fully covered, translation version correct, positive nonoverlapping sound ranges and actual media retained",
+      "proven_by": [
+        "dynamic30 integrity checks",
+        "three media file checks: source/PCM SHA/frame contracts",
+        "exact154 original ASR closure and unchanged original Transcribe record"
+      ],
+      "result": "passed"
+    },
+    {
+      "requirement": "saved result remains usable after actual process cold reopen without resending work",
+      "proven_by": [
+        "actual public library/course coldreopen exit0, reading_only=false531sentences",
+        "full prereopen fingerprint equal,59raw before/after,154ASR chunks unchanged"
+      ],
+      "result": "passed"
+    }
+  ],
+  "scope_excludes_package_and_human_acceptance": true,
+  "verification_note": "Deterministic integrity30 plus media3 are reported separately from controlled regressions and supplemental checks; overlapping checks are not summed as unique tests.",
+  "final_document_checks": {
+    "md_html_title_and_ADR_pairs": 24,
+    "drift_exit_code": 0,
+    "full_content_equivalence_claimed": false,
+    "git_diff_check_exit_code": 0
+  }
+}

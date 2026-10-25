@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "source_commit": "50dbd3aaf15f8d05774308c3c0610cb594690df8",
+  "private_report": "C:\\Users\\1\\Documents\\OMP\\working\\headless-astro-v5-20261025-01\\thirty-minute-live\\fallback-chain-readonly-20261025-080755.json",
+  "private_report_sha256": "d65b59c0244af8c3e15b400222cdbb92734f33bbd687de2a92a6fc325b3a9ae0",
+  "snapshot_state": "completed",
+  "published_units": 531,
+  "publications": 3,
+  "native_align_count": 55,
+  "stage_id_scope_reconstruction_passed": 55,
+  "raw_stage_clip_hash_verification_passed": 55,
+  "independent_consecutive_unique_target_fallback_chains": 7,
+  "additional_native_fallback_calls": 8,
+  "chains_with_two_actual_fallback_calls_and_strict_text_time_narrowing": 1,
+  "chains_with_final_source_boundary_retained": 2,
+  "chains_remaining_in_combined_units": 5,
+  "combined_final_unit_ordinals": [
+    62,
+    160,
+    234
+  ],
+  "selected_body_free_chains": [
+    {
+      "cut_nonspace_offset": 39001,
+      "rowids": [
+        35,
+        36,
+        37
+      ],
+      "consecutive_native_calls": true,
+      "unique_common_target_cut": true,
+      "stage_ids": [
+        "0128dc980fdf935dc7ba60055b3a8249a8f7c39081816382e9f7f03812e90f6b",
+        "5d730bdcca8180d5705b9670100d82b78203d7c8399193dd3a70d15f70bf6bc2",
+        "43afb658ad82a7966b3cb63c6d315a1ed521d1139304b7b23620cdc1694efd86"
+      ],
+      "probe_frames": [
+        [
+          44854400,
+          44935680
+        ],
+        [
+          44922912,
+          45101280
+        ],
+        [
+          44922912,
+          44935424
+        ]
+      ],
+      "source_byte_scopes": [
+        [
+          16956,
+          17045
+        ],
+        [
+          17012,
+          17240
+        ],
+        [
+          17012,
+          17039
+        ]
+      ],
+      "source_text_sha256": "1c8a5f5c95813da3a6e2b798104003d6ba181b7124d33809b6e33bf38376c655",
+      "strict_statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "strict_reasons": [
+        "ctc_evidence_below_threshold",
+        "ctc_evidence_below_threshold",
+        "ctc_evidence_below_threshold"
+      ],
+      "complete_evaluation_word_counts": [
+        15,
+        43,
+        4
+      ],
+      "raw_sha256": [
+        "c263738bb38147dc7deb5d8c1db52f09450000cb6f09159784eab517dfde8208",
+        "30ffbcbec156cf0d927f651b79a31052aa6cb34fb2de037a8cbf6c66db6f57ee",
+        "711459b0cdbb99a9b67208229728f48ef4d31aed7f0ddbdfbf0a082f615e6d1d"
+      ],
+      "slice_receipt_sha256": [
+        "6021eb71194523804e36c775a4d0bdd23b7c69f346290e4257f654f3dbe29776",
+        "ab3661effd486205f50f40e938af07676f669e66db710e1d29bbe71da4f48922",
+        "da3e707f3041c87ec66d035c8220616bffa89801775560e8bd25153483158434"
+      ],
+      "clip_sha256": [
+        "c377d7209d62bb0b20f84890c7f2529fb3ea54b71db0982a7c5a970108310578",
+        "371cd44417c01c6e99322226d31fa502bdc7beba05aead3e6693409973e4246c",
+        "2715d0a94e0ac1901699950d58ab3b9909ba26dd50ac0fa65a2cca22ef25335c"
+      ],
+      "final_source_cut_retained": false,
+      "final_units": [
+        {
+          "ordinal_1based": 234,
+          "sentence_id": "105d65de061a6ae3cc58b0ff9d52d2607b1ad5cf522aa05a1dcb13b962fd706d:233-233:0",
+          "source_nonspace_range": [
+            38960,
+            39165
+          ],
+          "playback_range_ms": [
+            2804662,
+            2817704
+          ],
+          "fidelity": "degraded",
+          "word_count": 0
+        }
+      ]
+    },
+    {
+      "cut_nonspace_offset": 48854,
+      "rowids": [
+        44,
+        45
+      ],
+      "consecutive_native_calls": true,
+      "unique_common_target_cut": true,
+      "stage_ids": [
+        "f6f4498948967e0cc3b83933959b76c266a8bb050dd7c477463addd5a0665a24",
+        "f88d21c8c9ca9a044ea56b0901fa9ae408bece0693eb7b9e0c89cacf12ed5bc1"
+      ],
+      "probe_frames": [
+        [
+          56410880,
+          56497920
+        ],
+        [
+          56489312,
+          56594240
+        ]
+      ],
+      "source_byte_scopes": [
+        [
+          29145,
+          29241
+        ],
+        [
+          29230,
+          29349
+        ]
+      ],
+      "source_text_sha256": "1c8a5f5c95813da3a6e2b798104003d6ba181b7124d33809b6e33bf38376c655",
+      "strict_statuses": [
+        "failed",
+        "aligned"
+      ],
+      "strict_reasons": [
+        "ctc_evidence_below_threshold",
+        null
+      ],
+      "complete_evaluation_word_counts": [
+        21,
+        22
+      ],
+      "raw_sha256": [
+        "f9db522fc159cfd5f887e5dde1dcde18503e9d05e122e8c3ba1dabd2134835e8",
+        "3ae44d9824b8f613b947ef451787e7f28de18c9cd4d8c0fe56734782171d3914"
+      ],
+      "slice_receipt_sha256": [
+        "27bc514c8b975779f590d423363396e4556d7e1a3a15100171cf0a5b7b24cf9b",
+        "de9afc684fcb298b1f9a97e923aa7246cefc6e516e91eb61881b1feeb3a94ee5"
+      ],
+      "clip_sha256": [
+        "8189d6d89fdb65cd149b63e93b74fe1ab93e4771dbb79b1ec7f421836887c7f9",
+        "e7196d95d22d07df5307b6e52b5ffe812206e66d3509fa2be882ba9841d4ae8d"
+      ],
+      "final_source_cut_retained": true,
+      "final_units": [
+        {
+          "ordinal_1based": 356,
+          "sentence_id": "105d65de061a6ae3cc58b0ff9d52d2607b1ad5cf522aa05a1dcb13b962fd706d:355-355:0",
+          "source_nonspace_range": [
+            48836,
+            48854
+          ],
+          "playback_range_ms": [
+            3529682,
+            3531004
+          ],
+          "fidelity": "degraded",
+          "word_count": 0
+        },
+        {
+          "ordinal_1based": 357,
+          "sentence_id": "105d65de061a6ae3cc58b0ff9d52d2607b1ad5cf522aa05a1dcb13b962fd706d:356-356:0",
+          "source_nonspace_range": [
+            48854,
+            48916
+          ],
+          "playback_range_ms": [
+            3531124,
+            3535124
+          ],
+          "fidelity": "evidenced",
+          "word_count": 0
+        }
+      ]
+    },
+    {
+      "cut_nonspace_offset": 60132,
+      "rowids": [
+        52,
+        53
+      ],
+      "consecutive_native_calls": true,
+      "unique_common_target_cut": true,
+      "stage_ids": [
+        "0b1e2b2d5f30d0d8d63e677deac1b3deeb6ec02a021dd72feea42025addecc26",
+        "2293db5f7b4d87cede1707fbd17393d2741bf146fb8e34048010c24e84748641"
+      ],
+      "probe_frames": [
+        [
+          69469440,
+          69553920
+        ],
+        [
+          69539872,
+          69606080
+        ]
+      ],
+      "source_byte_scopes": [
+        [
+          13233,
+          13328
+        ],
+        [
+          13317,
+          13390
+        ]
+      ],
+      "source_text_sha256": "e31b0f98908c2d58d2f88029cc3989202591444a420a8aa30acdd3b3da5a3da1",
+      "strict_statuses": [
+        "failed",
+        "failed"
+      ],
+      "strict_reasons": [
+        "ctc_evidence_below_threshold",
+        "ctc_evidence_below_threshold"
+      ],
+      "complete_evaluation_word_counts": [
+        20,
+        16
+      ],
+      "raw_sha256": [
+        "4ec76e28dce8c84430535a413703ffef8047fd77cf022d261183624a4d082931",
+        "535890940fe6e5ef318c553ca490f8adace919656a8de7fa03662d538523dc75"
+      ],
+      "slice_receipt_sha256": [
+        "33d1d3845e0cf168b1fb9622415bb3a82c9f95256bd53d73d4f67f30317a5ece",
+        "86ecdad248329477d0b9e6f606d27382a5e875c55e1d6c62cbc559c361ae023c"
+      ],
+      "clip_sha256": [
+        "9a37045776b577c6fe97ba2739ab5f6b709433370e56f9a563677c4e5fc8432f",
+        "a4ff1edb75da64f7217ded20bfaceda0f24809436175616dd28fbc988cc54eaa"
+      ],
+      "final_source_cut_retained": true,
+      "final_units": [
+        {
+          "ordinal_1based": 483,
+          "sentence_id": "105d65de061a6ae3cc58b0ff9d52d2607b1ad5cf522aa05a1dcb13b962fd706d:482-482:0",
+          "source_nonspace_range": [
+            60060,
+            60132
+          ],
+          "playback_range_ms": [
+            4341840,
+            4346404
+          ],
+          "fidelity": "degraded",
+          "word_count": 0
+        },
+        {
+          "ordinal_1based": 484,
+          "sentence_id": "105d65de061a6ae3cc58b0ff9d52d2607b1ad5cf522aa05a1dcb13b962fd706d:483-483:0",
+          "source_nonspace_range": [
+            60132,
+            60349
+          ],
+          "playback_range_ms": [
+            4347004,
+            4359240
+          ],
+          "fidelity": "degraded",
+          "word_count": 0
+        }
+      ]
+    }
+  ],
+  "first_draft_correction": "The 080417 report counted 10 cut associations; three were context-only cuts separated by another initial probe. The 080755 report requires consecutive calls and a unique shared target, yielding 7 independent chains. Only the latter count is accepted.",
+  "limits": [
+    "No assertion that every fallback improved timing: the two-fallback example remains coarse unit234.",
+    "A retained source boundary is a saved business result, not human confirmation of semantic/audio quality.",
+    "Strict legacy low-word-score failure and available complete evaluation are recorded separately.",
+    "Three-round upper bound, cancellation/unknown and all-failed retention are covered by previous controlled tests, not artificially forced by this real run."
+  ],
+  "new_api_calls": 0,
+  "new_model_calls": 0,
+  "database_writes": false,
+  "product_source_writes": false
+}
