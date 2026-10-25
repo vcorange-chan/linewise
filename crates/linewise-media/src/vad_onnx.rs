@@ -146,6 +146,39 @@ pub fn refine_audio(
     )
 }
 
+/// Explicit source-envelope refinement. This preserves coarse provenance and
+/// never invents words. The historical word-only entry remains strict.
+pub fn refine_source_envelopes_audio(
+    runtime_library: &Path,
+    config: &SileroConfig,
+    audio: &Path,
+    subtitle: &Subtitle,
+    cancel: &CtcCancellation,
+) -> Result<AcousticBoundaries> {
+    cancel.check()?;
+    config.policy.validate().map_err(OnnxCtcError::Invalid)?;
+    let observed = infer_samples(
+        runtime_library,
+        config,
+        || Pcm16kReader::open(audio).map_err(media_error),
+        cancel,
+    )?;
+    let anchors = subtitle
+        .cues
+        .iter()
+        .map(|cue| TimeRange {
+            start_ms: cue.start_ms,
+            end_ms: cue.end_ms,
+        })
+        .collect::<Vec<_>>();
+    legacy_ranges(
+        config,
+        &anchors,
+        observed.output_samples_16k,
+        &observed.frames,
+    )
+}
+
 /// Explicit complete observation for sentence-first planning. The caller must
 /// drop the completed CTC session before entry. No CTC work is run here.
 /// The expected PCM is a validated complete report's exact original binding.
@@ -315,15 +348,6 @@ fn legacy_boundaries(
     total: u64,
     samples: &[VadSampleFrame],
 ) -> Result<AcousticBoundaries> {
-    // V1's original floor-start/ceil-end and ceil-total mapping stays unchanged.
-    let frames: Vec<_> = samples
-        .iter()
-        .map(|frame| VadFrame {
-            start_ms: frame.start_sample / 16,
-            end_ms: frame.end_sample.div_ceil(16),
-            speech_probability: frame.speech_probability,
-        })
-        .collect();
     let anchors = subtitle
         .cues
         .iter()
@@ -337,7 +361,24 @@ fn legacy_boundaries(
             })
         })
         .collect::<Result<Vec<_>>>()?;
-    let sentences = acoustic_boundary::refine(&anchors, &frames, total.div_ceil(16), config.policy)
+    legacy_ranges(config, &anchors, total, samples)
+}
+fn legacy_ranges(
+    config: &SileroConfig,
+    anchors: &[TimeRange],
+    total: u64,
+    samples: &[VadSampleFrame],
+) -> Result<AcousticBoundaries> {
+    // V1's original floor-start/ceil-end and ceil-total mapping stays unchanged.
+    let frames: Vec<_> = samples
+        .iter()
+        .map(|frame| VadFrame {
+            start_ms: frame.start_sample / 16,
+            end_ms: frame.end_sample.div_ceil(16),
+            speech_probability: frame.speech_probability,
+        })
+        .collect();
+    let sentences = acoustic_boundary::refine(anchors, &frames, total.div_ceil(16), config.policy)
         .map_err(OnnxCtcError::Invalid)?;
     Ok(AcousticBoundaries {
         recipe: format!("{VAD_RECIPE}:{}", acoustic_boundary::BOUNDARY_RECIPE),
@@ -359,6 +400,46 @@ fn media_error(error: crate::MediaError) -> OnnxCtcError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn explicit_envelopes_share_refinement_without_relaxing_legacy_word_evidence() {
+        let config = SileroConfig {
+            model_path: "not-loaded".into(),
+            model_sha256: "a".repeat(64),
+            policy: Default::default(),
+        };
+        let subtitle = Subtitle {
+            lang: "en".into(),
+            cues: vec![linewise_core::SubtitleCue {
+                id: 0,
+                start_ms: 150,
+                end_ms: 350,
+                end_estimated: false,
+                text: "Original coarse cue.".into(),
+                words: vec![],
+            }],
+        };
+        let frames = (0..8000u64)
+            .step_by(512)
+            .map(|n| VadSampleFrame {
+                start_sample: n,
+                end_sample: (n + 512).min(8000),
+                speech_probability: 0.0,
+            })
+            .collect::<Vec<_>>();
+        assert!(matches!(
+            legacy_boundaries(&config, &subtitle, 8000, &frames),
+            Err(OnnxCtcError::Invalid("silero_requires_word_anchors"))
+        ));
+        let evidence = TimeRange {
+            start_ms: 150,
+            end_ms: 350,
+        };
+        let refined = legacy_ranges(&config, &[evidence], 8000, &frames).unwrap();
+        assert_eq!(refined.sentences[0].evidence, evidence);
+        assert!(refined.sentences[0].playback.start_ms <= 150);
+        assert!(refined.sentences[0].playback.end_ms >= 350);
+        assert!(subtitle.cues[0].words.is_empty());
+    }
     #[test]
     fn legacy_range_mapping_and_serialized_recipe_keep_v1_ceil_semantics() {
         let samples = vec![

@@ -41,6 +41,26 @@ pub struct LocalAlignmentRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub semantic_window: Option<SemanticAlignmentWindow>,
 }
+/// A single independent Silero pass over the selected source batch. Real ASR
+/// word anchors are retained verbatim; no complete CTC report is manufactured.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalAcousticRequest {
+    pub operation: String,
+    pub anchor_kind: linewise_core::native_stage::NativeAcousticAnchorKind,
+    pub audio_path: String,
+    pub source_hash: String,
+    pub scope: SemanticAlignmentWindow,
+    pub subtitle: Subtitle,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalAcousticResponse {
+    pub source_hash: String,
+    pub scope: SemanticAlignmentWindow,
+    pub boundaries: Option<linewise_core::acoustic_boundary::AcousticBoundaries>,
+    pub reason: Option<String>,
+}
 /// A local acoustic execution budget, never a semantic sentence-length gate.
 pub const SEMANTIC_ALIGNMENT_MAX_SECONDS: u64 = 60;
 /// Frozen source membership and PCM-frame scope for sentence-first local timing.

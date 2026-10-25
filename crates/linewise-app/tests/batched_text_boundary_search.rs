@@ -323,6 +323,7 @@ async fn build_filtered(
                 coarse_tail: false,
             },
             Some(SemanticAudioAlignment {
+                acoustic_refinement: false,
                 provider: n.clone(),
                 audio_path: "C:/private/sealed.wav".into(),
                 audio_hash: "a".repeat(64),

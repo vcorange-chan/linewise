@@ -12,6 +12,7 @@ use unicode_segmentation::UnicodeSegmentation;
 #[derive(Clone)]
 pub struct SemanticAudioAlignment {
     pub provider: Arc<dyn RawProvider>,
+    pub acoustic_refinement: bool,
     pub audio_path: String,
     pub audio_hash: String,
     pub sample_rate_hz: u32,
@@ -19,6 +20,65 @@ pub struct SemanticAudioAlignment {
     pub fallback_recipe:
         Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>,
 }
+struct AudioStageProgress {
+    sink: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
+    cancel: crate::cancellation::CancellationToken,
+    stage: CourseBatchStage,
+    completed: u64,
+    failed: bool,
+    finished: bool,
+}
+impl AudioStageProgress {
+    fn start(app: &App, stage: CourseBatchStage) -> Self {
+        let value = Self {
+            sink: app.processing_progress_sink(),
+            cancel: app.cancellation_token(),
+            stage,
+            completed: 0,
+            failed: false,
+            finished: false,
+        };
+        value.report(StageActivity::Running, None);
+        value
+    }
+    fn report(&self, status: StageActivity, total: Option<u64>) {
+        if let Some(sink) = &self.sink {
+            sink.report(MeasuredStageProgress {
+                stage: self.stage,
+                status,
+                basis: ProgressBasis::ReceivedInput,
+                unit: ProgressUnit::Items,
+                completed: self.completed,
+                total,
+                batch: sink.current_batch(self.stage),
+            });
+        }
+    }
+    fn finish(mut self) {
+        let status = if self.failed {
+            StageActivity::Failed
+        } else {
+            StageActivity::Completed
+        };
+        self.report(status, (!self.failed).then_some(self.completed));
+        self.finished = true;
+    }
+}
+impl Drop for AudioStageProgress {
+    fn drop(&mut self) {
+        if !self.finished {
+            self.report(
+                if self.cancel.is_cancelled() {
+                    StageActivity::Stopped
+                } else {
+                    StageActivity::Failed
+                },
+                None,
+            );
+        }
+    }
+}
+
 #[path = "text_batch_boundary_search.rs"]
 mod boundary_search;
 use boundary_search::BoundarySearch;
@@ -623,9 +683,12 @@ impl App {
                     Err(error) => {
                         let reason = optional(error)?;
                         for row in &mut primary.rows[first..end] {
-                            let notice = format!("批次核对未完成：已保留主处理的原文计划与译文；{reason}");
-                            row.review_notice = Some(row.review_notice.take()
-                                .map_or_else(|| notice.clone(), |prior| format!("{prior}\n{notice}")));
+                            let notice =
+                                format!("批次核对未完成：已保留主处理的原文计划与译文；{reason}");
+                            row.review_notice = Some(row.review_notice.take().map_or_else(
+                                || notice.clone(),
+                                |prior| format!("{prior}\n{notice}"),
+                            ));
                         }
                     }
                 }
@@ -645,8 +708,17 @@ impl App {
             project_row(&primary.plan, &evidence, row)?;
         }
         if let Some(alignment) = primary.alignment {
-            self.align_semantic_rows(&primary.plan, &evidence, &mut primary.rows, &alignment)
-                .await?;
+            self.align_semantic_rows(
+                &primary.plan,
+                &evidence,
+                &mut primary.rows,
+                &alignment,
+                prefix
+                    .sentences
+                    .last()
+                    .map_or(0, |sentence| sentence.end_ms),
+            )
+            .await?;
         }
         // Only the final source and real word evidence may bind deletion audio.
         // Formatting substitutions remain textual and never claim grounding.
@@ -1027,8 +1099,18 @@ impl App {
             project_row(&plan, &evidence, row)?;
         }
         if let Some(alignment) = alignment {
-            self.align_semantic_rows(&plan, &evidence, &mut rows, &alignment)
-                .await?;
+            self.align_semantic_rows(
+                &plan,
+                &evidence,
+                &mut rows,
+                &alignment,
+                input
+                    .prefix
+                    .sentences
+                    .last()
+                    .map_or(0, |sentence| sentence.end_ms),
+            )
+            .await?;
         }
         for row in &mut rows {
             if let Some(script) = row.script.take() {
@@ -1157,6 +1239,7 @@ impl App {
         raw: &Subtitle,
         rows: &mut [Row],
         alignment: &SemanticAudioAlignment,
+        preceding_end_ms: u64,
     ) -> Result<(), AppError> {
         if alignment.audio_path.is_empty()
             || alignment.audio_hash.len() != 64
@@ -1167,6 +1250,7 @@ impl App {
                 "semantic alignment PCM identity invalid".into(),
             ));
         }
+        let mut alignment_progress: Option<AudioStageProgress> = None;
         let mut index = 0;
         while index + 1 < rows.len() {
             if rows[index].end.is_some() && rows[index + 1].start.is_some() {
@@ -1209,6 +1293,9 @@ impl App {
                     alignment.provider.clone(),
                     self.cancellation_token(),
                 );
+                let progress = alignment_progress.get_or_insert_with(|| {
+                    AudioStageProgress::start(self, CourseBatchStage::Alignment)
+                });
                 let response = crate::local_provider::execute_local::<
                     SemanticAlignmentWindowResponse,
                 >(&*self.stores.checkpoints, &*provider, &bytes)
@@ -1228,6 +1315,11 @@ impl App {
                     }
                     other => other?,
                 };
+                if response.status == TextAlignmentStatus::Aligned {
+                    progress.completed += 1;
+                } else {
+                    progress.failed = true;
+                }
                 if response.semantic_window != scope
                     || response.sentences != sentences
                     || response.pcm_sha256 != alignment.audio_hash
@@ -1330,6 +1422,189 @@ impl App {
             }
             index += 1;
         }
+        if let Some(progress) = alignment_progress {
+            progress.finish();
+        }
+        if alignment.acoustic_refinement {
+            self.refine_reliable_semantic_audio(plan, raw, rows, alignment, preceding_end_ms)
+                .await?;
+        }
+        Ok(())
+    }
+    async fn refine_reliable_semantic_audio(
+        &self,
+        plan: &source::SourceTextPlan,
+        raw: &Subtitle,
+        rows: &mut [Row],
+        alignment: &SemanticAudioAlignment,
+        preceding_end_ms: u64,
+    ) -> Result<(), AppError> {
+        use crate::text_import::{LocalAcousticRequest, LocalAcousticResponse};
+        use linewise_core::native_stage::NativeAcousticAnchorKind;
+        let mut anchors = rows
+            .iter()
+            .enumerate()
+            .filter_map(|(i, row)| {
+                row.start
+                    .zip(row.end)
+                    .filter(|(s, e)| s < e)
+                    .map(|(start_ms, end_ms)| {
+                        (
+                            Some(i),
+                            SubtitleCue {
+                                id: i as u64,
+                                start_ms,
+                                end_ms,
+                                end_estimated: false,
+                                text: row.span.source_text.clone(),
+                                words: row.words.clone(),
+                            },
+                        )
+                    })
+            })
+            .collect::<Vec<_>>();
+        // Unresolved semantic endpoints cannot be invented for VAD. Observe
+        // original ASR envelopes instead, retaining the unresolved coarse rows.
+        if anchors.is_empty() {
+            anchors = raw.cues.iter().cloned().map(|cue| (None, cue)).collect();
+        }
+        if anchors.is_empty() {
+            return Ok(());
+        }
+        let kind = if anchors.iter().all(|(_, cue)| !cue.words.is_empty()) {
+            NativeAcousticAnchorKind::SourceWords
+        } else {
+            NativeAcousticAnchorKind::SourceEnvelopes
+        };
+        let rate = u64::from(alignment.sample_rate_hz);
+        let start_frame = anchors[0]
+            .1
+            .start_ms
+            .saturating_sub(150)
+            .saturating_mul(rate)
+            / 1000;
+        let end_frame = anchors
+            .last()
+            .unwrap()
+            .1
+            .end_ms
+            .saturating_add(150)
+            .saturating_mul(rate)
+            .div_ceil(1000)
+            .min(alignment.source_frames);
+        if start_frame >= end_frame {
+            return Err(AppError::Invalid("Silero source scope invalid".into()));
+        }
+        let offset = frame_ms(start_frame, alignment.sample_rate_hz);
+        let subtitle = Subtitle {
+            lang: raw.lang.clone(),
+            cues: anchors
+                .iter()
+                .enumerate()
+                .map(|(id, (_, source))| {
+                    let mut cue = source.clone();
+                    cue.id = id as u64;
+                    cue.start_ms -= offset;
+                    cue.end_ms -= offset;
+                    for word in &mut cue.words {
+                        word.start_ms -= offset;
+                        word.end_ms -= offset;
+                    }
+                    cue
+                })
+                .collect(),
+        };
+        let request = LocalAcousticRequest {
+            operation: "refine_semantic_audio_v1".into(),
+            anchor_kind: kind,
+            audio_path: alignment.audio_path.clone(),
+            source_hash: alignment.audio_hash.clone(),
+            scope: SemanticAlignmentWindow {
+                source_text_sha256: content_hash(plan.source_text.as_bytes()),
+                source_start: 0,
+                source_end: plan.source_text.len(),
+                start_frame,
+                end_frame,
+                sample_rate_hz: alignment.sample_rate_hz,
+            },
+            subtitle,
+        };
+        let bytes = serde_json::to_vec(&request)
+            .map_err(|_| AppError::Invalid("Silero anchors encoding failed".into()))?;
+        let provider = crate::cancellation::guard_provider(
+            alignment.provider.clone(),
+            self.cancellation_token(),
+        );
+        self.check_cancelled()?;
+        let mut progress = AudioStageProgress::start(self, CourseBatchStage::Acoustic);
+        let response = crate::local_provider::execute_local::<LocalAcousticResponse>(
+            &*self.stores.checkpoints,
+            &*provider,
+            &bytes,
+        )
+        .await?;
+        self.check_cancelled()?;
+        if response.source_hash != request.source_hash || response.scope != request.scope {
+            return Err(AppError::Invalid("Silero source identity changed".into()));
+        }
+        if let Some(boundaries) = response.boundaries {
+            boundaries
+                .validate(
+                    frame_ms(end_frame - start_frame, alignment.sample_rate_hz).saturating_add(1),
+                )
+                .map_err(|reason| AppError::Invalid(reason.into()))?;
+            if response.reason.is_some() {
+                return Err(AppError::Invalid("Silero success carries a failure".into()));
+            }
+            if boundaries.sentences.len() != anchors.len() {
+                return Err(AppError::Invalid("Silero anchor coverage changed".into()));
+            }
+            for (n, (index, original)) in anchors.iter().enumerate() {
+                let range = &boundaries.sentences[n];
+                let original_start = original.start_ms;
+                let original_end = original.end_ms;
+                if offset + range.evidence.start_ms != original_start
+                    || offset + range.evidence.end_ms != original_end
+                {
+                    return Err(AppError::Invalid("Silero original anchor changed".into()));
+                }
+                let Some(i) = *index else { continue };
+                // Source envelopes never gain word verification from Silero.
+                if rows[i].words.is_empty() {
+                    rows[i].coarse = true;
+                }
+                // An unrefined neighbour still owns its original envelope.
+                let left = i
+                    .checked_sub(1)
+                    .and_then(|p| rows[p].end)
+                    .unwrap_or(preceding_end_ms);
+                let right = rows
+                    .get(i + 1)
+                    .and_then(|r| r.start)
+                    .unwrap_or(frame_ms(alignment.source_frames, alignment.sample_rate_hz));
+                rows[i].start = Some(
+                    (offset + range.playback.start_ms)
+                        .max(left)
+                        .min(original_start),
+                );
+                rows[i].end = Some(
+                    (offset + range.playback.end_ms)
+                        .min(right)
+                        .max(original_end),
+                );
+            }
+            progress.completed = anchors.len() as u64;
+        } else if let Some(reason) = response.reason {
+            progress.failed = true;
+            for (index, _) in anchors {
+                let Some(i) = index else { continue };
+                rows[i].review_notice =
+                    Some(format!("声音边界修整未完成，保留原始声音范围；{reason}"));
+            }
+        } else {
+            return Err(AppError::Invalid("Silero result missing".into()));
+        }
+        progress.finish();
         Ok(())
     }
 }
@@ -1794,6 +2069,7 @@ mod endpoint_tests {
         }
         assert!(rows[0].end.is_none(), "estimated end still needs evidence");
         let alignment = SemanticAudioAlignment {
+            acoustic_refinement: false,
             provider: Arc::new(linewise_providers::transport::UnconfiguredProvider),
             audio_path: "sealed.wav".into(),
             audio_hash: "a".repeat(64),

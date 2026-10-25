@@ -240,6 +240,7 @@ async fn build(
             coarse_tail: false,
         },
         timing.map(|provider| SemanticAudioAlignment {
+            acoustic_refinement: false,
             fallback_recipe: None,
             provider,
             audio_path: "C:/private/sealed.wav".into(),
@@ -729,6 +730,7 @@ async fn build_reviewed(
             coarse_tail: false,
         },
         alignment.map(|provider| SemanticAudioAlignment {
+            acoustic_refinement: false,
             fallback_recipe: None,
             provider,
             audio_path: "C:/private/reviewed-sealed.wav".into(),
@@ -874,54 +876,431 @@ fn source_review_cancellation_never_becomes_successful_fallback() {
     });
 }
 
-
 #[test]
 fn http_stream_progress_reaches_actual_app_executor_and_raw_journal() {
- use std::{io::{Read,Write},net::TcpListener};
- use linewise_providers::{config::{ChatProfile,ProviderConfig,OperationRoutes,MemorySecrets},http::HttpRegistry};
- use linewise_core::{processing_queue::{NewProcessingJob,ProcessingOperation,ExclusiveWorkerProof},course_batches::{CourseBatchStage,MeasuredStageProgress,StageActivity,ProgressBasis,ProgressUnit,BatchPosition},source_text_batch::SourceTextBudgetRecipe};
- let listener=TcpListener::bind("127.0.0.1:0").unwrap();let endpoint=format!("http://{}/chat/completions",listener.local_addr().unwrap());
- let server=std::thread::spawn(move||{
-  let(mut socket,_)=listener.accept().unwrap();socket.set_read_timeout(Some(std::time::Duration::from_secs(3))).unwrap();
-  let mut wire=Vec::new();let mut buffer=[0;8192];
-  loop {let n=socket.read(&mut buffer).unwrap();assert!(n>0);wire.extend_from_slice(&buffer[..n]);if let Some(at)=wire.windows(4).position(|b|b==b"\r\n\r\n") {let head=String::from_utf8_lossy(&wire[..at]);let len=head.lines().find_map(|l|{let(k,v)=l.split_once(':')?;k.eq_ignore_ascii_case("content-length").then(||v.trim().parse::<usize>().unwrap())}).unwrap();if wire.len()>=at+4+len {break;}}}
-  let at=wire.windows(4).position(|b|b==b"\r\n\r\n").unwrap();let request:Value=serde_json::from_slice(&wire[at+4..]).unwrap();assert_eq!(request["stream"],true);
-  socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n").unwrap();
-  let pieces=[r#"{"schema_version":1,"sentences":[{"source_text":"First sentence.","edit_script":null,"translation":"MT first"},"#,r#"{"source_text":"Now we continue.","edit_script":null,"translation":"MT next"}]}"#];
-  for content in pieces {write!(socket,"data: {}\n\n",json!({"choices":[{"index":0,"delta":{"content":content},"finish_reason":null}]})).unwrap();socket.flush().unwrap();}
-  write!(socket,"data: {}\n\ndata: [DONE]\n\n",json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]})).unwrap();
- });
- let secrets=Arc::new(MemorySecrets::default());secrets.insert("key".into(),"synthetic-key".into()).unwrap();
- let registry=HttpRegistry::new(ProviderConfig{profiles:vec![ChatProfile{id:"main".into(),endpoint,model:"fixture-model".into(),credential_ref:"key".into(),timeout_ms:2000,request_options:None,max_concurrency:None}],routes:OperationRoutes{text_processing:Some("main".into()),..Default::default()}},secrets).unwrap();
- let stores=linewise_storage::SqliteStores::memory().unwrap();let queue=stores.queue.clone();let checkpoints=stores.checkpoints.clone();
- let payload=br#"{"fixture":"streamed-text"}"#.to_vec();let command=NewProcessingJob{request_id:"019a0000-0000-7000-8000-000000009901".into(),operation:ProcessingOperation::AudioSource,payload_hash:linewise_core::cachekey::content_hash(&payload),payload,service_identity:registry.identity().into(),file_envelope:None,created_at_ms:100};
- queue.enqueue(&command,None).unwrap();let worker=queue.start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock("stream-app".into())).unwrap();let job=queue.claim_next(&worker).unwrap().unwrap();
- let mut app=App::new(stores,Arc::new(registry));let _guard=app.enter_processing_progress(&job).unwrap();
- app.processing_progress_sink().unwrap().report_committed(MeasuredStageProgress{stage:CourseBatchStage::Text,status:StageActivity::Running,basis:ProgressBasis::ReceivedInput,unit:ProgressUnit::Items,completed:0,total:Some(1),batch:Some(BatchPosition{index:0,total:1})});
- let ready=futures::executor::block_on(app.prepare_transcript_batch_with_alignment_and_budget(TranscriptBatchInput{prefix:&prefix(),raw:source(true,false),degraded_ranges:vec![],spec:&spec(),sentence_policy:None,coarse_tail:false},None,Some(SourceTextBudgetRecipe::TwentyMinuteJointStreamV1))).unwrap();
- assert_eq!(ready.next_material.sentences.len(),2);let views=queue.stage_progress(&command.request_id).unwrap();let observed=views.iter().find_map(|v|v.text_stream.as_ref()).expect("actual App executor must forward task progress");assert_eq!(observed.received_sentences,2);assert_eq!(observed.batch,Some(BatchPosition{index:0,total:1}));
- let raw=checkpoints.latest(&observed.call_id).unwrap().unwrap();assert_eq!(raw.step,linewise_core::DispatchStep::ResponsePersisted);assert!(raw.response_hash.is_some());server.join().unwrap();
+    use linewise_core::{
+        course_batches::{
+            BatchPosition, CourseBatchStage, MeasuredStageProgress, ProgressBasis, ProgressUnit,
+            StageActivity,
+        },
+        processing_queue::{ExclusiveWorkerProof, NewProcessingJob, ProcessingOperation},
+        source_text_batch::SourceTextBudgetRecipe,
+    };
+    use linewise_providers::{
+        config::{ChatProfile, MemorySecrets, OperationRoutes, ProviderConfig},
+        http::HttpRegistry,
+    };
+    use std::{
+        io::{Read, Write},
+        net::TcpListener,
+    };
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!("http://{}/chat/completions", listener.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket
+            .set_read_timeout(Some(std::time::Duration::from_secs(3)))
+            .unwrap();
+        let mut wire = Vec::new();
+        let mut buffer = [0; 8192];
+        loop {
+            let n = socket.read(&mut buffer).unwrap();
+            assert!(n > 0);
+            wire.extend_from_slice(&buffer[..n]);
+            if let Some(at) = wire.windows(4).position(|b| b == b"\r\n\r\n") {
+                let head = String::from_utf8_lossy(&wire[..at]);
+                let len = head
+                    .lines()
+                    .find_map(|l| {
+                        let (k, v) = l.split_once(':')?;
+                        k.eq_ignore_ascii_case("content-length")
+                            .then(|| v.trim().parse::<usize>().unwrap())
+                    })
+                    .unwrap();
+                if wire.len() >= at + 4 + len {
+                    break;
+                }
+            }
+        }
+        let at = wire.windows(4).position(|b| b == b"\r\n\r\n").unwrap();
+        let request: Value = serde_json::from_slice(&wire[at + 4..]).unwrap();
+        assert_eq!(request["stream"], true);
+        socket
+            .write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n",
+            )
+            .unwrap();
+        let pieces = [
+            r#"{"schema_version":1,"sentences":[{"source_text":"First sentence.","edit_script":null,"translation":"MT first"},"#,
+            r#"{"source_text":"Now we continue.","edit_script":null,"translation":"MT next"}]}"#,
+        ];
+        for content in pieces {
+            write!(
+                socket,
+                "data: {}\n\n",
+                json!({"choices":[{"index":0,"delta":{"content":content},"finish_reason":null}]})
+            )
+            .unwrap();
+            socket.flush().unwrap();
+        }
+        write!(
+            socket,
+            "data: {}\n\ndata: [DONE]\n\n",
+            json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]})
+        )
+        .unwrap();
+    });
+    let secrets = Arc::new(MemorySecrets::default());
+    secrets
+        .insert("key".into(), "synthetic-key".into())
+        .unwrap();
+    let registry = HttpRegistry::new(
+        ProviderConfig {
+            profiles: vec![ChatProfile {
+                id: "main".into(),
+                endpoint,
+                model: "fixture-model".into(),
+                credential_ref: "key".into(),
+                timeout_ms: 2000,
+                request_options: None,
+                max_concurrency: None,
+            }],
+            routes: OperationRoutes {
+                text_processing: Some("main".into()),
+                ..Default::default()
+            },
+        },
+        secrets,
+    )
+    .unwrap();
+    let stores = linewise_storage::SqliteStores::memory().unwrap();
+    let queue = stores.queue.clone();
+    let checkpoints = stores.checkpoints.clone();
+    let payload = br#"{"fixture":"streamed-text"}"#.to_vec();
+    let command = NewProcessingJob {
+        request_id: "019a0000-0000-7000-8000-000000009901".into(),
+        operation: ProcessingOperation::AudioSource,
+        payload_hash: linewise_core::cachekey::content_hash(&payload),
+        payload,
+        service_identity: registry.identity().into(),
+        file_envelope: None,
+        created_at_ms: 100,
+    };
+    queue.enqueue(&command, None).unwrap();
+    let worker = queue
+        .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+            "stream-app".into(),
+        ))
+        .unwrap();
+    let job = queue.claim_next(&worker).unwrap().unwrap();
+    let mut app = App::new(stores, Arc::new(registry));
+    let _guard = app.enter_processing_progress(&job).unwrap();
+    app.processing_progress_sink()
+        .unwrap()
+        .report_committed(MeasuredStageProgress {
+            stage: CourseBatchStage::Text,
+            status: StageActivity::Running,
+            basis: ProgressBasis::ReceivedInput,
+            unit: ProgressUnit::Items,
+            completed: 0,
+            total: Some(1),
+            batch: Some(BatchPosition { index: 0, total: 1 }),
+        });
+    let ready =
+        futures::executor::block_on(app.prepare_transcript_batch_with_alignment_and_budget(
+            TranscriptBatchInput {
+                prefix: &prefix(),
+                raw: source(true, false),
+                degraded_ranges: vec![],
+                spec: &spec(),
+                sentence_policy: None,
+                coarse_tail: false,
+            },
+            None,
+            Some(SourceTextBudgetRecipe::TwentyMinuteJointStreamV1),
+        ))
+        .unwrap();
+    assert_eq!(ready.next_material.sentences.len(), 2);
+    let views = queue.stage_progress(&command.request_id).unwrap();
+    let observed = views
+        .iter()
+        .find_map(|v| v.text_stream.as_ref())
+        .expect("actual App executor must forward task progress");
+    assert_eq!(observed.received_sentences, 2);
+    assert_eq!(observed.batch, Some(BatchPosition { index: 0, total: 1 }));
+    let raw = checkpoints.latest(&observed.call_id).unwrap().unwrap();
+    assert_eq!(raw.step, linewise_core::DispatchStep::ResponsePersisted);
+    assert!(raw.response_hash.is_some());
+    server.join().unwrap();
 }
 #[test]
 fn semantic_review_reports_running_and_terminal_stage_in_the_actual_job() {
-    use linewise_core::{course_batches::{CourseBatchStage,StageActivity},
-      processing_queue::{ExclusiveWorkerProof,NewProcessingJob,ProcessingOperation}};
-    for (mode, expected) in [(SourceReviewMode::Split,StageActivity::Completed),(SourceReviewMode::Unknown,StageActivity::Failed)] {
+    use linewise_core::{
+        course_batches::{CourseBatchStage, StageActivity},
+        processing_queue::{ExclusiveWorkerProof, NewProcessingJob, ProcessingOperation},
+    };
+    for (mode, expected) in [
+        (SourceReviewMode::Split, StageActivity::Completed),
+        (SourceReviewMode::Unknown, StageActivity::Failed),
+    ] {
         let (_, model) = source_review_fixture(mode, false);
-        let stores=linewise_storage::SqliteStores::memory().unwrap();let queue=stores.queue.clone();
-        let payload=br#"{"fixture":"source-review-progress"}"#.to_vec();
-        let command=NewProcessingJob{request_id:"019a0000-0000-7000-8000-000000009902".into(),operation:ProcessingOperation::AudioSource,payload_hash:linewise_core::cachekey::content_hash(&payload),payload,service_identity:model.identity().into(),file_envelope:None,created_at_ms:100};
-        queue.enqueue(&command,None).unwrap();
-        let worker=queue.start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock("review-progress".into())).unwrap();
-        let job=queue.claim_next(&worker).unwrap().unwrap();
-        let mut app=App::new(stores,model);let _guard=app.enter_processing_progress(&job).unwrap();
-        let result=futures::executor::block_on(build_reviewed(&mut app,source(true,false),None)).unwrap();
+        let stores = linewise_storage::SqliteStores::memory().unwrap();
+        let queue = stores.queue.clone();
+        let payload = br#"{"fixture":"source-review-progress"}"#.to_vec();
+        let command = NewProcessingJob {
+            request_id: "019a0000-0000-7000-8000-000000009902".into(),
+            operation: ProcessingOperation::AudioSource,
+            payload_hash: linewise_core::cachekey::content_hash(&payload),
+            payload,
+            service_identity: model.identity().into(),
+            file_envelope: None,
+            created_at_ms: 100,
+        };
+        queue.enqueue(&command, None).unwrap();
+        let worker = queue
+            .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+                "review-progress".into(),
+            ))
+            .unwrap();
+        let job = queue.claim_next(&worker).unwrap().unwrap();
+        let mut app = App::new(stores, model);
+        let _guard = app.enter_processing_progress(&job).unwrap();
+        let result =
+            futures::executor::block_on(build_reviewed(&mut app, source(true, false), None))
+                .unwrap();
         assert!(!result.next_material.sentences.is_empty());
-        let stages=queue.stage_progress(&command.request_id).unwrap();
-        let stage=stages.iter().find(|s|s.measurement.stage==CourseBatchStage::Verification).expect("V5 review needs its own visible stage");
-        assert_eq!(stage.measurement.status,expected);
-        assert_eq!(stage.measurement.total,Some(1));
-        assert_eq!(stage.measurement.completed,if expected==StageActivity::Completed {1}else{0});
+        let stages = queue.stage_progress(&command.request_id).unwrap();
+        let stage = stages
+            .iter()
+            .find(|s| s.measurement.stage == CourseBatchStage::Verification)
+            .expect("V5 review needs its own visible stage");
+        assert_eq!(stage.measurement.status, expected);
+        assert_eq!(stage.measurement.total, Some(1));
+        assert_eq!(
+            stage.measurement.completed,
+            if expected == StageActivity::Completed {
+                1
+            } else {
+                0
+            }
+        );
     }
 }
 
+struct AcousticOnly {
+    seen: Mutex<Vec<LocalAcousticRequest>>,
+}
+#[async_trait]
+impl RawProvider for AcousticOnly {
+    fn identity(&self) -> &str {
+        "real-asr-acoustic-only-control"
+    }
+    fn capability(&self) -> DispatchCapability {
+        DispatchCapability::LocalReadOnly
+    }
+    async fn send(&self, _: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        // A CTC request cannot decode as this DTO; the reliable path must issue
+        // exactly one independent Silero operation for all its source anchors.
+        let request: LocalAcousticRequest = serde_json::from_slice(bytes).unwrap();
+        assert_eq!(request.operation, "refine_semantic_audio_v1");
+        self.seen.lock().unwrap().push(request.clone());
+        use linewise_core::acoustic_boundary::*;
+        let duration = (request.scope.end_frame - request.scope.start_frame) * 1000
+            / u64::from(request.scope.sample_rate_hz);
+        let anchors = request
+            .subtitle
+            .cues
+            .iter()
+            .map(|cue| TimeRange {
+                start_ms: cue.start_ms,
+                end_ms: cue.end_ms,
+            })
+            .collect::<Vec<_>>();
+        let sentences = refine(
+            &anchors,
+            &[VadFrame {
+                start_ms: 0,
+                end_ms: duration,
+                speech_probability: 0.0,
+            }],
+            duration,
+            BoundaryPolicy::default(),
+        )
+        .unwrap();
+        Ok(serde_json::to_vec(&LocalAcousticResponse {
+            source_hash: request.source_hash,
+            scope: request.scope,
+            boundaries: Some(AcousticBoundaries {
+                recipe: BOUNDARY_RECIPE.into(),
+                model_sha256: "b".repeat(64),
+                policy: BoundaryPolicy::default(),
+                sentences,
+            }),
+            reason: None,
+        })
+        .unwrap())
+    }
+}
+#[test]
+fn reliable_asr_words_run_one_silero_batch_without_ctc_or_changing_original_words() {
+    futures::executor::block_on(async {
+        use linewise_core::{
+            course_batches::{CourseBatchStage, StageActivity},
+            processing_queue::{ExclusiveWorkerProof, NewProcessingJob, ProcessingOperation},
+        };
+        let (_, model) = fixture(false, false, false);
+        let stores = linewise_storage::SqliteStores::memory().unwrap();
+        let queue = stores.queue.clone();
+        let payload = br#"{"fixture":"acoustic-only-progress"}"#.to_vec();
+        let command = NewProcessingJob {
+            request_id: "019a0000-0000-7000-8000-000000009903".into(),
+            operation: ProcessingOperation::AudioSource,
+            payload_hash: linewise_core::cachekey::content_hash(&payload),
+            payload,
+            service_identity: model.identity().into(),
+            file_envelope: None,
+            created_at_ms: 100,
+        };
+        queue.enqueue(&command, None).unwrap();
+        let worker = queue
+            .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
+                "acoustic-progress".into(),
+            ))
+            .unwrap();
+        let job = queue.claim_next(&worker).unwrap().unwrap();
+        let mut app = App::new(stores, model);
+        let _guard = app.enter_processing_progress(&job).unwrap();
+        let provider = Arc::new(AcousticOnly {
+            seen: Mutex::new(vec![]),
+        });
+        let raw = source(true, false);
+        let original_words = raw.cues[0].words.clone();
+        let result = app
+            .prepare_transcript_batch_with_alignment(
+                TranscriptBatchInput {
+                    prefix: &prefix(),
+                    raw: raw.clone(),
+                    degraded_ranges: vec![],
+                    spec: &spec(),
+                    sentence_policy: None,
+                    coarse_tail: false,
+                },
+                Some(SemanticAudioAlignment {
+                    provider: provider.clone(),
+                    acoustic_refinement: true,
+                    audio_path: "not-opened-source.wav".into(),
+                    audio_hash: "a".repeat(64),
+                    sample_rate_hz: 16000,
+                    source_frames: raw.cues[0].end_ms * 16,
+                    fallback_recipe: None,
+                }),
+            )
+            .await
+            .unwrap();
+        let seen = provider.seen.lock().unwrap();
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0].subtitle.cues.len(), 2);
+        let stages = queue.stage_progress(&command.request_id).unwrap();
+        let acoustic = stages
+            .iter()
+            .find(|s| s.measurement.stage == CourseBatchStage::Acoustic)
+            .expect("actual Silero call owns a visible stage");
+        assert_eq!(acoustic.measurement.status, StageActivity::Completed);
+        assert_eq!(acoustic.measurement.total, Some(2));
+        assert_eq!(acoustic.measurement.completed, 2);
+        assert!(stages
+            .iter()
+            .all(|s| s.measurement.stage != CourseBatchStage::Alignment));
+        assert_eq!(result.next_material.raw.cues[0].words, original_words);
+        assert_eq!(result.next_material.raw, raw);
+        let retained = result
+            .next_material
+            .linear
+            .cues
+            .iter()
+            .flat_map(|cue| cue.words.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(retained, original_words);
+        for cue in &result.next_material.linear.cues {
+            assert!(cue
+                .words
+                .iter()
+                .all(|word| cue.start_ms <= word.start_ms && word.end_ms <= cue.end_ms));
+        }
+        assert!(
+            result.next_material.sentences[0].end_ms <= result.next_material.sentences[1].start_ms
+        );
+    });
+}
+
+#[test]
+fn source_cue_envelopes_still_run_silero_without_inventing_words_or_ctc() {
+    futures::executor::block_on(async {
+        let (mut app, _) = fixture(false, false, false);
+        let provider = Arc::new(AcousticOnly {
+            seen: Mutex::new(vec![]),
+        });
+        let raw = Subtitle {
+            lang: "en".into(),
+            cues: vec![
+                SubtitleCue {
+                    id: 0,
+                    start_ms: 100,
+                    end_ms: 2500,
+                    end_estimated: false,
+                    text: "First sentence.".into(),
+                    words: vec![],
+                },
+                SubtitleCue {
+                    id: 1,
+                    start_ms: 3000,
+                    end_ms: 5900,
+                    end_estimated: false,
+                    text: "Now we continue.".into(),
+                    words: vec![],
+                },
+            ],
+        };
+        let result = app
+            .prepare_transcript_batch_with_alignment(
+                TranscriptBatchInput {
+                    prefix: &prefix(),
+                    raw: raw.clone(),
+                    degraded_ranges: vec![],
+                    spec: &spec(),
+                    sentence_policy: None,
+                    coarse_tail: false,
+                },
+                Some(SemanticAudioAlignment {
+                    provider: provider.clone(),
+                    acoustic_refinement: true,
+                    audio_path: "not-opened.wav".into(),
+                    audio_hash: "a".repeat(64),
+                    sample_rate_hz: 16000,
+                    source_frames: 6000 * 16,
+                    fallback_recipe: None,
+                }),
+            )
+            .await
+            .unwrap();
+        let seen = provider.seen.lock().unwrap();
+        assert_eq!(seen.len(), 1);
+        assert_eq!(
+            seen[0].anchor_kind,
+            linewise_core::native_stage::NativeAcousticAnchorKind::SourceEnvelopes
+        );
+        assert!(seen[0].subtitle.cues.iter().all(|cue| cue.words.is_empty()));
+        assert_eq!(result.next_material.raw, raw);
+        assert!(result
+            .next_material
+            .sentences
+            .iter()
+            .all(|sentence| sentence.fidelity == SplitFidelity::Degraded));
+        assert!(result
+            .next_material
+            .linear
+            .cues
+            .iter()
+            .all(|cue| cue.words.is_empty()));
+    });
+}

@@ -884,6 +884,9 @@ async fn prepare_referenced_primary(
         let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
         validate_semantic_pcm(&media, expected_pcm_hash, &control)?;
         Some(linewise_app::SemanticAudioAlignment {
+            acoustic_refinement: provider
+                .identity()
+                .starts_with("local-semantic-ctc-silero-v1:"),
             provider: provider.clone(),
             audio_path: media.raw_audio_path,
             audio_hash: expected_pcm_hash.to_owned(),
@@ -952,6 +955,9 @@ async fn prepare_primary_text_batch(
             validate_semantic_pcm(&expected_media, expected_pcm_hash, &control)?;
             let audio_hash = expected_pcm_hash.to_owned();
             Ok::<_, AppError>(linewise_app::SemanticAudioAlignment {
+                acoustic_refinement: provider
+                    .identity()
+                    .starts_with("local-semantic-ctc-silero-v1:"),
                 provider: provider.clone(),
                 audio_path: expected_media.raw_audio_path.clone(),
                 audio_hash,

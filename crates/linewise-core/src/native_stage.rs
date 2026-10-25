@@ -59,6 +59,13 @@ impl NativeAlignmentEvaluation {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NativeAcousticAnchorKind {
+    SourceWords,
+    SourceEnvelopes,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum NativeStageOperation {
@@ -69,6 +76,13 @@ pub enum NativeStageOperation {
         pcm: NativeFileRef,
         model: NativeFileRef,
         language: String,
+    },
+    /// Independent Silero pass using actual source word anchors; never CTC evidence.
+    AcousticOnly {
+        pcm: NativeFileRef,
+        acoustic: NativeAcousticConfig,
+        subtitle_json: String,
+        anchor_kind: NativeAcousticAnchorKind,
     },
     Align {
         pcm: NativeFileRef,
@@ -87,11 +101,30 @@ impl NativeStageOperation {
         match self {
             Self::Decode { .. } => NativeStageKind::Decode,
             Self::Transcribe { .. } => NativeStageKind::Transcribe,
-            Self::Align { .. } => NativeStageKind::Align,
+            Self::Align { .. } | Self::AcousticOnly { .. } => NativeStageKind::Align,
         }
     }
     pub fn validate(&self) -> bool {
         match self {
+            Self::AcousticOnly {
+                pcm,
+                acoustic,
+                subtitle_json,
+                anchor_kind,
+            } => {
+                pcm.validate()
+                    && acoustic.model.validate()
+                    && acoustic.policy.validate().is_ok()
+                    && subtitle_json.len() <= 16 * 1024 * 1024
+                    && serde_json::from_str::<crate::Subtitle>(subtitle_json).is_ok_and(
+                        |subtitle| {
+                            !subtitle.cues.is_empty()
+                                && crate::validate_subtitle(&subtitle).is_ok()
+                                && (*anchor_kind == NativeAcousticAnchorKind::SourceEnvelopes
+                                    || subtitle.cues.iter().all(|cue| !cue.words.is_empty()))
+                        },
+                    )
+            }
             Self::Decode { source } => source.validate(),
             Self::Transcribe {
                 pcm,
@@ -725,5 +758,43 @@ mod tests {
             assert!(transition(S::Interrupted, event).is_err());
         }
         assert!(transition(S::Permitted, E::PersistArtifact).is_err());
+    }
+}
+
+#[cfg(test)]
+mod acoustic_only_controls {
+    use super::*;
+    #[test]
+    fn word_and_source_envelope_provenance_are_distinct_in_acoustic_permits() {
+        let file = NativeFileRef {
+            path: "not-opened.wav".into(),
+            sha256: "a".repeat(64),
+            byte_len: 10,
+        };
+        let mut value = serde_json::json!({"lang":"en","cues":[{"id":0,"start_ms":100,"end_ms":500,"text":"Hello.","words":[{"text":"Hello.","start_ms":100,"end_ms":500,"confidence":null}]}]});
+        let operation = |subtitle: &serde_json::Value| NativeStageOperation::AcousticOnly {
+            pcm: file.clone(),
+            acoustic: NativeAcousticConfig {
+                model: file.clone(),
+                policy: Default::default(),
+            },
+            subtitle_json: subtitle.to_string(),
+            anchor_kind: NativeAcousticAnchorKind::SourceWords,
+        };
+        assert!(operation(&value).validate());
+        let request =
+            NativeStageRequest::new(content_hash(b"acoustic-control"), operation(&value)).unwrap();
+        assert_eq!(request.operation.kind(), NativeStageKind::Align);
+        assert!(request.operation.kind().has_json_raw());
+        assert!(serde_json::to_value(request).unwrap()["operation"]
+            .get("evaluation")
+            .is_none());
+        value["cues"][0]["words"] = serde_json::json!([]);
+        assert!(!operation(&value).validate());
+        let mut coarse = operation(&value);
+        if let NativeStageOperation::AcousticOnly { anchor_kind, .. } = &mut coarse {
+            *anchor_kind = NativeAcousticAnchorKind::SourceEnvelopes;
+        }
+        assert!(coarse.validate());
     }
 }

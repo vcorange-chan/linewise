@@ -429,6 +429,11 @@ impl NativeStageRepo for SqliteStores {
         };
         value.validate().map_err(corrupt)?;
         let overwrites_input = match &request.operation {
+            linewise_core::native_stage::NativeStageOperation::AcousticOnly {
+                pcm,
+                acoustic,
+                ..
+            } => pcm.path == output_path || acoustic.model.path == output_path,
             linewise_core::native_stage::NativeStageOperation::Decode { source } => {
                 source.path == output_path
             }

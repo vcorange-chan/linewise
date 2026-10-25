@@ -299,6 +299,20 @@ pub(crate) fn decode_saved(
         }
     }
     if let Some(reason) = &report.failure {
+        if semantic.is_some()
+            && matches!(
+                reason.as_str(),
+                "ctc_onnx_model_hash_mismatch"
+                    | "ctc_onnx_model_changed_during_open"
+                    | "ctc_onnx_recipe_hash_mismatch"
+                    | "ctc_onnx_evaluation_pcm_changed"
+                    | "ctc_onnx_io_failed"
+                    | "ctc_onnx_frame_coverage_mismatch"
+                    | "ctc_onnx_second_pass_coverage_mismatch"
+            )
+        {
+            return Err("semantic_alignment_native_input_integrity_failed".into());
+        }
         if reason.is_empty() || report.plan.is_some() {
             return Err("sentence_boundary_v2_failure_changed".into());
         }

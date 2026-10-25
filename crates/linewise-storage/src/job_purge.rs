@@ -162,7 +162,8 @@ pub(super) fn purge_in_transaction(
                 own_candidate(&source.path, &stores.input_root, &mut candidates)
             }
             NativeStageOperation::Transcribe { pcm, .. }
-            | NativeStageOperation::Align { pcm, .. } => {
+            | NativeStageOperation::Align { pcm, .. }
+            | NativeStageOperation::AcousticOnly { pcm, .. } => {
                 own_candidate(&pcm.path, &stores.input_root, &mut candidates)
             }
         }
@@ -311,6 +312,12 @@ pub(super) fn protected_paths(connection: &Connection) -> Result<Vec<String>, St
                 protected.insert(stage.output_path);
             }
             match stage.request.operation {
+                NativeStageOperation::AcousticOnly { pcm, acoustic, .. } => {
+                    if !deleted {
+                        protected.insert(pcm.path);
+                    }
+                    protected.insert(acoustic.model.path);
+                }
                 NativeStageOperation::Decode { source } => {
                     if !deleted {
                         protected.insert(source.path);

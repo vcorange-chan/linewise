@@ -1,5 +1,7 @@
 //! Native TXT composition shares App text rules and local media completion.
 //! Only the platform port performs inference; saved raw decodes without a JVM.
+#[path = "native_alignment/acoustic_only.rs"]
+mod acoustic_only;
 use crate::{
     alignment::{attach_text_media, TextFileRequest},
     native_audio::{deferred_stage_port, file_ref, NativeAudioPlatform},
@@ -508,6 +510,9 @@ impl RawProvider for OfflineCtcProvider {
         DispatchCapability::LocalReadOnly
     }
     async fn preflight_fresh_local(&self, bytes: &[u8]) -> Result<(), ProviderError> {
+        if acoustic_only::input(bytes).is_some() {
+            return Ok(());
+        }
         let result = match self.delegate(bytes, true) {
             Ok(Some(provider)) => provider.preflight_fresh_local(bytes).await,
             Ok(None) => Err(not_sent("offline alignment admission missing")),
@@ -519,6 +524,9 @@ impl RawProvider for OfflineCtcProvider {
         }
     }
     async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        if let Some(input) = acoustic_only::input(bytes) {
+            return acoustic_only::run(self, &input);
+        }
         let result = match self.delegate(bytes, true) {
             Ok(Some(provider)) => provider.send(task, bytes).await,
             Ok(None) => Err(not_sent("offline alignment admission missing")),
@@ -534,6 +542,13 @@ impl RawProvider for OfflineCtcProvider {
         task: &str,
         bytes: &[u8],
     ) -> Option<Result<Vec<u8>, ProviderError>> {
+        if let Some(input) = acoustic_only::input(bytes) {
+            return match acoustic_only::saved(self, &input) {
+                Ok(Some(raw)) => Some(Ok(raw)),
+                Ok(None) => None,
+                Err(error) => Some(Err(error)),
+            };
+        }
         if let Ok(input) = serde_json::from_slice::<LocalAlignmentRequest>(bytes) {
             if input.semantic_window.is_some() {
                 match semantic_window::saved_original(
@@ -555,6 +570,9 @@ impl RawProvider for OfflineCtcProvider {
         }
     }
     fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+        if let Some(input) = acoustic_only::input(bytes) {
+            return acoustic_only::decode(self, &input, raw);
+        }
         let input: LocalAlignmentRequest =
             serde_json::from_slice(bytes).map_err(|_| "invalid saved offline alignment request")?;
         if input.semantic_window.is_some() {

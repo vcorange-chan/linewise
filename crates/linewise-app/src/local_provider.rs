@@ -20,7 +20,12 @@ fn logical_request(execution_request: &[u8]) -> Result<Vec<u8>, AppError> {
         serde_json::from_slice(execution_request).map_err(|e| AppError::Invalid(e.to_string()))?;
     if !matches!(
         logical["operation"].as_str(),
-        Some("transcribe_audio" | "align_text" | "align_semantic_window_v5")
+        Some(
+            "transcribe_audio"
+                | "align_text"
+                | "align_semantic_window_v5"
+                | "refine_semantic_audio_v1"
+        )
     ) || logical["audio_path"].as_str().is_none_or(str::is_empty)
     {
         return Err(AppError::Invalid("invalid local runtime request".into()));

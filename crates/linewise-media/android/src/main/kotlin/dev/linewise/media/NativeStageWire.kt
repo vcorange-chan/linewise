@@ -31,6 +31,14 @@ internal object NativeStageWire {
                 file(operation.getJSONObject("pcm")), file(operation.getJSONObject("model")),
                 operation.getString("language"),
             )
+            "acoustic_only" -> StageOperation.Align(
+                file(operation.getJSONObject("pcm")),
+                file(operation.getJSONObject("acoustic").getJSONObject("model")),
+                "und", listOf(operation.getString("subtitle_json")),
+                operation.getJSONObject("acoustic").let { value ->
+                    StageAcoustic(file(value.getJSONObject("model")), value.toString())
+                }, "acoustic_only_v1", record.toString(),
+            )
             "align" -> StageOperation.Align(
                 file(operation.getJSONObject("pcm")), file(operation.getJSONObject("model")),
                 operation.getString("language"), operation.getJSONArray("sentences").let { array ->

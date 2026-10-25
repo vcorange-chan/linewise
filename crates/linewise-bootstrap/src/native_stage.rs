@@ -628,6 +628,7 @@ fn retry_persistence<T>(
 }
 fn inputs(operation: &NativeStageOperation) -> Vec<&NativeFileRef> {
     match operation {
+        NativeStageOperation::AcousticOnly { pcm, acoustic, .. } => vec![pcm, &acoustic.model],
         NativeStageOperation::Decode { source } => vec![source],
         NativeStageOperation::Transcribe { pcm, model, .. } => vec![pcm, model],
         NativeStageOperation::Align {

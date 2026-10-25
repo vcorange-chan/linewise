@@ -187,6 +187,31 @@ impl OnnxPort {
         permit: &NativeStageRecord,
         cancel: &CtcCancellation,
     ) -> Result<NativeStageArtifact, OnnxCtcError> {
+        if matches!(
+            permit.request.operation,
+            NativeStageOperation::AcousticOnly { .. }
+        ) {
+            let raw =
+                crate::native_semantic_audio::acoustic_only_raw(&self.runtime, permit, cancel)?;
+            let output = Path::new(&permit.output_path);
+            let part = output.with_extension("part");
+            let mut file = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&part)?;
+            file.write_all(&raw)?;
+            file.sync_all()?;
+            drop(file);
+            std::fs::hard_link(&part, output)?;
+            let _ = std::fs::remove_file(part);
+            return Ok(NativeStageArtifact {
+                file: NativeFileRef {
+                    path: permit.output_path.clone(),
+                    sha256: content_hash(&raw),
+                    byte_len: raw.len() as u64,
+                },
+            });
+        }
         let NativeStageOperation::Align {
             pcm,
             model,

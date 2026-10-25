@@ -127,6 +127,26 @@ fn complete_words_permit(
     permit
         .validate()
         .map_err(|_| "ctc_invalid_complete_permit")?;
+    if let NativeStageOperation::AcousticOnly {
+        pcm: declared_pcm,
+        acoustic,
+        subtitle_json,
+        ..
+    } = &permit.request.operation
+    {
+        if !matches!(
+            permit.state,
+            NativeStageState::Permitted | NativeStageState::Running | NativeStageState::Cancelling
+        ) || Path::new(&declared_pcm.path) != pcm
+            || Path::new(&acoustic.model.path) != model
+            || acoustic.model.sha256 != model_hash
+            || language != "und"
+            || sentences != std::slice::from_ref(subtitle_json)
+        {
+            return Err("silero_permit_changed");
+        }
+        return Ok(permit);
+    }
     let NativeStageOperation::Align {
         pcm: declared_pcm,
         model: declared_model,
@@ -168,6 +188,16 @@ fn complete_alignment_raw(
     use linewise_core::native_stage::NativeStageOperation;
     if cancel.is_cancelled() {
         return Err(OnnxCtcError::Cancelled);
+    }
+    if matches!(
+        permit.request.operation,
+        NativeStageOperation::AcousticOnly { .. }
+    ) {
+        return linewise_bootstrap::native_semantic_audio::acoustic_only_raw(
+            &config.runtime_library,
+            permit,
+            cancel,
+        );
     }
     let NativeStageOperation::Align {
         pcm: declared,
@@ -632,6 +662,58 @@ mod tests {
             "en-US",
             &["Original text.".into()],
         )
+    }
+    #[test]
+    fn acoustic_only_permit_uses_actual_asr_anchors_and_cancels_before_ctc_or_silero_io() {
+        use linewise_core::native_stage::*;
+        let mut permit = complete_permit_fixture(None);
+        let subtitle = serde_json::json!({"lang":"en","cues":[{"id":0,"start_ms":100,"end_ms":500,"text":"Hello.","words":[{"text":"Hello.","start_ms":100,"end_ms":500,"confidence":null}]}]}).to_string();
+        let NativeStageOperation::Align { pcm, model, .. } = permit.request.operation else {
+            unreachable!()
+        };
+        permit.request = NativeStageRequest::new(
+            permit.key.stage_id.clone(),
+            NativeStageOperation::AcousticOnly {
+                pcm,
+                acoustic: NativeAcousticConfig {
+                    model,
+                    policy: Default::default(),
+                },
+                subtitle_json: subtitle.clone(),
+                anchor_kind: NativeAcousticAnchorKind::SourceWords,
+            },
+        )
+        .unwrap();
+        permit.key.request_hash = permit.request.request_hash.clone();
+        let parsed = complete_words_permit(
+            &serde_json::to_string(&permit).unwrap(),
+            Path::new("declared-model-not-loaded"),
+            &"a".repeat(64),
+            Path::new("declared-pcm-not-read"),
+            "und",
+            &[subtitle],
+        )
+        .unwrap();
+        assert_eq!(parsed, permit);
+        let cancel = CtcCancellation::default();
+        cancel.cancel().unwrap();
+        assert!(matches!(
+            complete_alignment_raw(
+                &OnnxCtcConfig {
+                    runtime_library: "not-loaded".into(),
+                    model_path: "not-loaded".into(),
+                    expected_model_sha256: "a".repeat(64),
+                    intra_threads: 1,
+                },
+                Path::new("not-read"),
+                &[],
+                "und",
+                None,
+                &cancel,
+                &permit
+            ),
+            Err(OnnxCtcError::Cancelled)
+        ));
     }
     #[test]
     fn complete_transport_requires_explicit_policy_and_exact_original_permit() {

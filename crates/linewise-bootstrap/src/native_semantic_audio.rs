@@ -27,7 +27,10 @@ pub fn encode_complete_words(
 
 /// Android uses the same complete observation and immutable V2 report as Windows.
 /// The CTC session must already have returned before this transport tail starts.
+// Parameters carry the already-frozen native permit/CTC original and its
+// independent acoustic execution context; keep this transport exception local.
 #[cfg(feature = "factory-native-ctc")]
+#[allow(clippy::too_many_arguments)]
 pub fn encode_sentence_boundaries(
     permit: &NativeStageRecord,
     runtime_recipe: String,
@@ -88,6 +91,81 @@ pub fn encode_sentence_boundaries(
         failure,
         observation_failure,
     )
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AcousticArtifact {
+    pub key: linewise_core::native_stage::NativeStageKey,
+    pub request: linewise_core::native_stage::NativeStageRequest,
+    pub boundaries: Option<linewise_core::acoustic_boundary::AcousticBoundaries>,
+    pub reason: Option<String>,
+}
+
+/// Only Silero is loaded. Both platform transports use the same native call and
+/// immutable permit envelope; failure cannot fabricate completed refinement.
+#[cfg(feature = "factory-native-ctc")]
+pub fn acoustic_only_raw(
+    runtime: &std::path::Path,
+    permit: &NativeStageRecord,
+    cancel: &linewise_media::ctc_onnx::CtcCancellation,
+) -> Result<Vec<u8>, linewise_media::ctc_onnx::OnnxCtcError> {
+    use linewise_media::ctc_onnx::OnnxCtcError;
+    let linewise_core::native_stage::NativeStageOperation::AcousticOnly {
+        pcm,
+        acoustic,
+        subtitle_json,
+        anchor_kind,
+    } = &permit.request.operation
+    else {
+        return Err(OnnxCtcError::Invalid("silero_invalid_permit"));
+    };
+    if cancel.is_cancelled() {
+        return Err(OnnxCtcError::Cancelled);
+    }
+    if permit.request.validate().is_err() {
+        return Err(OnnxCtcError::Invalid("silero_invalid_permit"));
+    }
+    let control = ProcessControl::default();
+    let audio = std::path::Path::new(&pcm.path);
+    if std::fs::metadata(audio)?.len() != pcm.byte_len
+        || file_sha256(audio, &control)
+            .map_err(|_| OnnxCtcError::Invalid("silero_pcm_identity_changed"))?
+            != pcm.sha256
+    {
+        return Err(OnnxCtcError::Invalid("silero_pcm_identity_changed"));
+    }
+    let subtitle = serde_json::from_str(subtitle_json)?;
+    let config = linewise_media::vad_onnx::SileroConfig {
+        model_path: acoustic.model.path.clone().into(),
+        model_sha256: acoustic.model.sha256.clone(),
+        policy: acoustic.policy,
+    };
+    let refine = match anchor_kind {
+        linewise_core::native_stage::NativeAcousticAnchorKind::SourceWords => {
+            linewise_media::vad_onnx::refine_audio
+        }
+        linewise_core::native_stage::NativeAcousticAnchorKind::SourceEnvelopes => {
+            linewise_media::vad_onnx::refine_source_envelopes_audio
+        }
+    };
+    let (boundaries, reason) = match refine(runtime, &config, audio, &subtitle, cancel) {
+        Ok(value) => (Some(value), None),
+        Err(OnnxCtcError::Cancelled) => return Err(OnnxCtcError::Cancelled),
+        Err(OnnxCtcError::Invalid(code))
+            if crate::native_sentence_boundary_report::optional_observation_failure(code) =>
+        {
+            (None, Some(code.to_owned()))
+        }
+        Err(error) => return Err(error),
+    };
+    serde_json::to_vec(&AcousticArtifact {
+        key: permit.key.clone(),
+        request: permit.request.clone(),
+        boundaries,
+        reason,
+    })
+    .map_err(OnnxCtcError::Json)
 }
 
 #[allow(clippy::too_many_arguments)]
