@@ -153,6 +153,10 @@ impl RawProvider for HttpRegistry {
             return Err(invalid("invalid versioned batch review recipe").into());
         }
         let system_prompt = if operation == Operation::ProcessTranscriptBatchV1
+            && input["recipe"] == "cue_groups_and_text_v4"
+        {
+            batch_text::PROCESS_TRANSCRIPT_V4_PROMPT
+        } else if operation == Operation::ProcessTranscriptBatchV1
             && input["recipe"] == "cue_groups_and_text_v3"
         {
             batch_text::PROCESS_TRANSCRIPT_V3_PROMPT

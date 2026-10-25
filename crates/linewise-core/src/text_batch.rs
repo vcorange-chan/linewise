@@ -13,6 +13,7 @@ pub enum BatchTextRecipe {
     CueGroupsAndTextV1,
     CueGroupsAndTextV2,
     CueGroupsAndTextV3,
+    CueGroupsAndTextV4,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -386,6 +387,10 @@ mod tests {
         assert_eq!(
             serde_json::to_value(BatchTextRecipe::CueGroupsAndTextV3).unwrap(),
             "cue_groups_and_text_v3"
+        );
+        assert_eq!(
+            serde_json::to_value(BatchTextRecipe::CueGroupsAndTextV4).unwrap(),
+            "cue_groups_and_text_v4"
         );
         let req = TranscriptBatchRequest {
             operation: TextBatchOperation::ProcessTranscriptBatchV1,

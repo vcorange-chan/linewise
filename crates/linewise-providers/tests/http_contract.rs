@@ -1023,7 +1023,12 @@ fn transcript_recipe_v2_uses_semantic_atoms_while_v1_prompt_bytes_stay_frozen() 
 fn recipe_v2_internal_rewrite_and_translation_keep_the_existing_purpose_prompt() {
     for operation in ["rewrite_batch_v1", "translate_batch_v1"] {
         let mut prompts = Vec::new();
-        for recipe in ["cue_groups_and_text_v1", "cue_groups_and_text_v2"] {
+        for recipe in [
+            "cue_groups_and_text_v1",
+            "cue_groups_and_text_v2",
+            "cue_groups_and_text_v3",
+            "cue_groups_and_text_v4",
+        ] {
             let (url, incoming, worker) =
                 server(200, "", envelope(r#"{"schema_version":1,"items":[]}"#), 0);
             let provider = registry(canonical_config(url));
@@ -1043,7 +1048,7 @@ fn recipe_v2_internal_rewrite_and_translation_keep_the_existing_purpose_prompt()
             assert_eq!(sent["recipe"], recipe);
             worker.join().unwrap();
         }
-        assert_eq!(prompts[0], prompts[1]);
+        assert!(prompts.iter().all(|prompt| prompt == &prompts[0]));
     }
 }
 #[test]
@@ -1095,6 +1100,11 @@ fn v3_prompt_requires_an_edit_program_object_or_null_without_changing_semantic_g
     let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
     let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
     let system = wire["messages"][0]["content"].as_str().unwrap();
+    assert_eq!(system.len(), 4754);
+    assert_eq!(
+        linewise_core::cachekey::content_hash(system.as_bytes()),
+        "382a9142c93639ce3d2499bb41eb96f705a84585791522b58bcd7bbdf4e973a7"
+    );
     for rule in [
         "ASR cue boundaries and punctuation are not reliable sentence boundaries",
         "cue_groups_and_text_v3",
@@ -1136,4 +1146,69 @@ fn v3_invalid_auxiliary_is_not_coerced_and_never_changes_raw_or_group_indices() 
     assert!(aux.script.is_none() && aux.translation.is_none());
     incoming.recv_timeout(Duration::from_secs(2)).unwrap();
     worker.join().unwrap();
+}
+
+#[test]
+fn v4_prompt_prioritizes_semantic_groups_without_forcing_thinking_or_inventing_cuts() {
+    for thinking in [None, Some("enabled")] {
+        let raw = envelope(
+            r#"{"schema_version":1,"groups":[{"cue_indices":[0,1],"edit_script":null,"translation":null}]}"#,
+        );
+        let (url, incoming, worker) = server(200, "", raw.clone(), 0);
+        let mut config = canonical_config(url);
+        for profile in &mut config.profiles {
+            profile.request_options = thinking.map(|mode| {
+                serde_json::from_value(json!({"dialect":"deepseek","thinking":mode})).unwrap()
+            });
+        }
+        let provider = registry(config);
+        let mut input = batch_request("process_transcript_batch_v1", "");
+        input["recipe"] = json!("cue_groups_and_text_v4");
+        let request = serde_json::to_vec(&input).unwrap();
+        assert_eq!(block_on(provider.send("v4-shape", &request)).unwrap(), raw);
+        let decoded = provider.decode_response_for(&request, &raw).unwrap();
+        let response: linewise_core::text_batch::TranscriptBatchResponseV3 =
+            serde_json::from_slice(&decoded).unwrap();
+        assert_eq!(response.groups[0].cue_indices, vec![0, 1]);
+        assert!(response.groups[0].decode_auxiliary().edit_error.is_none());
+        let bytes = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+        let end = bytes.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let wire: Value = serde_json::from_slice(&bytes[end + 4..]).unwrap();
+        if let Some(mode) = thinking {
+            assert_eq!(wire["thinking"], json!({"type":mode}));
+        } else {
+            assert!(wire.get("thinking").is_none());
+        }
+        let sent: Value =
+            serde_json::from_str(wire["messages"][1]["content"].as_str().unwrap()).unwrap();
+        assert_eq!(sent, input);
+        let system = wire["messages"][0]["content"].as_str().unwrap();
+        for rule in [
+            "cue_groups_and_text_v4",
+            "FIRST plan semantic groups",
+            "THEN perform optional cleanup and translation",
+            "as well or too",
+            "relative clause introduced by which/that",
+            "missing object",
+            "=> [[0,1,2]]",
+            "=> [[0],[1]]",
+            "never blindly merge every occurrence",
+            "never inside an atom",
+            "coarse group may contain multiple sentences",
+            "Pure non-speech or silence annotations",
+            "retain annotation cue indices",
+            "entire supplied window has no spoken neighbor",
+            "Include EVERY cue index exactly once",
+            "only the program retains and reconciles the tail",
+            "edit_script field is an editing program",
+            "Never create words or timing",
+            "examples never override supplied fixed_groups",
+        ] {
+            assert!(system.contains(rule), "missing {rule}");
+        }
+        for forbidden in ["cue_groups_and_text_v3", "Astro", "[BLANK_AUDIO]"] {
+            assert!(!system.contains(forbidden));
+        }
+        worker.join().unwrap();
+    }
 }

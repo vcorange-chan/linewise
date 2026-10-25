@@ -4,7 +4,7 @@
 //! Offline: --decode-saved RAW --operation review_batch (no config, secret or send).
 //! `valid` means envelope/schema/complete cue ownership/fixed groups, not semantic
 //! translation quality, script evidence acceptance, media adoption or GUI success.
-//! For V3, valid/grouping_valid keep valid grouping even when optional fields fail;
+//! For V3/V4, valid/grouping_valid keep valid grouping even when optional fields fail;
 //! inspect auxiliary_fields_valid and separate error/missing counts.
 #[cfg(not(feature = "http"))]
 fn main() {
@@ -147,7 +147,10 @@ mod probe {
         }
     }
     fn response_stats(request: &TranscriptBatchRequest, content: &[u8]) -> ResponseStats {
-        if request.recipe != BatchTextRecipe::CueGroupsAndTextV3 {
+        if !matches!(
+            request.recipe,
+            BatchTextRecipe::CueGroupsAndTextV3 | BatchTextRecipe::CueGroupsAndTextV4
+        ) {
             let Ok(response) = serde_json::from_slice::<TranscriptBatchResponse>(content) else {
                 return ResponseStats::default();
             };
@@ -371,16 +374,21 @@ mod probe {
         #[test]
         fn v3_probe_retains_grouping_and_reports_bad_auxiliary_separately() {
             let mut input = request();
-            input.recipe = BatchTextRecipe::CueGroupsAndTextV3;
             input.target_language = "zh".into();
             let content=br#"{"schema_version":1,"groups":[{"cue_indices":[0,1],"edit_script":"source text is not a program","translation":"discard"},{"cue_indices":[2],"edit_script":null,"translation":"kept"}]}"#;
-            let stats = response_stats(&input, content);
-            assert!(stats.valid && stats.grouping_valid);
-            assert_eq!(stats.group_count, 2);
-            assert_eq!(stats.edit_errors, 1);
-            assert_eq!(stats.usable_translations, 1);
-            assert_eq!(stats.missing_required_translations, 1);
-            assert!(!stats.auxiliary_fields_valid());
+            for recipe in [
+                BatchTextRecipe::CueGroupsAndTextV3,
+                BatchTextRecipe::CueGroupsAndTextV4,
+            ] {
+                input.recipe = recipe;
+                let stats = response_stats(&input, content);
+                assert!(stats.valid && stats.grouping_valid);
+                assert_eq!(stats.group_count, 2);
+                assert_eq!(stats.edit_errors, 1);
+                assert_eq!(stats.usable_translations, 1);
+                assert_eq!(stats.missing_required_translations, 1);
+                assert!(!stats.auxiliary_fields_valid());
+            }
             input.recipe = BatchTextRecipe::CueGroupsAndTextV2;
             assert!(!response_stats(&input, content).valid);
         }

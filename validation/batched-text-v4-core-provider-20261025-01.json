@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "V4 semantic-priority prompt identity, shared Core enum and provider/probe compatibility; App/default/export validated separately by pipeline",
+  "status": "12_targeted_checks_strict_and_probe_build_passed_actual_v4_acceptance_pending",
+  "versions": {
+    "operation": "process_transcript_batch_v1",
+    "wire_schema_version": 1,
+    "new_recipe": "cue_groups_and_text_v4",
+    "preserved_recipes": [
+      "cue_groups_and_text_v1",
+      "cue_groups_and_text_v2",
+      "cue_groups_and_text_v3"
+    ],
+    "response_dto": "TranscriptBatchResponseV3"
+  },
+  "prompt": {
+    "priority": "Plan semantic groups over the whole bounded window before optional cleanup/MT. Generic positive/negative examples cover trailing adjuncts, relative clauses, missing continuation and clearly independent utterances. No corpus-specific terms or ordinals.",
+    "safe_boundaries": "Only supplied atomic cue boundaries can be used. An indivisible atom with multiple sentences may require a continuous coarse group; no text-only internal timestamp is invented.",
+    "non_speech": "Preserve all indices. Attach annotation-only atoms to adjacent spoken groups when possible and not forbidden by fixed_groups; no invented speech/translation. An all-annotation window without a spoken neighbor retains coarse coverage.",
+    "v4_bytes": 7322,
+    "v4_sha256": "8668c9f79ac9ceceaf02648a1b3dbf712631f829c0d21306b69cdbacb6aca39e"
+  },
+  "preserved_prompt_wire_digests": {
+    "v1": {
+      "bytes": 3020,
+      "sha256": "bbdf992a90c35734fa0573be36b95dd06a38474c09c84b103d159b01f53aca60"
+    },
+    "v2": {
+      "bytes": 4142,
+      "sha256": "cb4fa329359de74f9e85b114450df680067dddd3e82b957605bc89e4dadc2698"
+    },
+    "v3": {
+      "bytes": 4754,
+      "sha256": "382a9142c93639ce3d2499bb41eb96f705a84585791522b58bcd7bbdf4e973a7"
+    }
+  },
+  "thinking_policy": "User explicitly authorized enabled thinking for the next actual V4 comparison. Root sets the existing explicit DeepSeek profile option. Recipe V4 does not force or infer vendor/thinking options; old configurations remain unchanged.",
+  "unchanged": "Existing request budgets, transports, shared account gate, raw-save ordering, V3 per-group auxiliary isolation and timing/evidence guards; no queue, retry or provider-specific business branch added.",
+  "actual_baseline": "The completed V3 course remains a historical result: 679/679 units/MT, 78 text responses; two highlighted grouping cases remain incorrect in the model response itself. No actual V4 improvement is claimed from local tests.",
+  "actual_acceptance_pending": "Root will use the production exported first window from the original 179-cue batch, with explicitly enabled thinking. Inspect raw grouping at source anchors and timing-evidence limitations before any GUI/full-course acceptance.",
+  "prohibited_activity": {
+    "real_api_calls": 0,
+    "model_runs": 0,
+    "gui_builds": 0,
+    "database_writes": 0,
+    "private_source_text_in_git": false
+  },
+  "checks": [
+    {
+      "target": "linewise-core --lib protocol_names_and_optional_fixed_groups_have_stable_json_shapes",
+      "passed": 1
+    },
+    {
+      "target": "linewise-providers --features http --test http_contract (four exact selected tests)",
+      "passed": 4,
+      "selected": [
+        "transcript_recipe_v2_uses_semantic_atoms_while_v1_prompt_bytes_stay_frozen",
+        "recipe_v2_internal_rewrite_and_translation_keep_the_existing_purpose_prompt",
+        "v3_prompt_requires_an_edit_program_object_or_null_without_changing_semantic_grouping",
+        "v4_prompt_prioritizes_semantic_groups_without_forcing_thinking_or_inventing_cuts"
+      ]
+    },
+    {
+      "target": "linewise-providers --features http --example probe_text_batch",
+      "passed": 7
+    },
+    {
+      "target": "clippy -p linewise-core --lib -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "target": "clippy -p linewise-providers --features http --lib --test http_contract --example probe_text_batch -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "target": "build -p linewise-providers --features http --example probe_text_batch",
+      "exit_code": 0
+    },
+    {
+      "target": "git diff --check (owned files)",
+      "exit_code": 0
+    }
+  ],
+  "test_count": 12,
+  "first_failures_in_this_provider_batch": [],
+  "probe_executable": {
+    "path": "D:/Projects/Linewise-integration-20261020/target/debug/examples/probe_text_batch.exe",
+    "bytes": 8488960,
+    "sha256": "a47f0c5584c7ad159a5d145d6768d4c2c58b5d21a82479861f8817ae6da6c52e",
+    "last_write_utc": "2026-10-25T00:52:17.4232053Z",
+    "built_only_by_this_agent": true
+  },
+  "validation_environment": {
+    "cargo_build_jobs": 1,
+    "cargo_net_offline": true,
+    "target_dir": "D:/Projects/Linewise-integration-20261020/target",
+    "target_write_scope": "Explicitly authorized reusable target/debug test and developer-probe artifacts only; no integration tracked sources, GUI build, live QA04 database/raw/ASR/settings or release/model changes."
+  },
+  "wire_assertions": "V4 recipe and canonical edit_script response accepted; explicit DeepSeek enabled passes through, absent options do not inject thinking. V1/V2/V3 full prompt digests unchanged. Rewrite/MT retain shared existing purpose prompts for all four recipes. V3/V4 probe shares grouping-first auxiliary error accounting."
+}
