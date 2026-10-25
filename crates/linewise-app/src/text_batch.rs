@@ -32,6 +32,10 @@ pub struct PreparedTranscriptBatch {
     pub candidate: PreparedCourseCandidate,
     pub next_material: Material,
     pub window_issues: Vec<AudioBatchWindowIssue>,
+    /// Original input cues actually adopted into this append, never model groups.
+    pub consumed_raw_cues: usize,
+    /// Complete uncommitted original cues for the following source window.
+    pub retained_raw: Subtitle,
 }
 struct Proposal {
     sentence: Sentence,
@@ -324,7 +328,7 @@ impl App {
         input: TranscriptBatchInput<'_>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
         if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
-            return self.prepare_semantic_transcript(input, None).await;
+            return self.prepare_semantic_transcript(input, None, None).await;
         }
         require_recipe(input.spec)?;
         self.check_cancelled()?;
@@ -471,6 +475,11 @@ impl App {
             notices,
         } = source;
         let old_count = prefix.sentences.len();
+        let consumed_raw_cues = material.raw.cues.len();
+        let retained_raw = Subtitle {
+            lang: material.raw.lang.clone(),
+            cues: vec![],
+        };
         let next_material = compose_prefix(prefix.clone(), material, coarse_tail);
         let mut suffix = next_material.clone();
         suffix.sentences = suffix.sentences.split_off(old_count);
@@ -606,6 +615,8 @@ impl App {
             candidate,
             next_material,
             window_issues,
+            consumed_raw_cues,
+            retained_raw,
         })
     }
     pub async fn prepare_existing_text_batch(

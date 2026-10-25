@@ -93,6 +93,8 @@ struct Payload {
     course_batch_policy: Option<linewise_core::course_batches::CourseBatchPolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     recorded_text_batch_recipe: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    semantic_tail_recipe: Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>,
 }
 /// Non-secret execution identity captured before admission. Historical payloads
 /// without this field keep their explicitly persisted local configuration.
@@ -103,6 +105,13 @@ enum FileSpeechBinding {
     LocalWhisper { identity: String },
 }
 impl ProcessingCommand {
+    fn accepts_semantic_tail(&self) -> bool {
+        matches!(
+            self,
+            Self::AudioSource { .. } | Self::AudioPcm { .. } | Self::NativeAudioSource { .. }
+        ) && self.audio_preparation().and_then(|s| s.text_batch_recipe)
+            == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
+    }
     fn audio_preparation(&self) -> Option<&linewise_core::course_batches::CoursePreparationSpec> {
         match self {
             Self::AudioSource { request, .. }
@@ -260,6 +269,9 @@ impl ProcessingCommand {
         let payload: Payload =
             serde_json::from_slice(&job.command.payload).map_err(|_| "invalid queue payload")?;
         payload.command.validate_audio_preparation()?;
+        if payload.semantic_tail_recipe.is_some() && !payload.command.accepts_semantic_tail() {
+            return Err("invalid semantic tail binding".into());
+        }
         if payload.course_batch_policy.is_some()
             && (!matches!(payload.file_speech, Some(FileSpeechBinding::Cloud { .. }))
                 || !matches!(
@@ -522,6 +534,11 @@ impl QueueIngress {
             version: 1,
             command: command.clone(),
             file_speech: file_speech.clone(),
+            semantic_tail_recipe: if let Some(previous) = &previous_payload {
+                previous.semantic_tail_recipe
+            } else if command.accepts_semantic_tail() {
+                Some(linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldLastGroupV1)
+            } else { None },
             recorded_text_batch_recipe: if let Some(previous) = &previous_payload {
                 previous.recorded_text_batch_recipe.clone()
             } else if command.audio_sentence_policy().is_some() || command.audio_preparation().is_some_and(|s|s.text_batch_recipe.is_some()) || matches!(&command, ProcessingCommand::AudioSource { config, .. } | ProcessingCommand::AudioPcm { config, .. } if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices) {
@@ -2125,6 +2142,12 @@ pub(crate) fn course_batch_policy_for_job(
 
 /// New audio imports freeze this selection inside their original request.
 /// Historical imports remain unprepared; live settings never fill a default.
+pub(crate) fn semantic_tail_recipe_for_job(
+    job: &ProcessingJob,
+) -> Result<Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>, String> {
+    Ok(ProcessingCommand::decode(job)?.semantic_tail_recipe)
+}
+
 pub(crate) fn course_preparation_for_job(
     job: &ProcessingJob,
 ) -> Result<Option<linewise_core::course_batches::CoursePreparationSpec>, String> {

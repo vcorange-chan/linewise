@@ -47,11 +47,15 @@ struct Text {
     review_failure: Option<bool>,
     reviews: AtomicUsize,
     batching: bool,
+    semantic_tail: bool,
 }
 #[async_trait]
 impl RawProvider for Text {
     fn identity(&self) -> &str {
         "native-stream-text"
+    }
+    fn supports_source_text_batch(&self, _: bool) -> bool {
+        self.semantic_tail
     }
     fn cue_grouping_version(&self) -> u32 {
         if self.degrade {
@@ -83,6 +87,16 @@ impl RawProvider for Text {
             "joint native path must not call legacy per-item operation {operation}"
         );
         let reply = match operation {
+            "process_source_text_batch_v1" if self.semantic_tail => {
+                let source = v["source_text"].as_str().unwrap();
+                let parts = source
+                    .split_inclusive('.')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>();
+                self.translations.fetch_add(parts.len(), Ordering::AcqRel);
+                serde_json::json!({"schema_version":1,"sentences":parts.into_iter().map(|text|serde_json::json!({"source_text":text,"edit_script":null,"translation":format!("原文译文:{text}")})).collect::<Vec<_>>()})
+            }
             "process_transcript_batch_v1" => {
                 let cues = v["cues"].as_array().unwrap();
                 let indices = if cues
@@ -259,6 +273,16 @@ fn fixture(
     review_failure: Option<bool>,
     batching: bool,
 ) {
+    fixture_with_semantic_tail(cancel, resume, degrade, review_failure, batching, false)
+}
+fn fixture_with_semantic_tail(
+    cancel: bool,
+    resume: bool,
+    degrade: bool,
+    review_failure: Option<bool>,
+    batching: bool,
+    semantic_tail: bool,
+) {
     let mut root = Root(std::env::temp_dir().join(format!(
             "linewise-local-stream-{}-{}",
             std::process::id(),
@@ -296,12 +320,16 @@ fn fixture(
         review_failure,
         reviews: AtomicUsize::new(0),
         batching,
+        semantic_tail,
     });
     let mut app = App::new(clone_stores(&stores), text.clone());
     let key = "019a0000-0000-7000-8000-000000007821";
     let prep = CoursePreparationSpec {
-        text_batch_recipe: batching
-            .then_some(linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV1),
+        text_batch_recipe: if semantic_tail {
+            Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
+        } else {
+            batching.then_some(linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV1)
+        },
         batch_review: review_failure.map(|_| linewise_core::course_batches::BatchReviewSpec {
             mode: linewise_core::course_batches::BatchReviewMode::Configured,
             thinking_recipe: Some(
@@ -331,7 +359,11 @@ fn fixture(
             offline_alignment: None,
         },
     };
-    let payload=serde_json::to_vec(&serde_json::json!({"version":1,"command":command,"recorded_text_batch_recipe":linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE})).unwrap();
+    let mut payload = serde_json::json!({"version":1,"command":command,"recorded_text_batch_recipe":linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE});
+    if semantic_tail {
+        payload["semantic_tail_recipe"] = serde_json::json!("hold_last_group_v1");
+    }
+    let payload = serde_json::to_vec(&payload).unwrap();
     let worker = stores
         .queue
         .start_worker(&ExclusiveWorkerProof::after_acquiring_process_lock(
@@ -396,11 +428,15 @@ fn fixture(
     };
     let mut plan = CourseBatchPlan::new(
         source_hash,
-        format!(
-            "{}:{}",
-            linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
-            text.identity()
-        ),
+        super::super::semantic_processing_identity(
+            &job,
+            format!(
+                "{}:{}",
+                linewise_core::text_failure_resolution::TEXT_FAILURE_RECIPE,
+                text.identity()
+            ),
+        )
+        .unwrap(),
         630000,
     )
     .unwrap();
@@ -720,4 +756,13 @@ fn joint_primary_native_batches_publish_before_model_exit_without_individual_tex
 #[test]
 fn joint_primary_native_cancel_keeps_prefix_and_joins_real_producer_exit() {
     fixture(true, false, false, Some(false), true);
+}
+
+#[test]
+fn semantic_tail_native_stream_preserves_unfinished_source_until_eof_without_reinferring_chunks() {
+    fixture_with_semantic_tail(false, false, false, None, true, true);
+}
+#[test]
+fn semantic_tail_native_interruption_restores_actual_published_prefix_and_accepted_chunk_cursor() {
+    fixture_with_semantic_tail(true, true, false, None, true, true);
 }

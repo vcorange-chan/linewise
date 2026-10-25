@@ -4,6 +4,9 @@
 #[path = "local_recorded_stream.rs"]
 mod local_stream;
 use local_stream::RecordedSource;
+#[path = "semantic_source_window.rs"]
+mod semantic_source_window;
+use semantic_source_window::SourceBuffer;
 
 use linewise_app::{
     audio_import::{
@@ -222,6 +225,7 @@ struct InputSpec {
     count: u64,
     source_ms: u64,
     transcriber: AudioBatchTranscriber,
+    replay_only: bool,
     cancel: CancellationToken,
     progress: Option<Arc<dyn StageProgressSink>>,
     counters: Arc<Counters>,
@@ -235,18 +239,21 @@ fn start(spec: InputSpec) -> Result<Prefetch, AppError> {
             let result = futures::executor::block_on(async {
                 let control = ProcessControl::from_shared_cancel(spec.cancel.shared_flag());
                 let (path, hash) = slice_input(&spec, &control)?;
-                let mut recorded = spec
-                    .transcriber
-                    .transcribe(
-                        LocalAsrRequest {
-                            operation: "transcribe_audio".into(),
-                            audio_path: path.to_string_lossy().into_owned(),
-                            source_hash: hash,
-                            language: spec.language.clone(),
-                        },
-                        spec.end_ms - spec.start_ms,
-                    )
-                    .await?;
+                let logical = LocalAsrRequest {
+                    operation: "transcribe_audio".into(),
+                    audio_path: path.to_string_lossy().into_owned(),
+                    source_hash: hash,
+                    language: spec.language.clone(),
+                };
+                let mut recorded = if spec.replay_only {
+                    spec.transcriber
+                        .replay_saved(logical, spec.end_ms - spec.start_ms)
+                        .await?
+                } else {
+                    spec.transcriber
+                        .transcribe(logical, spec.end_ms - spec.start_ms)
+                        .await?
+                };
                 // Complete original bytes are durable before any cancellation gate
                 // or projection. Mapping never edits the saved vendor response.
                 for cue in &mut recorded.subtitle.cues {
@@ -652,40 +659,42 @@ struct PreparedPrimaryBatch {
     next_material: Material,
     analyses: Vec<SentenceAnalysis>,
     prepared_media: CourseBatchPreparedMedia,
+    consumed_raw_cues: usize,
+    retained_raw: Subtitle,
 }
 /// A new alignment selection must not alias a previously published coarse V5
 /// course. Old recipes retain their exact plan identity; the ASR identity is
 /// deliberately not changed by this outer processing decision.
 fn semantic_processing_identity(job: &ProcessingJob, base: String) -> Result<String, AppError> {
+    use linewise_core::semantic_audio_identity::{
+        semantic_audio_processing_identity, semantic_tail_processing_identity,
+    };
     use linewise_core::text_batch::BatchTextRecipe;
     let command =
         crate::processing_queue::ProcessingCommand::for_job(job).map_err(AppError::Invalid)?;
-    let (request, config) = match &command {
+    let previous = match &command {
         crate::processing_queue::ProcessingCommand::AudioSource { request, config }
-        | crate::processing_queue::ProcessingCommand::AudioPcm { request, config } => {
-            (request, config)
+        | crate::processing_queue::ProcessingCommand::AudioPcm { request, config }
+            if request
+                .preparation
+                .as_ref()
+                .and_then(|s| s.text_batch_recipe)
+                == Some(BatchTextRecipe::SemanticTextFirstV5) =>
+        {
+            let identity = config
+                .offline_alignment
+                .as_ref()
+                .map(crate::native_alignment::semantic_provider_identity)
+                .transpose()
+                .map_err(AppError::Invalid)?;
+            semantic_audio_processing_identity(&base, identity.as_deref())
+                .map_err(|e| AppError::Invalid(e.into()))?
         }
-        _ => return Ok(base),
+        _ => base, // NativeAudioSource deliberately retains its historical base.
     };
-    if request
-        .preparation
-        .as_ref()
-        .and_then(|s| s.text_batch_recipe)
-        != Some(BatchTextRecipe::SemanticTextFirstV5)
-    {
-        return Ok(base);
-    }
-    let identity = config
-        .offline_alignment
-        .as_ref()
-        .map(crate::native_alignment::semantic_provider_identity)
-        .transpose()
-        .map_err(AppError::Invalid)?;
-    linewise_core::semantic_audio_identity::semantic_audio_processing_identity(
-        &base,
-        identity.as_deref(),
-    )
-    .map_err(|error| AppError::Invalid(error.into()))
+    let policy =
+        crate::processing_queue::semantic_tail_recipe_for_job(job).map_err(AppError::Invalid)?;
+    semantic_tail_processing_identity(&previous, policy).map_err(|e| AppError::Invalid(e.into()))
 }
 fn validate_semantic_pcm(
     media: &MediaAssets,
@@ -722,6 +731,7 @@ async fn prepare_primary_text_batch(
     degraded_ranges: Vec<std::ops::Range<u64>>,
     plan: &CourseBatchPlan,
     coarse_tail: bool,
+    has_more_source: Option<bool>,
     initial_media: Option<&MediaAssets>,
     alignment: Option<&Arc<dyn linewise_providers::transport::RawProvider>>,
     expected_pcm_hash: &str,
@@ -754,19 +764,21 @@ async fn prepare_primary_text_batch(
             })
         })
         .transpose()?;
-    let mut result = app
-        .prepare_transcript_batch_with_alignment(
-            linewise_app::TranscriptBatchInput {
-                prefix,
-                raw,
-                degraded_ranges,
-                spec,
-                sentence_policy: plan.sentence_policy,
-                coarse_tail,
-            },
-            semantic_alignment,
-        )
-        .await?;
+    let input = linewise_app::TranscriptBatchInput {
+        prefix,
+        raw,
+        degraded_ranges,
+        spec,
+        sentence_policy: plan.sentence_policy,
+        coarse_tail,
+    };
+    let mut result = if let Some(has_more) = has_more_source {
+        app.prepare_transcript_window(input, has_more, semantic_alignment)
+            .await?
+    } else {
+        app.prepare_transcript_batch_with_alignment(input, semantic_alignment)
+            .await?
+    };
     for (analysis, sentence) in result
         .candidate
         .analyses
@@ -797,6 +809,8 @@ async fn prepare_primary_text_batch(
     app.check_cancelled()?;
     Ok(PreparedPrimaryBatch {
         next_material: result.next_material,
+        consumed_raw_cues: result.consumed_raw_cues,
+        retained_raw: result.retained_raw,
         analyses: prepared.candidate.analyses,
         prepared_media: CourseBatchPreparedMedia {
             expected_prefix,
@@ -961,11 +975,17 @@ pub(crate) async fn run(
         }
     }
     let first_index = cursor.as_ref().map_or(0, |cursor| cursor.next_index);
+    let semantic_windows = crate::processing_queue::semantic_tail_recipe_for_job(job)
+        .map_err(AppError::Invalid)?
+        .is_some();
     let cancel = app.cancellation_token();
     let progress = app.processing_progress_sink();
     let counters = Arc::new(Counters::default());
     let old_cues = prefix.raw.cues.len() as u64;
-    counters.received.store(old_cues, Ordering::Release);
+    counters.received.store(
+        if semantic_windows { 0 } else { old_cues },
+        Ordering::Release,
+    );
     counters.text_done.store(old_cues, Ordering::Release);
     counters.recognized.store(
         cursor
@@ -1002,42 +1022,64 @@ pub(crate) async fn run(
         None
     };
     let base_transcriber = app.audio_batch_transcriber(asr, None);
-    let start_input = |index: u64, start_ms: u64| -> Result<Prefetch, AppError> {
-        let window = plan
-            .window(index)
-            .map_err(|error| AppError::Invalid(error.into()))?;
-        let sink: Option<Arc<dyn StageProgressSink>> = progress.as_ref().map(|target| {
-            Arc::new(BatchSink {
-                target: target.clone(),
-                counters: counters.clone(),
+    let start_input =
+        |index: u64, start_ms: u64, replay_only: bool| -> Result<Prefetch, AppError> {
+            let window = plan
+                .window(index)
+                .map_err(|error| AppError::Invalid(error.into()))?;
+            let sink: Option<Arc<dyn StageProgressSink>> = progress.as_ref().map(|target| {
+                Arc::new(BatchSink {
+                    target: target.clone(),
+                    counters: counters.clone(),
+                    start_ms,
+                    end_ms: window.end_ms,
+                    source_ms: plan.duration_ms,
+                    batch: BatchPosition {
+                        index,
+                        total: count,
+                    },
+                }) as Arc<dyn StageProgressSink>
+            });
+            start(InputSpec {
+                pcm: request.audio_path.clone().into(),
+                pcm_hash: request.source_hash.clone(),
+                folder: media_root.join("batch-inputs").join(&plan_id),
+                language: request.language.clone(),
                 start_ms,
                 end_ms: window.end_ms,
+                index,
+                count,
                 source_ms: plan.duration_ms,
-                batch: BatchPosition {
-                    index,
-                    total: count,
-                },
-            }) as Arc<dyn StageProgressSink>
-        });
-        start(InputSpec {
-            pcm: request.audio_path.clone().into(),
-            pcm_hash: request.source_hash.clone(),
-            folder: media_root.join("batch-inputs").join(&plan_id),
-            language: request.language.clone(),
-            start_ms,
-            end_ms: window.end_ms,
-            index,
-            count,
-            source_ms: plan.duration_ms,
-            transcriber: base_transcriber.with_progress(sink),
-            cancel: cancel.clone(),
-            progress: progress.clone(),
-            counters: counters.clone(),
-        })
-    };
+                transcriber: base_transcriber.with_progress(sink),
+                replay_only,
+                cancel: cancel.clone(),
+                progress: progress.clone(),
+                counters: counters.clone(),
+            })
+        };
+    let mut source_buffer = SourceBuffer::new(request.language.clone());
+    let mut asr_start_ms = prefix.raw.cues.last().map_or(0, |cue| cue.end_ms);
+    if semantic_windows && first_index > 0 && first_index < count {
+        // Reconstruct delivery and holdback from existing originals. Do not use
+        // the earlier semantic publication end to schedule a different ASR clip.
+        asr_start_ms = 0;
+        let mut restored = 0;
+        for index in 0..first_index {
+            let input = start_input(index, asr_start_ms, true)?.receive().await?;
+            asr_start_ms = input.next_start_ms;
+            source_buffer.append(input.recorded)?;
+            let n = (prefix.raw.cues.len() - restored).min(source_buffer.raw.cues.len());
+            source_buffer.restore_published(&prefix.raw.cues[restored..restored + n])?;
+            restored += n;
+        }
+        if restored != prefix.raw.cues.len() {
+            return Err(AppError::Invalid(
+                "semantic published prefix exceeds saved ASR delivery".into(),
+            ));
+        }
+    }
     if first_index < count {
-        let start_ms = prefix.raw.cues.last().map_or(0, |cue| cue.end_ms);
-        let mut pending = Some(start_input(first_index, start_ms)?);
+        let mut pending = Some(start_input(first_index, asr_start_ms, false)?);
         // A crash may follow prefix publication but precede its translation.
         // Reuse recorded work while the one next ASR request is already in flight.
         prepare_prefix(app, &prefix, &plan, job).await?;
@@ -1051,17 +1093,32 @@ pub(crate) async fn run(
             // At most one next ASR request overlaps the current shared grouping.
             // Its complete raw response is journaled even if current work fails.
             if index + 1 < count {
-                pending = Some(start_input(index + 1, input.next_start_ms)?);
+                pending = Some(start_input(index + 1, input.next_start_ms, false)?);
             }
             if has_primary_batch(&plan) && !input.recorded.subtitle.cues.is_empty() {
-                let added = input.recorded.subtitle.cues.len() as u64;
+                let semantic = semantic_windows;
+                let (raw, degraded_ranges, original_evidence) = if semantic {
+                    source_buffer.append(input.recorded)?;
+                    (
+                        source_buffer.raw.clone(),
+                        source_buffer.degraded_ranges.clone(),
+                        None,
+                    )
+                } else {
+                    (
+                        input.recorded.subtitle,
+                        input.recorded.degraded_ranges,
+                        Some(input.recorded.evidence),
+                    )
+                };
                 let ready = prepare_primary_text_batch(
                     app,
                     &prefix,
-                    input.recorded.subtitle,
-                    input.recorded.degraded_ranges,
+                    raw,
+                    degraded_ranges,
                     &plan,
                     input.coarse_tail,
+                    semantic_windows.then_some(index + 1 < count),
                     initial_media.as_ref(),
                     alignment.as_ref(),
                     &request.source_hash,
@@ -1084,11 +1141,16 @@ pub(crate) async fn run(
                     } else {
                         None
                     },
-                    raw_evidence: vec![input.recorded.evidence],
+                    raw_evidence: if semantic {
+                        source_buffer.publication_evidence(ready.consumed_raw_cues)?
+                    } else {
+                        vec![original_evidence.expect("whole batch evidence")]
+                    },
                     local_chunk_evidence: None,
                     prepared_media: Some(ready.prepared_media),
                 };
-                let done = counters.text_done.load(Ordering::Acquire) + added;
+                let done =
+                    counters.text_done.load(Ordering::Acquire) + ready.consumed_raw_cues as u64;
                 publish_recorded_batch(
                     app,
                     &mutation,
@@ -1097,6 +1159,14 @@ pub(crate) async fn run(
                     counters.received.load(Ordering::Acquire),
                 )?;
                 counters.text_done.store(done, Ordering::Release);
+                if semantic {
+                    source_buffer.commit_consumed(ready.consumed_raw_cues, &ready.retained_raw)?;
+                    if index + 1 == count && !source_buffer.raw.cues.is_empty() {
+                        return Err(AppError::Invalid(
+                            "semantic source tail not consumed at EOF".into(),
+                        ));
+                    }
+                }
                 prefix = ready.next_material;
                 continue;
             }
@@ -1481,6 +1551,9 @@ async fn run_recorded_inner(
         }
     }
     let first_index = cursor.as_ref().map_or(0, |value| value.next_index);
+    let semantic_windows = crate::processing_queue::semantic_tail_recipe_for_job(job)
+        .map_err(AppError::Invalid)?
+        .is_some();
     let fallback_batch = resolution
         .filter(|record| matches!(record.request.action, TextFailureAction::KeepOriginal {}))
         .map(|record| record.batch_index.unwrap_or(0));
@@ -1503,18 +1576,36 @@ async fn run_recorded_inner(
     // Reconstruct completed window boundaries using only the immutable source;
     // resume never requests another ASR or replaces a previously learned prefix.
     let mut consumed = 0;
-    for index in 0..first_index {
+    if semantic_windows && first_index > 0 {
         let window = plan
-            .window(index)
-            .map_err(|error| AppError::Invalid(error.into()))?;
-        recorded.ensure(window.end_ms, index + 1 == count).await?;
-        consumed = recorded_window_prefix(
-            &recorded.subtitle,
-            consumed,
-            window.end_ms,
-            index + 1 == count,
-        )?
-        .0;
+            .window(first_index - 1)
+            .map_err(|e| AppError::Invalid(e.into()))?;
+        recorded.ensure(window.end_ms, first_index == count).await?;
+        consumed = prefix.raw.cues.len();
+        if consumed > recorded.subtitle.cues.len()
+            || !semantic_source_window::same_cues(
+                &prefix.raw.cues,
+                &recorded.subtitle.cues[..consumed],
+            )
+        {
+            return Err(AppError::Invalid(
+                "semantic published prefix differs from saved ASR".into(),
+            ));
+        }
+    } else {
+        for index in 0..first_index {
+            let window = plan
+                .window(index)
+                .map_err(|error| AppError::Invalid(error.into()))?;
+            recorded.ensure(window.end_ms, index + 1 == count).await?;
+            consumed = recorded_window_prefix(
+                &recorded.subtitle,
+                consumed,
+                window.end_ms,
+                index + 1 == count,
+            )?
+            .0;
+        }
     }
     if prefix.raw.cues.len() != consumed {
         return Err(AppError::Invalid(
@@ -1548,12 +1639,26 @@ async fn run_recorded_inner(
             .window(index)
             .map_err(|error| AppError::Invalid(error.into()))?;
         recorded.ensure(window.end_ms, index + 1 == count).await?;
-        let (next, coarse_tail) = recorded_window_prefix(
-            &recorded.subtitle,
-            consumed,
-            window.end_ms,
-            index + 1 == count,
-        )?;
+        let (next, coarse_tail) = if semantic_windows {
+            // ASR punctuation is not evidence that this semantic input is EOF.
+            let end = if index + 1 == count {
+                recorded.subtitle.cues.len()
+            } else {
+                consumed
+                    + recorded.subtitle.cues[consumed..]
+                        .iter()
+                        .take_while(|c| c.end_ms <= window.end_ms)
+                        .count()
+            };
+            (end, false)
+        } else {
+            recorded_window_prefix(
+                &recorded.subtitle,
+                consumed,
+                window.end_ms,
+                index + 1 == count,
+            )?
+        };
         let raw = Subtitle {
             lang: recorded.subtitle.lang.clone(),
             cues: recorded.subtitle.cues[consumed..next].to_vec(),
@@ -1579,6 +1684,7 @@ async fn run_recorded_inner(
                 recorded.degraded_ranges.clone(),
                 &plan,
                 coarse_tail,
+                semantic_windows.then_some(index + 1 < count),
                 initial_media.as_ref(),
                 alignment.as_ref(),
                 &request.source_hash,
@@ -1605,15 +1711,29 @@ async fn run_recorded_inner(
                 local_chunk_evidence: recorded.local_chunk_evidence.clone(),
                 prepared_media: Some(ready.prepared_media),
             };
+            let actual_next = consumed
+                .checked_add(ready.consumed_raw_cues)
+                .filter(|value| *value <= next)
+                .ok_or_else(|| {
+                    AppError::Invalid("semantic consumer exceeds delivered ASR".into())
+                })?;
+            if !semantic_source_window::same_cues(
+                &ready.retained_raw.cues,
+                &recorded.subtitle.cues[actual_next..next],
+            ) {
+                return Err(AppError::Invalid(
+                    "semantic retained source differs from saved ASR".into(),
+                ));
+            }
             publish_recorded_batch(
                 app,
                 &mutation,
                 &progress,
-                next as u64,
+                actual_next as u64,
                 recorded.subtitle.cues.len() as u64,
             )?;
             prefix = ready.next_material;
-            consumed = next;
+            consumed = actual_next;
             continue;
         }
         let built = match prefetched_batch.take() {

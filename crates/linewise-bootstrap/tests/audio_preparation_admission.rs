@@ -562,3 +562,73 @@ fn an_old_joint_adapter_cannot_claim_the_new_source_protocol() {
         .unwrap_err()
         .contains("semantic source batches"));
 }
+
+#[test]
+fn semantic_tail_selection_freezes_only_new_v5_audio_and_replays_legacy_missing_field_exactly() {
+    for kind in 0..3 {
+        let root = root();
+        let mut app = assemble(
+            defaults::sqlite(root.join("state.sqlite"), Arc::new(SemanticCapable)).unwrap(),
+        );
+        app.replace_services(Arc::new(SemanticCapable), Some(Arc::new(WholeFileOnly)));
+        let (request, mut config) = match command(&root, Some("zh")) {
+            ProcessingCommand::AudioPcm { request, config } => (request, config),
+            _ => unreachable!(),
+        };
+        config.ffmpeg = root.join("ffmpeg-test.exe");
+        config.ffprobe_path = Some(root.join("ffprobe-test.exe"));
+        let original = match kind {
+            0 => ProcessingCommand::AudioPcm { request, config },
+            1 => ProcessingCommand::AudioSource { request, config },
+            _ => ProcessingCommand::NativeAudioSource {
+                request,
+                config: linewise_bootstrap::native_audio::NativeAudioConfig {
+                    model_path: PathBuf::new(),
+                    job_root: root.join("native"),
+                },
+            },
+        };
+        let ingress = QueueIngress::from_app(&app);
+        let accepted = ingress
+            .enqueue(original.clone(), 1, &ProcessControl::default())
+            .unwrap();
+        let payload: serde_json::Value = serde_json::from_slice(&accepted.command.payload).unwrap();
+        assert_eq!(payload["semantic_tail_recipe"], "hold_last_group_v1");
+        assert_eq!(
+            ingress
+                .enqueue(original.clone(), 2, &ProcessControl::default())
+                .unwrap()
+                .command,
+            accepted.command
+        );
+        // Establish a historical V5 admission in this private fixture. No worker
+        // runs and no original response/unknown request is rewritten.
+        let mut old = accepted.command;
+        let wire = String::from_utf8(old.payload.clone()).unwrap();
+        let field = ",\"semantic_tail_recipe\":\"hold_last_group_v1\"";
+        assert_eq!(wire.matches(field).count(), 1);
+        old.payload = wire.replacen(field, "", 1).into_bytes();
+        old.payload_hash = linewise_core::cachekey::content_hash(&old.payload);
+        let connection = rusqlite::Connection::open(root.join("state.sqlite")).unwrap();
+        connection
+            .execute(
+                "UPDATE processing_jobs SET command=?2 WHERE request_id=?1",
+                rusqlite::params![old.request_id, serde_json::to_vec(&old).unwrap()],
+            )
+            .unwrap();
+        drop(connection);
+        let replay = ingress
+            .enqueue(original, 3, &ProcessControl::default())
+            .unwrap();
+        assert_eq!(
+            replay.command, old,
+            "old missing field must remain absent for every audio shell"
+        );
+        assert!(
+            serde_json::from_slice::<serde_json::Value>(&replay.command.payload)
+                .unwrap()
+                .get("semantic_tail_recipe")
+                .is_none()
+        );
+    }
+}

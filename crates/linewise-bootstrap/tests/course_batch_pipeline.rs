@@ -1013,3 +1013,6 @@ fn joint_primary_queue_batches_reuse_asr_overlap_and_do_not_repeat_individual_te
     assert_eq!(speech.calls.load(Ordering::SeqCst), 2);
     cold.shutdown().unwrap();
 }
+
+#[path = "support/course_batch_semantic_tail.rs"]
+mod semantic_tail_tests;

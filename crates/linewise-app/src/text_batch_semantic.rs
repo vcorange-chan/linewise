@@ -159,15 +159,33 @@ impl App {
         alignment: Option<SemanticAudioAlignment>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
         if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
-            self.prepare_semantic_transcript(input, alignment).await
+            self.prepare_semantic_transcript(input, alignment, None)
+                .await
         } else {
             self.prepare_transcript_batch(input).await
+        }
+    }
+    /// Windowed production uses real source completion, independently of an
+    /// approximate acoustic tail. Historical whole-batch entry points stay exact.
+    pub async fn prepare_transcript_window(
+        &mut self,
+        input: TranscriptBatchInput<'_>,
+        has_more_source: bool,
+        alignment: Option<SemanticAudioAlignment>,
+    ) -> Result<PreparedTranscriptBatch, AppError> {
+        if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
+            self.prepare_semantic_transcript(input, alignment, Some(has_more_source))
+                .await
+        } else {
+            self.prepare_transcript_batch_with_alignment(input, alignment)
+                .await
         }
     }
     pub(super) async fn prepare_semantic_transcript(
         &mut self,
         input: TranscriptBatchInput<'_>,
         alignment: Option<SemanticAudioAlignment>,
+        has_more_source: Option<bool>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
         require_recipe(input.spec)?;
         self.check_cancelled()?;
@@ -262,7 +280,8 @@ impl App {
                 target_language: input.spec.target_language.clone(),
                 window: source::SourceTextWindow {
                     parent_request_hash: parent.clone(),
-                    source_complete: end == plan.source_text.len() && !input.coarse_tail,
+                    source_complete: end == plan.source_text.len()
+                        && !has_more_source.unwrap_or(input.coarse_tail),
                 },
                 context_before: before,
                 context_after: vec![],
@@ -395,6 +414,17 @@ impl App {
                 }
             }
         }
+        // Only complete original cues can be committed. Preserve the last
+        // semantic group and recursively any preceding group sharing its cue.
+        let consumed_raw_cues = if has_more_source == Some(true) {
+            semantic_window_prefix(&plan, &raw, &mut rows)?
+        } else {
+            raw.cues.len()
+        };
+        let retained_raw = Subtitle {
+            lang: raw.lang.clone(),
+            cues: raw.cues.split_off(consumed_raw_cues),
+        };
         let mut evidence = raw.clone();
         for cue in &mut evidence.cues {
             if input
@@ -432,8 +462,18 @@ impl App {
         {
             final_spec.batch_review = None;
         }
-        self.finish_transcript_source(input.prefix, &final_spec, input.coarse_tail, cap, prepared)
-            .await
+        let mut result = self
+            .finish_transcript_source(
+                input.prefix,
+                &final_spec,
+                input.coarse_tail && retained_raw.cues.is_empty(),
+                cap,
+                prepared,
+            )
+            .await?;
+        result.consumed_raw_cues = consumed_raw_cues;
+        result.retained_raw = retained_raw;
+        Ok(result)
     }
     async fn review_semantic_source(
         &self,
@@ -834,6 +874,52 @@ fn bind_text_edits(row: &Row, mut script: EditScript) -> Result<EditScript, Stri
         op.grounded = Some(true);
     }
     Ok(script)
+}
+
+/// Semantic holdback always maps back to full immutable source cues. No
+/// sentence is committed partially just because another sentence shares a cue.
+fn semantic_window_prefix(
+    plan: &source::SourceTextPlan,
+    raw: &Subtitle,
+    rows: &mut Vec<Row>,
+) -> Result<usize, AppError> {
+    let last = rows
+        .last()
+        .ok_or_else(|| AppError::Invalid("semantic window has no source rows".into()))?;
+    let mut cut = raw_cues(plan, &last.span.raw_span)
+        .ok_or_else(|| AppError::Invalid("semantic window tail membership missing".into()))?
+        .start;
+    loop {
+        let previous = cut;
+        for row in rows.iter() {
+            let cues = raw_cues(plan, &row.span.raw_span)
+                .ok_or_else(|| AppError::Invalid("semantic window membership missing".into()))?;
+            if cues.start < cut && cut < cues.end {
+                cut = cues.start;
+            }
+        }
+        if cut == previous {
+            break;
+        }
+    }
+    if cut == 0 {
+        // A single huge group/shared cue cannot yield a nonempty prefix. Make
+        // bounded progress as one marked raw block rather than emit an empty
+        // publication, loop forever, or pretend to know an internal boundary.
+        for (index, row) in rows.iter_mut().enumerate() {
+            row.coarse = true;
+            row.join_previous = index > 0;
+            let reason = "非末窗的语义尾组覆盖全部输入或与前组共享原片段，暂无可发布的完整片段前缀；本窗按原文粗范围保留，未冒充完整句。";
+            row.review_notice = Some(
+                row.review_notice
+                    .take()
+                    .map_or_else(|| reason.into(), |old| format!("{old}\n{reason}")),
+            );
+        }
+        return Ok(raw.cues.len());
+    }
+    rows.retain(|row| raw_cues(plan, &row.span.raw_span).is_some_and(|cues| cues.end <= cut));
+    Ok(cut)
 }
 
 fn materialize(

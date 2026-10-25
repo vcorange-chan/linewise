@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "Frozen V5 outer semantic-tail consumption shared by cloud, recorded and live-native course pipelines",
+  "foundation_commit": "0f23288",
+  "decisions": [
+    "Only newly admitted V5 audio jobs freeze semantic_tail_recipe=hold_last_group_v1 in the existing envelope. Missing historical field stays missing on same-UUID replay.",
+    "The shared Core wrapper derives a distinct early business/plan identity. Desktop retains its old V5 CTC identity before wrapping; NativeAudioSource wraps only its historical base.",
+    "No V6/model schema/provider prompt/native operation/ASR identity/queue/schema is added.",
+    "Actual source completion is independent of ASR punctuation/coarse_tail. Last semantic group and earlier groups sharing its raw cue remain uncommitted until the next window.",
+    "No nonempty raw-cue prefix: release one explicitly marked original coarse block; EOF flushes all remaining input.",
+    "Cloud ASR next_start_ms stays independent from semantic publication. Restart replays saved ASR/clip receipts, reconstructs the uncommitted tail and refuses missing/unknown originals.",
+    "Cloud tail carries every needed old/new original-response reference and unchanged degraded_ranges. text_done advances by actual consumed raw cues; received advances only on new ASR delivery.",
+    "Existing published sentences/media/learning are not replaced. Existing 696/754-unit real courses are untouched."
+  ],
+  "verification": {
+    "target_dir": "D:/Projects/Linewise-integration-20261020/target",
+    "jobs": 1,
+    "app_outer_cases_passed": 5,
+    "source_buffer_cases_passed": 3,
+    "admission_cases_passed": 1,
+    "cloud_public_cases_passed": 3,
+    "whole_recorded_public_case_passed_by_foundation_agent": 1,
+    "live_native_controlled_cases_passed": 2,
+    "additional_legacy_cases_passed": 2,
+    "own_scope_unique_cases_passed": 17,
+    "own_directly_executed_final_passing_cases": 16,
+    "foundation_agent_unique_cases_passed": 14,
+    "shared_case_overlap": 1,
+    "joint_unique_cases_passed": 30,
+    "counting_note": "17 + 14 - 1 = 30; whole_recorded_asr_uses_actual_semantic_prefix_and_flushes_tail_at_eof was executed successfully by the foundation agent and is counted once.",
+    "whole_recorded_peer_features": [
+      "factory-media",
+      "factory-sqlite"
+    ],
+    "bootstrap_own_features": [
+      "factory-native-ctc",
+      "factory-http",
+      "factory-sqlite"
+    ],
+    "app_strict_exit_code": 0,
+    "bootstrap_fullfeatures_strict_exit_code": 0,
+    "commands": [
+      "cargo test -p linewise-app --test batched_text_outer_window -- --nocapture",
+      "cargo test -p linewise-bootstrap --features factory-native-ctc,factory-http,factory-sqlite --lib course_batch_pipeline::semantic_source_window::tests -- --nocapture",
+      "cargo test -p linewise-bootstrap --features factory-native-ctc,factory-http,factory-sqlite --test audio_preparation_admission semantic_tail_selection_freezes_only_new_v5_audio_and_replays_legacy_missing_field_exactly -- --exact",
+      "cargo test -p linewise-bootstrap --features factory-native-ctc,factory-http,factory-sqlite --test course_batch_pipeline semantic_tail_tests -- --nocapture",
+      "cargo test -p linewise-bootstrap --features factory-native-ctc,factory-http,factory-sqlite --lib semantic_tail_native -- --nocapture",
+      "cargo test -p linewise-app --test batched_text_semantic_v5 local_raw_alignment_resolves_only_missing_boundary_and_replays_without_new_calls -- --exact",
+      "cargo test -p linewise-bootstrap --features factory-native-ctc,factory-http,factory-sqlite --test course_batch_pipeline joint_primary_queue_batches_reuse_asr_overlap_and_do_not_repeat_individual_text_calls -- --exact",
+      "cargo clippy -p linewise-app --lib --test batched_text_outer_window -- -D warnings",
+      "cargo clippy -p linewise-bootstrap --features factory-native-ctc,factory-http,factory-sqlite --lib --test course_batch_pipeline --test audio_preparation_admission -- -D warnings"
+    ]
+  },
+  "retained_failures": [
+    {
+      "kind": "development_preparation",
+      "detail": "Initial support-file move failed because the new tests/support directory did not yet exist. Created it and moved the leaf before its integration target compiled; no production invariant changed."
+    },
+    {
+      "kind": "development_preparation",
+      "detail": "Initial public fixture treated ProcessingJob.result Vec<u8> as CommandResult. E0609 fixed by typed serde decoding; product result wire unchanged."
+    },
+    {
+      "kind": "implementation",
+      "detail": "First whole-recorded public case failed course_batch.parent_scope_changed before sending primary text. Foundation agent migrated bind_batch and prepared_course internal actor calls to derive frozen identities, while keeping new-policy bare publication forbidden; the exact case then passed."
+    },
+    {
+      "kind": "resource_interruption",
+      "detail": "Session 83426 stopped after compilation when D drive fell to about 316 MiB. No native-case result was counted. After Root authorized old-incremental cleanup, session 55094 actually reran both native cases successfully, followed by both remaining legacy checks and both strict targets."
+    }
+  ],
+  "native_complete_words_recipe_source_bytes": [
+    {
+      "path": "crates/linewise-bootstrap/src/windows_ctc_platform.rs",
+      "sha256": "76a6a104522605b7da2c9cbf09ac94561830cfcc90368fe3018982e23bd814fb",
+      "matches_parent_head_bytes": true
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_alignment.rs",
+      "sha256": "1d3ecc958aad9cd8a51134b1e5eab73f5a04656bba59da38474ae031a4f47f28",
+      "matches_parent_head_bytes": true
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/native_alignment_report.rs",
+      "sha256": "6f2aa2e2cd150ff20ae38320f26c226a8ba254bbe5b62e686d3308775387f7a9",
+      "matches_parent_head_bytes": true
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_evaluation.rs",
+      "sha256": "7f9f9490f2621a6a4c0daec0af9aeabd953671eb055e02fa6a0e8162a0095912",
+      "matches_parent_head_bytes": true
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/speech.rs",
+      "sha256": "5b1b6361510a610ce1848fd4ad11221ea7d027c3dcc4e79db48a4fc609b6025f",
+      "matches_parent_head_bytes": true
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_onnx.rs",
+      "sha256": "1b72ae7fa35679c7900f1df45e9389625a0009e073181642fc170067fbc9b45a",
+      "matches_parent_head_bytes": true
+    },
+    {
+      "path": "crates/linewise-media/src/ctc_pcm.rs",
+      "sha256": "8b9b21ba0c5e36b15c353cc2bece9718cfe1f06304f6e062ebd2dee3fecc62f9",
+      "matches_parent_head_bytes": true
+    },
+    {
+      "path": "crates/linewise-media/src/vad_onnx.rs",
+      "sha256": "284cfd85364c411e8f29b8fd4a29ce4a51655ca0c02a8ca75c4cbfa018a432f0",
+      "matches_parent_head_bytes": true
+    },
+    {
+      "path": "crates/linewise-core/src/acoustic_boundary.rs",
+      "sha256": "3931d0ada303191aa427caa44c32f53d3c2df06e4fe30eb47c82f121336c8206",
+      "matches_parent_head_bytes": true
+    }
+  ],
+  "evidence_limits": [
+    "All suppliers/native sessions in these tests are controlled ports. No real API, Whisper, CTC inference, OS native runner, GUI, installer or user database was used.",
+    "Native interruption/resume tests exercise the shared session/stop/accepted-chunk protocol with controlled IO, not physical model or device acceptance.",
+    "Interruption recovery uses a manual failed Active job after a low-level execution-scope cancel; terminal cancelled/deleted queue parents are not reactivated.",
+    "Changed source input/EOF/plan keys need genuine new text requests in the next real acceptance. Do not seed the old eight primary source responses as matched new-policy results.",
+    "ASR 154-chunk cache can be reused independently; new-policy real seven-seam quality and human listening remain to be checked."
+  ]
+}

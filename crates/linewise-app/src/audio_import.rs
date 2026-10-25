@@ -287,29 +287,8 @@ impl App {
         duration_ms: u64,
     ) -> Result<RecordedAudioBatch, AppError> {
         self.check_cancelled()?;
-        let bytes = serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?;
-        let mut recorded = false;
-        for (task, hash) in
-            crate::local_provider::local_request_identity_candidates(asr.identity(), &bytes)?
-        {
-            if let Some(checkpoint) = self.stores.checkpoints.latest(&task)? {
-                if checkpoint.request_hash != hash {
-                    return Err(AppError::Invalid(
-                        "saved ASR request identity changed".into(),
-                    ));
-                }
-                recorded =
-                    checkpoint.step.rank() >= linewise_core::DispatchStep::ResponsePersisted.rank();
-                break;
-            }
-        }
-        if !recorded {
-            return Err(AppError::Invalid(
-                "recovery requires saved ASR evidence".into(),
-            ));
-        }
         self.audio_batch_transcriber(asr, None)
-            .transcribe(request, duration_ms)
+            .replay_saved(request, duration_ms)
             .await
     }
     pub async fn process_audio(
@@ -810,6 +789,40 @@ impl AudioBatchTranscriber {
             ),
             cancellation: self.cancellation.clone(),
         }
+    }
+    /// Restore an already delivered cloud slice without granting fresh ASR.
+    /// This is the same saved-original gate as App::replay_saved_audio_batch.
+    pub async fn replay_saved(
+        &self,
+        request: LocalAsrRequest,
+        duration_ms: u64,
+    ) -> Result<RecordedAudioBatch, AppError> {
+        if self.cancellation.is_cancelled() {
+            return Err(AppError::Cancelled);
+        }
+        let bytes = serde_json::to_vec(&request).map_err(|e| AppError::Invalid(e.to_string()))?;
+        let mut recorded = false;
+        for (task, hash) in crate::local_provider::local_request_identity_candidates(
+            self.provider.identity(),
+            &bytes,
+        )? {
+            if let Some(checkpoint) = self.journal.latest(&task)? {
+                if checkpoint.request_hash != hash {
+                    return Err(AppError::Invalid(
+                        "saved ASR request identity changed".into(),
+                    ));
+                }
+                recorded =
+                    checkpoint.step.rank() >= linewise_core::DispatchStep::ResponsePersisted.rank();
+                break;
+            }
+        }
+        if !recorded {
+            return Err(AppError::Invalid(
+                "recovery requires saved ASR evidence".into(),
+            ));
+        }
+        self.transcribe(request, duration_ms).await
     }
     pub async fn transcribe(
         &self,
