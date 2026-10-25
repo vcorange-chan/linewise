@@ -5,8 +5,8 @@ use linewise_core::{
     cachekey::content_hash,
     execution::valid_request_id,
     native_stage::{
-        NativeAlignmentEvaluation, NativeFileRef, NativeStageKey, NativeStageOperation,
-        NativeStageRecord, NativeStageRequest, NativeStageState,
+        NativeAlignmentBinding, NativeAlignmentEvaluation, NativeFileRef, NativeStageKey,
+        NativeStageOperation, NativeStageRecord, NativeStageRequest, NativeStageState,
     },
     ports::NativeStageRepo,
 };
@@ -234,6 +234,62 @@ pub(crate) fn strict_payload(
     Ok(payload)
 }
 
+/// V5 receives only one exact stopped native artifact, never the latest stage
+/// for a parent. No model, PCM or current configuration is reopened here.
+pub(crate) fn scoped_evaluation(
+    raw: &[u8],
+    record: &NativeStageRecord,
+    binding: &NativeAlignmentBinding,
+) -> Result<
+    (
+        Option<CompleteAlignmentEvaluation>,
+        Option<String>,
+        linewise_media::alignment::AlignmentResponse,
+    ),
+    String,
+> {
+    let artifact = record
+        .artifact
+        .as_ref()
+        .ok_or("semantic_alignment_artifact_missing")?;
+    if record.validate().is_err()
+        || record.state != NativeStageState::Stopped
+        || artifact.file.byte_len != raw.len() as u64
+        || artifact.file.sha256 != content_hash(raw)
+    {
+        return Err("semantic_alignment_artifact_changed".into());
+    }
+    let envelope = parse(raw)?.ok_or("semantic_alignment_complete_artifact_missing")?;
+    if envelope.key != record.key || envelope.request != record.request {
+        return Err("semantic_alignment_native_identity_changed".into());
+    }
+    let NativeStageOperation::Align {
+        model,
+        evaluation,
+        sentences,
+        language,
+        ..
+    } = &record.request.operation
+    else {
+        return Err("semantic_alignment_native_kind_changed".into());
+    };
+    if model != &binding.model || evaluation != &binding.evaluation {
+        return Err("semantic_alignment_model_identity_changed".into());
+    }
+    let strict = linewise_media::alignment::parse_alignment_response(
+        envelope.strict_response.get().as_bytes(),
+        sentences,
+        language,
+    )
+    .map_err(|error| error.to_string())?;
+    let report = validated_report(&envelope)?;
+    let report_hash = envelope
+        .complete_evaluation
+        .as_ref()
+        .map(|value| content_hash(value.get().as_bytes()));
+    Ok((report, report_hash, strict))
+}
+
 /// Read only. A legacy failed response with no complete words stays absent,
 /// including when current model/runtime files are missing or have changed.
 pub fn saved_evaluation(
@@ -334,6 +390,7 @@ mod tests {
         };
         let input = LocalAlignmentRequest {
             operation: "align_text".into(),
+            semantic_window: None,
             audio_path: pcm.path.clone(),
             source_hash: pcm.sha256.clone(),
             sentences: vec!["Hello world.".into()],

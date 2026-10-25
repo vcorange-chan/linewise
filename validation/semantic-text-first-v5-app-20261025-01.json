@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "feature": "semantic_text_first_v5_app_execution",
+  "status": "controlled_tests_and_strict_passed_not_default_enabled",
+  "depends_on": [
+    "90a2950575766292b59a1fc9f1e931eb96f18955",
+    "3774ade"
+  ],
+  "entry": "App::prepare_transcript_batch_with_alignment(TranscriptBatchInput,Option<SemanticAudioAlignment>)",
+  "behavior": [
+    "Existing prepare_transcript_batch dispatches explicit V5 with no alignment provider; historical recipes unchanged",
+    "Continuous canonical source text processed before source sentence timing; full original ASR Subtitle retained",
+    "Existing strict word_ranges/timed_part reused, declared degraded evidence never reused",
+    "Only missing acoustic boundaries request frozen local alignment scope; RAW source sentences are targets",
+    "Unavailable or over-60-second acoustic scope retains connected coarse playback unit and corresponding text/MT without fabricated duplicate time ranges",
+    "Text-only edit proposals receive program-derived word evidence only after reliable timing; recorded proposals unchanged and existing guards still decide adoption",
+    "Common existing candidate adoption, bounded MT supplement, review and atomic publication interfaces reused"
+  ],
+  "tests": {
+    "new_v5_unique": 8,
+    "first_run_passed": 6,
+    "failed_cases_rerun_passed": 2,
+    "old_finish_joint_review": 1,
+    "old_v3_optional_field_isolation": 1,
+    "total_unique_passed": 10,
+    "new_test": "crates/linewise-app/tests/batched_text_semantic_v5.rs",
+    "old_tests": [
+      "batched_text_pipeline::joint_five_sentences_are_one_call_and_optional_review_is_separate",
+      "batched_text_partial_v3::invalid_optional_edits_keep_valid_groups_and_repair_only_original_mt"
+    ]
+  },
+  "strict": {
+    "command": "cargo clippy -p linewise-app --lib --test batched_text_semantic_v5 -- -D warnings",
+    "exit_code": 0
+  },
+  "first_failures": [
+    {
+      "case": "textual_delete_gets_only_program_derived_word_evidence_after_raw_timing",
+      "cause": "New short fixture crossed the unchanged cleanup edit protection threshold",
+      "resolution": "Use a genuine longer classroom sentence; preserve all product guards. One attempted source replacement failed its precise-match assertion and did not edit files; its incidental test reran the unchanged failing fixture."
+    },
+    {
+      "case": "unavailable_alignment_keeps_coarse_course_but_identity_and_cancel_remain_errors",
+      "cause": "Common local executor wraps ProviderError::Cancelled in AppError::Provider",
+      "resolution": "V5 explicitly normalizes provider cancellation into AppError::Cancelled and never returns a successful coarse course for cancellation."
+    }
+  ],
+  "coverage": [
+    "Cue-internal Now cut from original words with zero CTC calls",
+    "Unavailable word times preserve desired semantic originals and MT inside one coarse playback unit",
+    "Local alignment and raw response replay produce zero additional provider calls",
+    "Unsupported preserves course; identity mismatch and cancellation remain errors",
+    "Bad full-text coverage and unknown text reply never silently resend",
+    "Program binds text-only deletion to validated word evidence",
+    "Program-held tail spans survive multiple bounded text windows with complete original coverage",
+    "Acoustic execution budget never becomes a semantic sentence length limit"
+  ],
+  "not_completed": [
+    "V5 default admission and shared Bootstrap production assembly are separate pending work",
+    "Current optional batch review remains existing final candidate review after timing; new text-plan review-before-alignment is not implemented in this batch",
+    "Current local alignment scopes use complete semantic rows; short missing-boundary-neighbour anchoring avoiding a later unsupported token is a separate pending batch",
+    "No external API, native model, GUI, package, real course or listening acceptance performed",
+    "No old V4 parent, saved production ASR, actual QA database, live settings or release package modified"
+  ],
+  "files": [
+    "crates/linewise-app/src/lib.rs",
+    "crates/linewise-app/src/local_provider.rs",
+    "crates/linewise-app/src/offline_audio.rs",
+    "crates/linewise-app/src/sentence_boundary_course.rs",
+    "crates/linewise-app/src/text_batch.rs",
+    "crates/linewise-app/src/text_import.rs",
+    "crates/linewise-app/src/text_batch_semantic.rs",
+    "crates/linewise-app/tests/batched_text_semantic_v5.rs"
+  ]
+}

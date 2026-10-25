@@ -66,6 +66,7 @@ fn legacy_ctc_reads_saved_raw_without_python_and_refuses_fresh_execution() {
     };
     let provider = alignment::ctc_provider(config.clone(), Default::default()).unwrap();
     let request = serde_json::to_vec(&linewise_app::text_import::LocalAlignmentRequest {
+        semantic_window: None,
         operation: "align_text".into(),
         audio_path: audio.to_string_lossy().into_owned(),
         source_hash: linewise_core::cachekey::content_hash(source),

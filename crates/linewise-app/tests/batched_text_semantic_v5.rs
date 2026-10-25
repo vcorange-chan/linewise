@@ -1,0 +1,447 @@
+//! Controlled V5 App calls; no model, filesystem media or external service.
+use async_trait::async_trait;
+use linewise_app::{
+    preparation::{CoursePreparationSpec, PreparationTranslationRecipe},
+    text_import::*,
+    App, AppError, SemanticAudioAlignment, TranscriptBatchInput,
+};
+use linewise_core::{
+    acoustic_boundary::TimeRange,
+    execution::Material,
+    sentence_boundary_v2::*,
+    text_batch::{BatchTextRecipe, TextBatchCapability},
+    SplitFidelity, Subtitle, SubtitleCue, WordSpan,
+};
+use linewise_providers::{
+    transport::{DispatchCapability, RawProvider},
+    ProviderError,
+};
+use serde_json::{json, Value};
+use std::sync::{Arc, Mutex};
+struct Text {
+    seen: Mutex<Vec<Value>>,
+    unknown: bool,
+    bad: bool,
+    delete: bool,
+}
+#[async_trait]
+impl RawProvider for Text {
+    fn identity(&self) -> &str {
+        "v5-semantic-text-fixture"
+    }
+    fn text_batch_capability(&self, mt: bool) -> Option<TextBatchCapability> {
+        Some(TextBatchCapability {
+            joint: true,
+            rewrite: true,
+            translate: mt,
+        })
+    }
+    async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let request: Value = serde_json::from_slice(bytes).unwrap();
+        self.seen.lock().unwrap().push(request.clone());
+        assert_eq!(request["recipe"], "semantic_text_first_v5");
+        if request["operation"] == "translate_batch_v1" {
+            return Ok(serde_json::to_vec(&json!({"schema_version":1,"items":request["items"].as_array().unwrap().iter().map(|i|json!({"index":i["index"],"translation":format!("RAW {}",i["text"].as_str().unwrap())})).collect::<Vec<_>>()})).unwrap());
+        }
+        assert_eq!(request["operation"], "process_source_text_batch_v1");
+        assert!(request.get("cues").is_none());
+        assert!(request.get("words").is_none());
+        if self.unknown {
+            return Err(ProviderError::Ambiguous {
+                task_ref: task.into(),
+            });
+        }
+        let text = request["source_text"].as_str().unwrap();
+        let cut = text.find("Now ").unwrap_or(text.len());
+        let mut sentences = Vec::new();
+        for s in [text[..cut].trim(), text[cut..].trim()]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+        {
+            let script = if self.delete && s.starts_with("um ") {
+                json!({"schema_version":2,"ops":[{"op":"delete","src_span":{"start":0,"end":3},"new_text":null,"ts":null,"grounded":null,"reason":"filler"},{"op":"keep","src_span":{"start":3,"end":s.chars().count()},"new_text":null,"ts":null,"grounded":null,"reason":null}]})
+            } else {
+                Value::Null
+            };
+            sentences.push(json!({"source_text":if self.bad{"invented missing content"}else{s},"edit_script":script,"translation":format!("MT {s}")}));
+        }
+        Ok(serde_json::to_vec(&json!({"schema_version":1,"sentences":sentences})).unwrap())
+    }
+}
+#[derive(Clone, Copy)]
+enum Timing {
+    Aligned,
+    Unsupported,
+    WrongIdentity,
+    Cancelled,
+}
+struct Align {
+    mode: Timing,
+    seen: Mutex<Vec<LocalAlignmentRequest>>,
+}
+#[async_trait]
+impl RawProvider for Align {
+    fn identity(&self) -> &str {
+        "v5-local-raw-alignment-fixture"
+    }
+    fn capability(&self) -> DispatchCapability {
+        DispatchCapability::LocalReadOnly
+    }
+    async fn send(&self, _: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let request: LocalAlignmentRequest = serde_json::from_slice(bytes).unwrap();
+        self.seen.lock().unwrap().push(request.clone());
+        assert_eq!(request.operation, "align_semantic_window_v5");
+        assert!(request.sentences[0].contains("First"));
+        assert!(!request.sentences[0].contains("cleaned replacement"));
+        if matches!(self.mode, Timing::Cancelled) {
+            return Err(ProviderError::Cancelled);
+        }
+        let window = request.semantic_window.unwrap();
+        let duration =
+            (window.end_frame - window.start_frame) * 1000 / u64::from(window.sample_rate_hz);
+        let n = request.sentences.len();
+        let aligned = matches!(self.mode, Timing::Aligned | Timing::WrongIdentity);
+        let plan = aligned.then(|| SentenceBoundaryPlanV2 {
+            recipe: SENTENCE_BOUNDARY_RECIPE_V2.into(),
+            policy: SentenceBoundaryPolicyV2::default(),
+            source_sentence_count: n,
+            word_count: n,
+            units: (0..n)
+                .map(|i| SentenceBoundaryUnitV2 {
+                    sentence_start: i,
+                    sentence_end: i + 1,
+                    ctc_evidence: TimeRange {
+                        start_ms: i as u64 * duration / n as u64,
+                        end_ms: (i + 1) as u64 * duration / n as u64,
+                    },
+                    playback: Some(TimeRange {
+                        start_ms: i as u64 * duration / n as u64,
+                        end_ms: (i + 1) as u64 * duration / n as u64,
+                    }),
+                    kind: BoundaryKindV2::ReliableCtc,
+                    start_basis: Some(BoundaryBasisV2::ReliableCtc),
+                    end_basis: Some(BoundaryBasisV2::ReliableCtc),
+                    low_word_indices: vec![],
+                    unresolved_boundaries: vec![],
+                    issues: vec![BoundaryIssueV2::MissingVadCoverage],
+                    coarse_source_sha256: None,
+                    word_timing_verified: false,
+                })
+                .collect(),
+        });
+        Ok(serde_json::to_vec(&SemanticAlignmentWindowResponse {
+            status: if aligned {
+                TextAlignmentStatus::Aligned
+            } else {
+                TextAlignmentStatus::Unsupported
+            },
+            reason: (!aligned).then(|| "alignment_runtime_unavailable".into()),
+            source_offset_ms: window.start_frame * 1000 / u64::from(window.sample_rate_hz),
+            duration_ms: duration,
+            semantic_window: window,
+            sentences: request.sentences,
+            pcm_sha256: if matches!(self.mode, Timing::WrongIdentity) {
+                "b".repeat(64)
+            } else {
+                request.source_hash
+            },
+            window_pcm_sha256: aligned.then(|| "c".repeat(64)),
+            report_sha256: aligned.then(|| "d".repeat(64)),
+            words: vec![],
+            plan,
+        })
+        .unwrap())
+    }
+}
+fn source(words: bool, filler: bool) -> Subtitle {
+    let text = if filler {
+        "um First sentence covers a useful classroom topic for every learner today. Now we continue."
+    } else {
+        "First sentence. Now we continue."
+    };
+    let tokens = text.split_whitespace().collect::<Vec<_>>();
+    Subtitle {
+        lang: "en".into(),
+        cues: vec![SubtitleCue {
+            id: 0,
+            start_ms: 0,
+            end_ms: 6000.max(tokens.len() as u64 * 700 + 650),
+            end_estimated: false,
+            text: text.into(),
+            words: if words {
+                tokens
+                    .iter()
+                    .enumerate()
+                    .map(|(i, t)| WordSpan {
+                        text: (*t).into(),
+                        start_ms: i as u64 * 700 + 200,
+                        end_ms: i as u64 * 700 + 650,
+                        confidence: None,
+                    })
+                    .collect()
+            } else {
+                vec![]
+            },
+        }],
+    }
+}
+fn prefix() -> Material {
+    Material {
+        material_id: "semantic-v5-course".into(),
+        source_hash: "a".repeat(64),
+        processing_fingerprint: "f".repeat(64),
+        raw: Subtitle {
+            lang: "en".into(),
+            cues: vec![],
+        },
+        linear: Subtitle {
+            lang: "en".into(),
+            cues: vec![],
+        },
+        sentences: vec![],
+    }
+}
+fn spec() -> CoursePreparationSpec {
+    CoursePreparationSpec {
+        target_language: "zh".into(),
+        translation_recipe: PreparationTranslationRecipe::NeighborContextV1,
+        batch_review: None,
+        text_batch_recipe: Some(BatchTextRecipe::SemanticTextFirstV5),
+    }
+}
+fn fixture(unknown: bool, bad: bool, delete: bool) -> (App, Arc<Text>) {
+    let text = Arc::new(Text {
+        seen: Mutex::new(vec![]),
+        unknown,
+        bad,
+        delete,
+    });
+    (
+        App::new(
+            linewise_storage::SqliteStores::memory().unwrap(),
+            text.clone(),
+        ),
+        text,
+    )
+}
+async fn build(
+    app: &mut App,
+    raw: Subtitle,
+    timing: Option<Arc<Align>>,
+) -> Result<linewise_app::PreparedTranscriptBatch, AppError> {
+    let source_frames = raw.cues.last().unwrap().end_ms * 16;
+    app.prepare_transcript_batch_with_alignment(
+        TranscriptBatchInput {
+            prefix: &prefix(),
+            raw,
+            degraded_ranges: vec![],
+            spec: &spec(),
+            sentence_policy: None,
+            coarse_tail: false,
+        },
+        timing.map(|provider| SemanticAudioAlignment {
+            provider,
+            audio_path: "C:/private/sealed.wav".into(),
+            audio_hash: "a".repeat(64),
+            sample_rate_hz: 16000,
+            source_frames,
+        }),
+    )
+    .await
+}
+#[test]
+fn reliable_existing_words_cut_inside_one_asr_cue_without_calling_ctc() {
+    futures::executor::block_on(async {
+        let (mut app, text) = fixture(false, false, false);
+        let align = Arc::new(Align {
+            mode: Timing::Aligned,
+            seen: Mutex::new(vec![]),
+        });
+        let raw = source(true, false);
+        let r = build(&mut app, raw.clone(), Some(align.clone()))
+            .await
+            .unwrap();
+        assert_eq!(r.next_material.raw, raw);
+        assert_eq!(r.next_material.sentences.len(), 2);
+        assert!(r.next_material.sentences[1].raw_text.starts_with("Now"));
+        assert!(r.next_material.sentences[0].end_ms < r.next_material.sentences[1].start_ms);
+        assert!(align.seen.lock().unwrap().is_empty());
+        assert_eq!(text.seen.lock().unwrap().len(), 1);
+    });
+}
+#[test]
+fn missing_word_timing_preserves_two_semantic_candidates_in_one_coarse_playback_unit() {
+    futures::executor::block_on(async {
+        let (mut app, text) = fixture(false, false, false);
+        let r = build(&mut app, source(false, false), None).await.unwrap();
+        assert_eq!(r.next_material.sentences.len(), 1);
+        assert_eq!(
+            r.next_material.sentences[0].fidelity,
+            SplitFidelity::Degraded
+        );
+        assert_eq!(
+            r.next_material.sentences[0].raw_text,
+            "First sentence. Now we continue."
+        );
+        assert!(r.candidate.analyses[0].translation.contains("MT First"));
+        assert!(r.candidate.analyses[0].translation.contains("MT Now"));
+        assert_eq!(text.seen.lock().unwrap().len(), 1);
+    });
+}
+#[test]
+fn local_raw_alignment_resolves_only_missing_boundary_and_replays_without_new_calls() {
+    futures::executor::block_on(async {
+        let (mut app, text) = fixture(false, false, false);
+        let align = Arc::new(Align {
+            mode: Timing::Aligned,
+            seen: Mutex::new(vec![]),
+        });
+        let first = build(&mut app, source(false, false), Some(align.clone()))
+            .await
+            .unwrap();
+        assert_eq!(first.next_material.sentences.len(), 2);
+        assert_eq!(first.next_material.sentences[0].end_ms, 3000);
+        let again = build(&mut app, source(false, false), Some(align.clone()))
+            .await
+            .unwrap();
+        assert_eq!(again.next_material, first.next_material);
+        assert_eq!(align.seen.lock().unwrap().len(), 1);
+        assert_eq!(text.seen.lock().unwrap().len(), 1);
+    });
+}
+#[test]
+fn unavailable_alignment_keeps_coarse_course_but_identity_and_cancel_remain_errors() {
+    futures::executor::block_on(async {
+        for mode in [
+            Timing::Unsupported,
+            Timing::WrongIdentity,
+            Timing::Cancelled,
+        ] {
+            let (mut app, _) = fixture(false, false, false);
+            let align = Arc::new(Align {
+                mode,
+                seen: Mutex::new(vec![]),
+            });
+            let r = build(&mut app, source(false, false), Some(align)).await;
+            match mode {
+                Timing::Unsupported => assert_eq!(r.unwrap().next_material.sentences.len(), 1),
+                Timing::WrongIdentity => assert!(matches!(r, Err(AppError::Invalid(_)))),
+                Timing::Cancelled => assert!(matches!(r, Err(AppError::Cancelled))),
+                _ => unreachable!(),
+            }
+        }
+    });
+}
+#[test]
+fn malformed_text_partition_and_unknown_reply_keep_original_without_silent_resend() {
+    futures::executor::block_on(async {
+        for (unknown, bad) in [(true, false), (false, true)] {
+            let (mut app, text) = fixture(unknown, bad, false);
+            let first = build(&mut app, source(false, false), None).await.unwrap();
+            let calls = text.seen.lock().unwrap().len();
+            assert_eq!(first.next_material.sentences.len(), 1);
+            assert_eq!(first.window_issues.len(), 1);
+            let again = build(&mut app, source(false, false), None).await.unwrap();
+            assert_eq!(first.next_material, again.next_material);
+            assert_eq!(text.seen.lock().unwrap().len(), calls);
+        }
+    });
+}
+#[test]
+fn textual_delete_gets_only_program_derived_word_evidence_after_raw_timing() {
+    futures::executor::block_on(async {
+        let (mut app, _) = fixture(false, false, true);
+        let r = build(&mut app, source(true, true), None).await.unwrap();
+        let first = &r.candidate.analyses[0];
+        assert!(first.script.is_some(), "{:?}", first.fallback_reason);
+        let op = &first.script.as_ref().unwrap().ops[0];
+        assert_eq!(op.ts.unwrap().from_word, 0);
+        assert_eq!(op.ts.unwrap().to_word, 1);
+        assert_eq!(op.grounded, Some(true));
+        assert!(!r.candidate.course.sentences[0]
+            .clean_text
+            .starts_with("um "));
+    });
+}
+
+#[test]
+fn text_window_tail_is_reconstructed_from_program_spans_not_cue_or_model_memory() {
+    futures::executor::block_on(async {
+        let (mut app, model) = fixture(false, false, false);
+        let text = format!("First sentence. Now {}done.", "ordinary ".repeat(1600));
+        let raw = Subtitle {
+            lang: "en".into(),
+            cues: vec![SubtitleCue {
+                id: 0,
+                start_ms: 0,
+                end_ms: 6000,
+                end_estimated: false,
+                text: text.clone(),
+                words: vec![],
+            }],
+        };
+        let result = build(&mut app, raw.clone(), None).await.unwrap();
+        assert_eq!(result.next_material.raw, raw);
+        let compact = |text: String| {
+            text.chars()
+                .filter(|c| !c.is_whitespace())
+                .collect::<String>()
+        };
+        assert_eq!(
+            compact(
+                result
+                    .next_material
+                    .sentences
+                    .iter()
+                    .map(|s| s.raw_text.as_str())
+                    .collect()
+            ),
+            compact(text)
+        );
+        let seen = model.seen.lock().unwrap();
+        let windows = seen
+            .iter()
+            .filter(|r| r["operation"] == "process_source_text_batch_v1")
+            .collect::<Vec<_>>();
+        assert!(windows.len() >= 3);
+        assert!(
+            windows[1]["source_text"]
+                .as_str()
+                .unwrap()
+                .starts_with("Now "),
+            "withheld tail is copied from its original span"
+        );
+        assert!(windows
+            .iter()
+            .all(|r| r["source_text"].as_str().unwrap().chars().count() <= 12000));
+        assert_eq!(
+            result.next_material.sentences.len(),
+            1,
+            "missing acoustic cuts do not become duplicate fake time units"
+        );
+    });
+}
+
+#[test]
+fn acoustic_window_budget_never_splits_a_long_semantic_source_or_blocks_course() {
+    futures::executor::block_on(async {
+        let (mut app, _) = fixture(false, false, false);
+        let align = Arc::new(Align {
+            mode: Timing::Aligned,
+            seen: Mutex::new(vec![]),
+        });
+        let mut raw = source(false, false);
+        raw.cues[0].end_ms = 61_000;
+        let result = build(&mut app, raw, Some(align.clone())).await.unwrap();
+        assert!(
+            align.seen.lock().unwrap().is_empty(),
+            "oversized acoustic work is not sent"
+        );
+        assert_eq!(result.next_material.sentences.len(), 1);
+        assert_eq!(result.next_material.sentences[0].end_ms, 61_000);
+        assert_eq!(
+            result.next_material.sentences[0].fidelity,
+            SplitFidelity::Degraded
+        );
+    });
+}

@@ -132,7 +132,7 @@ fn ctc_required(cue_id: u64) -> AppError {
 /// Match every lexical source token in order to supplied word evidence. A
 /// WordSpan may cover several tokens, but must never be split internally.
 /// Unknown confidence remains unknown; no score or timestamp is fabricated.
-fn word_ranges(cue: &SubtitleCue) -> Option<Vec<(Range<usize>, &WordSpan)>> {
+pub(crate) fn word_ranges(cue: &SubtitleCue) -> Option<Vec<(Range<usize>, &WordSpan)>> {
     let source: Vec<_> = cue.text.unicode_word_indices().collect();
     let mut cursor = 0;
     let mut ranges = Vec::with_capacity(cue.words.len());
@@ -160,12 +160,12 @@ fn word_ranges(cue: &SubtitleCue) -> Option<Vec<(Range<usize>, &WordSpan)>> {
     (cursor == source.len() && !ranges.is_empty()).then_some(ranges)
 }
 
-struct TimedPart {
-    start_ms: u64,
-    end_ms: u64,
-    words: Vec<WordSpan>,
+pub(crate) struct TimedPart {
+    pub(crate) start_ms: u64,
+    pub(crate) end_ms: u64,
+    pub(crate) words: Vec<WordSpan>,
 }
-fn timed_part(cue: &SubtitleCue, range: Range<usize>) -> Result<TimedPart, u64> {
+pub(crate) fn timed_part(cue: &SubtitleCue, range: Range<usize>) -> Result<TimedPart, u64> {
     let at_start = cue.text[..range.start].trim().is_empty();
     let at_end = cue.text[range.end..].trim().is_empty();
     let evidence = word_ranges(cue);
@@ -741,6 +741,7 @@ impl App {
                         source_hash: request.source_hash.clone(),
                         language: request.language.clone(),
                         sentences: need.sentences.clone(),
+                        semantic_window: None,
                     })
                     .map_err(|error| AppError::Invalid(error.to_string()))?;
                     self.check_cancelled()?;

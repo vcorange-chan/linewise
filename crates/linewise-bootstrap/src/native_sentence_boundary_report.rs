@@ -362,6 +362,7 @@ mod tests {
             policy: SentenceBoundaryPolicyV2::default(),
         };
         let input = LocalAlignmentRequest {
+            semantic_window: None,
             operation: "align_text".into(),
             audio_path: pcm.path.clone(),
             source_hash: pcm.sha256.clone(),

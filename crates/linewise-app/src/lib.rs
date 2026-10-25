@@ -18,7 +18,7 @@ pub mod review;
 mod sentence_boundary_course;
 pub mod study;
 mod text_batch;
-pub use text_batch::{PreparedTranscriptBatch, TranscriptBatchInput};
+pub use text_batch::{PreparedTranscriptBatch, SemanticAudioAlignment, TranscriptBatchInput};
 pub mod text_import;
 pub mod text_recovery;
 pub mod timing_confirmation;

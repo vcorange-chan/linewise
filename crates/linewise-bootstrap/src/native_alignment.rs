@@ -237,6 +237,8 @@ pub(crate) fn admit_model(
         .map_err(|e| e.to_string())
 }
 
+mod semantic_window;
+
 const OFFLINE_ALIGNMENT_POLICY: &str = "offline-native-ctc-boundaries-v1";
 
 /// Stable configuration identity only. Model/runtime content is bound lazily
@@ -279,6 +281,42 @@ pub(crate) fn offline_provider(
     }))
 }
 
+/// V5 only: complete evidence is explicitly part of this provider identity.
+/// Historical offline/TXT constructors keep their original evaluation policy.
+fn semantic_config(config: &NativeCtcConfig) -> NativeCtcConfig {
+    let mut config = config.clone();
+    // The V5 caller already supplies sealed PCM. Word anchors do not require
+    // a second VAD model; missing acoustic coverage remains explicit in V2.
+    config.decode = None;
+    config.acoustic = None;
+    config.evaluation = Some(NativeAlignmentEvaluation::CompleteWordsV1);
+    config
+}
+/// Pure admission identity. No installed path, model or runtime is probed.
+pub fn semantic_provider_identity(config: &NativeCtcConfig) -> Result<String, String> {
+    let base = offline_provider_identity(&semantic_config(config))?;
+    Ok(format!(
+        "local-semantic-ctc-v5:{}",
+        content_hash(base.as_bytes())
+    ))
+}
+pub fn semantic_provider(
+    app: &App,
+    job: &ProcessingJob,
+    config: &NativeCtcConfig,
+    platform: Option<Arc<dyn NativeAudioPlatform>>,
+) -> Result<Arc<dyn RawProvider>, String> {
+    Ok(Arc::new(OfflineCtcProvider {
+        identity: semantic_provider_identity(config)?,
+        config: semantic_config(config),
+        job: job.clone(),
+        platform,
+        stages: app.native_stage_repo(),
+        queue: app.processing_queue_repo(),
+        cancellation: app.cancellation_token(),
+    }))
+}
+
 struct OfflineCtcProvider {
     identity: String,
     config: NativeCtcConfig,
@@ -296,7 +334,7 @@ impl OfflineCtcProvider {
     ) -> Result<Option<NativeCtcProvider>, ProviderError> {
         let input: LocalAlignmentRequest = serde_json::from_slice(bytes)
             .map_err(|_| not_sent("invalid offline alignment request"))?;
-        if input.operation != "align_text"
+        if !semantic_window::valid_operation(&input)
             || input.audio_path.is_empty()
             || input.source_hash.len() != 64
             || !input.source_hash.bytes().all(|v| v.is_ascii_hexdigit())
@@ -374,6 +412,7 @@ impl OfflineCtcProvider {
             );
         }
         let binding = binding.ok_or_else(|| not_sent("offline alignment admission missing"))?;
+        let stage_id = semantic_window::stage_id(&input, &binding)?;
         let records = self
             .stages
             .list_for_job(&self.job.command.request_id)
@@ -383,12 +422,14 @@ impl OfflineCtcProvider {
         let pcm = if let Some(old) = records
             .iter()
             .rev()
-            .find(|record| record.key.stage_id == alignment_stage_id())
+            .find(|record| record.key.stage_id == stage_id)
         {
             let NativeStageOperation::Align { pcm, .. } = &old.request.operation else {
                 return Err(not_sent("offline alignment stage changed"));
             };
             pcm.clone()
+        } else if input.semantic_window.is_some() {
+            semantic_window::prepare_pcm(&input, &self.config.job_root, &stage_id, &control)?
         } else {
             file_ref(Path::new(&input.audio_path), &control).map_err(|_| {
                 if self.cancellation.is_cancelled() {
@@ -398,7 +439,9 @@ impl OfflineCtcProvider {
                 }
             })?
         };
-        if pcm.sha256 != input.source_hash || pcm.path != input.audio_path {
+        if input.semantic_window.is_none()
+            && (pcm.sha256 != input.source_hash || pcm.path != input.audio_path)
+        {
             return Err(not_sent("native alignment PCM identity changed"));
         }
         Ok(Some(NativeCtcProvider {
@@ -423,6 +466,7 @@ impl OfflineCtcProvider {
             queue: self.queue.clone(),
             cancellation: self.cancellation.clone(),
             strict_readiness: true,
+            semantic_input: input.semantic_window.as_ref().map(|_| input.clone()),
         }))
     }
 }
@@ -435,22 +479,46 @@ impl RawProvider for OfflineCtcProvider {
         DispatchCapability::LocalReadOnly
     }
     async fn preflight_fresh_local(&self, bytes: &[u8]) -> Result<(), ProviderError> {
-        self.delegate(bytes, true)?
-            .ok_or_else(|| not_sent("offline alignment admission missing"))?
-            .preflight_fresh_local(bytes)
-            .await
+        let result = match self.delegate(bytes, true) {
+            Ok(Some(provider)) => provider.preflight_fresh_local(bytes).await,
+            Ok(None) => Err(not_sent("offline alignment admission missing")),
+            Err(error) => Err(error),
+        };
+        match result {
+            Err(error) if semantic_window::unavailable(bytes, &error).is_some() => Ok(()),
+            other => other,
+        }
     }
     async fn send(&self, task: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
-        self.delegate(bytes, true)?
-            .ok_or_else(|| not_sent("offline alignment admission missing"))?
-            .send(task, bytes)
-            .await
+        let result = match self.delegate(bytes, true) {
+            Ok(Some(provider)) => provider.send(task, bytes).await,
+            Ok(None) => Err(not_sent("offline alignment admission missing")),
+            Err(error) => Err(error),
+        };
+        match result {
+            Err(error) => semantic_window::unavailable(bytes, &error).ok_or(error),
+            other => other,
+        }
     }
     async fn continue_local_chunks(
         &self,
         task: &str,
         bytes: &[u8],
     ) -> Option<Result<Vec<u8>, ProviderError>> {
+        if let Ok(input) = serde_json::from_slice::<LocalAlignmentRequest>(bytes) {
+            if input.semantic_window.is_some() {
+                match semantic_window::saved_original(
+                    self.stages.as_ref(),
+                    &self.job,
+                    &input,
+                    self.config.evaluation,
+                ) {
+                    Ok(Some(saved)) => return Some(Ok(saved.raw)),
+                    Ok(None) => {}
+                    Err(error) => return Some(Err(error)),
+                }
+            }
+        }
         match self.delegate(bytes, false) {
             Ok(Some(provider)) => provider.continue_local_chunks(task, bytes).await,
             Ok(None) => None,
@@ -460,6 +528,23 @@ impl RawProvider for OfflineCtcProvider {
     fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         let input: LocalAlignmentRequest =
             serde_json::from_slice(bytes).map_err(|_| "invalid saved offline alignment request")?;
+        if input.semantic_window.is_some() {
+            if semantic_window::validate_unavailable(&input, raw)? {
+                return Ok(raw.to_vec());
+            }
+            let saved = semantic_window::saved_original(
+                self.stages.as_ref(),
+                &self.job,
+                &input,
+                self.config.evaluation,
+            )
+            .map_err(|_| "semantic_alignment_saved_admission_changed")?
+            .ok_or("semantic_alignment_saved_admission_missing")?;
+            if saved.raw != raw {
+                return Err("semantic_alignment_original_changed".into());
+            }
+            return semantic_window::decode(&input, raw, &saved.record, &saved.binding);
+        }
         crate::native_alignment_report::strict_payload(raw, &input, self.config.evaluation)
     }
 }
@@ -479,6 +564,7 @@ struct NativeCtcProvider {
     queue: Arc<dyn ProcessingQueueRepo>,
     cancellation: CancellationToken,
     strict_readiness: bool,
+    semantic_input: Option<LocalAlignmentRequest>,
 }
 fn not_sent(message: &str) -> ProviderError {
     ProviderError::NotSent {
@@ -488,15 +574,15 @@ fn not_sent(message: &str) -> ProviderError {
     }
 }
 impl NativeCtcProvider {
-    fn fresh_unavailable(&self) -> Result<Option<&'static str>, ProviderError> {
+    fn fresh_unavailable(&self, stage_id: &str) -> Result<Option<&'static str>, ProviderError> {
         let records = self
             .stages
             .list_for_job(&self.job.command.request_id)
             .map_err(|_| not_sent("native records unavailable"))?;
-        if records
-            .iter()
-            .any(|r| r.state != linewise_core::native_stage::NativeStageState::Stopped)
-        {
+        if records.iter().any(|r| {
+            (self.semantic_input.is_none() || r.key.stage_id == stage_id)
+                && r.state != linewise_core::native_stage::NativeStageState::Stopped
+        }) {
             return Err(ProviderError::Ambiguous {
                 task_ref: self.job.command.request_id.clone(),
             });
@@ -556,14 +642,19 @@ impl NativeCtcProvider {
     fn request(&self, bytes: &[u8]) -> Result<NativeStageRequest, ProviderError> {
         let input: LocalAlignmentRequest =
             serde_json::from_slice(bytes).map_err(|_| not_sent("invalid alignment request"))?;
-        if input.operation != "align_text"
+        if let Some(expected) = &self.semantic_input {
+            if serde_json::to_vec(&input).ok() != serde_json::to_vec(expected).ok() {
+                return Err(not_sent("semantic alignment scope changed"));
+            }
+        } else if input.operation != "align_text"
+            || input.semantic_window.is_some()
             || input.source_hash != self.pcm.sha256
             || input.audio_path != self.pcm.path
         {
             return Err(not_sent("native alignment PCM identity changed"));
         }
         NativeStageRequest::new(
-            alignment_stage_id(),
+            semantic_window::stage_id(&input, &self.binding)?,
             NativeStageOperation::Align {
                 pcm: self.pcm.clone(),
                 model: self.binding.model.clone(),
@@ -622,8 +713,8 @@ impl RawProvider for NativeCtcProvider {
         DispatchCapability::LocalReadOnly
     }
     async fn preflight_fresh_local(&self, bytes: &[u8]) -> Result<(), ProviderError> {
-        self.request(bytes)?;
-        if let Some(reason) = self.fresh_unavailable()? {
+        let request = self.request(bytes)?;
+        if let Some(reason) = self.fresh_unavailable(&request.stage_id)? {
             if self.strict_readiness {
                 return Err(not_sent(reason));
             }
@@ -635,7 +726,7 @@ impl RawProvider for NativeCtcProvider {
         if let Some(raw) = self.recorded_raw(&request)? {
             return Ok(raw);
         }
-        if let Some(reason) = self.fresh_unavailable()? {
+        if let Some(reason) = self.fresh_unavailable(&request.stage_id)? {
             if self.strict_readiness {
                 return Err(not_sent(reason));
             }
@@ -697,6 +788,29 @@ impl RawProvider for NativeCtcProvider {
     fn decode_response_for(&self, bytes: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         let input: LocalAlignmentRequest =
             serde_json::from_slice(bytes).map_err(|_| "invalid saved alignment request")?;
+        if input.semantic_window.is_some() {
+            let request = self
+                .request(bytes)
+                .map_err(|_| "semantic_alignment_request_changed")?;
+            let records = self
+                .stages
+                .list_for_job(&self.job.command.request_id)
+                .map_err(|_| "semantic_alignment_saved_stage_unavailable")?;
+            let record = records
+                .iter()
+                .rev()
+                .find(|record| record.request == request)
+                .ok_or("semantic_alignment_saved_stage_missing")?;
+            let saved = self
+                .stages
+                .raw(&record.key)
+                .map_err(|_| "semantic_alignment_saved_original_unavailable")?
+                .ok_or("semantic_alignment_saved_original_missing")?;
+            if saved != raw {
+                return Err("semantic_alignment_original_changed".into());
+            }
+            return semantic_window::decode(&input, &saved, record, &self.binding);
+        }
         if matches!(
             self.binding.evaluation,
             Some(NativeAlignmentEvaluation::SentenceBoundariesV2 { .. })
@@ -996,6 +1110,7 @@ async fn import_text_mode(
             queue: app.processing_queue_repo(),
             cancellation,
             strict_readiness: false,
+            semantic_input: None,
         }) as Arc<dyn RawProvider>
     });
     let pcm_info = pcm
@@ -1138,6 +1253,7 @@ fn attach_acoustic_ranges(
         &raw,
         &LocalAlignmentRequest {
             operation: "align_text".into(),
+            semantic_window: None,
             audio_path: pcm.path.clone(),
             source_hash: pcm.sha256.clone(),
             sentences: sentences.clone(),

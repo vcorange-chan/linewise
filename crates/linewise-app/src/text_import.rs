@@ -38,6 +38,47 @@ pub struct LocalAlignmentRequest {
     pub source_hash: String,
     pub language: String,
     pub sentences: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub semantic_window: Option<SemanticAlignmentWindow>,
+}
+/// A local acoustic execution budget, never a semantic sentence-length gate.
+pub const SEMANTIC_ALIGNMENT_MAX_SECONDS: u64 = 60;
+/// Frozen source membership and PCM-frame scope for sentence-first local timing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SemanticAlignmentWindow {
+    pub source_text_sha256: String,
+    pub source_start: usize,
+    pub source_end: usize,
+    pub start_frame: u64,
+    pub end_frame: u64,
+    pub sample_rate_hz: u32,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SemanticAlignmentWord {
+    pub word_index: usize,
+    pub sentence_index: usize,
+    pub original: String,
+    pub start_ms: u64,
+    pub end_ms: u64,
+    pub confidence: f64,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SemanticAlignmentWindowResponse {
+    pub status: TextAlignmentStatus,
+    pub reason: Option<String>,
+    pub semantic_window: SemanticAlignmentWindow,
+    pub sentences: Vec<String>,
+    pub duration_ms: u64,
+    pub source_offset_ms: u64,
+    /// Identity of the sealed complete source, never a cropped-file alias.
+    pub pcm_sha256: String,
+    pub window_pcm_sha256: Option<String>,
+    pub report_sha256: Option<String>,
+    pub words: Vec<SemanticAlignmentWord>,
+    pub plan: Option<linewise_core::sentence_boundary_v2::SentenceBoundaryPlanV2>,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -526,6 +567,7 @@ impl App {
             source_hash: request.audio_hash.clone().unwrap_or_default(),
             language: request.language.clone(),
             sentences: sentences.clone(),
+            semantic_window: None,
         })
         .map_err(|e| AppError::Invalid(e.to_string()))?;
         self.check_cancelled()?;

@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "scope": "Bootstrap opt-in V5 local CTC adapter over explicit supplied semantic units; controlled artifacts and exact PCM only, no model/ASR/API",
+  "media_dependency_commit": "3774adefc42ac99ee9496a1a4b7926f02c61d895",
+  "new_operation": "align_semantic_window_v5",
+  "legacy_operation_and_fixed_stage_unchanged": true,
+  "scope_binding": [
+    "source text hash and UTF8 byte membership",
+    "sealed whole PCM hash/path",
+    "PCM frame start/end/sample rate",
+    "exact supplied semantic sentence strings/language",
+    "frozen model/runtime recipe binding"
+  ],
+  "source_pcm_slice": "Existing frame_slice::slice/verify; exact original samples, no padding/resampling/fade",
+  "execution": "Existing NativeStageDriver/NativeStageRepo actual-stop and raw persistence protocols",
+  "projection": "CompleteWordsV1 original report, SuppliedSemanticUnitsV5 mapping, shared BoundaryV2 with explicit missing VAD coverage",
+  "response_time_axis": "Word and plan ranges remain window-local; source_offset_ms explicit, to be added once by App",
+  "replay": "Exact stopped record/raw/artifact/model identity verified without opening installed model/runtime or source PCM",
+  "capability_fallback": [
+    "missing model",
+    "missing runtime",
+    "unavailable complete evidence capability"
+  ],
+  "hard_errors": [
+    "cancelled",
+    "unknown dispatched result",
+    "storage failure",
+    "changed source/scope/model binding",
+    "corrupted saved artifact or PCM slice",
+    "native input/coverage integrity failure"
+  ],
+  "new_targeted_tests_passed": 4,
+  "tests": [
+    "scope keys differ for text/frame/model changes and legacy key remains exact",
+    "stopped raw replay retains semantic unit, original low word and window-local time",
+    "scope/artifact/running/cancel/unknown/storage identity rejection",
+    "exact PCM frame content, verified reuse, cancellation and tamper rejection"
+  ],
+  "checks": {
+    "bootstrap_features": [
+      "factory-media",
+      "factory-sqlite",
+      "factory-native-ctc"
+    ],
+    "bootstrap_lib_strict_exit": 0,
+    "scoped_tests_features": [
+      "factory-media",
+      "factory-sqlite"
+    ],
+    "scoped_tests_exit": 0,
+    "diff_check_exit": 0
+  },
+  "first_failures_retained": [
+    "App WordSpanRange fields were corrected by App owner from start/end to from_word/to_word",
+    "Explicit imports were missing in the new adapter and were added",
+    "App DoubleEndedIterator last lint was corrected by App owner",
+    "Two new mechanical clippy suggestions were applied; non-native feature strict observed existing unused encode helpers, then actual native CTC feature strict passed without allow"
+  ],
+  "not_verified": [
+    "V5 public queue/admission assembly",
+    "Actual model invocation through this V5 adapter",
+    "Now production boundary automatically adopted",
+    "New SDK/package/device/human acceptance"
+  ],
+  "remaining": [
+    "Coherent App DTO/execution commit required before independent Bootstrap build",
+    "Production assembly must freeze optional CTC configuration; absent configuration is not guessed",
+    "Full semantic context containing unsupported numerals may remain coarse; the prior successful Now diagnosis used an exact smaller original segment range"
+  ],
+  "models_run": 0,
+  "api_requests": 0,
+  "source_or_user_database_modified": false
+}

@@ -83,6 +83,7 @@ impl App {
                 source_hash: input.request.audio_hash.clone().unwrap_or_default(),
                 language: input.request.language.clone(),
                 sentences: local.sentences,
+                semantic_window: None,
             })
             .map_err(|e| AppError::Invalid(e.to_string()))?;
             self.emit(Event::TaskStageChanged {

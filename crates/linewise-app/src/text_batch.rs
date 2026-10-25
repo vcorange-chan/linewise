@@ -15,8 +15,11 @@ use linewise_core::{
 };
 use serde::Serialize;
 use std::ops::Range;
+#[path = "text_batch_semantic.rs"]
+mod semantic;
 #[path = "text_batch_windows.rs"]
 mod windows;
+pub use semantic::SemanticAudioAlignment;
 pub struct TranscriptBatchInput<'a> {
     pub prefix: &'a Material,
     pub raw: Subtitle,
@@ -49,6 +52,12 @@ struct JointResponse {
 struct Grouped {
     grouping: crate::grouping::CueGrouping,
     proposals: Vec<Proposal>,
+}
+struct PreparedSourceMaterial {
+    material: Material,
+    proposals: Vec<Proposal>,
+    original_groups: Vec<Sentence>,
+    window_issues: Vec<AudioBatchWindowIssue>,
 }
 struct PurposeState<'a> {
     rewrite: &'a mut [bool],
@@ -313,6 +322,9 @@ impl App {
         &mut self,
         input: TranscriptBatchInput<'_>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
+        if input.spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
+            return self.prepare_semantic_transcript(input, None).await;
+        }
         require_recipe(input.spec)?;
         self.check_cancelled()?;
         let cap = self
@@ -427,8 +439,36 @@ impl App {
                 input.sentence_policy,
             )?
         };
-        let old_count = input.prefix.sentences.len();
-        let next_material = compose_prefix(input.prefix.clone(), built.material, input.coarse_tail);
+        self.finish_transcript_source(
+            input.prefix,
+            input.spec,
+            input.coarse_tail,
+            cap,
+            PreparedSourceMaterial {
+                material: built.material,
+                proposals: grouped.proposals,
+                original_groups,
+                window_issues,
+            },
+        )
+        .await
+    }
+    async fn finish_transcript_source(
+        &mut self,
+        prefix: &Material,
+        spec: &CoursePreparationSpec,
+        coarse_tail: bool,
+        cap: TextBatchCapability,
+        source: PreparedSourceMaterial,
+    ) -> Result<PreparedTranscriptBatch, AppError> {
+        let PreparedSourceMaterial {
+            material,
+            proposals,
+            original_groups,
+            window_issues,
+        } = source;
+        let old_count = prefix.sentences.len();
+        let next_material = compose_prefix(prefix.clone(), material, coarse_tail);
         let mut suffix = next_material.clone();
         suffix.sentences = suffix.sentences.split_off(old_count);
         let ids = suffix.sentence_ids();
@@ -439,7 +479,7 @@ impl App {
                 let mut a = SentenceAnalysis {
                     sentence_id: id.clone(),
                     script: None,
-                    target_language: input.spec.target_language.clone(),
+                    target_language: spec.target_language.clone(),
                     translation: String::new(),
                     translation_source_hash: None,
                     fallback_reason: None,
@@ -478,11 +518,10 @@ impl App {
             }
             if !cap.joint {
                 rewrite[index] = cap.rewrite;
-                translate[index] = !input.spec.target_language.is_empty();
+                translate[index] = !spec.target_language.is_empty();
                 continue;
             }
-            let found = grouped
-                .proposals
+            let found = proposals
                 .iter()
                 .filter(|p| {
                     p.sentence.raw_text == sentence.raw_text
@@ -500,7 +539,7 @@ impl App {
                         &mut work[index],
                         &format!("本句联合清洗候选未采用：{reason}；保留原文，关联译文未采用"),
                     );
-                    translate[index] = !input.spec.target_language.is_empty();
+                    translate[index] = !spec.target_language.is_empty();
                     continue;
                 }
                 if let Some(reason) = &proposal.auxiliary_issue.translation_error {
@@ -513,20 +552,20 @@ impl App {
                     &expected.choices[index],
                     proposal.script.clone(),
                     proposal.translation.clone(),
-                    &input.spec.target_language,
+                    &spec.target_language,
                 ) {
                     Ok(next) => {
                         work[index] = next;
                         clean_ok[index] = true;
-                        translate[index] = !input.spec.target_language.is_empty()
-                            && work[index].translation.is_empty();
+                        translate[index] =
+                            !spec.target_language.is_empty() && work[index].translation.is_empty();
                     }
                     Err(reason) => {
                         notice(
                             &mut work[index],
                             &format!("本句联合清洗与关联译文未采用：{reason}"),
                         );
-                        translate[index] = !input.spec.target_language.is_empty();
+                        translate[index] = !spec.target_language.is_empty();
                     }
                 }
             } else {
@@ -538,7 +577,7 @@ impl App {
                     .any(|g| g.start_ms <= sentence.start_ms && sentence.end_ms <= g.end_ms);
                 if known {
                     rewrite[index] = cap.rewrite;
-                    translate[index] = !input.spec.target_language.is_empty();
+                    translate[index] = !spec.target_language.is_empty();
                     // Successful sentence-preserving processing is not a fault.
                 }
             }
@@ -552,13 +591,11 @@ impl App {
                 clean_ok: &mut clean_ok,
                 report_cleanup: true,
             },
-            input.spec,
+            spec,
             cap,
         )
         .await?;
-        let candidate = self
-            .finish_batch_candidate(expected, work, input.spec)
-            .await?;
+        let candidate = self.finish_batch_candidate(expected, work, spec).await?;
         Ok(PreparedTranscriptBatch {
             candidate,
             next_material,
