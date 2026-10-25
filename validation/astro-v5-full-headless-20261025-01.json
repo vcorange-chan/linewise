@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "utc": "2026-10-25T04:15:39.005524+00:00",
+  "scope": "Actual full Astro V5 headless course from preserved native ASR; not a fixture or subtitle import",
+  "source_commit": "d0086c96946f6beab97255853b41c664353fe234",
+  "headless_sha256": "71e6ebcdca3a8ee4c620ed22506dc42a34734fea387f0690be032ee34d1efa02",
+  "video_duration_ms": 4607675,
+  "profile": "release",
+  "result": {
+    "state": "completed",
+    "batch_count": 8,
+    "units": 696,
+    "translations": 696,
+    "marked_coarse_units": 45,
+    "resume_elapsed_seconds": 758.578,
+    "elapsed_limit": "Resume duration only. ASR, first primary response and first 12 CTC outputs were already preserved; not a from-zero processing benchmark."
+  },
+  "checks": {
+    "ASR_original_closure_byte_equal": true,
+    "ASR_evidence_digest_unchanged": true,
+    "ASR_exactly_154_accepted_no_extra_plan": true,
+    "no_new_native_Transcribe": true,
+    "actual_parent_V5": true,
+    "parent_completed": true,
+    "metadata_and_result_agree": true,
+    "raw_covers_full_original_ASR": true,
+    "raw_linear_sentences_full_nonspace_coverage": true,
+    "each_sentence_owns_its_full_linear_text": true,
+    "linear_cue_partition_exact": true,
+    "positive_sentence_ranges": true,
+    "neighbor_sentence_ranges_do_not_overlap": true,
+    "sentence_ranges_within_full_audio": true,
+    "linear_ranges_positive": true,
+    "sentence_sound_ranges_match_owned_linear_cues": true,
+    "sentence_table_matches_material": true,
+    "all_sentences_have_exact_analysis_partition": true,
+    "stored_selection_scripts_interpretable": true,
+    "MT_sourcehash_matches_actual_selected_text": true,
+    "required_MT_complete": true,
+    "eight_batch_publications": true,
+    "all_saved_raw_hashes_valid": true,
+    "sqlite_quick_check": true,
+    "external_actual_cold_reopen_receipt": true,
+    "cold_reopen_zero_new_raw": true,
+    "same_executable_for_guard_and_course": true,
+    "actual_empty_cache_rejected_before_new_ASR": true,
+    "frozen_source_receipt_verified": true,
+    "zero_new_ASR_under_tested_replay_only_binary": true
+  },
+  "failed_or_unverified_checks": [],
+  "cold_reopen": {
+    "actual_new_process": true,
+    "exit_code": 0,
+    "course_and_library_present": true,
+    "counts_before_after_equal": true
+  },
+  "asr_unchanged": {
+    "chunks": 154,
+    "accepted": 154,
+    "evidence_digest": "86c5595ac835633bc2cdc30e5b7adabff12480702c17636b6a2b493d17ed898d",
+    "plan_id": "eaa8df956562aa85dbf4863f2afc241e1d721123d68ad98caac39c12a113dee9",
+    "task_id": "082a7c1b455906d513395520e8cd1fbd7a8bdec9e06a021826ed603c8700e079",
+    "manifest_hash": "7475de516c2a14516ef012e153e2b417298c79cdb25a872fd178d9b5df1f7f2e",
+    "raw_manifest_hash": "f7652ce016fe1f46fb40ec37b904cbd046057395c93d0d3c3f78e5ea6a0ef6df"
+  },
+  "saved_raw_responses": {
+    "count": 77,
+    "sha256": "fd30efb8773534f0403ddb3f2cc03f652780b6054a03160916b9cbcc7b4ea91e",
+    "bad_hash_tasks": []
+  },
+  "semantic_alignment_unavailable_reasons": {
+    "alignment_runtime_unavailable": 56
+  },
+  "limits": [
+    "Some ranges are deliberately coarse; programmatic coverage/range checks do not prove acoustic or semantic perfection.",
+    "This resumed old job has frozen original CTC recipe. Refactoring the non-inference identity helper changed native_alignment.rs file bytes, so unseen local CTC scopes fell back as alignment_runtime_unavailable. Old 12 raw alignments remained replayable. f9dec40 restores the original recipe bytes for future compatible runs; it was not the executable used for this completed course.",
+    "First coarse started/Let us boundary failed because broader context contained unsupported digits. A separate 4.88-second raw-cue experiment found word candidates; no course writeback or human listening was performed.",
+    "Independent reviewer disabled.",
+    "Widget-level MP4 confirmation/stop mapping passed separately; installed GUI and package not updated."
+  ],
+  "published_release_changed": false,
+  "source_transcript_or_credentials_in_receipt": false
+}

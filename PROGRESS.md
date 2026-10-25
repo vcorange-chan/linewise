@@ -1,5 +1,7 @@
 # 六阶段进度
 
+- **2026-10-25 V5整课命令行实跑与冷重开通过（不改此前65项范围）。** 固定d0086c96优化工具用Astro真实保存的154个Whisper块制作8/8批，696播放单元/696译文；全文覆盖、范围、原件哈希及冷进程零新增请求等30项自动检查通过，恢复运行758.578秒（包含旧首批原件复用，不作从零速度）。识别未重跑。已确认并修复V5存储父身份拒绝；存在粗块及旧任务CTC配方跨更新不匹配限制，不能宣称全句精界或人工听感通过。局部最小选窗与配方字节兼容修复另批验证，未改现课、已发布v1.0.1或安装包。见validation/astro-v5-full-headless-20261025-01.json。
+
 - **2026-10-24 本期六阶段收口：65/65（100%，仅指用户确认的本期范围）。** 用户已逐项试听自然TXT四单元并确认首尾完整、不串句、不自行重播，最后合并两原句的粗块整段正常；窗口正常收尾、原件和基础表不变。用户随后明确“本期以句级收口，逐词留后续”，登记ADR-CODEX-14，关闭#33本期句级部分；精确词时间/逐词高亮未通过、仍关闭且留后续，不作无证100%能力承诺。a7d2c85f已在GitHub预发布，包代码及摘要不变，不重建、不覆盖安装；master仍f236f34f。实际验收限已测素材/设备与后端；Android开发证书、正常新包未覆盖正式资料、历史工具失败及依赖源码对应限制继续公开。见validation/natural-txt-human-listening-20261024-01.json和validation/geek-six-phase-completion-audit-20261024-01.json。
 
 - **2026-10-24 用户授权的新候选已公开到GitHub预发布，仍64/65。** 发布geek-preview-20261024-a7d2c85f，固定构建源码a7d2c85f；Windows安装包/便携ZIP、Android APK及SHA256SUMS四文件均已上传，GitHub服务器SHA-256与本地已验包摘要一致。说明明确自然TXT人工试听待完成、逐词时间未核定，不以发布冒充验收通过。旧78c4d861预发布保留，master仍f236f34f，未合并或执行安装。见validation/github-prerelease-a7d2c85f-20261024-01.json及validation/releases/geek-preview-20261024-a7d2c85f.md；下载：https://github.com/vcorange-chan/linewise/releases/tag/geek-preview-20261024-a7d2c85f 。
