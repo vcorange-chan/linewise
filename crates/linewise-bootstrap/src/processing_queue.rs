@@ -138,11 +138,17 @@ impl ProcessingCommand {
         (self.accepts_business_batch_window() && window == Some(linewise_core::course_batches::BusinessBatchWindowRecipe::ThirtyMinutesV1)).then_some(
             linewise_core::source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1)
     }
+    fn semantic_alignment_config(&self) -> Option<&crate::native_alignment::NativeCtcConfig> {
+        if !self.accepts_semantic_tail() { return None; }
+        match self {
+            Self::AudioSource { config, .. } | Self::AudioPcm { config, .. } => config.offline_alignment.as_ref(),
+            Self::NativeAudioSource { config, .. } => config.offline_alignment.as_ref(),
+            _ => None,
+        }
+    }
     fn accepts_semantic_alignment_fallback(&self) -> bool {
-        self.accepts_semantic_tail() && matches!(self,
-            Self::AudioSource { config, .. } | Self::AudioPcm { config, .. }
-            if config.offline_alignment.as_ref().is_some_and(|c|
-                !c.model_path.as_os_str().is_empty() && !c.job_root.as_os_str().is_empty()))
+        self.semantic_alignment_config().is_some_and(|c|
+            !c.model_path.as_os_str().is_empty() && !c.job_root.as_os_str().is_empty())
     }
     fn semantic_alignment_fallback_for_admission(
         &self,
@@ -699,13 +705,7 @@ impl QueueIngress {
                 if config.model_path.as_os_str().is_empty() {
                     return Err("speech.file_not_configured: select a cloud service or configure local Whisper".into());
                 }
-                format!(
-                    "local-native-whisper-v1:{}",
-                    content_hash(
-                        &serde_json::to_vec(config)
-                            .map_err(|_| "invalid native speech configuration")?
-                    )
-                )
+                config.asr_admission_identity()?
             }
             _ => return Ok(None),
         };
@@ -2207,6 +2207,17 @@ pub(crate) fn semantic_tail_recipe_for_job(
     Ok(ProcessingCommand::decode(job)?.semantic_tail_recipe)
 }
 
+/// Only frozen V5 native audio may consume this optional alignment selection.
+pub(crate) fn native_semantic_alignment_config_for_job(
+    job: &ProcessingJob,
+) -> Result<Option<crate::native_alignment::NativeCtcConfig>, String> {
+    let command = ProcessingCommand::decode(job)?.command;
+    Ok(match &command {
+        ProcessingCommand::NativeAudioSource { .. } => command.semantic_alignment_config().cloned(),
+        _ => None,
+    })
+}
+
 pub(crate) fn semantic_alignment_fallback_recipe_for_job(
     job: &ProcessingJob,
 ) -> Result<Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>, String> {
@@ -2404,7 +2415,7 @@ mod semantic_alignment_fallback_contract_tests {
         } else {
             serde_json::json!({"executable":"worker.exe","ffmpeg":"ffmpeg.exe","model_dir":"models","model":"whisper.bin","job_root":"jobs","runtime":"whisper_cpp_cuda_v1"})
         };
-        if ctc && tag != "native_audio_source" {
+        if ctc {
             config["offline_alignment"] =
                 serde_json::json!({"model_path":"ctc.onnx","job_root":"ctc-jobs"});
         }
@@ -2440,7 +2451,7 @@ mod semantic_alignment_fallback_contract_tests {
     }
     #[test]
     fn fallback_freezes_only_new_v5_with_explicit_ctc() {
-        for tag in ["audio_source", "audio_pcm"] {
+        for tag in ["audio_source", "audio_pcm", "native_audio_source"] {
             let configured = command(tag, true, Some("semantic_text_first_v5"));
             assert_eq!(
                 configured.semantic_alignment_fallback_for_admission(None),
@@ -2535,6 +2546,30 @@ mod semantic_alignment_fallback_contract_tests {
         assert!(now.semantic_alignment_fallback_recipe.is_none());
         assert_eq!(serde_json::to_vec(&now).unwrap(), bytes);
     }
+    #[test]
+    fn native_ctc_selection_is_frozen_and_never_enters_the_asr_identity() {
+        let old = command("native_audio_source", false, Some("semantic_text_first_v5"));
+        let selected = command("native_audio_source", true, Some("semantic_text_first_v5"));
+        let old_job = job(&old, None);
+        assert!(native_semantic_alignment_config_for_job(&old_job).unwrap().is_none());
+        let selected_job = job(&selected, None);
+        let config = native_semantic_alignment_config_for_job(&selected_job).unwrap().unwrap();
+        assert_eq!(config.model_path, std::path::PathBuf::from("ctc.onnx"));
+        let old_payload = ProcessingCommand::decode(&old_job).unwrap();
+        assert!(selected.semantic_alignment_fallback_for_admission(Some(&old_payload)).is_none());
+        let (ProcessingCommand::NativeAudioSource { config: a, .. },
+            ProcessingCommand::NativeAudioSource { config: b, .. }) = (&old, &selected) else { unreachable!() };
+        let original = serde_json::to_vec(&serde_json::json!({"model_path":"whisper.bin","job_root":"native-jobs"})).unwrap();
+        // Match the original struct's field order, rather than sorted Value order.
+        let original = std::str::from_utf8(&original).unwrap();
+        assert!(original.contains("whisper.bin"));
+        let original_bytes = br#"{"model_path":"whisper.bin","job_root":"native-jobs"}"#;
+        assert_eq!(serde_json::to_vec(a).unwrap(), original_bytes);
+        assert_eq!(a.asr_admission_identity().unwrap(), format!("local-native-whisper-v1:{}", content_hash(original_bytes)));
+        assert_eq!(a.asr_admission_identity().unwrap(), b.asr_admission_identity().unwrap());
+        assert!(native_semantic_alignment_config_for_job(&job(&command("native_audio_source", true, Some("cue_groups_and_text_v4")), None)).unwrap().is_none());
+    }
+
     fn with_business_fields(
         mut job: ProcessingJob,
         business: Option<&str>,

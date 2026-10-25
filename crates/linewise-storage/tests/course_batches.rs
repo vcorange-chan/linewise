@@ -1859,6 +1859,7 @@ fn v5_publication_with_fallback(
 #[derive(Default)]
 struct FrozenPublicationPolicies {
     native: bool,
+    native_cloud: bool,
     tail: bool,
     fallback: Option<serde_json::Value>,
     business: Option<serde_json::Value>,
@@ -1896,7 +1897,11 @@ fn v5_publication_with_policy_options(
     if native {
         config = serde_json::json!({"model_path":"native-whisper.bin","job_root":"native-jobs"});
     }
-    if alignment && !native {
+    let native_cloud = policies.as_ref().is_some_and(|p| p.native_cloud);
+    if native_cloud {
+        config["model_path"] = "".into();
+    }
+    if alignment {
         config["offline_alignment"] = serde_json::json!({
             "model_path":"models/english.onnx", "job_root":"private/alignment",
         });
@@ -1908,6 +1913,9 @@ fn v5_publication_with_policy_options(
                 "language":"en", "preparation":spec}, "config":config,
         }},
     });
+    if native_cloud {
+        payload["file_speech"] = serde_json::json!({"kind":"cloud","identity":"frozen-cloud-asr"});
+    }
     if let Some(p) = &policies {
         if let Some(value) = &p.fallback {
             payload["semantic_alignment_fallback_recipe"] = value.clone();
@@ -1943,7 +1951,7 @@ fn v5_publication_with_policy_options(
     let provider = alignment.then(|| {
         semantic_ctc_provider_identity("models/english.onnx", "private/alignment").unwrap()
     });
-    m.plan.processing_identity = if native {
+    m.plan.processing_identity = if native && !alignment {
         base
     } else {
         semantic_audio_processing_identity(&base, provider.as_deref()).unwrap()
@@ -2796,5 +2804,231 @@ fn business_window_policy_keeps_owner_cancel_generation_and_deleted_fences() {
             .is_err());
         assert!(s.materials.append_course_batch(&m).is_err());
         assert!(s.materials.list().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn native_ctc_v5_publication_accepts_direct_recorded_and_all_frozen_wrappers() {
+    for (index, recorded, wrapped) in [
+        (0, false, false),
+        (1, true, false),
+        (2, false, true),
+        (3, true, true),
+    ] {
+        let stores = SqliteStores::memory().unwrap();
+        let mut policies = if wrapped {
+            thirty_policies(true)
+        } else {
+            FrozenPublicationPolicies {
+                native: true,
+                ..Default::default()
+            }
+        };
+        if wrapped {
+            policies.fallback = Some(serde_json::json!("anchored_three_rounds_v1"));
+        }
+        let (m, _) = v5_publication_with_policy_options(
+            &stores,
+            14000 + index,
+            recorded,
+            true,
+            ProcessingOperation::AudioSource,
+            "semantic_text_first_v5",
+            Some(policies),
+        );
+        if recorded {
+            stores
+                .queue
+                .bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0)
+                .unwrap();
+        }
+        assert!(!stores.materials.append_course_batch(&m).unwrap().replayed);
+        assert!(stores.materials.append_course_batch(&m).unwrap().replayed);
+    }
+}
+
+#[test]
+fn native_ctc_v5_publication_rejects_bare_wrong_model_old_recipe_and_owner_fences() {
+    use linewise_core::semantic_audio_identity::{
+        semantic_audio_processing_identity, semantic_ctc_provider_identity,
+    };
+    for mode in 0..8 {
+        let stores = SqliteStores::memory().unwrap();
+        let (mut m, _) = v5_publication_with_policy_options(
+            &stores,
+            14100 + mode,
+            false,
+            true,
+            ProcessingOperation::AudioSource,
+            if mode == 3 {
+                "cue_groups_and_text_v4"
+            } else {
+                "semantic_text_first_v5"
+            },
+            Some(FrozenPublicationPolicies {
+                native: true,
+                ..Default::default()
+            }),
+        );
+        match mode {
+            0 => rebind_v5_plan(&mut m, "batch-fixture-provider".into()),
+            1 | 2 => {
+                let provider = semantic_ctc_provider_identity(
+                    if mode == 1 {
+                        "other.onnx"
+                    } else {
+                        "models/english.onnx"
+                    },
+                    if mode == 2 {
+                        "other-root"
+                    } else {
+                        "private/alignment"
+                    },
+                )
+                .unwrap();
+                rebind_v5_plan(
+                    &mut m,
+                    semantic_audio_processing_identity("batch-fixture-provider", Some(&provider))
+                        .unwrap(),
+                );
+            }
+            3 => {}
+            4 => m.generation += 1,
+            5 => m.worker.term += 1,
+            6 => {
+                let job = stores.queue.get(&m.parent_request_id).unwrap().unwrap();
+                stores
+                    .queue
+                    .cancel(&m.parent_request_id, job.revision)
+                    .unwrap();
+            }
+            7 => {
+                let job = stores.queue.get(&m.parent_request_id).unwrap().unwrap();
+                let stopping = stores
+                    .queue
+                    .cancel(&m.parent_request_id, job.revision)
+                    .unwrap();
+                let stopped = stores
+                    .queue
+                    .settle_cancel(
+                        &m.worker,
+                        &m.parent_request_id,
+                        m.generation,
+                        stopping.revision,
+                    )
+                    .unwrap();
+                stores
+                    .queue
+                    .purge(&m.parent_request_id, stopped.revision)
+                    .unwrap();
+            }
+            _ => unreachable!(),
+        }
+        assert!(
+            stores.materials.append_course_batch(&m).is_err(),
+            "mode {mode}"
+        );
+        assert!(stores.materials.list().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn native_ctc_cloud_source_uses_frozen_cloud_binding_without_whisper_model() {
+    let stores = SqliteStores::memory().unwrap();
+    let (m, _) = v5_publication_with_policy_options(
+        &stores,
+        14200,
+        false,
+        true,
+        ProcessingOperation::AudioSource,
+        "semantic_text_first_v5",
+        Some(FrozenPublicationPolicies {
+            native: true,
+            native_cloud: true,
+            ..Default::default()
+        }),
+    );
+    assert!(!stores.materials.append_course_batch(&m).unwrap().replayed);
+    // An empty local model is not authority by itself: only a frozen nonempty
+    // Cloud binding plus new CTC config may authorize this existing ASR route.
+    for mode in 0..3 {
+        let p = path();
+        let stores = SqliteStores::open(&p).unwrap();
+        let (m, _) = v5_publication_with_policy_options(
+            &stores,
+            14201 + mode,
+            false,
+            true,
+            ProcessingOperation::AudioSource,
+            "semantic_text_first_v5",
+            Some(FrozenPublicationPolicies {
+                native: true,
+                native_cloud: true,
+                ..Default::default()
+            }),
+        );
+        let sql = Connection::open(p).unwrap();
+        let bytes: Vec<u8> = sql
+            .query_row(
+                "SELECT command FROM processing_jobs WHERE request_id=?1",
+                [&m.parent_request_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let mut command: NewProcessingJob = serde_json::from_slice(&bytes).unwrap();
+        let mut payload: serde_json::Value = serde_json::from_slice(&command.payload).unwrap();
+        match mode {
+            0 => {
+                payload.as_object_mut().unwrap().remove("file_speech");
+            }
+            1 => payload["file_speech"]["kind"] = "local_whisper".into(),
+            2 => payload["file_speech"]["identity"] = "".into(),
+            _ => unreachable!(),
+        }
+        command.payload = serde_json::to_vec(&payload).unwrap();
+        command.payload_hash = content_hash(&command.payload);
+        sql.execute(
+            "UPDATE processing_jobs SET command=?2 WHERE request_id=?1",
+            rusqlite::params![m.parent_request_id, serde_json::to_vec(&command).unwrap()],
+        )
+        .unwrap();
+        assert!(
+            stores.materials.append_course_batch(&m).is_err(),
+            "mode {mode}"
+        );
+    }
+}
+
+#[test]
+fn native_unused_ctc_preserves_non_v5_base_without_granting_v5_identity() {
+    for derived in [false, true] {
+        let stores = SqliteStores::memory().unwrap();
+        let (mut m, _) = v5_publication_with_policy_options(
+            &stores,
+            14300 + u64::from(derived),
+            false,
+            true,
+            ProcessingOperation::AudioSource,
+            "cue_groups_and_text_v4",
+            Some(FrozenPublicationPolicies {
+                native: true,
+                ..Default::default()
+            }),
+        );
+        if !derived {
+            rebind_v5_plan(&mut m, "batch-fixture-provider".into());
+        }
+        let result = stores.materials.append_course_batch(&m);
+        if derived {
+            assert!(
+                result.is_err(),
+                "non-V5 does not authorize a semantic CTC identity"
+            );
+        } else {
+            assert!(
+                !result.unwrap().replayed,
+                "configured but unused CTC cannot upgrade or block legacy native processing"
+            );
+        }
     }
 }

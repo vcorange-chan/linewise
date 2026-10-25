@@ -661,51 +661,63 @@ fn semantic_parent_identity(
     let Some(config) = body["config"].as_object() else {
         return Ok(None);
     };
-    let legacy = if native {
-        // NativeAudioConfig currently contains only the ASR model/job root.
-        if fallback.is_some() {
-            return Ok(None);
-        }
-        if config.len() != 2
-            || ["model_path", "job_root"].iter().any(|key| {
-                config
-                    .get(*key)
-                    .and_then(|v| v.as_str())
-                    .is_none_or(str::is_empty)
-            })
+    if native {
+        let frozen_cloud_ctc = config
+            .get("offline_alignment")
+            .is_some_and(|v| !v.is_null())
+            && payload["file_speech"]["kind"].as_str() == Some("cloud")
+            && payload["file_speech"]["identity"]
+                .as_str()
+                .is_some_and(|v| !v.is_empty());
+        if config.keys().any(|key| {
+            !matches!(
+                key.as_str(),
+                "model_path" | "job_root" | "offline_alignment"
+            )
+        }) || config
+            .get("job_root")
+            .and_then(|v| v.as_str())
+            .is_none_or(str::is_empty)
+            || config
+                .get("model_path")
+                .and_then(|v| v.as_str())
+                .is_none_or(|model| model.is_empty() && !frozen_cloud_ctc)
         {
             return Ok(None);
         }
+    }
+    let provider = match config.get("offline_alignment").filter(|v| !v.is_null()) {
+        None => None,
+        Some(value) => {
+            let Some(alignment) = value.as_object() else {
+                return Ok(None);
+            };
+            if alignment.keys().any(|key| {
+                !matches!(
+                    key.as_str(),
+                    "model_path" | "job_root" | "decode" | "acoustic" | "evaluation"
+                )
+            }) {
+                return Ok(None);
+            }
+            let (Some(model), Some(root)) =
+                (value["model_path"].as_str(), value["job_root"].as_str())
+            else {
+                return Ok(None);
+            };
+            let Ok(identity) = semantic_ctc_provider_identity(model, root) else {
+                return Ok(None);
+            };
+            Some(identity)
+        }
+    };
+    if fallback.is_some() && provider.is_none() {
+        return Ok(None);
+    }
+    let legacy = if native && provider.is_none() {
+        // No CTC field: preserve the original Android base byte for byte.
         base.to_owned()
     } else {
-        let provider = match config.get("offline_alignment").filter(|v| !v.is_null()) {
-            None => None,
-            Some(value) => {
-                let Some(alignment) = value.as_object() else {
-                    return Ok(None);
-                };
-                if alignment.keys().any(|key| {
-                    !matches!(
-                        key.as_str(),
-                        "model_path" | "job_root" | "decode" | "acoustic" | "evaluation"
-                    )
-                }) {
-                    return Ok(None);
-                }
-                let (Some(model), Some(root)) =
-                    (value["model_path"].as_str(), value["job_root"].as_str())
-                else {
-                    return Ok(None);
-                };
-                let Ok(identity) = semantic_ctc_provider_identity(model, root) else {
-                    return Ok(None);
-                };
-                Some(identity)
-            }
-        };
-        if fallback.is_some() && provider.is_none() {
-            return Ok(None);
-        }
         semantic_audio_processing_identity(base, provider.as_deref()).map_err(corrupt)?
     };
     let selected_tail = semantic_tail_processing_identity(&legacy, tail).map_err(corrupt)?;
@@ -719,6 +731,20 @@ fn semantic_parent_identity(
         .map_err(corrupt)
 }
 
+/// A new native CTC selection must never use historical bare authorization.
+fn has_native_semantic_alignment(
+    command: &linewise_core::processing_queue::NewProcessingJob,
+) -> bool {
+    serde_json::from_slice::<serde_json::Value>(&command.payload)
+        .ok()
+        .is_some_and(|p| {
+            let native = &p["command"]["native_audio_source"];
+            native["request"]["preparation"]["text_batch_recipe"].as_str()
+                == Some("semantic_text_first_v5")
+                && !native["config"]["offline_alignment"].is_null()
+        })
+}
+
 /// Internal actor controls have no caller-supplied plan identity. Derive their
 /// scope from the immutable command; publication must still supply its real plan.
 pub(super) fn frozen_parent_scope_identity(
@@ -728,7 +754,12 @@ pub(super) fn frozen_parent_scope_identity(
     let fallback = semantic_alignment_fallback_policy(command)?;
     let business = business_batch_window_policy(command)?;
     let budget = source_text_budget_policy(command)?;
-    if tail.is_none() && fallback.is_none() && business.is_none() && budget.is_none() {
+    if tail.is_none()
+        && fallback.is_none()
+        && business.is_none()
+        && budget.is_none()
+        && !has_native_semantic_alignment(command)
+    {
         return Ok(command.service_identity.clone());
     }
     semantic_parent_identity(
@@ -773,8 +804,11 @@ pub(super) fn assert_parent_scope(
     let fallback = semantic_alignment_fallback_policy(&command)?;
     let business = business_batch_window_policy(&command)?;
     let budget = source_text_budget_policy(&command)?;
-    let legacy_policy =
-        tail.is_none() && fallback.is_none() && business.is_none() && budget.is_none();
+    let legacy_policy = tail.is_none()
+        && fallback.is_none()
+        && business.is_none()
+        && budget.is_none()
+        && !has_native_semantic_alignment(&command);
     let same_identity = legacy_policy && command.service_identity == processing_identity;
     let explicitly_recorded = legacy_policy
         && processing_identity

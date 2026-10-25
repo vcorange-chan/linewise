@@ -1,0 +1,119 @@
+{
+  "date": "2026-10-25",
+  "scope": "Android native audio optional semantic CTC configuration, frozen identities, existing shared pipeline consumption and strict storage publication authority",
+  "status": "17 unique controlled tests and specified strict checks passed; source frozen; no git stage/commit; Cargo released to Android FFI peer",
+  "owned_files": [
+    "crates/linewise-bootstrap/src/native_audio.rs",
+    "crates/linewise-bootstrap/src/native_semantic_audio.rs",
+    "crates/linewise-bootstrap/src/processing_queue.rs",
+    "crates/linewise-bootstrap/src/course_batch_pipeline.rs",
+    "crates/linewise-bootstrap/src/lib.rs",
+    "crates/linewise-bootstrap/tests/native_audio.rs",
+    "crates/linewise-bootstrap/tests/audio_preparation_admission.rs",
+    "crates/linewise-bootstrap/tests/speech_service_queue.rs",
+    "crates/linewise-storage/src/course_batches.rs",
+    "crates/linewise-storage/tests/course_batches.rs"
+  ],
+  "unique_tests_passed": 17,
+  "tests": [
+    {
+      "command": "cargo test -p linewise-storage --test course_batches native_ctc_v5_",
+      "passed": 2
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib semantic_alignment_fallback_contract_tests",
+      "passed": 8
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test native_audio native_v5_ctc_",
+      "passed": 1,
+      "first_attempt": "failed: single complete hello sentence already had both ASR endpoints, so correctly did not request alignment; Unsupported assertion was wrong fixture expectation",
+      "fix": "fixture only: one original untimed-word cue containing two sentences; semantic response has two source slices, creating a genuinely missing internal boundary",
+      "retry_passed": true
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib native_v5_none_keeps_base_and_some_uses_shared_ctc_identity",
+      "passed": 1
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --test native_audio native_source_runs_under_one_queue_job_and_completed_request_replays_after_inputs_removed",
+      "passed": 1
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches semantic_tail_none_keeps_native_bare_and_authorized_recorded_base",
+      "passed": 1
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches alignment_fallback_native_without_ctc_is_rejected",
+      "passed": 1
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches native_ctc_cloud_source_",
+      "passed": 1,
+      "includes": "new CTC + frozen Cloud accepts absent unused Whisper model; missing Cloud/local binding/empty Cloud identity all reject"
+    },
+    {
+      "command": "cargo test -p linewise-storage --test course_batches native_unused_ctc_",
+      "passed": 1,
+      "meaning": "non-V5 configured-but-unused CTC preserves legacy native base; does not authorize V5 derived CTC identity"
+    }
+  ],
+  "strict_checks": [
+    {
+      "command": "cargo clippy -p linewise-storage --lib --test course_batches -- -D warnings",
+      "exit_code": 0,
+      "rechecked_after_cloud_case": true,
+      "rechecked_after_non_v5_gate": true
+    },
+    {
+      "command": "cargo clippy -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib --test native_audio --test audio_preparation_admission --test speech_service_queue -- -D warnings",
+      "exit_code": 0
+    }
+  ],
+  "diff_check_exit_code": 0,
+  "environment": {
+    "source": "D:/Projects/Linewise",
+    "target": "D:/Projects/Linewise-integration-20261020/target/debug",
+    "CARGO_HOME": "D:/Rustlang/cargo",
+    "RUSTUP_HOME": "D:/Rustlang/rustup",
+    "CARGO_BUILD_JOBS": 1,
+    "CARGO_NET_OFFLINE": true,
+    "disk_final_gib": 2.14,
+    "disk_stop_threshold_gib": 1
+  },
+  "compatibility": {
+    "native_config_none": "default + skip_none; old two-field serialized bytes and prior admission hash tested",
+    "asr_identity": "admission serializes only original model_path/job_root in original struct order; native runtime ASR identity calculation unchanged",
+    "native_none_course_identity": "old exact bare base preserved",
+    "native_some_course_identity": "same existing semantic CTC pure derivation, then tail/fallback/business/sourcebudget wrappers",
+    "bare_some_authority": "rejected even without outer optional policies; internal actor helper recomputes frozen scope",
+    "cloud_binding": "new native CTC selection may omit unused Whisper model only with frozen nonempty Cloud binding, never live settings",
+    "nine_sensitive_source_bytes_unchanged_from_889d540": true,
+    "nine_source_detail": "C:/Users/1/Documents/OMP/working/android-ctc-bootstrap-nine-source-check-20261025.json",
+    "cloud_asr_request_independence_review": "Existing cloud_delivery_folder_id(source_pcm_hash, frozen_asr_identity) and complete-delivery logical LocalAsrRequest use PCM hash, never course processing identity; existing stable content-addressed local_request_identity_candidates handles changed owned file path. Reviewed source, not new real network evidence.",
+    "non_v5_unused_ctc": "Bare-authority restriction uses the same frozen V5 selection gate as native consumer; legacy jobs do not gain or lose alignment behavior simply because a model is configured"
+  },
+  "consumer_evidence": {
+    "actual_controlled_queue_to_provider": true,
+    "platform_was_supplied": "explicit Unsupported reason alignment_evaluation_unavailable from platform fixture that cannot align",
+    "course_saved": true,
+    "cold_replay_zero_extra_primary_calls": true,
+    "real_device_ctc_acceptance": false,
+    "real_model_invocations": 0,
+    "http_api_calls": 0,
+    "real_course_database_writes": 0
+  },
+  "pending": [
+    "Android FFI/Kotlin remaining recipe/strict/JVM controls owned by peer",
+    "Android actual-device acceptance",
+    "Root coherent source review/staging/commit"
+  ],
+  "constraints_observed": [
+    "No integration tracked source edits",
+    "No Windows GUI build",
+    "No native nine recipe source edits",
+    "No unrelated OLD10 changes staged",
+    "No fallback retry added for cancellation or Unknown"
+  ],
+  "tooling_note": "A C-only generated patch helper initially failed Python syntax preflight; corrected before applying anything to D source. Final helper applied successfully, single added regression and strict both passed."
+}

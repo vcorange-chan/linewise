@@ -448,6 +448,7 @@ mod decode_admission {
             ProcessingCommand::NativeAudioSource {
                 request: request(&root, 906),
                 config: NativeAudioConfig {
+                    offline_alignment: None,
                     model_path: "".into(),
                     job_root: root.join("native-jobs"),
                 },

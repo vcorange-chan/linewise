@@ -41,6 +41,24 @@ use std::{
 pub struct NativeAudioConfig {
     pub model_path: PathBuf,
     pub job_root: PathBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_alignment: Option<crate::native_alignment::NativeCtcConfig>,
+}
+impl NativeAudioConfig {
+    /// CTC selection belongs to course processing, never the ASR cache key.
+    pub(crate) fn asr_admission_identity(&self) -> Result<String, String> {
+        #[derive(Serialize)]
+        struct OriginalConfig<'a> {
+            model_path: &'a Path,
+            job_root: &'a Path,
+        }
+        let bytes = serde_json::to_vec(&OriginalConfig {
+            model_path: &self.model_path,
+            job_root: &self.job_root,
+        })
+        .map_err(|_| "invalid native speech configuration")?;
+        Ok(format!("local-native-whisper-v1:{}", content_hash(&bytes)))
+    }
 }
 pub trait NativeAudioPlatform: Send + Sync {
     /// Complete CTC evidence is an explicit native capability, never a global switch.
@@ -474,6 +492,13 @@ pub(crate) async fn process_source_with_provider_typed(
     app.check_cancelled()?;
     let media_root = accepted.media_root();
     let source_media = std::path::PathBuf::from(&source.path);
+    let semantic_alignment = crate::processing_queue::native_semantic_alignment_config_for_job(job)
+        .map_err(AppError::Invalid)?
+        .map(|config| {
+            crate::native_alignment::semantic_provider(app, job, &config, Some(platform.clone()))
+        })
+        .transpose()
+        .map_err(AppError::Invalid)?;
     let provider: Arc<dyn RawProvider> = if let Some(cloud) = cloud {
         // Cloud speech uses the same system-decoded PCM and durable file
         // envelope, without opening a local model or starting a chunk runtime.
@@ -502,6 +527,21 @@ pub(crate) async fn process_source_with_provider_typed(
         })
     };
     let _binding = accepted.bind(app).map_err(AppError::Invalid)?;
+    if let Some(alignment) = semantic_alignment {
+        return crate::native_semantic_audio::complete(
+            app,
+            request,
+            pcm,
+            provider,
+            job,
+            source.sha256,
+            media_root,
+            source_media,
+            now,
+            alignment,
+        )
+        .await;
+    }
     crate::speech::process_audio_with_origin_typed(
         app,
         AudioFileRequest {

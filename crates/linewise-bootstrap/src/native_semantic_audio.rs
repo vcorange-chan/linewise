@@ -1,0 +1,139 @@
+//! Native V5 completion is a transport bridge into the existing course pipeline.
+//! No second queue, grouping, alignment, retry or publication rules live here.
+use linewise_app::{
+    audio_import::{LocalAsrRequest, ProcessAudioRequest},
+    contract::CommandResult,
+    App, AppError,
+};
+use linewise_core::{
+    course_batches::CourseBatchPolicy,
+    native_stage::{NativeFileRef, NativeStageRecord},
+    processing_queue::ProcessingJob,
+};
+use linewise_media::{checksum::file_sha256, process::ProcessControl, wav};
+use linewise_providers::transport::RawProvider;
+use std::{path::PathBuf, sync::Arc};
+
+/// Android and desktop publish the same permit-bound complete-evidence format.
+/// This shim leaves the historically hashed encoder source unchanged.
+pub fn encode_complete_words(
+    permit: &NativeStageRecord,
+    strict: Vec<u8>,
+    report: Option<linewise_media::ctc_evaluation::CompleteAlignmentEvaluation>,
+    failure: Option<String>,
+) -> Result<Vec<u8>, serde_json::Error> {
+    crate::native_alignment_report::encode(permit, strict, report, failure)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn complete(
+    app: &mut App,
+    request: crate::speech::AudioFileRequest,
+    pcm: NativeFileRef,
+    asr: Arc<dyn RawProvider>,
+    job: &ProcessingJob,
+    origin_hash: String,
+    media_root: PathBuf,
+    source_media: PathBuf,
+    now_ms: i64,
+    alignment: Arc<dyn RawProvider>,
+) -> Result<CommandResult, AppError> {
+    app.check_cancelled()?;
+    if request.idempotency_key != job.command.request_id {
+        return Err(AppError::Invalid("native semantic parent changed".into()));
+    }
+    let control = ProcessControl::from_shared_cancel(app.cancellation_token().shared_flag());
+    let (tx, rx) = futures_channel::oneshot::channel();
+    std::thread::Builder::new()
+        .name("linewise-native-semantic-pcm".into())
+        .spawn(move || {
+            let result = (|| {
+                let path = std::fs::canonicalize(&pcm.path)
+                    .map_err(|_| "native PCM unavailable".to_owned())?;
+                let info = wav::inspect(&path).map_err(|e| e.to_string())?;
+                let duration = info.duration_ms();
+                if duration == 0 || duration > 14_400_000 {
+                    return Err("audio must be at most four hours".into());
+                }
+                let hash = file_sha256(&path, &control).map_err(|e| e.to_string())?;
+                if hash != pcm.sha256 {
+                    return Err("native semantic PCM changed".into());
+                }
+                Ok((path, hash, duration))
+            })();
+            let _ = tx.send(result);
+        })
+        .map_err(|_| AppError::Invalid("cannot inspect native semantic PCM".into()))?;
+    let (path, source_hash, media_duration_ms) = rx
+        .await
+        .map_err(|_| AppError::Invalid("native semantic PCM inspection interrupted".into()))?
+        .map_err(AppError::Invalid)?;
+    let request = ProcessAudioRequest {
+        idempotency_key: request.idempotency_key,
+        audio_path: path.to_string_lossy().into_owned(),
+        source_hash,
+        origin_hash: Some(origin_hash),
+        language: request.language,
+        media_duration_ms,
+    };
+    let history = app
+        .processing_queue_repo()
+        .text_failure_resolutions(&job.command.request_id)?;
+    if let Some(resolution) = history.last() {
+        let logical = LocalAsrRequest {
+            operation: "transcribe_audio".into(),
+            audio_path: request.audio_path.clone(),
+            source_hash: request.source_hash.clone(),
+            language: request.language.clone(),
+        };
+        let bytes = serde_json::to_vec(&logical).map_err(|e| AppError::Invalid(e.to_string()))?;
+        let excluded = linewise_app::local_request_identity_candidates(asr.identity(), &bytes)?
+            .into_iter()
+            .map(|(task, _)| task)
+            .collect();
+        app.enable_course_batch_stages(CourseBatchPolicy::TenMinuteOriginalV1)?;
+        let mut recovered = app.text_failure_execution_context(&history, excluded)?;
+        return crate::course_batch_pipeline::run_recorded(
+            &mut recovered,
+            request,
+            asr,
+            job,
+            Some(resolution),
+            &media_root,
+            &source_media,
+            now_ms,
+            Some(alignment),
+        )
+        .await;
+    }
+    if let Some(policy) =
+        crate::processing_queue::course_batch_policy_for_job(job).map_err(AppError::Invalid)?
+    {
+        app.enable_course_batch_stages(policy)?;
+        return crate::course_batch_pipeline::run(
+            app,
+            request,
+            asr,
+            job,
+            policy,
+            &media_root,
+            &source_media,
+            now_ms,
+            Some(alignment),
+        )
+        .await;
+    }
+    app.enable_course_batch_stages(CourseBatchPolicy::TenMinuteOriginalV1)?;
+    crate::course_batch_pipeline::run_recorded(
+        app,
+        request,
+        asr,
+        job,
+        None,
+        &media_root,
+        &source_media,
+        now_ms,
+        Some(alignment),
+    )
+    .await
+}

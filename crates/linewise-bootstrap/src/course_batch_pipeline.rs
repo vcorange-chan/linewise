@@ -697,7 +697,20 @@ fn semantic_alignment_processing_identity(
             semantic_audio_processing_identity(&base, identity.as_deref())
                 .map_err(|e| AppError::Invalid(e.into()))?
         }
-        _ => base, // NativeAudioSource deliberately retains its historical base.
+        crate::processing_queue::ProcessingCommand::NativeAudioSource { .. } => {
+            let selected = crate::processing_queue::native_semantic_alignment_config_for_job(job)
+                .map_err(AppError::Invalid)?;
+            match selected {
+                None => base, // Historical native commands keep the exact old base.
+                Some(config) => {
+                    let provider = crate::native_alignment::semantic_provider_identity(&config)
+                        .map_err(AppError::Invalid)?;
+                    semantic_audio_processing_identity(&base, Some(&provider))
+                        .map_err(|e| AppError::Invalid(e.into()))?
+                }
+            }
+        }
+        _ => base,
     };
     let policy =
         crate::processing_queue::semantic_tail_recipe_for_job(job).map_err(AppError::Invalid)?;
@@ -2299,6 +2312,49 @@ mod semantic_wiring_identity_tests {
             result: None,
             failure: None,
         }
+    }
+
+    #[test]
+    fn native_v5_none_keeps_base_and_some_uses_shared_ctc_identity() {
+        let desktop = job(BatchTextRecipe::SemanticTextFirstV5, None);
+        let build = |model: Option<&str>| {
+            let mut value: serde_json::Value =
+                serde_json::from_slice(&desktop.command.payload).unwrap();
+            let mut body = value["command"]["audio_pcm"].take();
+            body["config"] =
+                serde_json::json!({"model_path":"whisper.bin","job_root":"native-jobs"});
+            if let Some(model) = model {
+                body["config"]["offline_alignment"] =
+                    serde_json::json!({"model_path":model,"job_root":"ctc-jobs"});
+            }
+            value["command"] = serde_json::json!({"native_audio_source":body});
+            let mut job = desktop.clone();
+            job.command.operation = ProcessingOperation::AudioSource;
+            job.command.payload = serde_json::to_vec(&value).unwrap();
+            job.command.payload_hash = content_hash(&job.command.payload);
+            job
+        };
+        assert_eq!(
+            semantic_processing_identity(&build(None), "base".into()).unwrap(),
+            "base"
+        );
+        let selected = semantic_processing_identity(&build(Some("a.onnx")), "base".into()).unwrap();
+        let provider = linewise_core::semantic_audio_identity::semantic_ctc_provider_identity(
+            "a.onnx", "ctc-jobs",
+        )
+        .unwrap();
+        assert_eq!(
+            selected,
+            linewise_core::semantic_audio_identity::semantic_audio_processing_identity(
+                "base",
+                Some(&provider)
+            )
+            .unwrap()
+        );
+        assert_ne!(
+            selected,
+            semantic_processing_identity(&build(Some("b.onnx")), "base".into()).unwrap()
+        );
     }
 
     #[test]

@@ -59,6 +59,37 @@ impl RawProvider for FailFirstGroups {
         Ok(br#"{"groups":[[0]]}"#.to_vec())
     }
 }
+struct SemanticGroups(Arc<AtomicUsize>);
+#[async_trait]
+impl RawProvider for SemanticGroups {
+    fn identity(&self) -> &str {
+        "native-semantic-pipeline-fixture"
+    }
+    fn supports_source_text_batch(&self, _: bool) -> bool {
+        true
+    }
+    fn text_batch_capability(
+        &self,
+        mt: bool,
+    ) -> Option<linewise_core::text_batch::TextBatchCapability> {
+        Some(linewise_core::text_batch::TextBatchCapability {
+            joint: true,
+            rewrite: true,
+            translate: mt,
+        })
+    }
+    async fn send(&self, _: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        let input: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        assert_eq!(input["operation"], "process_source_text_batch_v1");
+        let source = input["source_text"].as_str().unwrap();
+        let boundary = source.find(". ").unwrap() + 1;
+        Ok(serde_json::to_vec(&serde_json::json!({"schema_version":1,"sentences":[
+            {"source_text":&source[..boundary],"edit_script":null,"translation":null},
+            {"source_text":source[boundary..].trim_start(),"edit_script":null,"translation":null}
+        ]})).unwrap())
+    }
+}
 #[derive(Default)]
 struct Native {
     unavailable: AtomicBool,
@@ -67,6 +98,7 @@ struct Native {
     current: Mutex<Option<(NativeStageRecord, AsrChunkPlan)>>,
     calls: Mutex<Vec<u64>>,
     stop_gate: Option<Arc<StopGate>>,
+    semantic: bool,
 }
 fn domain() -> NativeExecutionProcesses {
     let p = ProcessIncarnation {
@@ -143,7 +175,12 @@ impl ChunkSessionIo for Native {
             }
         }
         let (r, p) = self.current.lock().unwrap().clone().unwrap();
-        let response = serde_json::json!({"language":"en","segments":[{"start":0,"end":0.5,"text":"hello","words":[]}]});
+        let text = if self.semantic {
+            "First sentence. Second sentence."
+        } else {
+            "hello"
+        };
+        let response = serde_json::json!({"language":"en","segments":[{"start":0,"end":0.5,"text":text,"words":[]}]});
         let raw=serde_json::to_vec(&serde_json::json!({"version":2,"plan_id":p.id().unwrap(),"execution":r.key,"window":w,"complete":true,"response_sha256":content_hash(&serde_json::to_vec(&response).unwrap()),"response":response})).unwrap();
         publish(path, &raw);
         Ok(())
@@ -210,7 +247,14 @@ fn native_source_runs_under_one_queue_job_and_completed_request_replays_after_in
 fn saved_asr_response_resumes_course_without_model_or_registered_native_bridge() {
     run_pipeline(true);
 }
+#[test]
+fn native_v5_ctc_reaches_shared_alignment_and_unavailable_platform_preserves_course() {
+    run_pipeline_with_alignment(false, true);
+}
 fn run_pipeline(fail_after_asr: bool) {
+    run_pipeline_with_alignment(fail_after_asr, false);
+}
+fn run_pipeline_with_alignment(fail_after_asr: bool, semantic: bool) {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../target/native-audio-pipeline-tests")
         .join(format!(
@@ -244,8 +288,14 @@ fn run_pipeline(fail_after_asr: bool) {
     let path = root.join("state.sqlite");
     let stores = linewise_storage::SqliteStores::open(&path).unwrap();
     let store_reader = linewise_storage::SqliteStores::open(&path).unwrap();
-    let native = Arc::new(Native::default());
-    let provider: Arc<dyn RawProvider> = if fail_after_asr {
+    let native = Arc::new(Native {
+        semantic,
+        ..Default::default()
+    });
+    let semantic_calls = Arc::new(AtomicUsize::new(0));
+    let provider: Arc<dyn RawProvider> = if semantic {
+        Arc::new(SemanticGroups(semantic_calls.clone()))
+    } else if fail_after_asr {
         Arc::new(FailFirstGroups(AtomicUsize::new(0)))
     } else {
         Arc::new(Groups)
@@ -261,12 +311,32 @@ fn run_pipeline(fail_after_asr: bool) {
     let command = ProcessingCommand::NativeAudioSource {
         request: AudioFileRequest {
             sentence_policy: None,
-            preparation: None,
+            preparation: semantic.then(|| linewise_core::course_batches::CoursePreparationSpec {
+                target_language: String::new(),
+                translation_recipe:
+                    linewise_core::course_batches::PreparationTranslationRecipe::NeighborContextV1,
+                batch_review: Some(linewise_core::course_batches::BatchReviewSpec {
+                    mode: linewise_core::course_batches::BatchReviewMode::Disabled,
+                    thinking_recipe: None,
+                }),
+                text_batch_recipe: Some(
+                    linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5,
+                ),
+            }),
             idempotency_key: "019a0000-0000-7000-8000-000000007654".into(),
             pcm_path: source.clone(),
             language: "en".into(),
         },
         config: NativeAudioConfig {
+            offline_alignment: semantic.then(|| {
+                linewise_bootstrap::native_alignment::NativeCtcConfig {
+                    model_path: root.join("ctc-not-loaded.onnx"),
+                    job_root: root.join("ctc-jobs"),
+                    decode: None,
+                    acoustic: None,
+                    evaluation: None,
+                }
+            }),
             model_path: model.clone(),
             job_root: root.join("jobs"),
         },
@@ -314,7 +384,29 @@ fn run_pipeline(fail_after_asr: bool) {
         .get(result["material_id"].as_str().unwrap())
         .unwrap()
         .unwrap();
-    assert_eq!(material.raw.cues[0].text, "hello");
+    assert_eq!(
+        material.raw.cues[0].text,
+        if semantic {
+            "First sentence. Second sentence."
+        } else {
+            "hello"
+        }
+    );
+    if semantic {
+        assert_eq!(semantic_calls.load(Ordering::SeqCst), 1);
+        let sql = rusqlite::Connection::open(&path).unwrap();
+        let mut statement = sql.prepare("SELECT bytes FROM raw_responses").unwrap();
+        let bodies = statement
+            .query_map([], |r| r.get::<_, Vec<u8>>(0))
+            .unwrap()
+            .map(|r| serde_json::from_slice::<serde_json::Value>(&r.unwrap()).unwrap())
+            .collect::<Vec<_>>();
+        assert!(bodies
+            .iter()
+            .any(|v| v["reason"] == "alignment_evaluation_unavailable"));
+        // The existing platform fixture deliberately cannot align. This proves
+        // provider/platform wiring and safe coarse publication, not CTC quality.
+    }
     for stage in stages {
         assert!(store_reader
             .native_stages
@@ -346,6 +438,9 @@ fn run_pipeline(fail_after_asr: bool) {
     assert_eq!(replay.result, completed.result);
     assert_eq!(native.decode.load(Ordering::SeqCst), 1);
     assert_eq!(native.load.load(Ordering::SeqCst), 1);
+    if semantic {
+        assert_eq!(semantic_calls.load(Ordering::SeqCst), 1);
+    }
     runtime.shutdown().unwrap();
     drop(store_reader);
     let reopened: StoreBundle = linewise_storage::SqliteStores::open(path).unwrap();
@@ -460,6 +555,7 @@ fn stop_second_chunk(user_cancel: bool) {
                     language: "en".into(),
                 },
                 config: NativeAudioConfig {
+                    offline_alignment: None,
                     model_path: model,
                     job_root: root.join("jobs"),
                 },

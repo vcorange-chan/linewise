@@ -317,6 +317,7 @@ fn batch_text_freezes_all_audio_shells_and_explicit_prepare_without_required_rev
             2 => ProcessingCommand::NativeAudioSource {
                 request,
                 config: linewise_bootstrap::native_audio::NativeAudioConfig {
+                    offline_alignment: None,
                     model_path: PathBuf::new(),
                     job_root: root.join("native"),
                 },
@@ -583,6 +584,7 @@ fn semantic_tail_selection_freezes_only_new_v5_audio_and_replays_legacy_missing_
             _ => ProcessingCommand::NativeAudioSource {
                 request,
                 config: linewise_bootstrap::native_audio::NativeAudioConfig {
+                    offline_alignment: None,
                     model_path: PathBuf::new(),
                     job_root: root.join("native"),
                 },
