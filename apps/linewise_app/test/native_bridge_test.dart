@@ -23,7 +23,8 @@ void main() {
       await root.create(recursive: true);
       final db = '${root.path}/state.sqlite';
       final source = utf8.encode(
-        '1\n00:00:00,000 --> 00:00:02,000\nhello world',
+        '1\n00:00:00,000 --> 00:00:01,000\nhello\n\n'
+        '2\n00:00:01,000 --> 00:00:02,000\nworld.',
       );
       const key = '019a0000-0000-7000-8000-000000000001';
       final request = {
@@ -42,8 +43,14 @@ void main() {
       final fixture = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => fixture.close(force: true));
       var fixtureCalls = 0;
+      final fixtureRequests = <Map<String, dynamic>>[];
       fixture.listen((request) async {
-        await request.drain<void>();
+        final wire = jsonDecode(await utf8.decoder.bind(request).join()) as Map;
+        fixtureRequests.add(
+          Map<String, dynamic>.from(
+            jsonDecode(wire['messages'][1]['content'] as String) as Map,
+          ),
+        );
         fixtureCalls++;
         request.response.headers.contentType = ContentType.json;
         request.response.write(
@@ -51,7 +58,7 @@ void main() {
             'choices': [
               {
                 'finish_reason': 'stop',
-                'message': {'content': '{"groups":[[0]]}'},
+                'message': {'content': '{"groups":[[0,1]]}'},
               },
             ],
           }),
@@ -90,7 +97,14 @@ void main() {
       expect(seededResponse['result'], isA<Map<String, dynamic>>());
       final seededResult = seededResponse['result'] as Map<String, dynamic>;
       expect(seededResult['sentence_count'], 1);
+      // V2 preserves a singleton cue locally. Two cues genuinely exercise
+      // grouping; a redundant model call for a singleton is not required.
       expect(fixtureCalls, 1);
+      expect(fixtureRequests.single['operation'], 'group_fragments');
+      expect(
+        (fixtureRequests.single['cues'] as List).map((cue) => cue['text']),
+        ['hello', 'world.'],
+      );
 
       await RustLib.init(externalLibrary: ExternalLibrary.open(dll!));
       try {
@@ -128,6 +142,8 @@ void main() {
           materialId: seededResult['material_id'] as String,
         );
         expect(material!.sentences, hasLength(1));
+        expect(material.raw.cues, hasLength(2));
+        expect(material.sentences.single.rawText, 'hello world.');
         final replayed = await session.processSubtitle(
           request: session.ProcessSubtitleRequest(
             idempotencyKey: key,

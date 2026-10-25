@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "test_file": "D:\\Projects\\Linewise\\apps\\linewise_app\\test\\native_bridge_test.dart",
+  "test_file_sha256": "385e1379ecafd3cc7db268503a9e63bc91066d162317cee2eab36af617d494c3",
+  "cause": "HttpRegistry cue grouping v2 delegates singleton cue to deterministic local preservation; it intentionally sends no model request. The old test assumed a needless call.",
+  "shared_source_evidence": {
+    "file": "crates/linewise-app/src/grouping_v2.rs",
+    "branch": "end == start + 1: preserve/coarse original cue; continue before constructing request"
+  },
+  "test_only_change": "Two original cues hello/world. and valid groups [[0,1]] require a real grouping call.",
+  "meaningful_assertions": [
+    "Local fixture receives exactly one initial request containing both cue texts.",
+    "Headless returns one sentence. Packaged DLL reads two raw cues and exact merged text.",
+    "Unicode/precision FFI roundtrip is preserved.",
+    "Replaying identical completed request through packaged DLL returns same material and adds zero fixture calls.",
+    "Session closing releases the database for file rename."
+  ],
+  "run": {
+    "command": "flutter test --no-pub test/native_bridge_test.dart --plain-name native DLL: Unicode/precision roundtrip and persisted command replay",
+    "exit_code": 0,
+    "ffi_library": "C:/Users/1/Documents/OMP/working/linewise-v1.0.2-candidate-20261025-01/windows-payload-95d56a70/linewise_ffi.dll",
+    "headless_exe": "C:/Users/1/Documents/OMP/working/headless-astro-v5-20261025-01/thirty-minute-live/runtime/linewise-headless.exe",
+    "scope": "one failed bridge case only",
+    "real_services": false,
+    "model_inference": false,
+    "integration_modified": false
+  },
+  "component_sha256": {
+    "ffi_library": "55e8c7df3b32514184e123c0dd349e6d54beaa0d0857554ff7ee1dfcd690e675",
+    "headless_exe": "b49c78f58a579a79846301e6d9b6a3f317ae3d1106986a06c33a39a8bc1c18ee"
+  },
+  "unique_tests_passed": 1,
+  "format_exit_code": 0,
+  "diff_check_exit_code": 0,
+  "initial_failed_log_preserved": {
+    "path": "C:\\Users\\1\\Documents\\OMP\\working\\linewise-v1.0.2-candidate-20261025-01\\windows-native-startup-tests.log",
+    "sha256": "16218887b881650e997f1786e9228a40fdce5af353bc9218c668b5eb311f6430"
+  },
+  "product_source_modified": false,
+  "integration_modified": false,
+  "new_native_builds": 0,
+  "real_API_calls": 0,
+  "models": 0,
+  "committed": false
+}
