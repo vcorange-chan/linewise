@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "scope": "App library type check plus Bootstrap fallback admission-contract leaf tests and library-only strict check. No integration targets or all-targets.",
+  "checks": [
+    {
+      "command": "cargo check -p linewise-app --lib",
+      "initial_exit_code": 101,
+      "initial_failure": "E0308 in text_batch_boundary_search.rs:48: f32 confidence p compared with f64 HISTORICAL_MIN_WORD_CONFIDENCE.",
+      "correction_owner": "batch_pipeline",
+      "correction": "f64::from(p); threshold unchanged.",
+      "rerun_exit_code": 0
+    },
+    {
+      "command": "cargo test -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib semantic_alignment_fallback_contract_tests",
+      "passed": 4,
+      "failed": 0,
+      "filtered_out": 124,
+      "run_seconds": 0.01
+    },
+    {
+      "command": "cargo clippy -p linewise-bootstrap --features factory-media,factory-sqlite,factory-http,factory-native-ctc --lib -- -D warnings",
+      "exit_code": 0,
+      "seconds": 21.76
+    }
+  ],
+  "leaf_evidence": [
+    "New V5 AudioSource/AudioPcm freeze fallback only with explicit CTC configuration.",
+    "Previous None remains None; previous Some is replayed.",
+    "Unknown policy, non-V5 and missing CTC including NativeAudioSource are rejected.",
+    "Absent new optional field preserves previous envelope serialization bytes."
+  ],
+  "earlier_core_storage": "19 unique tests and Core/Storage strict were already committed by root as 6f0da23; not repeated in this window.",
+  "disk_gib": {
+    "initial": 1.903,
+    "before_rerun": 1.838,
+    "during_leaf_compile": 1.828,
+    "before_strict": 1.772,
+    "stop_floor": 0.5,
+    "cleanup_performed": false
+  },
+  "environment": {
+    "CARGO_HOME": "D:/Rustlang/cargo",
+    "RUSTUP_HOME": "D:/Rustlang/rustup",
+    "CARGO_TARGET_DIR": "D:/Projects/Linewise-integration-20261020/target",
+    "CARGO_BUILD_JOBS": 1,
+    "CARGO_NET_OFFLINE": true
+  },
+  "not_run": [
+    "App integration fixture tests; pipeline owns the following new and legacy-None checks.",
+    "All-targets or workspace suite.",
+    "Real API, model, GUI or driver execution.",
+    "Previously passed Core/Storage 19 checks."
+  ],
+  "activity": {
+    "product_source_edits_by_this_agent_this_turn": 0,
+    "real_database_writes": 0,
+    "API_calls": 0,
+    "model_calls": 0,
+    "commit": false,
+    "cargo_released_to": "batch_pipeline"
+  },
+  "limits": "This proves library compilation and frozen-field admission/compatibility. It does not establish fallback acoustic quality or real-course acceptance."
+}

@@ -694,7 +694,14 @@ fn semantic_processing_identity(job: &ProcessingJob, base: String) -> Result<Str
     };
     let policy =
         crate::processing_queue::semantic_tail_recipe_for_job(job).map_err(AppError::Invalid)?;
-    semantic_tail_processing_identity(&previous, policy).map_err(|e| AppError::Invalid(e.into()))
+    let with_tail = semantic_tail_processing_identity(&previous, policy)
+        .map_err(|e| AppError::Invalid(e.into()))?;
+    let fallback = crate::processing_queue::semantic_alignment_fallback_recipe_for_job(job)
+        .map_err(AppError::Invalid)?;
+    linewise_core::semantic_audio_identity::semantic_alignment_fallback_processing_identity(
+        &with_tail, fallback,
+    )
+    .map_err(|e| AppError::Invalid(e.into()))
 }
 fn validate_semantic_pcm(
     media: &MediaAssets,
@@ -734,6 +741,9 @@ async fn prepare_primary_text_batch(
     has_more_source: Option<bool>,
     initial_media: Option<&MediaAssets>,
     alignment: Option<&Arc<dyn linewise_providers::transport::RawProvider>>,
+    fallback_recipe: Option<
+        linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe,
+    >,
     expected_pcm_hash: &str,
 ) -> Result<PreparedPrimaryBatch, AppError> {
     let spec = plan
@@ -761,6 +771,7 @@ async fn prepare_primary_text_batch(
                 audio_hash,
                 sample_rate_hz: expected_media.contract.sample_rate_hz,
                 source_frames: expected_media.contract.source_pcm_samples,
+                fallback_recipe,
             })
         })
         .transpose()?;
@@ -978,6 +989,9 @@ pub(crate) async fn run(
     let semantic_windows = crate::processing_queue::semantic_tail_recipe_for_job(job)
         .map_err(AppError::Invalid)?
         .is_some();
+    let alignment_fallback =
+        crate::processing_queue::semantic_alignment_fallback_recipe_for_job(job)
+            .map_err(AppError::Invalid)?;
     let cancel = app.cancellation_token();
     let progress = app.processing_progress_sink();
     let counters = Arc::new(Counters::default());
@@ -1121,6 +1135,7 @@ pub(crate) async fn run(
                     semantic_windows.then_some(index + 1 < count),
                     initial_media.as_ref(),
                     alignment.as_ref(),
+                    alignment_fallback,
                     &request.source_hash,
                 )
                 .await?;
@@ -1554,6 +1569,9 @@ async fn run_recorded_inner(
     let semantic_windows = crate::processing_queue::semantic_tail_recipe_for_job(job)
         .map_err(AppError::Invalid)?
         .is_some();
+    let alignment_fallback =
+        crate::processing_queue::semantic_alignment_fallback_recipe_for_job(job)
+            .map_err(AppError::Invalid)?;
     let fallback_batch = resolution
         .filter(|record| matches!(record.request.action, TextFailureAction::KeepOriginal {}))
         .map(|record| record.batch_index.unwrap_or(0));
@@ -1687,6 +1705,7 @@ async fn run_recorded_inner(
                 semantic_windows.then_some(index + 1 < count),
                 initial_media.as_ref(),
                 alignment.as_ref(),
+                alignment_fallback,
                 &request.source_hash,
             )
             .await?;

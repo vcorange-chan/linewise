@@ -95,6 +95,8 @@ struct Payload {
     recorded_text_batch_recipe: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     semantic_tail_recipe: Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    semantic_alignment_fallback_recipe: Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>,
 }
 /// Non-secret execution identity captured before admission. Historical payloads
 /// without this field keep their explicitly persisted local configuration.
@@ -111,6 +113,20 @@ impl ProcessingCommand {
             Self::AudioSource { .. } | Self::AudioPcm { .. } | Self::NativeAudioSource { .. }
         ) && self.audio_preparation().and_then(|s| s.text_batch_recipe)
             == Some(linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5)
+    }
+    fn accepts_semantic_alignment_fallback(&self) -> bool {
+        self.accepts_semantic_tail() && matches!(self,
+            Self::AudioSource { config, .. } | Self::AudioPcm { config, .. }
+            if config.offline_alignment.as_ref().is_some_and(|c|
+                !c.model_path.as_os_str().is_empty() && !c.job_root.as_os_str().is_empty()))
+    }
+    fn semantic_alignment_fallback_for_admission(
+        &self,
+        previous: Option<&Payload>,
+    ) -> Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe> {
+        if let Some(previous) = previous { return previous.semantic_alignment_fallback_recipe; }
+        self.accepts_semantic_alignment_fallback().then_some(
+            linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1)
     }
     fn audio_preparation(&self) -> Option<&linewise_core::course_batches::CoursePreparationSpec> {
         match self {
@@ -271,6 +287,11 @@ impl ProcessingCommand {
         payload.command.validate_audio_preparation()?;
         if payload.semantic_tail_recipe.is_some() && !payload.command.accepts_semantic_tail() {
             return Err("invalid semantic tail binding".into());
+        }
+        if payload.semantic_alignment_fallback_recipe.is_some()
+            && !payload.command.accepts_semantic_alignment_fallback()
+        {
+            return Err("invalid semantic alignment fallback binding".into());
         }
         if payload.course_batch_policy.is_some()
             && (!matches!(payload.file_speech, Some(FileSpeechBinding::Cloud { .. }))
@@ -534,6 +555,7 @@ impl QueueIngress {
             version: 1,
             command: command.clone(),
             file_speech: file_speech.clone(),
+            semantic_alignment_fallback_recipe: command.semantic_alignment_fallback_for_admission(previous_payload.as_ref()),
             semantic_tail_recipe: if let Some(previous) = &previous_payload {
                 previous.semantic_tail_recipe
             } else if command.accepts_semantic_tail() {
@@ -2148,6 +2170,12 @@ pub(crate) fn semantic_tail_recipe_for_job(
     Ok(ProcessingCommand::decode(job)?.semantic_tail_recipe)
 }
 
+pub(crate) fn semantic_alignment_fallback_recipe_for_job(
+    job: &ProcessingJob,
+) -> Result<Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>, String> {
+    Ok(ProcessingCommand::decode(job)?.semantic_alignment_fallback_recipe)
+}
+
 pub(crate) fn course_preparation_for_job(
     job: &ProcessingJob,
 ) -> Result<Option<linewise_core::course_batches::CoursePreparationSpec>, String> {
@@ -2306,5 +2334,156 @@ mod reviewed_batch_completion_tests {
             thinking_recipe: None,
         });
         assert!(!reviewed_batches_adopted(&app, &result, &spec).unwrap());
+    }
+}
+
+#[cfg(test)]
+mod semantic_alignment_fallback_contract_tests {
+    use super::*;
+    use linewise_core::semantic_audio_identity::{
+        SemanticAlignmentFallbackRecipe, SemanticTailRecipe,
+    };
+    const ID: &str = "019a0000-0000-7000-8000-000000001501";
+    fn command(tag: &str, ctc: bool, recipe: Option<&str>) -> ProcessingCommand {
+        let mut request =
+            serde_json::json!({"idempotency_key":ID,"pcm_path":"fixture.mp4","language":"en"});
+        if let Some(recipe) = recipe {
+            request["preparation"] = serde_json::json!({"target_language":"zh","translation_recipe":"neighbor_context_v1","batch_review":{"mode":"disabled"},"text_batch_recipe":recipe});
+        }
+        let mut config = if tag == "native_audio_source" {
+            serde_json::json!({"model_path":"whisper.bin","job_root":"native-jobs"})
+        } else {
+            serde_json::json!({"executable":"worker.exe","ffmpeg":"ffmpeg.exe","model_dir":"models","model":"whisper.bin","job_root":"jobs","runtime":"whisper_cpp_cuda_v1"})
+        };
+        if ctc && tag != "native_audio_source" {
+            config["offline_alignment"] =
+                serde_json::json!({"model_path":"ctc.onnx","job_root":"ctc-jobs"});
+        }
+        serde_json::from_value(serde_json::json!({tag:{"request":request,"config":config}}))
+            .unwrap()
+    }
+    fn job(command: &ProcessingCommand, policy: Option<serde_json::Value>) -> ProcessingJob {
+        let mut payload = serde_json::json!({"version":1,"command":command});
+        if let Some(policy) = policy {
+            payload["semantic_alignment_fallback_recipe"] = policy;
+        }
+        let bytes = serde_json::to_vec(&payload).unwrap();
+        ProcessingJob {
+            command: NewProcessingJob {
+                request_id: ID.into(),
+                operation: command.operation(),
+                payload_hash: content_hash(&bytes),
+                payload: bytes,
+                service_identity: "fixture-provider".into(),
+                file_envelope: None,
+                created_at_ms: 100,
+            },
+            enqueue_seq: 1,
+            state: linewise_core::TaskLifecycle::Active,
+            stage: None,
+            revision: 1,
+            generation: 1,
+            worker: None,
+            cancel_requested: false,
+            result: None,
+            failure: None,
+        }
+    }
+    #[test]
+    fn fallback_freezes_only_new_v5_with_explicit_ctc() {
+        for tag in ["audio_source", "audio_pcm"] {
+            let configured = command(tag, true, Some("semantic_text_first_v5"));
+            assert_eq!(
+                configured.semantic_alignment_fallback_for_admission(None),
+                Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1)
+            );
+            assert!(command(tag, false, Some("semantic_text_first_v5"))
+                .semantic_alignment_fallback_for_admission(None)
+                .is_none());
+            assert!(command(tag, true, Some("cue_groups_and_text_v4"))
+                .semantic_alignment_fallback_for_admission(None)
+                .is_none());
+            assert!(command(tag, true, None)
+                .semantic_alignment_fallback_for_admission(None)
+                .is_none());
+        }
+        assert!(
+            command("native_audio_source", false, Some("semantic_text_first_v5"))
+                .semantic_alignment_fallback_for_admission(None)
+                .is_none()
+        );
+    }
+    #[test]
+    fn fallback_previous_none_and_some_are_replayed_without_upgrade() {
+        let command = command("audio_source", true, Some("semantic_text_first_v5"));
+        let historical = job(&command, None);
+        let previous = ProcessingCommand::decode(&historical).unwrap();
+        assert!(command
+            .semantic_alignment_fallback_for_admission(Some(&previous))
+            .is_none());
+        let selected = job(
+            &command,
+            Some(serde_json::json!(
+                SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1
+            )),
+        );
+        let previous = ProcessingCommand::decode(&selected).unwrap();
+        assert_eq!(
+            command.semantic_alignment_fallback_for_admission(Some(&previous)),
+            Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1)
+        );
+    }
+    #[test]
+    fn fallback_decode_rejects_unknown_non_v5_and_missing_ctc() {
+        let policy = Some(serde_json::json!(
+            SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1
+        ));
+        let valid = command("audio_pcm", true, Some("semantic_text_first_v5"));
+        assert_eq!(
+            semantic_alignment_fallback_recipe_for_job(&job(&valid, policy.clone())).unwrap(),
+            Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1)
+        );
+        assert!(semantic_alignment_fallback_recipe_for_job(&job(
+            &valid,
+            Some(serde_json::json!("future_rule"))
+        ))
+        .is_err());
+        for invalid in [
+            command("audio_source", false, Some("semantic_text_first_v5")),
+            command("audio_source", true, Some("cue_groups_and_text_v4")),
+            command("native_audio_source", false, Some("semantic_text_first_v5")),
+        ] {
+            assert!(
+                semantic_alignment_fallback_recipe_for_job(&job(&invalid, policy.clone())).is_err()
+            );
+        }
+    }
+    #[test]
+    fn fallback_none_keeps_previous_envelope_serialization_bytes() {
+        #[derive(Serialize)]
+        struct PreviousPayload {
+            version: u32,
+            command: ProcessingCommand,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            file_speech: Option<FileSpeechBinding>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            course_batch_policy: Option<linewise_core::course_batches::CourseBatchPolicy>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            recorded_text_batch_recipe: Option<String>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            semantic_tail_recipe: Option<SemanticTailRecipe>,
+        }
+        let old = PreviousPayload {
+            version: 1,
+            command: command("audio_source", true, Some("semantic_text_first_v5")),
+            file_speech: None,
+            course_batch_policy: None,
+            recorded_text_batch_recipe: None,
+            semantic_tail_recipe: Some(SemanticTailRecipe::HoldLastGroupV1),
+        };
+        let bytes = serde_json::to_vec(&old).unwrap();
+        let now: Payload = serde_json::from_slice(&bytes).unwrap();
+        assert!(now.semantic_alignment_fallback_recipe.is_none());
+        assert_eq!(serde_json::to_vec(&now).unwrap(), bytes);
     }
 }

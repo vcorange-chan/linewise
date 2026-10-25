@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "scope": "Shared App anchored semantic-boundary fallback; controlled tests only, not real-model or listening acceptance",
+  "foundation_commit": "6f0da23",
+  "policy": "anchored_three_rounds_v1",
+  "behavior": {
+    "request_budget": "initial existing CTC attempt plus at most three distinct optional fallback requests per missing boundary",
+    "evidence": "complete exact ordered source-word mapping, finite confidence and positive bounded times; original raw confidence None remains eligible under the existing complete-word contract",
+    "initial_bracket": "established from reliable two-sided source/time anchors; may differ from the initial minimal probe, not claimed as convergence",
+    "subsequent_brackets": "source and measured time bounds must both move strictly inward; no midpoint interpolation, blind expansion, changed model or repeated effective audio/text scope",
+    "local_failures": "finite known window-local failure reasons may use independently retained raw anchors; failed-response words are never absorbed",
+    "stop_conditions": [
+      "three optional requests exhausted",
+      "no two-sided anchors",
+      "no new source and time bracket",
+      "same effective scope",
+      "over sixty-second acoustic budget",
+      "runtime/model/language unavailable"
+    ],
+    "strict_errors": [
+      "cancellation",
+      "unknown request result",
+      "source/PCM/window identity changes",
+      "storage errors",
+      "corrupt native boundary-plan structure"
+    ],
+    "optional_word_failure": "incomplete/malformed/zero-duration word table rejects this search round and leaves a marked original coarse course; it does not erase already adopted endpoints or become a whole-course error",
+    "degraded_ranges": "anchor search receives the existing cleaned evidence clone, so words disabled by degraded_ranges cannot be trusted again; persisted raw source is unchanged",
+    "identity": "new accepted configured V5 audio tasks freeze the optional fallback policy; old missing/None policies remain unchanged, composed after semantic-tail identity",
+    "native_recipe_sensitive_sources_unchanged": true,
+    "asr_identity_unchanged": true
+  },
+  "tests": {
+    "app_new_business": {
+      "passed": 7,
+      "names": [
+        "local_character_failure_uses_raw_dual_anchors_and_preserves_all_source",
+        "missing_anchors_runtime_unsupported_and_legacy_none_never_add_requests",
+        "three_extra_rounds_are_strictly_inward_and_then_keep_coarse",
+        "unchanged_effective_scope_is_not_resent",
+        "malformed_local_words_keep_original_coarse_without_global_failure",
+        "cancellation_and_unknown_are_not_converted_to_success_or_resent",
+        "remote_low_word_does_not_discard_reliable_internal_boundary"
+      ]
+    },
+    "app_new_pure_mapping": {
+      "passed": 2,
+      "filter": "boundary_search::tests"
+    },
+    "existing_v5_none_and_minimal_window": {
+      "passed": 3,
+      "names": [
+        "local_raw_alignment_resolves_only_missing_boundary_and_replays_without_new_calls",
+        "unavailable_alignment_keeps_coarse_course_but_identity_and_cancel_remain_errors",
+        "minimal_boundary_neighborhood_excludes_unrelated_numeric_cue_and_keeps_all_source"
+      ]
+    },
+    "existing_outer_window": {
+      "passed": 5,
+      "target": "batched_text_outer_window"
+    },
+    "existing_bootstrap_public_recorded": {
+      "passed": 1,
+      "name": "semantic_tail_tests::whole_recorded_asr_uses_actual_semantic_prefix_and_flushes_tail_at_eof"
+    },
+    "existing_native_identity": {
+      "passed": 1,
+      "target": "semantic_identity_compatibility"
+    },
+    "own_unique_passed": 19,
+    "peer_queue_contract": {
+      "passed": 4,
+      "filter": "semantic_alignment_fallback_contract_tests",
+      "executor": "text_fast_options"
+    },
+    "core_storage_foundation": "19 unique passed in foundation receipt; not rerun or included in own_unique_passed",
+    "app_check": "passed after f32/f64 correction, peer executed",
+    "app_strict": "cargo clippy -p linewise-app --offline --lib --test batched_text_boundary_search --test batched_text_semantic_v5 --test batched_text_outer_window -- -D warnings: exit 0",
+    "bootstrap_strict": "full factory-media,factory-sqlite,factory-http,factory-native-ctc lib clippy -D warnings: exit 0, peer executed",
+    "mode": "offline, CARGO_BUILD_JOBS=1, shared existing debug cache"
+  },
+  "development_failures_preserved": [
+    {
+      "phase": "first App library check",
+      "result": "E0308 raw WordSpan confidence f32 compared with historical f64 threshold",
+      "correction": "f64::from(p), unchanged threshold; subsequent App check, business tests and strict passed"
+    },
+    {
+      "phase": "first private pure-test filter",
+      "result": "0 selected; excluded from all pass counts",
+      "correction": "actual module filter boundary_search::tests selected and passed both tests"
+    },
+    {
+      "phase": "first App specified strict",
+      "result": "single_range_in_vec_init in new test-only degraded_ranges fixture",
+      "correction": "Option<Range> iterator collection, same one-range fixture; specified strict then passed"
+    }
+  ],
+  "resource_limits": {
+    "disk_stop_bytes": 536870912,
+    "lowest_observed_this_window_bytes": 1347850240,
+    "cargo_finished": true,
+    "new_models_or_api_calls": 0
+  },
+  "not_claimed": [
+    "real fallback quality or speed",
+    "updated GUI/binary/package",
+    "modification of existing 696/754/757 courses",
+    "manual listening acceptance",
+    "new thirty-minute business batching"
+  ],
+  "native_sensitive_paths": [
+    "crates/linewise-bootstrap/src/windows_ctc_platform.rs",
+    "crates/linewise-bootstrap/src/native_alignment.rs",
+    "crates/linewise-bootstrap/src/native_alignment_report.rs",
+    "crates/linewise-media/src/ctc_evaluation.rs",
+    "crates/linewise-bootstrap/src/speech.rs",
+    "crates/linewise-media/src/ctc_onnx.rs",
+    "crates/linewise-media/src/ctc_pcm.rs",
+    "crates/linewise-media/src/vad_onnx.rs",
+    "crates/linewise-core/src/acoustic_boundary.rs"
+  ]
+}

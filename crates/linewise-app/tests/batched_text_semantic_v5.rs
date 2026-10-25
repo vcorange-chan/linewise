@@ -240,6 +240,7 @@ async fn build(
             coarse_tail: false,
         },
         timing.map(|provider| SemanticAudioAlignment {
+            fallback_recipe: None,
             provider,
             audio_path: "C:/private/sealed.wav".into(),
             audio_hash: "a".repeat(64),
@@ -728,6 +729,7 @@ async fn build_reviewed(
             coarse_tail: false,
         },
         alignment.map(|provider| SemanticAudioAlignment {
+            fallback_recipe: None,
             provider,
             audio_path: "C:/private/reviewed-sealed.wav".into(),
             audio_hash: "a".repeat(64),

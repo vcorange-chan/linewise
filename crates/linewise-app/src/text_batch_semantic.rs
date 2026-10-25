@@ -16,7 +16,13 @@ pub struct SemanticAudioAlignment {
     pub audio_hash: String,
     pub sample_rate_hz: u32,
     pub source_frames: u64,
+    pub fallback_recipe:
+        Option<linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe>,
 }
+#[path = "text_batch_boundary_search.rs"]
+mod boundary_search;
+use boundary_search::BoundarySearch;
+
 type SourcePlanReply = (
     source::SourceTextBatchResponse,
     Vec<source::SourceSentenceSpan>,
@@ -439,7 +445,7 @@ impl App {
             project_row(&plan, &evidence, row)?;
         }
         if let Some(alignment) = alignment {
-            self.align_semantic_rows(&plan, &raw, &mut rows, &alignment)
+            self.align_semantic_rows(&plan, &evidence, &mut rows, &alignment)
                 .await?;
         }
         for row in &mut rows {
@@ -563,123 +569,160 @@ impl App {
                 index += 1;
                 continue;
             }
-            let Some(neighborhood) = boundary_neighborhood(plan, raw, rows, index, alignment)?
+            let Some(mut neighborhood) = boundary_neighborhood(plan, raw, rows, index, alignment)?
             else {
                 rows[index].coarse = true;
                 rows[index + 1].coarse = true;
                 index += 1;
                 continue;
             };
-            let scope = neighborhood.scope;
-            let start_frame = scope.start_frame;
-            let end_frame = scope.end_frame;
-            let fragments = neighborhood.fragments;
-            let sentences = fragments.iter().map(|f| f.text.clone()).collect::<Vec<_>>();
-            let request = LocalAlignmentRequest {
-                operation: "align_semantic_window_v5".into(),
-                audio_path: alignment.audio_path.clone(),
-                source_hash: alignment.audio_hash.clone(),
-                language: raw.lang.clone(),
-                sentences: sentences.clone(),
-                semantic_window: Some(scope.clone()),
-            };
-            let bytes = serde_json::to_vec(&request).map_err(|_| {
-                AppError::Invalid("semantic alignment request serialization failed".into())
-            })?;
-            self.check_cancelled()?;
-            let provider = crate::cancellation::guard_provider(
-                alignment.provider.clone(),
-                self.cancellation_token(),
-            );
-            let response = crate::local_provider::execute_local::<SemanticAlignmentWindowResponse>(
-                &*self.stores.checkpoints,
-                &*provider,
-                &bytes,
-            )
-            .await;
-            self.check_cancelled()?;
-            let response = match response {
-                Err(AppError::Provider(linewise_providers::ProviderError::Cancelled)) => {
-                    return Err(AppError::Cancelled)
+            let mut search = alignment
+                .fallback_recipe
+                .map(|_| BoundarySearch::new(plan, raw));
+            let mut fallback_rounds = 0usize;
+            loop {
+                if let Some(search) = &mut search {
+                    search.remember(&neighborhood.scope, &neighborhood.fragments);
                 }
-                Err(AppError::ProviderDetailed(failure))
-                    if matches!(failure.error, linewise_providers::ProviderError::Cancelled) =>
-                {
-                    return Err(AppError::Cancelled)
-                }
-                other => other?,
-            };
-            if response.semantic_window != scope
-                || response.sentences != sentences
-                || response.pcm_sha256 != alignment.audio_hash
-                || response.source_offset_ms != frame_ms(start_frame, alignment.sample_rate_hz)
-                || response.duration_ms
-                    != frame_ms(end_frame - start_frame, alignment.sample_rate_hz)
-            {
-                return Err(AppError::Invalid(
-                    "semantic alignment response identity changed".into(),
-                ));
-            }
-            if response.status == TextAlignmentStatus::Aligned {
-                let boundary = response.plan.ok_or_else(|| {
-                    AppError::Invalid("semantic alignment omitted its boundary plan".into())
+                let scope = neighborhood.scope;
+                let start_frame = scope.start_frame;
+                let end_frame = scope.end_frame;
+                let fragments = neighborhood.fragments;
+                let sentences = fragments.iter().map(|f| f.text.clone()).collect::<Vec<_>>();
+                let request = LocalAlignmentRequest {
+                    operation: "align_semantic_window_v5".into(),
+                    audio_path: alignment.audio_path.clone(),
+                    source_hash: alignment.audio_hash.clone(),
+                    language: raw.lang.clone(),
+                    sentences: sentences.clone(),
+                    semantic_window: Some(scope.clone()),
+                };
+                let bytes = serde_json::to_vec(&request).map_err(|_| {
+                    AppError::Invalid("semantic alignment request serialization failed".into())
                 })?;
-                if boundary.source_sentence_count != sentences.len()
-                    || boundary.recipe
-                        != linewise_core::sentence_boundary_v2::SENTENCE_BOUNDARY_RECIPE_V2
-                    || boundary.policy.validate().is_err()
-                    || response
-                        .report_sha256
-                        .as_ref()
-                        .is_none_or(|h| h.len() != 64)
-                    || response
-                        .window_pcm_sha256
-                        .as_ref()
-                        .is_none_or(|h| h.len() != 64)
+                self.check_cancelled()?;
+                let provider = crate::cancellation::guard_provider(
+                    alignment.provider.clone(),
+                    self.cancellation_token(),
+                );
+                let response = crate::local_provider::execute_local::<
+                    SemanticAlignmentWindowResponse,
+                >(&*self.stores.checkpoints, &*provider, &bytes)
+                .await;
+                self.check_cancelled()?;
+                let response = match response {
+                    Err(AppError::Provider(linewise_providers::ProviderError::Cancelled)) => {
+                        return Err(AppError::Cancelled)
+                    }
+                    Err(AppError::ProviderDetailed(failure))
+                        if matches!(
+                            failure.error,
+                            linewise_providers::ProviderError::Cancelled
+                        ) =>
+                    {
+                        return Err(AppError::Cancelled)
+                    }
+                    other => other?,
+                };
+                if response.semantic_window != scope
+                    || response.sentences != sentences
+                    || response.pcm_sha256 != alignment.audio_hash
+                    || response.source_offset_ms != frame_ms(start_frame, alignment.sample_rate_hz)
+                    || response.duration_ms
+                        != frame_ms(end_frame - start_frame, alignment.sample_rate_hz)
                 {
                     return Err(AppError::Invalid(
-                        "semantic alignment evidence missing".into(),
+                        "semantic alignment response identity changed".into(),
                     ));
                 }
-                let mut covered = 0;
-                for unit in boundary.units {
-                    if unit.sentence_start != covered
-                        || unit.sentence_end <= covered
-                        || unit.sentence_end > sentences.len()
-                        || unit.word_timing_verified
-                        || unit.ctc_evidence.start_ms >= unit.ctc_evidence.end_ms
-                        || unit.ctc_evidence.end_ms > response.duration_ms
+                if response.status == TextAlignmentStatus::Aligned {
+                    let boundary = response.plan.as_ref().ok_or_else(|| {
+                        AppError::Invalid("semantic alignment omitted its boundary plan".into())
+                    })?;
+                    if boundary.source_sentence_count != sentences.len()
+                        || boundary.recipe
+                            != linewise_core::sentence_boundary_v2::SENTENCE_BOUNDARY_RECIPE_V2
+                        || boundary.policy.validate().is_err()
+                        || response
+                            .report_sha256
+                            .as_ref()
+                            .is_none_or(|h| h.len() != 64)
+                        || response
+                            .window_pcm_sha256
+                            .as_ref()
+                            .is_none_or(|h| h.len() != 64)
                     {
                         return Err(AppError::Invalid(
-                            "semantic alignment plan coverage differs".into(),
+                            "semantic alignment evidence missing".into(),
                         ));
                     }
-                    if let Some(range) = unit.playback {
-                        if range.start_ms >= range.end_ms || range.end_ms > response.duration_ms {
+                    if let Some(search) = &mut search {
+                        if let Err(reason) = search.absorb(plan, &fragments, &response) {
+                            for row in &mut rows[index..=index + 1] {
+                                row.review_notice = Some(row.review_notice.take().map_or_else(
+                                    || reason.clone(),
+                                    |old| format!("{old}\n{reason}"),
+                                ));
+                                row.coarse = true;
+                            }
+                            break;
+                        }
+                    }
+                    let mut covered = 0;
+                    for unit in &boundary.units {
+                        if unit.sentence_start != covered
+                            || unit.sentence_end <= covered
+                            || unit.sentence_end > sentences.len()
+                            || unit.word_timing_verified
+                            || unit.ctc_evidence.start_ms >= unit.ctc_evidence.end_ms
+                            || unit.ctc_evidence.end_ms > response.duration_ms
+                        {
                             return Err(AppError::Invalid(
-                                "semantic alignment time is outside PCM window".into(),
+                                "semantic alignment plan coverage differs".into(),
                             ));
                         }
-                        adopt_semantic_endpoints(
-                            rows,
-                            &fragments,
-                            &unit,
-                            &scope,
-                            alignment.source_frames,
-                            response.source_offset_ms,
-                        );
+                        if let Some(range) = unit.playback {
+                            if range.start_ms >= range.end_ms || range.end_ms > response.duration_ms
+                            {
+                                return Err(AppError::Invalid(
+                                    "semantic alignment time is outside PCM window".into(),
+                                ));
+                            }
+                            adopt_semantic_endpoints(
+                                rows,
+                                &fragments,
+                                unit,
+                                &scope,
+                                alignment.source_frames,
+                                response.source_offset_ms,
+                            );
+                        }
+                        covered = unit.sentence_end;
                     }
-                    covered = unit.sentence_end;
-                }
-                if covered != sentences.len() {
+                    if covered != sentences.len() {
+                        return Err(AppError::Invalid(
+                            "semantic alignment source tail missing".into(),
+                        ));
+                    }
+                } else if response.plan.is_some() {
                     return Err(AppError::Invalid(
-                        "semantic alignment source tail missing".into(),
+                        "unavailable semantic alignment carries a boundary plan".into(),
                     ));
                 }
-            } else if response.plan.is_some() {
-                return Err(AppError::Invalid(
-                    "unavailable semantic alignment carries a boundary plan".into(),
-                ));
+                if rows[index].end.is_some() && rows[index + 1].start.is_some() {
+                    break;
+                }
+                let eligible = response.status == TextAlignmentStatus::Aligned
+                    || boundary_search::local_failure_can_search(&response);
+                if !eligible || fallback_rounds >= 3 {
+                    break;
+                }
+                let Some(search) = &mut search else { break };
+                let Some(next) = search.next(plan, rows, index, alignment) else {
+                    break;
+                };
+                fallback_rounds += 1;
+                neighborhood = next;
             }
             index += 1;
         }
@@ -1105,6 +1148,7 @@ mod endpoint_tests {
             audio_hash: "a".repeat(64),
             sample_rate_hz: 16_000,
             source_frames: 288_000,
+            fallback_recipe: None,
         };
         let neighborhood = boundary_neighborhood(&plan, &raw, &rows, 0, &alignment)
             .unwrap()
