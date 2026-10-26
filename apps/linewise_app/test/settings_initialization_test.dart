@@ -225,7 +225,7 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  for (final action in ['keep', 'enable-thinking', 'edit-endpoint', 'legacy']) {
+  for (final action in ['keep', 'select-medium', 'edit-endpoint', 'legacy']) {
     testWidgets('chat request options survive settings save: $action', (
       tester,
     ) async {
@@ -245,14 +245,18 @@ void main() {
       }
       await _show(tester, ui);
       await tester.pumpAndSettle();
-      final toggle = find.byKey(const ValueKey('service-fast-response-saved'));
-      if (action == 'enable-thinking') {
-        await tester.tap(toggle);
-        await tester.pump();
+      final level = find.byKey(
+        const ValueKey('service-reasoning-level-saved-legacy'),
+      );
+      if (action == 'select-medium') {
+        await tester.tap(level);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Medium（中，独立核对默认）').last);
+        await tester.pumpAndSettle();
       } else if (action == 'edit-endpoint') {
         await tester.enterText(_field('服务地址'), 'https://another.invalid/chat');
         await tester.pump();
-        expect(toggle, findsNothing);
+        expect(level, findsOneWidget);
       }
       final save = find.byKey(const ValueKey('save-settings'));
       await tester.scrollUntilVisible(
@@ -267,10 +271,17 @@ void main() {
       expect(saved['timeout_ms'], 54321);
       if (action == 'legacy' || action == 'edit-endpoint') {
         expect(saved.containsKey('request_options'), isFalse);
-      } else {
+      } else if (action == 'keep') {
         expect(saved['request_options'], {
           'dialect': 'deepseek',
-          'thinking': action == 'keep' ? 'disabled' : 'enabled',
+          'thinking': 'disabled',
+        });
+      } else {
+        expect(saved['request_options'], {
+          'dialect': 'relative_reasoning_v1',
+          'level': 'medium',
+          'mode': 'prompt',
+          'json_mode': 'json_object',
         });
       }
       ui.saveGate.complete('设置已保存');
@@ -313,8 +324,15 @@ void main() {
         final saved = ui.calls.single.services['profiles'][0] as Map;
         if (action == 'custom-endpoint') {
           expect(saved.containsKey('request_options'), isFalse);
-        } else {
+        } else if (action == 'save-old') {
           expect(saved['request_options'], {'dialect': 'prompt_json'});
+        } else {
+          expect(saved['request_options'], {
+            'dialect': 'relative_reasoning_v1',
+            'level': 'low',
+            'mode': 'prompt',
+            'json_mode': 'prompt_only',
+          });
         }
         ui.saveGate.complete('设置已保存');
         await tester.pumpAndSettle();
@@ -324,7 +342,7 @@ void main() {
   }
 
   testWidgets(
-    'old DeepSeek stays unchanged until explicit preset selection; other providers clear options',
+    'relative reasoning preset selection uses compatible defaults without disabling thinking',
     (tester) async {
       controller.dispose();
       final ui = _SaveUiController(_DeepseekApi(), root);
@@ -333,19 +351,28 @@ void main() {
           'https://api.deepseek.com/chat/completions';
       await _show(tester, ui);
       await tester.pumpAndSettle();
-      final toggle = find.byKey(const ValueKey('service-fast-response-saved'));
-      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      expect(
+        find.byKey(const ValueKey('service-reasoning-level-saved-legacy')),
+        findsOneWidget,
+      );
+      expect(ui.calls, isEmpty);
       final preset = find.byKey(const ValueKey('service-preset-saved'));
       await tester.tap(preset);
       await tester.pumpAndSettle();
       await tester.tap(find.text('DeepSeek').last);
       await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      expect(
+        find.byKey(const ValueKey('service-reasoning-level-saved-low')),
+        findsOneWidget,
+      );
       await tester.tap(preset);
       await tester.pumpAndSettle();
       await tester.tap(find.text('示例云').last);
       await tester.pumpAndSettle();
-      expect(toggle, findsNothing);
+      expect(
+        find.byKey(const ValueKey('service-reasoning-mode-saved-prompt')),
+        findsOneWidget,
+      );
       final save = find.byKey(const ValueKey('save-settings'));
       await tester.scrollUntilVisible(
         save,
@@ -356,10 +383,87 @@ void main() {
       await tester.tap(save);
       await tester.pump();
       expect(
-        (ui.calls.single.services['profiles'][0] as Map).containsKey(
-          'request_options',
-        ),
-        isFalse,
+        (ui.calls.single.services['profiles'][0] as Map)['request_options'],
+        {
+          'dialect': 'relative_reasoning_v1',
+          'level': 'low',
+          'mode': 'prompt',
+          'json_mode': 'json_object',
+        },
+      );
+      ui.saveGate.complete('设置已保存');
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'relative reasoning review defaults medium and explicit native mode can return to prompt',
+    (tester) async {
+      controller.dispose();
+      final ui = _SaveUiController(_DeepseekApi(), root);
+      controller = ui;
+      ui.serviceConfig['routes'] = <String, String>{};
+      ui.serviceConfig['profiles'][0]['endpoint'] =
+          'https://api.deepseek.com/chat/completions';
+      await _show(tester, ui);
+      await tester.pumpAndSettle();
+      expect(ui.calls, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('service-preset-saved')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('DeepSeek').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('service-reasoning-level-saved-low')),
+        findsOneWidget,
+      );
+      final reviewRoute = find.byKey(const ValueKey('verify_equivalence-null'));
+      await tester.ensureVisible(reviewRoute);
+      await tester.tap(reviewRoute);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('服务 1 · saved-model').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('service-reasoning-level-saved-medium')),
+        findsOneWidget,
+      );
+      final mode = find.byKey(
+        const ValueKey('service-reasoning-mode-saved-prompt'),
+      );
+      await tester.ensureVisible(mode);
+      await tester.tap(mode);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('DeepSeek 原生（需模型支持）').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('DeepSeek 相对 Low 发送 low，相对 Medium 发送 high，均保持思考开启。'),
+        findsOneWidget,
+      );
+      final native = find.byKey(
+        const ValueKey('service-reasoning-mode-saved-deepseek'),
+      );
+      await tester.ensureVisible(native);
+      await tester.tap(native);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('相对提示（兼容默认）').last);
+      await tester.pumpAndSettle();
+      final save = find.byKey(const ValueKey('save-settings'));
+      await tester.scrollUntilVisible(
+        save,
+        400,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
+      await tester.tap(save);
+      await tester.pump();
+      expect(
+        (ui.calls.single.services['profiles'][0] as Map)['request_options'],
+        {
+          'dialect': 'relative_reasoning_v1',
+          'level': 'medium',
+          'mode': 'prompt',
+          'json_mode': 'json_object',
+        },
       );
       ui.saveGate.complete('设置已保存');
       await tester.pumpAndSettle();

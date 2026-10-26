@@ -41,8 +41,17 @@ impl HttpRegistry {
         }
         let config_bytes =
             serde_json::to_vec(&config).map_err(|_| "settings.invalid_configuration")?;
-        let identity =
+        let mut identity =
             registry_identity(&config_bytes, batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT);
+        if config.profiles.iter().any(|profile| {
+            matches!(
+                profile.request_options,
+                Some(ChatRequestOptions::RelativeReasoningV1 { .. })
+            )
+        }) {
+            identity.push(':');
+            identity.push_str(&crate::relative_reasoning::contract_identity());
+        }
         Ok(Self {
             config,
             secrets,
@@ -135,6 +144,18 @@ fn chat_payload_with_source_budget(
     {
         payload["thinking"] = json!({"type": thinking});
         if matches!(source_budget, Some(linewise_core::source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1 | linewise_core::source_text_batch::SourceTextBudgetRecipe::TwentyMinuteJointStreamV1)) {
+            payload["max_tokens"] = json!(131_072);
+        }
+    }
+    if let Some(ChatRequestOptions::RelativeReasoningV1 {
+        level,
+        mode,
+        json_mode,
+    }) = profile.effective_request_options(operation)
+    {
+        crate::relative_reasoning::apply(&mut payload, level, mode, json_mode);
+        // Preserve the existing source-output allowance for the explicit DeepSeek wire contract.
+        if mode == crate::config::RelativeReasoningMode::Deepseek && matches!(source_budget, Some(linewise_core::source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1 | linewise_core::source_text_batch::SourceTextBudgetRecipe::TwentyMinuteJointStreamV1)) {
             payload["max_tokens"] = json!(131_072);
         }
     }
@@ -1066,5 +1087,196 @@ mod review_failure_summary_tests {
             assert!(!summary.contains("private-task-id"));
             assert!(!summary.contains("secret"));
         }
+    }
+}
+
+#[cfg(test)]
+mod relative_reasoning_tests {
+    use super::*;
+    use crate::config::{
+        DeepSeekThinking, MemorySecrets, RelativeJsonMode as JsonMode,
+        RelativeReasoningLevel as Level, RelativeReasoningMode as Mode,
+    };
+    fn profile(options: Option<ChatRequestOptions>) -> ChatProfile {
+        ChatProfile {
+            id: "text".into(),
+            endpoint: "https://example.invalid/chat".into(),
+            model: "any-user-selected-model".into(),
+            credential_ref: "synthetic".into(),
+            timeout_ms: 1000,
+            request_options: options,
+            max_concurrency: None,
+        }
+    }
+    fn options(level: Level, mode: Mode, json_mode: JsonMode) -> Option<ChatRequestOptions> {
+        Some(ChatRequestOptions::RelativeReasoningV1 {
+            level,
+            mode,
+            json_mode,
+        })
+    }
+    #[test]
+    fn relative_reasoning_presets_publish_compatible_defaults_without_model_guesses() {
+        for preset in crate::catalog::service_presets() {
+            assert_eq!(
+                preset.relative_reasoning_default,
+                ChatRequestOptions::RelativeReasoningV1 {
+                    level: Level::Low,
+                    mode: Mode::Prompt,
+                    json_mode: if preset.id == "claude" {
+                        JsonMode::PromptOnly
+                    } else {
+                        JsonMode::JsonObject
+                    },
+                }
+            );
+        }
+    }
+    #[test]
+    fn relative_reasoning_v1_maps_only_explicit_native_contracts() {
+        for mode in [Mode::Prompt, Mode::Openai, Mode::Deepseek, Mode::Ark] {
+            for level in [Level::Low, Level::Medium] {
+                let profile = profile(options(level, mode, JsonMode::JsonObject));
+                for operation in [
+                    Operation::ProcessReferencedTextBatchV1,
+                    Operation::ReviewReferencedTextBatchV1,
+                    Operation::TranslateBatchV1,
+                ] {
+                    let payload = chat_payload(&profile, operation, "task", "{}");
+                    let system = payload["messages"][0]["content"].as_str().unwrap();
+                    assert!(system.contains(if level == Level::Low { "LOW" } else { "MEDIUM" }));
+                    assert!(system.contains("Do not output reasoning or a chain of thought"));
+                    assert!(system.contains("Preserve all required content"));
+                    assert_eq!(payload["response_format"]["type"], "json_object");
+                    if mode == Mode::Prompt {
+                        assert!(payload.get("reasoning_effort").is_none());
+                        assert!(payload.get("thinking").is_none());
+                    } else {
+                        assert_eq!(
+                            payload["reasoning_effort"],
+                            match (mode, level) {
+                                (Mode::Deepseek, Level::Medium) => "high",
+                                (_, Level::Low) => "low",
+                                _ => "medium",
+                            }
+                        );
+                        if mode != Mode::Openai {
+                            assert_eq!(payload["thinking"]["type"], "enabled");
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn relative_reasoning_prompt_only_keeps_claude_and_unknown_models_compatible() {
+        let payload = chat_payload(
+            &profile(options(Level::Medium, Mode::Prompt, JsonMode::PromptOnly)),
+            Operation::ReviewBatch,
+            "task",
+            "{}",
+        );
+        assert!(payload.get("response_format").is_none());
+        assert!(payload.get("reasoning_effort").is_none());
+        assert!(payload.get("thinking").is_none());
+        assert!(payload["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("final JSON"));
+    }
+    #[test]
+    fn relative_reasoning_legacy_bytes_and_review_override_are_unchanged() {
+        for (options, encoded) in [
+            (None, "null"),
+            (
+                Some(ChatRequestOptions::PromptJson),
+                "{\"dialect\":\"prompt_json\"}",
+            ),
+            (
+                Some(ChatRequestOptions::Deepseek {
+                    thinking: DeepSeekThinking::Disabled,
+                }),
+                "{\"dialect\":\"deepseek\",\"thinking\":\"disabled\"}",
+            ),
+        ] {
+            assert_eq!(serde_json::to_string(&options).unwrap(), encoded);
+            let profile = profile(options.clone());
+            let payload = chat_payload(
+                &profile,
+                Operation::ReviewBatch,
+                "original system",
+                "original user",
+            );
+            assert_eq!(payload["messages"][0]["content"], "original system");
+            assert!(payload.get("reasoning_effort").is_none());
+            if matches!(options, Some(ChatRequestOptions::Deepseek { .. })) {
+                assert_eq!(payload["thinking"]["type"], "enabled");
+            }
+            let config = ProviderConfig {
+                profiles: vec![profile],
+                ..ProviderConfig::default()
+            };
+            let expected = registry_identity(
+                &serde_json::to_vec(&config).unwrap(),
+                batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT,
+            );
+            assert_eq!(
+                HttpRegistry::new(config, Arc::new(MemorySecrets::default()))
+                    .unwrap()
+                    .identity(),
+                expected
+            );
+        }
+    }
+    #[test]
+    fn relative_reasoning_new_configuration_and_prompt_contract_bind_request_identity() {
+        let identities: Vec<_> = [
+            (Level::Low, Mode::Prompt),
+            (Level::Medium, Mode::Prompt),
+            (Level::Low, Mode::Openai),
+        ]
+        .into_iter()
+        .map(|(level, mode)| {
+            let config = ProviderConfig {
+                profiles: vec![profile(options(level, mode, JsonMode::JsonObject))],
+                ..ProviderConfig::default()
+            };
+            let legacy_namespace = registry_identity(
+                &serde_json::to_vec(&config).unwrap(),
+                batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT,
+            );
+            let provider = HttpRegistry::new(config, Arc::new(MemorySecrets::default())).unwrap();
+            assert_eq!(
+                provider.identity(),
+                format!(
+                    "{legacy_namespace}:{}",
+                    crate::relative_reasoning::contract_identity()
+                )
+            );
+            provider.identity().to_owned()
+        })
+        .collect();
+        assert_ne!(identities[0], identities[1]);
+        assert_ne!(identities[0], identities[2]);
+    }
+    #[test]
+    fn relative_reasoning_never_accepts_disabled_or_unknown_levels() {
+        for level in ["none", "disabled", "high"] {
+            assert!(serde_json::from_value::<ChatRequestOptions>(json!({"dialect":"relative_reasoning_v1","level":level,"mode":"prompt","json_mode":"json_object"})).is_err());
+        }
+    }
+    #[test]
+    fn relative_reasoning_deepseek_retains_joint_source_output_allowance() {
+        let payload = chat_payload_with_source_budget(
+            &profile(options(Level::Low, Mode::Deepseek, JsonMode::JsonObject)),
+            Operation::ProcessReferencedTextBatchV1,
+            "task",
+            "{}",
+            Some(
+                linewise_core::source_text_batch::SourceTextBudgetRecipe::TwentyMinuteJointStreamV1,
+            ),
+        );
+        assert_eq!(payload["max_tokens"], 131_072);
+        assert_eq!(payload["stream"], true);
     }
 }

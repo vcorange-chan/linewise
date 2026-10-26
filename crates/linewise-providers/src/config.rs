@@ -102,6 +102,33 @@ pub enum ChatRequestOptions {
     /// JSON instructions plus the existing response validator, without a wire
     /// response_format field. Explicit so old tasks keep their original identity.
     PromptJson,
+    /// Explicit text-only relative effort contract; never inferred from a model name.
+    RelativeReasoningV1 {
+        level: RelativeReasoningLevel,
+        mode: RelativeReasoningMode,
+        json_mode: RelativeJsonMode,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RelativeReasoningLevel {
+    Low,
+    Medium,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RelativeReasoningMode {
+    Prompt,
+    Openai,
+    Deepseek,
+    Ark,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RelativeJsonMode {
+    JsonObject,
+    PromptOnly,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

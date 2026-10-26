@@ -20,6 +20,7 @@ class _Profile {
     String model = '',
     String key = '',
     this.requestOptions,
+    this.isNew = false,
     this.timeoutMs = 120000,
     this.maxConcurrency = 1,
   }) : endpoint = TextEditingController(text: endpoint),
@@ -27,12 +28,16 @@ class _Profile {
        key = TextEditingController(text: key),
        _lastEndpoint = endpoint,
        _lastKey = key {
+    reasoningLevelExplicit =
+        requestOptions?['dialect'] == 'relative_reasoning_v1';
     this.endpoint.addListener(_invalidateModels);
     this.key.addListener(_invalidateModels);
   }
   final String id;
   final String credential;
   Map<String, dynamic>? requestOptions;
+  final bool isNew;
+  bool reasoningLevelExplicit = false;
   final int timeoutMs;
   int? maxConcurrency;
   final TextEditingController endpoint;
@@ -985,11 +990,137 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Map<String, dynamic>? _savedRequestOptions(_Profile profile) {
+    if (profile.requestOptions?['dialect'] == 'relative_reasoning_v1') {
+      return _relativeOptions(profile);
+    }
     if (profile.requestOptions != null) return profile.requestOptions;
+    if (profile.isNew) return _relativeOptions(profile);
     // Provider-specific wire defaults come from the shared Rust catalog.
     // Apply on explicit save only; opening settings never mutates old jobs.
     final options = _presetFor(profile)?['request_options'];
     return options is Map ? Map<String, dynamic>.from(options) : null;
+  }
+
+  Map<String, dynamic> _relativeOptions(_Profile profile) {
+    final current = profile.requestOptions;
+    if (current?['dialect'] == 'relative_reasoning_v1') {
+      return {
+        ...current!,
+        if (!profile.reasoningLevelExplicit)
+          'level': _routes['verify_equivalence'] == profile.id
+              ? 'medium'
+              : 'low',
+      };
+    }
+    final defaults = _presetFor(profile)?['relative_reasoning_default'];
+    final options = defaults is Map
+        ? Map<String, dynamic>.from(defaults)
+        : <String, dynamic>{
+            'dialect': 'relative_reasoning_v1',
+            'mode': 'prompt',
+            'json_mode':
+                current?['dialect'] == 'prompt_json' ||
+                    _presetFor(profile)?['request_options']?['dialect'] ==
+                        'prompt_json'
+                ? 'prompt_only'
+                : 'json_object',
+          };
+    options['level'] = _routes['verify_equivalence'] == profile.id
+        ? 'medium'
+        : 'low';
+    return options;
+  }
+
+  Widget _reasoningControls(_Profile profile, bool available) {
+    final relative =
+        profile.requestOptions?['dialect'] == 'relative_reasoning_v1' ||
+        profile.isNew;
+    final options = _relativeOptions(profile);
+    void update(String key, String value) => setState(() {
+      profile.requestOptions = {...options, key: value};
+      if (key == 'level') profile.reasoningLevelExplicit = true;
+    });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DropdownButtonFormField<String>(
+          key: ValueKey(
+            'service-reasoning-level-${profile.id}-${relative ? options['level'] : 'legacy'}',
+          ),
+          initialValue: relative ? options['level'] as String : 'legacy',
+          decoration: const InputDecoration(labelText: '文本思考强度'),
+          items: [
+            if (!relative)
+              const DropdownMenuItem(value: 'legacy', child: Text('沿用已保存设置')),
+            const DropdownMenuItem(value: 'low', child: Text('Low（低，主处理默认）')),
+            const DropdownMenuItem(
+              value: 'medium',
+              child: Text('Medium（中，独立核对默认）'),
+            ),
+          ],
+          onChanged: !available
+              ? null
+              : (value) {
+                  if (value != null && value != 'legacy') {
+                    update('level', value);
+                  }
+                },
+        ),
+        if (!relative)
+          const Text('旧请求选项继续保留。选择 Low 或 Medium 后，保存才会采用新版相对强度；已有任务不变。'),
+        if (relative) ...[
+          DropdownButtonFormField<String>(
+            key: ValueKey(
+              'service-reasoning-mode-${profile.id}-${options['mode']}',
+            ),
+            initialValue: options['mode'] as String,
+            decoration: const InputDecoration(labelText: '强度控制方式'),
+            items: const [
+              DropdownMenuItem(value: 'prompt', child: Text('相对提示（兼容默认）')),
+              DropdownMenuItem(
+                value: 'openai',
+                child: Text('OpenAI 原生（需模型支持）'),
+              ),
+              DropdownMenuItem(
+                value: 'deepseek',
+                child: Text('DeepSeek 原生（需模型支持）'),
+              ),
+              DropdownMenuItem(value: 'ark', child: Text('方舟原生（需模型支持）')),
+            ],
+            onChanged: !available
+                ? null
+                : (value) {
+                    if (value != null) update('mode', value);
+                  },
+          ),
+          DropdownButtonFormField<String>(
+            key: ValueKey(
+              'service-reasoning-json-${profile.id}-${options['json_mode']}',
+            ),
+            initialValue: options['json_mode'] as String,
+            decoration: const InputDecoration(labelText: 'JSON 兼容方式'),
+            items: const [
+              DropdownMenuItem(value: 'json_object', child: Text('接口 JSON 模式')),
+              DropdownMenuItem(
+                value: 'prompt_only',
+                child: Text('仅提示 JSON（Claude 兼容接口等）'),
+              ),
+            ],
+            onChanged: !available
+                ? null
+                : (value) {
+                    if (value != null) update('json_mode', value);
+                  },
+          ),
+          Text(
+            options['mode'] == 'deepseek'
+                ? 'DeepSeek 相对 Low 发送 low，相对 Medium 发送 high，均保持思考开启。'
+                : '相对提示只约束处理方式，不保证固定耗时或额度，也不关闭模型思考。原生方式请确认所选模型支持。',
+          ),
+          const Text('保存后仅对新任务生效。接口拒绝选项时不会自动换方式或重发；可手动改回相对提示。'),
+        ],
+      ],
+    );
   }
 
   Map<String, dynamic>? _presetFor(_Profile profile) {
@@ -1198,12 +1329,8 @@ class _SettingsPageState extends State<SettingsPage> {
                           ? null
                           : (id) => setState(() {
                               profile.customEndpoint = id == '__custom__';
-                              profile.requestOptions = id == 'deepseek'
-                                  ? {
-                                      'dialect': 'deepseek',
-                                      'thinking': 'disabled',
-                                    }
-                                  : null;
+                              profile.requestOptions = null;
+                              profile.reasoningLevelExplicit = false;
                               if (!profile.customEndpoint) {
                                 final preset = _servicePresets.firstWhere(
                                   (preset) => preset['id'] == id,
@@ -1220,11 +1347,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                       : '服务地址已自动填写，请填写对应密钥和已开通的模型 ID。';
                                 }
                                 profile.endpoint.text = endpoint;
-                                if (preset['request_options']
-                                    case final Map options) {
-                                  profile.requestOptions =
-                                      Map<String, dynamic>.from(options);
-                                }
+                                profile.requestOptions = _relativeOptions(
+                                  profile,
+                                );
                               }
                             }),
                     ),
@@ -1276,25 +1401,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             profile.maxConcurrency = value == 0 ? null : value;
                           }),
                   ),
-                  if (_presetFor(profile)?['id'] == 'deepseek' ||
-                      profile.requestOptions?['dialect'] == 'deepseek')
-                    SwitchListTile(
-                      key: ValueKey('service-fast-response-${profile.id}'),
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('关闭深度思考／快速响应'),
-                      subtitle: const Text(
-                        '用于 DeepSeek 主处理；批次核对始终开启思考。保存后对新任务生效，已发送的请求保持原设置。',
-                      ),
-                      value: profile.requestOptions?['thinking'] == 'disabled',
-                      onChanged: !available
-                          ? null
-                          : (value) => setState(() {
-                              profile.requestOptions = {
-                                'dialect': 'deepseek',
-                                'thinking': value ? 'disabled' : 'enabled',
-                              };
-                            }),
-                    ),
+                  _reasoningControls(profile, available),
                   TextField(
                     key: ValueKey('service-model-${profile.id}'),
                     controller: profile.model,
@@ -1385,7 +1492,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 : () => setState(() {
                     final id =
                         'service-${DateTime.now().microsecondsSinceEpoch}';
-                    _profiles.add(_Profile(id, id));
+                    _profiles.add(_Profile(id, id, isNew: true));
                   }),
             child: const Text('添加服务'),
           ),
@@ -1428,7 +1535,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (_routes['text_processing'] == _legacyTextSelection)
           const Text('旧文字配置暂时保留；选择统一文字服务并保存后，新任务使用该服务。已受理任务仍按原配置恢复。'),
         const Text(
-          '独立核对可不配置，仍正常制课；配置后请选与文字处理不同的模型。支持的 DeepSeek 核对请求会开启思考。核对未完成时保存已有处理结果，不自动重发。',
+          '独立核对可不配置，仍正常制课；配置后请选与文字处理不同的模型。新配置可分别选择文字处理和核对的相对思考强度。核对失败时保留已有处理结果，不自动重发。',
         ),
         ..._speechFields(speechCatalog, available),
         const SizedBox(height: 24),

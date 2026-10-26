@@ -23,6 +23,8 @@ mod error;
 pub mod http;
 #[cfg(feature = "realtime")]
 pub mod realtime_asr;
+#[cfg(feature = "http")]
+mod relative_reasoning;
 pub mod transport;
 
 pub use error::{NotSentCause, ProviderError, ProviderRetryPolicy, RetryClass};

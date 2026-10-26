@@ -1,7 +1,9 @@
 //! Explicit metadata discovery, separate from billable chat dispatch.
 //! Reference choices never claim account access or a successful chat test.
 use crate::{
-    config::{ChatRequestOptions, Secret},
+    config::{
+        ChatRequestOptions, RelativeJsonMode, RelativeReasoningLevel, RelativeReasoningMode, Secret,
+    },
     http::validate_endpoint,
 };
 use reqwest::{blocking::Client, redirect::Policy, Url};
@@ -34,6 +36,8 @@ pub struct ServicePreset {
     /// Wire defaults explicitly published by settings, never inferred at dispatch.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub request_options: Option<ChatRequestOptions>,
+    /// Only published by an explicit new selection; historical profiles stay frozen.
+    pub relative_reasoning_default: ChatRequestOptions,
 }
 
 #[derive(Debug, Serialize)]
@@ -49,6 +53,14 @@ pub struct ModelChoice {
     pub name: Option<String>,
 }
 
+fn relative_default(json_mode: RelativeJsonMode) -> ChatRequestOptions {
+    ChatRequestOptions::RelativeReasoningV1 {
+        level: RelativeReasoningLevel::Low,
+        mode: RelativeReasoningMode::Prompt,
+        json_mode,
+    }
+}
+
 pub fn service_presets() -> Vec<ServicePreset> {
     vec![
         ServicePreset {
@@ -56,6 +68,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             label: "OpenAI",
             chat_endpoint: "https://api.openai.com/v1/chat/completions",
             request_options: None,
+            relative_reasoning_default: relative_default(RelativeJsonMode::JsonObject),
             models_endpoint: Some("https://api.openai.com/v1/models"),
             console_url: None,
             discovery_hint: "主动获取服务返回的模型列表。",
@@ -65,6 +78,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             label: "DeepSeek",
             chat_endpoint: "https://api.deepseek.com/chat/completions",
             request_options: None,
+            relative_reasoning_default: relative_default(RelativeJsonMode::JsonObject),
             models_endpoint: Some("https://api.deepseek.com/models"),
             console_url: None,
             discovery_hint: "主动获取服务返回的模型列表。",
@@ -74,6 +88,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             label: "火山方舟",
             chat_endpoint: "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
             request_options: None,
+            relative_reasoning_default: relative_default(RelativeJsonMode::JsonObject),
             models_endpoint: None,
             console_url: Some("https://console.volcengine.com/ark/"),
             discovery_hint: "请从方舟控制台复制本账号已开通的 Model ID 或自建接入点 ep-*。当前 API Key 不用于已核实的模型列表管理接口，此处不会返回参考型号。",
@@ -83,6 +98,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             label: "Claude（官方 OpenAI 兼容）",
             chat_endpoint: "https://api.anthropic.com/v1/chat/completions",
             request_options: Some(ChatRequestOptions::PromptJson),
+            relative_reasoning_default: relative_default(RelativeJsonMode::PromptOnly),
             models_endpoint: Some("https://api.anthropic.com/v1/models"),
             console_url: Some("https://platform.claude.com/settings/keys"),
             discovery_hint: "Claude 官方 OpenAI 兼容接口；可获取模型列表或手填已开通的模型 ID，无列表时请查控制台。保存时采用提示词 JSON 模式，不发送 response_format；JSON 能否使用以显式“保存并检查”结果为准；请使用已限定工作区的 API Key。",
@@ -92,6 +108,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             label: "GLM（国内标准 API）",
             chat_endpoint: "https://open.bigmodel.cn/api/paas/v4/chat/completions",
             request_options: None,
+            relative_reasoning_default: relative_default(RelativeJsonMode::JsonObject),
             models_endpoint: None,
             console_url: None,
             discovery_hint: "官方参考模型未验证账号权限；请使用标准 API Key。",
@@ -101,6 +118,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             label: "Kimi（中国站）",
             chat_endpoint: "https://api.moonshot.cn/v1/chat/completions",
             request_options: None,
+            relative_reasoning_default: relative_default(RelativeJsonMode::JsonObject),
             models_endpoint: Some("https://api.moonshot.cn/v1/models"),
             console_url: None,
             discovery_hint: "主动获取服务返回的模型列表；请使用对应站点的开放平台 Key。",
@@ -110,6 +128,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             label: "Kimi（国际站）",
             chat_endpoint: "https://api.moonshot.ai/v1/chat/completions",
             request_options: None,
+            relative_reasoning_default: relative_default(RelativeJsonMode::JsonObject),
             models_endpoint: Some("https://api.moonshot.ai/v1/models"),
             console_url: None,
             discovery_hint: "主动获取服务返回的模型列表；请使用对应站点的开放平台 Key。",
@@ -119,6 +138,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             label: "Mistral",
             chat_endpoint: "https://api.mistral.ai/v1/chat/completions",
             request_options: None,
+            relative_reasoning_default: relative_default(RelativeJsonMode::JsonObject),
             models_endpoint: Some("https://api.mistral.ai/v1/models"),
             console_url: None,
             discovery_hint: "主动获取服务返回的模型列表。",
@@ -128,6 +148,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             label: "Upstage Solar",
             chat_endpoint: "https://api.upstage.ai/v1/chat/completions",
             request_options: None,
+            relative_reasoning_default: relative_default(RelativeJsonMode::JsonObject),
             models_endpoint: None,
             console_url: None,
             discovery_hint: "官方参考模型未验证账号权限；也可手填模型 ID。",
