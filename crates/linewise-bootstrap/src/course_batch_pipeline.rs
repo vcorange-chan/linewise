@@ -307,17 +307,21 @@ fn start(spec: InputSpec) -> Result<Prefetch, AppError> {
                     spec.index,
                     spec.count,
                 );
-                report(
-                    &spec.progress,
-                    CourseBatchStage::Text,
-                    StageActivity::Running,
-                    spec.counters.text_done.load(Ordering::Acquire),
-                    received,
-                    ProgressBasis::ReceivedInput,
-                    ProgressUnit::Items,
-                    spec.index,
-                    spec.count,
-                );
+                // Sealed cloud deliveries have their own ASR batch coordinates.
+                // Only the business consumer owns the concurrent text row.
+                if !spec.complete_delivery {
+                    report(
+                        &spec.progress,
+                        CourseBatchStage::Text,
+                        StageActivity::Running,
+                        spec.counters.text_done.load(Ordering::Acquire),
+                        received,
+                        ProgressBasis::ReceivedInput,
+                        ProgressUnit::Items,
+                        spec.index,
+                        spec.count,
+                    );
+                }
                 Ok(BatchInput {
                     recorded,
                     next_start_ms: prefix.next_start_ms,
@@ -2993,3 +2997,7 @@ mod business_delivery_schedule_tests {
 #[cfg(test)]
 #[path = "referenced_pipeline_tests.rs"]
 mod referenced_pipeline_tests;
+
+#[cfg(test)]
+#[path = "course_batch_progress_tests.rs"]
+mod cloud_delivery_progress_tests;
