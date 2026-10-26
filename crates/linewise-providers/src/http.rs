@@ -96,6 +96,22 @@ fn registry_identity(config_bytes: &[u8], referenced_review_prompt: &str) -> Str
         linewise_core::cachekey::content_hash(referenced_review_prompt.as_bytes()),
     )
 }
+/// Diagnostic/golden fingerprint of the immutable endpoint V7 prompts.
+/// V7 logical recipe/schema binds its recorded request. Historical V6 registry
+/// identity stays byte-for-byte unchanged; a future prompt change needs a recipe.
+pub fn endpoint_text_v7_prompt_contract_fingerprint() -> String {
+    let bytes = serde_json::to_vec(&(
+        batch_text::ENDPOINT_TEXT_V7_PROMPT_CONTRACT_ID,
+        batch_text::PROCESS_ENDPOINT_TEXT_V7_PROMPT,
+        batch_text::REVIEW_ENDPOINT_TEXT_V7_PROMPT,
+    ))
+    .expect("static prompt contract serializes");
+    format!(
+        "endpoint-text-v7:{}",
+        linewise_core::cachekey::content_hash(&bytes)
+    )
+}
+
 /// Production operations and explicit settings checks use the same wire options.
 pub(crate) fn chat_payload(
     profile: &ChatProfile,
@@ -257,10 +273,11 @@ impl RawProvider for HttpRegistry {
         {
             return Err(invalid("invalid versioned batch review recipe").into());
         }
-        let system_prompt = if operation == Operation::ProcessReferencedTextBatchV1 {
-            batch_text::PROCESS_REFERENCED_TEXT_V6_PROMPT
-        } else if operation == Operation::ReviewReferencedTextBatchV1 {
-            batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT
+        let system_prompt = if matches!(
+            operation,
+            Operation::ProcessReferencedTextBatchV1 | Operation::ReviewReferencedTextBatchV1
+        ) {
+            batch_text::referenced_prompt(operation, &input)?
         } else if operation == Operation::ReviewSourceTextBatchV1 {
             batch_text::REVIEW_SOURCE_TEXT_V1_PROMPT
         } else if operation == Operation::ProcessSourceTextBatchV1 {
@@ -1352,6 +1369,176 @@ mod relative_reasoning_tests {
                 "{}",
             );
             assert!(ordinary.get("max_tokens").is_none());
+        }
+    }
+}
+
+#[cfg(test)]
+mod endpoint_v7_contract_tests {
+    use super::*;
+    use linewise_core::{
+        cachekey::content_hash,
+        processed_text_batch::ReferencedTextPlan,
+        source_text_batch::{SourceTextBudgetRecipe, SourceTextPlan},
+    };
+    fn request(recipe: &str, schema: u32) -> Value {
+        let plan = ReferencedTextPlan::from_source_plan(&SourceTextPlan::from_text(
+            "First sentence. Second sentence.",
+        ));
+        json!({"operation":"process_referenced_text_batch_v1","recipe":recipe,"schema_version":schema,
+            "language":"en","target_language":"zh","window":{"parent_request_hash":"frozen-window","source_complete":true,"budget_recipe":"twenty_minute_joint_stream_v1"},
+            "context_before":[],"context_after":[],"source_binding":plan.source_binding("frozen-window"),"source_units":plan.units})
+    }
+    #[test]
+    fn endpoint_v7_prompts_have_a_new_golden_while_v6_exact_prompt_and_registry_are_unchanged() {
+        assert_eq!(
+            content_hash(batch_text::PROCESS_REFERENCED_TEXT_V6_PROMPT.as_bytes()),
+            "9a5c9d3f78fe243135faab17530e5c748e85928911558d2103bd102ff13a519c"
+        );
+        assert_eq!(
+            content_hash(batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT.as_bytes()),
+            "f4acfecdbb294b127dac29425fe63cfd5728d90e4e7e2cf88e83617abd965986"
+        );
+        let registry = HttpRegistry::new(
+            ProviderConfig::default(),
+            Arc::new(crate::config::MemorySecrets::default()),
+        )
+        .unwrap();
+        assert_eq!(registry.identity(),"chat-json-v2:7b4bc6cb21a0e937e6d62b2c93d03628fdae5029b32e52a3a943ce8255c8d12c:f4acfecdbb294b127dac29425fe63cfd5728d90e4e7e2cf88e83617abd965986");
+        assert_eq!(
+            endpoint_text_v7_prompt_contract_fingerprint(),
+            "endpoint-text-v7:30e71ec8238ba80a229af2e6bc61c2275ea8781fbc6d9c618a882c89f968664e"
+        );
+        let v6 = request("referenced_processed_text_v6", 1);
+        let v7 = request("endpoint_processed_text_v7", 2);
+        assert_ne!(
+            content_hash(&serde_json::to_vec(&v6).unwrap()),
+            content_hash(&serde_json::to_vec(&v7).unwrap())
+        );
+        assert_eq!(v6["source_binding"], v7["source_binding"]);
+        for (input, main, review) in [
+            (
+                &v6,
+                batch_text::PROCESS_REFERENCED_TEXT_V6_PROMPT,
+                batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT,
+            ),
+            (
+                &v7,
+                batch_text::PROCESS_ENDPOINT_TEXT_V7_PROMPT,
+                batch_text::REVIEW_ENDPOINT_TEXT_V7_PROMPT,
+            ),
+        ] {
+            assert_eq!(
+                batch_text::referenced_prompt(Operation::ProcessReferencedTextBatchV1, input)
+                    .unwrap(),
+                main
+            );
+            assert_eq!(
+                batch_text::referenced_prompt(Operation::ReviewReferencedTextBatchV1, input)
+                    .unwrap(),
+                review
+            );
+        }
+    }
+    #[test]
+    fn endpoint_v7_wire_is_explicit_and_review_accepts_internal_ranges_as_input_only() {
+        let main = request("endpoint_processed_text_v7", 2);
+        let mut review = main.clone();
+        review["operation"] = json!("review_referenced_text_batch_v1");
+        review["review_recipe"] = json!("referenced_text_review_v1");
+        review["thinking_recipe"] = json!("enabled_v1");
+        let text = main["source_units"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|u| u["text"].as_str().unwrap())
+            .collect::<String>();
+        review["processor_plan"] = json!([{"source_range":{"start":0,"end":main["source_units"].as_array().unwrap().len()},"processed_text":text,"deleted_ranges":[],"translation":null}]);
+        for (op, input) in [
+            (Operation::ProcessReferencedTextBatchV1, &main),
+            (Operation::ReviewReferencedTextBatchV1, &review),
+        ] {
+            assert!(
+                batch_text::validate(op, input, serde_json::to_vec(input).unwrap().len()).unwrap()
+            );
+            let prompt = batch_text::referenced_prompt(op, input).unwrap();
+            assert!(prompt.contains("endpoint_processed_text_v7"));
+            assert!(prompt.contains("schema_version\":2"));
+            assert!(prompt.contains("source_end\":8"));
+            assert!(prompt.contains("pending_tail\":false"));
+            assert!(!prompt.contains("\"sentences\":[{\"source_range\""));
+            assert!(prompt.contains("deleted_ranges"));
+            assert!(prompt.contains("source_range"));
+            let profile = ChatProfile {
+                id: "compatible".into(),
+                endpoint: "https://example.test/chat/completions".into(),
+                model: "generic-model".into(),
+                credential_ref: "unused".into(),
+                timeout_ms: 1000,
+                request_options: None,
+                max_concurrency: None,
+            };
+            let wire = chat_payload_with_source_budget(
+                &profile,
+                op,
+                prompt,
+                &input.to_string(),
+                Some(SourceTextBudgetRecipe::TwentyMinuteJointStreamV1),
+            );
+            assert_eq!(
+                wire["stream"],
+                op == Operation::ProcessReferencedTextBatchV1
+            );
+            assert_eq!(
+                serde_json::from_str::<Value>(wire["messages"][1]["content"].as_str().unwrap())
+                    .unwrap(),
+                *input
+            );
+        }
+        assert!(batch_text::REVIEW_ENDPOINT_TEXT_V7_PROMPT.contains("INPUT processor_plan"));
+    }
+    struct UnusedSecrets;
+    impl SecretResolver for UnusedSecrets {
+        fn resolve(&self, _: &str) -> Result<Secret, ProviderError> {
+            panic!("invalid protocol must fail before credential access")
+        }
+    }
+    #[test]
+    fn endpoint_v7_schema_mismatch_is_not_sent_before_any_credential_or_network() {
+        let profile = ChatProfile {
+            id: "main".into(),
+            endpoint: "http://127.0.0.1:1/chat/completions".into(),
+            model: "generic".into(),
+            credential_ref: "unused".into(),
+            timeout_ms: 1000,
+            request_options: None,
+            max_concurrency: None,
+        };
+        let provider = HttpRegistry::new(
+            ProviderConfig {
+                profiles: vec![profile],
+                routes: crate::config::OperationRoutes {
+                    text_processing: Some("main".into()),
+                    ..Default::default()
+                },
+            },
+            Arc::new(UnusedSecrets),
+        )
+        .unwrap();
+        for (recipe, schema) in [
+            ("endpoint_processed_text_v7", 1),
+            ("referenced_processed_text_v6", 2),
+            ("unknown_recipe", 2),
+        ] {
+            let input = request(recipe, schema);
+            assert!(matches!(
+                futures::executor::block_on(
+                    provider.send("invalid-shape", &serde_json::to_vec(&input).unwrap())
+                ),
+                Err(ProviderError::NotSent {
+                    cause: NotSentCause::InvalidInput { .. }
+                })
+            ));
         }
     }
 }

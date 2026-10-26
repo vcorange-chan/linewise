@@ -86,7 +86,11 @@ impl SentenceObjects {
                                 .get("processed_text")
                                 .and_then(Value::as_str)
                                 .is_some_and(|s| !s.trim().is_empty())
-                                && object.get("source_range").is_some_and(Value::is_object);
+                                && (object.get("source_range").is_some_and(Value::is_object)
+                                    || object
+                                        .get("source_end")
+                                        .and_then(Value::as_u64)
+                                        .is_some_and(|end| end > 0));
                             if legacy || referenced {
                                 self.complete.push(object);
                             }
@@ -617,6 +621,41 @@ mod tests {
         assert_eq!(objects.complete.len(), 2);
         assert_eq!(objects.complete[0]["source_range"]["end"], 3);
         assert_eq!(objects.complete[1]["processed_text"], "Last.");
+    }
+    #[test]
+    fn endpoint_v7_objects_wait_for_close_and_keep_explicit_nested_deletion_ranges() {
+        let body=json!({"schema_version":2,"source_binding":"b","sentences":[
+            {"source_end":4,"processed_text":"中文 { } quotes.","deleted_ranges":[{"source_range":{"start":0,"end":1},"reason":"filler"}],"translation":null},
+            {"source_end":8,"processed_text":"Final.","deleted_ranges":[],"translation":{"bad":"MT shape is checked later"}}
+        ],"pending_tail":false}).to_string();
+        let mut objects = SentenceObjects::default();
+        for ch in body.chars() {
+            objects.push(&ch.to_string()).unwrap();
+        }
+        assert_eq!(objects.complete.len(), 2);
+        assert_eq!(objects.complete[0]["source_end"], 4);
+        assert!(objects.complete[0].get("source_range").is_none());
+        assert_eq!(
+            objects.complete[0]["deleted_ranges"][0]["source_range"],
+            json!({"start":0,"end":1})
+        );
+        let mut partial = SentenceObjects::default();
+        partial
+            .push(r#"{"sentences":[{"source_end":4,"processed_text":"unfinished"#)
+            .unwrap();
+        assert!(partial.complete.is_empty());
+    }
+    #[test]
+    fn endpoint_v7_malformed_endpoint_is_not_a_complete_candidate_and_old_ranges_still_work() {
+        let body=json!({"sentences":[
+            {"source_end":0,"processed_text":"Zero."}, {"source_end":-1,"processed_text":"Negative."},
+            {"source_end":"4","processed_text":"String."},{"source_end":1.5,"processed_text":"Fraction."},
+            {"source_range":{"start":0,"end":4},"processed_text":"Legacy."}
+        ]}).to_string();
+        let mut objects = SentenceObjects::default();
+        objects.push(&body).unwrap();
+        assert_eq!(objects.complete.len(), 1);
+        assert_eq!(objects.complete[0]["processed_text"], "Legacy.");
     }
     #[test]
     fn sentence_parser_accepts_chunk_boundaries_but_never_counts_partial_objects() {

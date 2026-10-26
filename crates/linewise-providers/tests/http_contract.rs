@@ -1677,3 +1677,67 @@ fn twenty_minute_batch_review_remains_nonstream_and_keeps_frozen_window() {
     let body:Value=serde_json::from_slice(&bytes[end+4..]).unwrap();assert_eq!(body["stream"],false);
     let sent:Value=serde_json::from_str(body["messages"][1]["content"].as_str().unwrap()).unwrap();assert_eq!(sent,input);worker.join().unwrap();
 }
+
+#[test]
+fn endpoint_v7_primary_and_review_use_shared_transport_and_preserve_internal_review_plan() {
+    use linewise_core::{
+        processed_text_batch::ReferencedTextPlan, source_text_batch::SourceTextPlan,
+    };
+    for review in [false, true] {
+        let plan = ReferencedTextPlan::from_source_plan(&SourceTextPlan::from_text(
+            "First sentence. Second sentence.",
+        ));
+        let binding = plan.source_binding("endpoint-window");
+        let count = plan.units.len();
+        let mut input = json!({"operation":"process_referenced_text_batch_v1","recipe":"endpoint_processed_text_v7","schema_version":2,
+            "language":"en","target_language":"zh","window":{"parent_request_hash":"endpoint-window","source_complete":true,"budget_recipe":"twenty_minute_joint_stream_v1"},
+            "context_before":[],"context_after":[],"source_binding":binding,"source_units":plan.units});
+        if review {
+            input["operation"] = json!("review_referenced_text_batch_v1");
+            input["review_recipe"] = json!("referenced_text_review_v1");
+            input["thinking_recipe"] = json!("enabled_v1");
+            input["processor_plan"] = json!([{"source_range":{"start":0,"end":count},"processed_text":"First sentence. Second sentence.","deleted_ranges":[],"translation":null}]);
+        }
+        let content=json!({"schema_version":2,"source_binding":binding,"sentences":[{"source_end":count,"processed_text":"First sentence. Second sentence.","deleted_ranges":[],"translation":null}],"pending_tail":false}).to_string();
+        let raw = envelope(&content);
+        let (url, received, server) = server(200, "", raw.clone(), 0);
+        let mut configuration = config(url);
+        configuration.routes.text_processing = Some("cheap".into());
+        let provider = registry(configuration);
+        let logical = serde_json::to_vec(&input).unwrap();
+        let saved = block_on(provider.send("endpoint-v7-controlled", &logical)).unwrap();
+        assert_eq!(saved, raw);
+        assert_eq!(
+            provider.decode_response_for(&logical, &saved).unwrap(),
+            content.as_bytes()
+        );
+        let request = received.recv_timeout(Duration::from_secs(2)).unwrap();
+        server.join().unwrap();
+        let at = request.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let wire: Value = serde_json::from_slice(&request[at + 4..]).unwrap();
+        assert_eq!(
+            wire["model"],
+            if review {
+                "independent-model"
+            } else {
+                "cheap-model"
+            }
+        );
+        assert_eq!(wire["stream"], !review);
+        assert!(wire["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("endpoint_processed_text_v7"));
+        assert_eq!(
+            serde_json::from_str::<Value>(wire["messages"][1]["content"].as_str().unwrap())
+                .unwrap(),
+            input
+        );
+        if review {
+            assert!(wire["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("INPUT processor_plan"));
+        }
+    }
+}

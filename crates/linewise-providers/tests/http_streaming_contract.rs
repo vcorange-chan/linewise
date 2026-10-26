@@ -446,3 +446,67 @@ fn nonstream_review_reports_its_actual_model_while_waiting_without_inventing_thi
         .iter()
         .all(|e| e.raw.is_empty() && e.sentences.is_empty()));
 }
+
+#[test]
+fn endpoint_v7_stream_preserves_sse_and_emits_only_complete_endpoint_objects() {
+    use linewise_core::{
+        processed_text_batch::ReferencedTextPlan, source_text_batch::SourceTextPlan,
+    };
+    let plan = ReferencedTextPlan::from_source_plan(&SourceTextPlan::from_text(
+        "First sentence. Second sentence.",
+    ));
+    let cut = plan
+        .units
+        .iter()
+        .position(|u| u.text.starts_with("Second"))
+        .unwrap();
+    let mut request: Value = serde_json::from_slice(&input()).unwrap();
+    request.as_object_mut().unwrap().remove("source_text");
+    request["operation"] = json!("process_referenced_text_batch_v1");
+    request["recipe"] = json!("endpoint_processed_text_v7");
+    request["schema_version"] = json!(2);
+    request["source_binding"] = json!(plan.source_binding("parent"));
+    request["source_units"] = serde_json::to_value(&plan.units).unwrap();
+    let response=json!({"schema_version":2,"source_binding":plan.source_binding("parent"),"sentences":[
+        {"source_end":cut,"processed_text":"First sentence.","deleted_ranges":[],"translation":null},
+        {"source_end":plan.units.len(),"processed_text":"Second sentence.","deleted_ranges":[],"translation":null}
+    ],"pending_tail":false}).to_string();
+    let split = response.find("translation").unwrap();
+    let a = frame(&response[..split]);
+    let b = frame(&response[split..]);
+    let c = end("stop");
+    let raw = [a.clone(), b.clone(), c.clone()].concat();
+    let (result, sink, wire, _) = run_input(
+        vec![(a, 0), (b, 5), (c, 0)],
+        false,
+        serde_json::to_vec(&request).unwrap(),
+    );
+    let saved = result.unwrap();
+    assert_eq!(saved, raw);
+    assert_eq!(decode_chat_response(&saved).unwrap(), response.as_bytes());
+    assert_eq!(wire["stream"], true);
+    assert!(wire["messages"][0]["content"]
+        .as_str()
+        .unwrap()
+        .contains("endpoint_processed_text_v7"));
+    assert_eq!(
+        serde_json::from_str::<Value>(wire["messages"][1]["content"].as_str().unwrap()).unwrap(),
+        request
+    );
+    let events = sink.events.lock().unwrap();
+    assert_eq!(events.last().unwrap().snapshot.received_sentences, 2);
+    let objects = events
+        .iter()
+        .flat_map(|e| e.sentences.iter())
+        .collect::<Vec<_>>();
+    assert_eq!(objects.len(), 2);
+    assert_eq!(objects[0]["source_end"], cut);
+    assert!(objects[0].get("source_range").is_none());
+    assert_eq!(
+        events
+            .iter()
+            .flat_map(|e| e.raw.clone())
+            .collect::<Vec<_>>(),
+        raw
+    );
+}
