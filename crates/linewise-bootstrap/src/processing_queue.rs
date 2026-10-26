@@ -2,25 +2,25 @@
 //! roots decide how to schedule this worker; provider retries remain in App.
 use crate::{
     alignment::{CtcAlignmentConfig, TextFileRequest},
-    file_commands::{accept_with_reader, AcceptedFiles},
+    file_commands::{AcceptedFiles, accept_with_reader},
     local_transcript::LocalTranscriptRequest,
     speech::{AudioFileRequest, WhisperConfig},
 };
 use linewise_app::{
+    App, AppError,
     contract::ProcessSubtitleRequest,
     file_commands::{FileCommandReader, ProcessingServiceScope},
     offline_audio::{OfflineAudioExecution, OfflineAudioMode},
     preparation::{PreparationTranslationRecipe, PrepareCourseRequest},
-    App, AppError,
 };
 use linewise_core::{
+    TaskLifecycle,
     cachekey::content_hash,
     ports::ProcessingQueueRepo,
     processing_queue::{
         ExclusiveWorkerProof, FailureKind, JobFailure, NewProcessingJob, ProcessingJob,
         ProcessingOperation, QueueSnapshot, WorkerLease,
     },
-    TaskLifecycle,
 };
 use linewise_media::process::ProcessControl;
 use serde::{Deserialize, Serialize};
@@ -113,6 +113,15 @@ enum FileSpeechBinding {
     Cloud { identity: String },
     LocalWhisper { identity: String },
 }
+fn referenced_text_recipe(recipe: Option<linewise_core::text_batch::BatchTextRecipe>) -> bool {
+    matches!(
+        recipe,
+        Some(
+            linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
+        )
+    )
+}
 fn cloud_asr_schedule_for_admission(
     previous: Option<&Payload>,
     speech: Option<&FileSpeechBinding>,
@@ -139,6 +148,7 @@ impl ProcessingCommand {
             Some(
                 linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
                     | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                    | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
             )
         )
     }
@@ -153,11 +163,10 @@ impl ProcessingCommand {
             return None;
         }
         Some(
-            if self
-                .audio_preparation()
-                .and_then(|spec| spec.text_batch_recipe)
-                == Some(linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6)
-            {
+            if referenced_text_recipe(
+                self.audio_preparation()
+                    .and_then(|spec| spec.text_batch_recipe),
+            ) {
                 linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldUnclaimedSuffixV2
             } else {
                 linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldLastGroupV1
@@ -383,11 +392,12 @@ impl ProcessingCommand {
             == Some(
                 linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldUnclaimedSuffixV2,
             )
-            && payload
-                .command
-                .audio_preparation()
-                .and_then(|spec| spec.text_batch_recipe)
-                != Some(linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6)
+            && !referenced_text_recipe(
+                payload
+                    .command
+                    .audio_preparation()
+                    .and_then(|spec| spec.text_batch_recipe),
+            )
         {
             return Err("V2 source tail requires frozen V6 text processing".into());
         }
@@ -559,6 +569,7 @@ impl QueueIngress {
                 Some(
                     linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
                         | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                        | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
                 )
             ) && !source_supported
             {
@@ -576,7 +587,7 @@ impl QueueIngress {
                                 | ProcessingCommand::NativeAudioSource { .. }
                         )
                     {
-                        linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                        linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
                     } else {
                         linewise_core::text_batch::BatchTextRecipe::CueGroupsAndTextV4
                     },
@@ -584,7 +595,7 @@ impl QueueIngress {
             })
         };
         command.set_text_batch_recipe(selected);
-        // New automatic V6 admissions opt in; old UUIDs replay their exact recipe.
+        // New automatic V7 admissions opt in; old UUIDs replay their exact recipe.
         let previous_recipe = previous
             .and_then(|old| old.audio_preparation())
             .map(|s| s.translation_recipe);
@@ -601,11 +612,8 @@ impl QueueIngress {
             }
         }
         let translation_recipe = previous_recipe.or_else(|| {
-            (previous.is_none()
-                && requested.is_none()
-                && selected
-                    == Some(linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6))
-            .then_some(PreparationTranslationRecipe::FinalTextBoundedV1)
+            (previous.is_none() && requested.is_none() && referenced_text_recipe(selected))
+                .then_some(PreparationTranslationRecipe::FinalTextBoundedV1)
         });
         if let Some(recipe) = translation_recipe {
             match command {
@@ -1954,6 +1962,7 @@ fn offline_alignment_for_job(
             Some(
                 linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
                     | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                    | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
             )
         )
     }) {
@@ -2177,7 +2186,7 @@ mod cancellation_races {
 #[cfg(test)]
 mod cuda_failure_projection_tests {
     use super::*;
-    use linewise_providers::{transport::ProviderFailure, NotSentCause, ProviderError};
+    use linewise_providers::{NotSentCause, ProviderError, transport::ProviderFailure};
 
     fn invalid(detail: &str) -> AppError {
         AppError::Provider(ProviderError::NotSent {
@@ -2544,10 +2553,15 @@ mod response_format_projection_tests {
     }
     #[test]
     fn arbitrary_decoder_prose_and_legacy_echoed_values_are_not_published() {
-        for detail in ["private transcript sk-do-not-show","response schema: invalid type: string \"private transcript\", expected a sequence at line 1 column 40","response envelope: private response body"] {
-            let failure=app_failure(AppError::ResponseFormat(detail.into()));
-            let rendered=serde_json::to_string(&failure).unwrap();
-            assert!(!rendered.contains("private"));assert!(!rendered.contains("sk-do-not-show"));
+        for detail in [
+            "private transcript sk-do-not-show",
+            "response schema: invalid type: string \"private transcript\", expected a sequence at line 1 column 40",
+            "response envelope: private response body",
+        ] {
+            let failure = app_failure(AppError::ResponseFormat(detail.into()));
+            let rendered = serde_json::to_string(&failure).unwrap();
+            assert!(!rendered.contains("private"));
+            assert!(!rendered.contains("sk-do-not-show"));
             assert!(failure.details.unwrap().message.contains("原始响应已保存"));
         }
     }
@@ -2557,7 +2571,7 @@ mod response_format_projection_tests {
 mod reviewed_batch_completion_tests {
     use super::*;
     use linewise_core::{
-        course_batch_publication::CourseBatchCursor, execution::Material, Subtitle, SubtitleCue,
+        Subtitle, SubtitleCue, course_batch_publication::CourseBatchCursor, execution::Material,
     };
     fn fixture() -> (
         linewise_app::contract::CommandResult,
@@ -2716,6 +2730,7 @@ mod semantic_alignment_fallback_contract_tests {
         for tag in ["audio_source", "audio_pcm", "native_audio_source"] {
             for (recipe, expected) in [
                 ("referenced_processed_text_v6", true),
+                ("endpoint_processed_text_v7", true),
                 ("semantic_text_first_v5", false),
             ] {
                 let mut j = job(&command(tag, true, Some(recipe)), None);
@@ -3082,7 +3097,7 @@ mod final_translation_admission_tests {
         serde_json::from_value(serde_json::json!({tag:{"request":{"idempotency_key":"019a0000-0000-7000-8000-000000001701","pcm_path":"fixture.mp4","language":"en","preparation":prep},"config":config}})).unwrap()
     }
     #[test]
-    fn final_translation_admission_new_auto_v6_is_reachable_for_all_audio_roots() {
+    fn final_translation_admission_new_auto_v7_is_reachable_for_all_audio_roots() {
         let ingress = ingress();
         for tag in ["audio_source", "audio_pcm", "native_audio_source"] {
             let mut command = command(tag, None, "neighbor_context_v1");
@@ -3092,7 +3107,7 @@ mod final_translation_admission_tests {
             let prep = command.audio_preparation().unwrap();
             assert_eq!(
                 prep.text_batch_recipe,
-                Some(BatchTextRecipe::ReferencedProcessedTextV6)
+                Some(BatchTextRecipe::EndpointProcessedTextV7)
             );
             assert_eq!(
                 prep.translation_recipe,

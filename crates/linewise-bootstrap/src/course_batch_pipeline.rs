@@ -13,24 +13,24 @@ use cloud_asr_producer::{InputPrefetch, SealedInputProducer};
 use futures::FutureExt;
 
 use linewise_app::{
+    App, AppError, AudioBatchWindowIssue, BuiltAudioBatchMaterial,
     audio_import::{
         AudioBatchTranscriber, LocalAsrRequest, ProcessAudioRequest, RecordedAudioBatch,
     },
     cancellation::CancellationToken,
     contract::CommandResult,
-    App, AppError, AudioBatchWindowIssue, BuiltAudioBatchMaterial,
 };
 use linewise_core::{
+    SplitFidelity, Subtitle,
     cachekey::content_hash,
     course_batch_publication::{CourseBatchAppendMutation, CourseBatchPreparedMedia},
     course_batches::{
-        course_batch_prefix, BatchPosition, CourseBatchPlan, CourseBatchPolicy, CourseBatchStage,
-        MeasuredStageProgress, ProgressBasis, ProgressUnit, StageActivity, StageProgressSink,
+        BatchPosition, CourseBatchPlan, CourseBatchPolicy, CourseBatchStage, MeasuredStageProgress,
+        ProgressBasis, ProgressUnit, StageActivity, StageProgressSink, course_batch_prefix,
     },
     execution::{Material, MaterialReviewSnapshot, MediaAssets, SentenceAnalysis, SentenceChoice},
     mute::{MuteSpans, ProcessedAudioContract},
     processing_queue::ProcessingJob,
-    SplitFidelity, Subtitle,
 };
 use linewise_media::{
     checksum::file_sha256,
@@ -42,8 +42,8 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicU64, Ordering},
         Arc,
+        atomic::{AtomicU64, Ordering},
     },
     thread::JoinHandle,
 };
@@ -720,6 +720,7 @@ fn semantic_alignment_processing_identity(
                         recipe,
                         BatchTextRecipe::SemanticTextFirstV5
                             | BatchTextRecipe::ReferencedProcessedTextV6
+                            | BatchTextRecipe::EndpointProcessedTextV7
                     )
                 }) =>
         {
@@ -873,8 +874,13 @@ fn has_primary_batch(plan: &CourseBatchPlan) -> bool {
 
 fn referenced_batches(plan: &CourseBatchPlan) -> bool {
     plan.preparation.as_ref().is_some_and(|spec| {
-        spec.text_batch_recipe
-            == Some(linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6)
+        matches!(
+            spec.text_batch_recipe,
+            Some(
+                linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                    | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
+            )
+        )
     })
 }
 #[allow(clippy::too_many_arguments)]
@@ -970,6 +976,7 @@ async fn prepare_primary_text_batch(
                 Some(
                     linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
                         | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                        | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
                 )
             )
         })
@@ -2006,7 +2013,7 @@ async fn run_recorded_inner(
     stream_local: bool,
     alignment: Option<Arc<dyn linewise_providers::transport::RawProvider>>,
 ) -> Result<CommandResult, AppError> {
-    use linewise_core::text_failure_resolution::{TextFailureAction, TEXT_FAILURE_RECIPE};
+    use linewise_core::text_failure_resolution::{TEXT_FAILURE_RECIPE, TextFailureAction};
     app.check_cancelled()?;
     if resolution.is_some_and(|record| {
         record.request.request_id != request.idempotency_key
@@ -2029,6 +2036,7 @@ async fn run_recorded_inner(
                 Some(
                     linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
                         | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                        | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
                 )
             )
         })
@@ -2803,10 +2811,10 @@ mod committed_progress_tests {
 mod semantic_wiring_identity_tests {
     use super::*;
     use linewise_core::{
+        TaskLifecycle,
         course_batches::{CoursePreparationSpec, PreparationTranslationRecipe},
         processing_queue::{NewProcessingJob, ProcessingOperation},
         text_batch::BatchTextRecipe,
-        TaskLifecycle,
     };
 
     fn job(recipe: BatchTextRecipe, model: Option<&str>) -> ProcessingJob {

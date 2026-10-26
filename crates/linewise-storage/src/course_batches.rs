@@ -2,13 +2,13 @@
 //! replaced; the parent's existing lifecycle and deletion registry fence IO.
 use super::*;
 use linewise_core::{
+    DispatchStep, TaskLifecycle,
     course_batch_publication::{
         CourseBatchAppendMutation, CourseBatchAppendOutcome, CourseBatchAppendReceipt,
         CourseBatchCursor,
     },
     course_batches::CourseBatchPlan,
     execution::{Checkpoint, MediaAssets},
-    DispatchStep, TaskLifecycle,
 };
 type ProductionRow = (String, String, String, u64, u64, u64, String);
 type OwnerRow = (u64, Option<String>, Option<u64>, String, bool, Vec<u8>);
@@ -389,7 +389,7 @@ pub(super) fn append(
             _ => {
                 return Err(conflict(
                     "course batch cannot replace active media references",
-                ))
+                ));
             }
         }
     }
@@ -671,13 +671,23 @@ fn semantic_parent_identity(
     };
     if !matches!(
         spec.text_batch_recipe,
-        Some(BatchTextRecipe::SemanticTextFirstV5 | BatchTextRecipe::ReferencedProcessedTextV6)
+        Some(
+            BatchTextRecipe::SemanticTextFirstV5
+                | BatchTextRecipe::ReferencedProcessedTextV6
+                | BatchTextRecipe::EndpointProcessedTextV7
+        )
     ) {
         return Ok(None);
     }
     if tail
         == Some(linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldUnclaimedSuffixV2)
-        && spec.text_batch_recipe != Some(BatchTextRecipe::ReferencedProcessedTextV6)
+        && !matches!(
+            spec.text_batch_recipe,
+            Some(
+                BatchTextRecipe::ReferencedProcessedTextV6
+                    | BatchTextRecipe::EndpointProcessedTextV7
+            )
+        )
     {
         return Ok(None);
     }
@@ -799,7 +809,9 @@ fn has_native_semantic_alignment(
                 .is_some_and(|recipe| {
                     matches!(
                         recipe,
-                        "semantic_text_first_v5" | "referenced_processed_text_v6"
+                        "semantic_text_first_v5"
+                            | "referenced_processed_text_v6"
+                            | "endpoint_processed_text_v7"
                     )
                 })
                 && !native["config"]["offline_alignment"].is_null()

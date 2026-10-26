@@ -1,18 +1,18 @@
 //! 桌面本地ASR组合根。无启动推理/下载；app保存原件后再解析词戳。
 use async_trait::async_trait;
 use linewise_app::{
+    App, AppError,
     audio_import::{LocalAsrRequest, ProcessAudioRequest},
     cancellation::CancellationToken,
     contract::CommandResult,
     offline_audio::{OfflineAudioExecution, OfflineAudioMode},
-    App, AppError,
 };
 use linewise_media::{
     checksum::file_sha256, process::ProcessControl, speech::parse_whisper_response, wav,
 };
 use linewise_providers::{
-    transport::{DispatchCapability, RawProvider},
     NotSentCause, ProviderError,
+    transport::{DispatchCapability, RawProvider},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -98,6 +98,7 @@ pub(crate) async fn process_source_file_with_provider_typed(
                 Some(
                     linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
                         | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                        | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
                 )
             )
         })
@@ -443,11 +444,12 @@ mod source_tests {
             assert_eq!(file_sha256(&third.path, &control).unwrap(), pcm_hash);
             assert_eq!(file_sha256(&moved, &control).unwrap(), source_hash);
             assert!(manifest.is_file());
-            assert!(first.path.parent().unwrap().read_dir().unwrap().any(|e| e
-                .unwrap()
-                .file_name()
-                .to_string_lossy()
-                .starts_with("unverified-")));
+            assert!(first.path.parent().unwrap().read_dir().unwrap().any(|e| {
+                e.unwrap()
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("unverified-")
+            }));
         }
     }
     #[test]

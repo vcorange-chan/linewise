@@ -1,5 +1,6 @@
 //! Private SQLite publication fixtures. No API, model or user database.
 use linewise_core::{
+    DispatchStep, Subtitle, SubtitleCue,
     cachekey::content_hash,
     course_batch_publication::*,
     course_batches::CourseBatchPlan,
@@ -8,10 +9,9 @@ use linewise_core::{
     mute::{MuteSpans, ProcessedAudioContract},
     ports::{StorageError, StoreBundle},
     processing_queue::{ExclusiveWorkerProof, NewProcessingJob, ProcessingOperation},
-    DispatchStep, Subtitle, SubtitleCue,
 };
 use linewise_storage::SqliteStores;
-use rusqlite::{types::Value, Connection};
+use rusqlite::{Connection, types::Value};
 fn uuid(n: u64) -> String {
     format!("019a0000-0000-7000-8000-{n:012x}")
 }
@@ -1300,9 +1300,9 @@ fn prepared_publish_rejects_mismatched_text_audio_or_changed_timeline_without_wr
 #[test]
 fn recorded_plan_requires_frozen_recipe_or_exact_explicit_decision_and_keeps_owner_fences() {
     use linewise_core::{
+        Stage,
         processing_queue::{FailureKind, JobFailure},
         text_failure_resolution::*,
-        Stage,
     };
     let p = path();
     let s = SqliteStores::open(&p).unwrap();
@@ -1989,21 +1989,26 @@ fn v5_publication_with_policy_options(
         .unwrap();
         m.plan.processing_identity = business_batch_window_processing_identity(
             &m.plan.processing_identity,
-            p.business
-                .as_ref()
-                .map(|v| serde_json::from_value::<BusinessBatchWindowRecipe>(v.clone()).unwrap_or(BusinessBatchWindowRecipe::ThirtyMinutesV1)),
+            p.business.as_ref().map(|v| {
+                serde_json::from_value::<BusinessBatchWindowRecipe>(v.clone())
+                    .unwrap_or(BusinessBatchWindowRecipe::ThirtyMinutesV1)
+            }),
         )
         .unwrap();
         m.plan.processing_identity = semantic_source_budget_processing_identity(
             &m.plan.processing_identity,
-            p.budget
-                .as_ref()
-                .map(|v| serde_json::from_value::<SourceTextBudgetRecipe>(v.clone()).unwrap_or(SourceTextBudgetRecipe::ThirtyMinuteJointV1)),
+            p.budget.as_ref().map(|v| {
+                serde_json::from_value::<SourceTextBudgetRecipe>(v.clone())
+                    .unwrap_or(SourceTextBudgetRecipe::ThirtyMinuteJointV1)
+            }),
         )
         .unwrap();
         if p.business.is_some() {
             m.plan.target_window_ms = linewise_core::course_batches::business_batch_window_ms(
-                p.business.as_ref().map(|v| serde_json::from_value::<BusinessBatchWindowRecipe>(v.clone()).unwrap_or(BusinessBatchWindowRecipe::ThirtyMinutesV1)),
+                p.business.as_ref().map(|v| {
+                    serde_json::from_value::<BusinessBatchWindowRecipe>(v.clone())
+                        .unwrap_or(BusinessBatchWindowRecipe::ThirtyMinutesV1)
+                }),
             );
         }
     }
@@ -2212,8 +2217,8 @@ fn tail_publication(
     recorded: bool,
 ) -> (CourseBatchAppendMutation, String) {
     use linewise_core::semantic_audio_identity::{
-        semantic_audio_processing_identity, semantic_ctc_provider_identity,
-        semantic_tail_processing_identity, SemanticTailRecipe,
+        SemanticTailRecipe, semantic_audio_processing_identity, semantic_ctc_provider_identity,
+        semantic_tail_processing_identity,
     };
     let native = tag.starts_with("native_");
     let operation = if tag.ends_with("audio_pcm") {
@@ -2359,6 +2364,55 @@ fn prefix_tail_v2_publication_accepts_only_v6_for_three_shared_audio_tags() {
     );
     assert!(stores.materials.append_course_batch(&m).is_err());
 }
+
+#[test]
+fn endpoint_v7_publication_replays_frozen_v2_source_authority_for_all_audio_tags() {
+    use linewise_core::semantic_audio_identity::SemanticTailRecipe;
+    for (index, tag) in ["audio_source", "audio_pcm", "native_audio_source"]
+        .iter()
+        .enumerate()
+    {
+        for recorded in [false, true] {
+            let stores = SqliteStores::memory().unwrap();
+            let (mutation, _) = tail_publication(
+                &stores,
+                11700 + index as u64 * 2 + u64::from(recorded),
+                tag,
+                Some(serde_json::json!(SemanticTailRecipe::HoldUnclaimedSuffixV2)),
+                "endpoint_processed_text_v7",
+                recorded,
+            );
+            if recorded {
+                stores
+                    .queue
+                    .bind_text_failure_batch(
+                        &mutation.worker,
+                        &mutation.parent_request_id,
+                        mutation.generation,
+                        0,
+                    )
+                    .unwrap();
+            }
+            assert!(
+                !stores
+                    .materials
+                    .append_course_batch(&mutation)
+                    .unwrap()
+                    .replayed
+            );
+            assert!(
+                stores
+                    .materials
+                    .append_course_batch(&mutation)
+                    .unwrap()
+                    .replayed
+            );
+            let mut changed = mutation.clone();
+            changed.plan.processing_identity.push_str("-wrong");
+            assert!(stores.materials.append_course_batch(&changed).is_err());
+        }
+    }
+}
 #[test]
 fn semantic_tail_rejects_bare_old_identities_unknown_missing_policy_and_old_recipe() {
     use linewise_core::semantic_audio_identity::SemanticTailRecipe;
@@ -2404,8 +2458,8 @@ fn semantic_tail_rejects_bare_old_identities_unknown_missing_policy_and_old_reci
 #[test]
 fn semantic_tail_rejects_changed_desktop_ctc_configuration() {
     use linewise_core::semantic_audio_identity::{
-        semantic_audio_processing_identity, semantic_ctc_provider_identity,
-        semantic_tail_processing_identity, SemanticTailRecipe,
+        SemanticTailRecipe, semantic_audio_processing_identity, semantic_ctc_provider_identity,
+        semantic_tail_processing_identity,
     };
     let s = SqliteStores::memory().unwrap();
     let (mut m, _) = tail_publication(
@@ -2579,8 +2633,8 @@ fn alignment_fallback_publication_authorizes_ctc_with_and_without_tail() {
 #[test]
 fn alignment_fallback_publication_rejects_old_ids_unknown_policy_missing_ctc_and_wrong_order() {
     use linewise_core::semantic_audio_identity::{
-        semantic_alignment_fallback_processing_identity, semantic_tail_processing_identity,
         SemanticAlignmentFallbackRecipe, SemanticTailRecipe,
+        semantic_alignment_fallback_processing_identity, semantic_tail_processing_identity,
     };
     for mode in 0..6 {
         let s = SqliteStores::memory().unwrap();
@@ -2684,7 +2738,7 @@ fn alignment_fallback_internal_actor_keeps_cancel_generation_and_deleted_fences(
 #[test]
 fn alignment_fallback_native_without_ctc_is_rejected() {
     use linewise_core::semantic_audio_identity::{
-        semantic_alignment_fallback_processing_identity, SemanticAlignmentFallbackRecipe,
+        SemanticAlignmentFallbackRecipe, semantic_alignment_fallback_processing_identity,
     };
     let s = SqliteStores::memory().unwrap();
     let payload = serde_json::json!({"version":1,"semantic_alignment_fallback_recipe":"anchored_three_rounds_v1","command":{"native_audio_source":{
@@ -2743,13 +2797,28 @@ fn business_window_thirty_budget_publication_accepts_desktop_pcm_and_native() {
 }
 #[test]
 fn business_window_twenty_stream_publication_accepts_desktop_pcm_and_native() {
-    for (i, operation, native) in [(0,ProcessingOperation::AudioSource,false),(1,ProcessingOperation::AudioPcm,false),(2,ProcessingOperation::AudioSource,true)] {
-        let s=SqliteStores::memory().unwrap();let mut policies=thirty_policies(native);
-        policies.business=Some(serde_json::json!("twenty_minutes_v1"));
-        policies.budget=Some(serde_json::json!("twenty_minute_joint_stream_v1"));
-        let (m,_)=v5_publication_with_policy_options(&s,13300+i,true,false,operation,"semantic_text_first_v5",Some(policies));
-        assert_eq!(m.plan.target_window_ms,1_200_000);
-        s.queue.bind_text_failure_batch(&m.worker,&m.parent_request_id,m.generation,0).unwrap();
+    for (i, operation, native) in [
+        (0, ProcessingOperation::AudioSource, false),
+        (1, ProcessingOperation::AudioPcm, false),
+        (2, ProcessingOperation::AudioSource, true),
+    ] {
+        let s = SqliteStores::memory().unwrap();
+        let mut policies = thirty_policies(native);
+        policies.business = Some(serde_json::json!("twenty_minutes_v1"));
+        policies.budget = Some(serde_json::json!("twenty_minute_joint_stream_v1"));
+        let (m, _) = v5_publication_with_policy_options(
+            &s,
+            13300 + i,
+            true,
+            false,
+            operation,
+            "semantic_text_first_v5",
+            Some(policies),
+        );
+        assert_eq!(m.plan.target_window_ms, 1_200_000);
+        s.queue
+            .bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0)
+            .unwrap();
         assert!(!s.materials.append_course_batch(&m).unwrap().replayed);
     }
 }
@@ -3101,9 +3170,21 @@ fn v6_prepared_publication_and_replay_keep_exact_frozen_identity_for_desktop_and
         (1,"semantic_text_first_v5",false),(2,"semantic_text_first_v5",true),
         (3,"referenced_processed_text_v6",false),(4,"referenced_processed_text_v6",true),
     ] {
-        let stores=SqliteStores::memory().unwrap();
-        let (m,_)=v5_publication_with_policy_options(&stores,14000+i,false,true,ProcessingOperation::AudioSource,recipe,Some(FrozenPublicationPolicies {native,tail:true,..Default::default()}));
-        let identity=m.plan.processing_identity.clone();
+        let stores = SqliteStores::memory().unwrap();
+        let (m, _) = v5_publication_with_policy_options(
+            &stores,
+            14000 + i,
+            false,
+            true,
+            ProcessingOperation::AudioSource,
+            recipe,
+            Some(FrozenPublicationPolicies {
+                native,
+                tail: true,
+                ..Default::default()
+            }),
+        );
+        let identity = m.plan.processing_identity.clone();
         assert!(!stores.materials.append_course_batch(&m).unwrap().replayed);
         assert!(stores.materials.append_course_batch(&m).unwrap().replayed);
         let cursor=stores.materials.course_batch_cursor(&m.next_material.material_id).unwrap().unwrap();
@@ -3124,12 +3205,29 @@ fn v6_ctc_silero_parent_scope_accepts_frozen_acoustic_identity_for_all_audio_ent
         (4, ProcessingOperation::AudioSource, true, true, false),
     ] {
         let stores = SqliteStores::memory().unwrap();
-        let (m, _) = v5_publication_with_policy_options(&stores, 15000+i, recorded, true, operation, "referenced_processed_text_v6", Some(FrozenPublicationPolicies {
-            native, native_cloud, tail: true, acoustic: Some(serde_json::json!({"model_path":"models/silero.onnx"})),
-            fallback: Some(serde_json::json!("anchored_three_rounds_v1")),
-            business: Some(serde_json::json!("twenty_minutes_v1")), budget: Some(serde_json::json!("twenty_minute_joint_stream_v1")),
-        }));
-        if recorded { stores.queue.bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0).unwrap(); }
+        let (m, _) = v5_publication_with_policy_options(
+            &stores,
+            15000 + i,
+            recorded,
+            true,
+            operation,
+            "referenced_processed_text_v6",
+            Some(FrozenPublicationPolicies {
+                native,
+                native_cloud,
+                tail: true,
+                acoustic: Some(serde_json::json!({"model_path":"models/silero.onnx"})),
+                fallback: Some(serde_json::json!("anchored_three_rounds_v1")),
+                business: Some(serde_json::json!("twenty_minutes_v1")),
+                budget: Some(serde_json::json!("twenty_minute_joint_stream_v1")),
+            }),
+        );
+        if recorded {
+            stores
+                .queue
+                .bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0)
+                .unwrap();
+        }
         assert!(!stores.materials.append_course_batch(&m).unwrap().replayed);
     }
 }
@@ -3143,23 +3241,49 @@ fn v6_ctc_silero_parent_scope_still_rejects_wrong_acoustic_identity_and_owner_ge
             business: Some(serde_json::json!("twenty_minutes_v1")), budget: Some(serde_json::json!("twenty_minute_joint_stream_v1")),
             ..Default::default()
         };
-        let (mut m, _) = v5_publication_with_policy_options(&stores, 15100+mode, false, true, ProcessingOperation::AudioSource, "referenced_processed_text_v6", Some(policies.clone()));
+        let (mut m, _) = v5_publication_with_policy_options(
+            &stores,
+            15100 + mode,
+            false,
+            true,
+            ProcessingOperation::AudioSource,
+            "referenced_processed_text_v6",
+            Some(policies.clone()),
+        );
         match mode {
             0..=2 => {
                 let mut wrong = policies;
                 wrong.acoustic = match mode {
                     0 => None,
                     1 => Some(serde_json::json!({"model_path":"models/another-silero.onnx"})),
-                    _ => { let mut policy = linewise_core::acoustic_boundary::BoundaryPolicy::default(); policy.preferred_padding_ms += 1;
-                        Some(serde_json::json!({"model_path":"models/silero.onnx","policy":policy})) },
+                    _ => {
+                        let mut policy =
+                            linewise_core::acoustic_boundary::BoundaryPolicy::default();
+                        policy.preferred_padding_ms += 1;
+                        Some(serde_json::json!({"model_path":"models/silero.onnx","policy":policy}))
+                    }
                 };
                 let other = SqliteStores::memory().unwrap();
-                let (different, _) = v5_publication_with_policy_options(&other, 15100+mode, false, true, ProcessingOperation::AudioSource, "referenced_processed_text_v6", Some(wrong));
+                let (different, _) = v5_publication_with_policy_options(
+                    &other,
+                    15100 + mode,
+                    false,
+                    true,
+                    ProcessingOperation::AudioSource,
+                    "referenced_processed_text_v6",
+                    Some(wrong),
+                );
                 rebind_v5_plan(&mut m, different.plan.processing_identity);
             }
             3 => m.worker.term += 1,
             4 => m.generation += 1,
-            5 => { let job = stores.queue.get(&m.parent_request_id).unwrap().unwrap(); stores.queue.cancel(&m.parent_request_id, job.revision).unwrap(); },
+            5 => {
+                let job = stores.queue.get(&m.parent_request_id).unwrap().unwrap();
+                stores
+                    .queue
+                    .cancel(&m.parent_request_id, job.revision)
+                    .unwrap();
+            }
             _ => unreachable!(),
         }
         assert!(stores.materials.append_course_batch(&m).is_err(), "mode {mode}");

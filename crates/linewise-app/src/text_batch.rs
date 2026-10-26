@@ -1,9 +1,10 @@
 //! Versioned batch processing over existing raw journals, not another queue.
 use crate::{
-    preparation::{validate_cleanup_script, CoursePreparationSpec, PreparedCourseCandidate},
     App, AppError, AudioBatchWindowIssue,
+    preparation::{CoursePreparationSpec, PreparedCourseCandidate, validate_cleanup_script},
 };
 use linewise_core::{
+    EditScript, Sentence, Subtitle,
     cachekey::content_hash,
     course_batches::{
         CourseBatchStage, MeasuredStageProgress, ProgressBasis, ProgressUnit, StageActivity,
@@ -11,7 +12,6 @@ use linewise_core::{
     execution::{Material, MaterialReviewSnapshot, SentenceAnalysis, SentenceChoice},
     offline_sentences::SentenceUnitPolicy,
     text_batch::*,
-    EditScript, Sentence, Subtitle,
 };
 use serde::Serialize;
 use std::ops::Range;
@@ -45,7 +45,7 @@ struct Proposal {
     failure: Option<String>,
     auxiliary_issue: AuxiliaryIssue,
 }
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct AuxiliaryIssue {
     edit_error: Option<String>,
     translation_error: Option<String>,
@@ -103,6 +103,12 @@ struct PurposeState<'a> {
 fn value(input: impl Serialize) -> Result<serde_json::Value, AppError> {
     serde_json::to_value(input)
         .map_err(|_| AppError::Invalid("batch text request serialization failed".into()))
+}
+fn referenced_recipe(recipe: Option<BatchTextRecipe>) -> bool {
+    matches!(
+        recipe,
+        Some(BatchTextRecipe::ReferencedProcessedTextV6 | BatchTextRecipe::EndpointProcessedTextV7)
+    )
 }
 fn bounded(input: &serde_json::Value) -> bool {
     serde_json::to_vec(input).is_ok_and(|bytes| bytes.len() <= MAX_INPUT_BYTES)
@@ -314,7 +320,11 @@ fn apply_referenced_joint_with_translation_limit(
             if let Some(policy) = &base.word_timing_policy {
                 linewise_core::validate::validate_edit_script(&sentence.raw_text, script)
                     .map_err(|_| "编辑格式未通过，已保留原句".to_owned())?;
-                linewise_core::processed_text_batch::validate_referenced_cleanup_script(language, &sentence.raw_text, script)?;
+                linewise_core::processed_text_batch::validate_referenced_cleanup_script(
+                    language,
+                    &sentence.raw_text,
+                    script,
+                )?;
                 // V2 text permissions stay unchanged. Missing audio is recorded
                 // per operation; it does not veto other grounded deletions/MT.
                 linewise_core::mute::plan_mute_with_policy(sentence, script, 50, Some(policy))?;
@@ -468,7 +478,7 @@ impl App {
         &mut self,
         input: TranscriptBatchInput<'_>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
-        if input.spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+        if referenced_recipe(input.spec.text_batch_recipe) {
             let prefix = input.prefix;
             let primary = self
                 .prepare_semantic_primary(input, false, None, None)
@@ -715,12 +725,11 @@ impl App {
                 if let Some(reason) = &proposal.auxiliary_issue.translation_error {
                     notice(&mut work[index], &format!("本句联合译文未采用：{reason}"));
                 }
-                let adopt =
-                    if spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
-                        apply_referenced_joint_with_translation_limit
-                    } else {
-                        apply_joint_with_translation_limit
-                    };
+                let adopt = if referenced_recipe(spec.text_batch_recipe) {
+                    apply_referenced_joint_with_translation_limit
+                } else {
+                    apply_joint_with_translation_limit
+                };
                 let mut bound_base = work[index].clone();
                 bound_base.word_timing_policy = proposal.word_timing_policy.clone();
                 match adopt(
@@ -761,7 +770,7 @@ impl App {
                 }
             }
         }
-        if spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+        if referenced_recipe(spec.text_batch_recipe) {
             // The V6 primary/review response already owns the joint result.
             // Optional misses stay local instead of generating another series
             // of cleanup/translation requests after a completed batch.
@@ -770,7 +779,10 @@ impl App {
             if !spec.target_language.is_empty() {
                 for analysis in &mut work {
                     if analysis.translation.is_empty() {
-                        notice(analysis, "本句翻译未完成：联合处理未提供当前正文对应译文；原文课程可继续使用，未自动另行请求");
+                        notice(
+                            analysis,
+                            "本句翻译未完成：联合处理未提供当前正文对应译文；原文课程可继续使用，未自动另行请求",
+                        );
                     }
                 }
             }
@@ -790,8 +802,7 @@ impl App {
         )
         .await?;
         let candidate = self.finish_batch_candidate(expected, work, spec).await?;
-        let candidate = if spec.text_batch_recipe
-            == Some(BatchTextRecipe::ReferencedProcessedTextV6)
+        let candidate = if referenced_recipe(spec.text_batch_recipe)
             && spec.translation_recipe
                 == crate::preparation::PreparationTranslationRecipe::FinalTextBoundedV1
         {
@@ -817,7 +828,7 @@ impl App {
         if spec.text_batch_recipe == Some(BatchTextRecipe::SemanticTextFirstV5) {
             return Err(AppError::Invalid("V5 text-first segmentation requires a new transcript; existing course preparation preserves frozen sentences".into()));
         }
-        if spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+        if referenced_recipe(spec.text_batch_recipe) {
             return Err(AppError::Invalid("V6 referenced segmentation requires a new transcript; existing course preparation preserves frozen sentences".into()));
         }
         self.check_cancelled()?;
@@ -1138,7 +1149,7 @@ impl App {
                     candidate,
                     spec,
                     "补译结果未通过原候选边界，本次补译未采用；保留已有正文与声音",
-                )
+                );
             }
             Err(error) => return Err(error),
         };

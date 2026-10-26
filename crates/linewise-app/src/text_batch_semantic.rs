@@ -101,6 +101,7 @@ struct BoundaryNeighborhood {
     scope: SemanticAlignmentWindow,
     fragments: Vec<LocalFragment>,
 }
+#[derive(Clone)]
 struct Row {
     origin: FinalTextOrigin,
     span: source::SourceSentenceSpan,
@@ -263,10 +264,135 @@ impl SemanticPrimaryTranscript {
         &self.retained_raw
     }
 }
+fn preserve_primary_for_review_gaps(
+    primary: &[Row],
+    reviewed: Vec<Row>,
+    fallback: &[Range<usize>],
+) -> Vec<Row> {
+    if fallback.is_empty() {
+        return reviewed;
+    }
+    let intersects = |a: &Range<usize>, b: &Range<usize>| a.start < b.end && b.start < a.end;
+    let mut protected = primary
+        .iter()
+        .map(|row| {
+            fallback
+                .iter()
+                .any(|range| intersects(&row.span.canonical_span, range))
+        })
+        .collect::<Vec<_>>();
+    // If a review group crosses a retained primary sentence, retain every
+    // primary sentence touched by that group. Never publish half a translation
+    // or let a valid neighboring group overlap the retained source.
+    loop {
+        let before = protected.clone();
+        for candidate in &reviewed {
+            if primary.iter().enumerate().any(|(index, row)| {
+                protected[index]
+                    && intersects(&row.span.canonical_span, &candidate.span.canonical_span)
+            }) {
+                for (index, row) in primary.iter().enumerate() {
+                    if intersects(&row.span.canonical_span, &candidate.span.canonical_span) {
+                        protected[index] = true;
+                    }
+                }
+            }
+        }
+        if protected == before {
+            break;
+        }
+    }
+    let retain = |row: &Row| {
+        let mut row = row.clone();
+        let reason = "该源范围的核对候选不可采用，保留主处理的完整句、正文及对应译文";
+        row.review_notice = Some(
+            row.review_notice
+                .take()
+                .map_or_else(|| reason.into(), |old| format!("{old}\n{reason}")),
+        );
+        row
+    };
+    let mut result = reviewed
+        .into_iter()
+        .filter(|candidate| {
+            !primary.iter().enumerate().any(|(index, row)| {
+                protected[index]
+                    && intersects(&row.span.canonical_span, &candidate.span.canonical_span)
+            })
+        })
+        .collect::<Vec<_>>();
+    result.extend(
+        primary
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| protected[*index])
+            .map(|(_, row)| retain(row)),
+    );
+    result.sort_by_key(|row| row.span.canonical_span.start);
+    let expected = primary
+        .iter()
+        .map(|row| row.span.raw_text.as_str())
+        .collect::<String>();
+    let actual = result
+        .iter()
+        .map(|row| row.span.raw_text.as_str())
+        .collect::<String>();
+    if actual != expected {
+        // Optional review never turns a source-coverage mismatch into a lesson
+        // failure or a duplicate/gap. The known primary remains usable.
+        return primary.iter().map(retain).collect();
+    }
+    result
+}
+
 struct ReferencedPrimaryChunk {
     offset: usize,
     request: linewise_core::processed_text_batch::ReferencedTextBatchRequest,
     response: linewise_core::processed_text_batch::ReferencedTextBatchResponse,
+}
+#[cfg(test)]
+mod endpoint_review_recovery_tests {
+    use super::*;
+    #[test]
+    fn review_crossing_bad_component_retains_whole_primary_sentences_without_duplicates() {
+        let plan = source::SourceTextPlan::from_fragments(&[
+            "Alpha. ".into(),
+            "Beta. ".into(),
+            "Gamma.".into(),
+        ]);
+        let mut first = source_row(&plan, 0..6, 0, None).unwrap();
+        first.translation = Some("primary-alpha".into());
+        let mut second = source_row(&plan, 7..12, first.span.raw_span.end, None).unwrap();
+        second.translation = Some("primary-beta".into());
+        let mut third = source_row(&plan, 13..19, second.span.raw_span.end, None).unwrap();
+        third.translation = Some("primary-gamma".into());
+        let primary = vec![first, second, third];
+        let mut merged = source_row(&plan, 0..12, 0, None).unwrap();
+        merged.origin = FinalTextOrigin::Review;
+        merged.translation = Some("review-alpha-beta".into());
+        let mut reviewed_last = source_row(&plan, 13..19, merged.span.raw_span.end, None).unwrap();
+        reviewed_last.origin = FinalTextOrigin::Review;
+        reviewed_last.translation = Some("review-gamma".into());
+        let result = preserve_primary_for_review_gaps(
+            &primary, vec![merged, reviewed_last], std::slice::from_ref(&(7..12)),
+        );
+        assert_eq!(result.len(), 3);
+        assert_eq!(
+            result
+                .iter()
+                .map(|r| r.span.raw_text.as_str())
+                .collect::<String>(),
+            plan.raw_text
+        );
+        assert_eq!(
+            result
+                .iter()
+                .map(|r| r.translation.as_deref().unwrap())
+                .collect::<Vec<_>>(),
+            ["primary-alpha", "primary-beta", "review-gamma"]
+        );
+        assert_eq!(result[2].origin, FinalTextOrigin::Review);
+    }
 }
 impl App {
     pub async fn prepare_semantic_primary(
@@ -295,7 +421,7 @@ impl App {
     ) -> Result<SemanticPrimaryTranscript, AppError> {
         use linewise_core::processed_text_batch as referenced;
         require_recipe(input.spec)?;
-        if input.spec.text_batch_recipe != Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+        if !referenced_recipe(input.spec.text_batch_recipe) {
             return Err(AppError::Invalid(
                 "referenced primary requires frozen V6 recipe".into(),
             ));
@@ -388,8 +514,17 @@ impl App {
             );
             let request = referenced::ReferencedTextBatchRequest {
                 operation: TextBatchOperation::ProcessReferencedTextBatchV1,
-                recipe: BatchTextRecipe::ReferencedProcessedTextV6,
-                schema_version: 1,
+                recipe: input
+                    .spec
+                    .text_batch_recipe
+                    .expect("referenced recipe checked"),
+                schema_version: if input.spec.text_batch_recipe
+                    == Some(BatchTextRecipe::EndpointProcessedTextV7)
+                {
+                    2
+                } else {
+                    1
+                },
                 language: raw.lang.clone(),
                 target_language: input.spec.target_language.clone(),
                 window: source::SourceTextWindow {
@@ -406,6 +541,20 @@ impl App {
             let bytes = serde_json::to_vec(&logical)
                 .map_err(|_| AppError::Invalid("referenced request serialization failed".into()))?;
             let reply = match request.validate(bytes.len()) {
+                Ok(()) if request.recipe == BatchTextRecipe::EndpointProcessedTextV7 => self
+                    .recorded::<serde_json::Value>(logical)
+                    .await
+                    .and_then(|wire| {
+                        let response = referenced::decode_endpoint_text_response(
+                            &view, wire, complete, &request.source_binding,
+                        ).map_err(AppError::ResponseFormat)?;
+                        let normalized = referenced::validate_referenced_text_local_recovery(
+                            &view, &response, complete, &request.target_language,
+                            &request.source_binding, &request.language,
+                        ).map_err(AppError::ResponseFormat)?;
+                        Ok((normalized.response, normalized.validation.validated,
+                            normalized.validation.recovery, normalized.fallback_ranges))
+                    }),
                 Ok(()) => self
                     .recorded::<referenced::ReferencedTextBatchResponse>(logical)
                     .await
@@ -419,14 +568,16 @@ impl App {
                                 &view,&response,complete,&request.target_language,&request.source_binding,&request.language,
                             ).map(|validated| referenced::PrefixTailValidation { validated,recovery:None })
                         };
-                        validation.map(|validation| (response,validation.validated,validation.recovery))
+                        validation.map(|validation| (response,validation.validated,validation.recovery,vec![]))
                         .map_err(AppError::ResponseFormat)
                     }),
                 Err(reason) => Err(AppError::ResponseFormat(reason)),
             };
             self.check_cancelled()?;
-            let (response, validated, recovery, failure) = match reply {
-                Ok((response, validated, recovery)) => (response, validated, recovery, None),
+            let (response, validated, recovery, failure, fallback_ranges) = match reply {
+                Ok((response, validated, recovery, fallback_ranges)) => {
+                    (response, validated, recovery, None, fallback_ranges)
+                }
                 Err(error) => {
                     let reason = optional(error)?;
                     let response = referenced::ReferencedTextBatchResponse {
@@ -453,7 +604,7 @@ impl App {
                         &request.language,
                     )
                     .map_err(AppError::Invalid)?;
-                    (response, validated, None, Some(reason))
+                    (response, validated, None, Some(reason), vec![])
                 }
             };
             if let Some(coverage) = &recovery {
@@ -484,7 +635,13 @@ impl App {
                 if !adopted.diagnostics.is_empty() {
                     row.review_notice = Some(adopted.diagnostics.join("\n"));
                 }
-                row.coarse = failure.is_some();
+                row.coarse = failure.is_some()
+                    || fallback_ranges.iter().any(|range| {
+                        view.span(*range).is_ok_and(|fallback| {
+                            fallback.canonical_span.start < adopted.span.canonical_span.end
+                                && adopted.span.canonical_span.start < fallback.canonical_span.end
+                        })
+                    });
                 raw_start = row.span.raw_span.end;
                 rows.push(row);
             }
@@ -652,8 +809,17 @@ impl App {
                 }
                 let request = referenced::ReviewReferencedTextBatchRequest {
                     operation: TextBatchOperation::ReviewReferencedTextBatchV1,
-                    recipe: BatchTextRecipe::ReferencedProcessedTextV6,
-                    schema_version: 1,
+                    recipe: primary
+                        .spec
+                        .text_batch_recipe
+                        .expect("referenced recipe checked"),
+                    schema_version: if primary.spec.text_batch_recipe
+                        == Some(BatchTextRecipe::EndpointProcessedTextV7)
+                    {
+                        2
+                    } else {
+                        1
+                    },
                     review_recipe: referenced::ReferencedTextReviewRecipe::ReferencedTextReviewV1,
                     thinking_recipe: review.thinking_recipe.ok_or_else(|| {
                         AppError::Invalid("referenced review thinking recipe missing".into())
@@ -683,6 +849,31 @@ impl App {
                     total,
                 );
                 let result = match request.validate(bytes.len()) {
+                    Ok(()) if request.recipe == BatchTextRecipe::EndpointProcessedTextV7 => self
+                        .recorded::<serde_json::Value>(logical)
+                        .await
+                        .and_then(|wire| {
+                            let response = referenced::decode_endpoint_text_response(
+                                &view,
+                                wire,
+                                true,
+                                &request.source_binding,
+                            )
+                            .map_err(AppError::ResponseFormat)?;
+                            let normalized = referenced::validate_referenced_text_local_recovery(
+                                &view,
+                                &response,
+                                true,
+                                &request.target_language,
+                                &request.source_binding,
+                                &request.language,
+                            )
+                            .map_err(AppError::ResponseFormat)?;
+                            Ok((
+                                normalized.validation.validated,
+                                normalized.rejected_candidate_ranges,
+                            ))
+                        }),
                     Ok(()) => self
                         .recorded::<referenced::ReferencedTextBatchResponse>(logical)
                         .await
@@ -695,6 +886,7 @@ impl App {
                                 &request.source_binding,
                                 &request.language,
                             )
+                            .map(|validated| (validated, vec![]))
                             .map_err(AppError::ResponseFormat)
                         }),
                     Err(reason) => Err(AppError::ResponseFormat(reason)),
@@ -724,7 +916,7 @@ impl App {
                     .position(|row| row.span.canonical_span.start >= chunk.offset + owned_end)
                     .unwrap_or(primary.rows.len());
                 match result {
-                    Ok(validated) => {
+                    Ok((validated, fallback_ranges)) => {
                         let rescued = primary.rows[first..end]
                             .iter()
                             .any(|row| row.failure.is_some());
@@ -751,6 +943,21 @@ impl App {
                             raw_start = row.span.raw_span.end;
                             replacement.push(row);
                         }
+                        let gaps = fallback_ranges
+                            .iter()
+                            .map(|range| {
+                                view.span(*range).map(|span| {
+                                    chunk.offset + span.canonical_span.start
+                                        ..chunk.offset + span.canonical_span.end
+                                })
+                            })
+                            .collect::<Result<Vec<_>, _>>()
+                            .map_err(AppError::Invalid)?;
+                        let replacement = preserve_primary_for_review_gaps(
+                            &primary.rows[first..end],
+                            replacement,
+                            &gaps,
+                        );
                         primary.rows.splice(first..end, replacement);
                     }
                     Err(error) => {
@@ -876,7 +1083,7 @@ impl App {
         alignment: Option<SemanticAudioAlignment>,
         budget_recipe: Option<source::SourceTextBudgetRecipe>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
-        if input.spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+        if referenced_recipe(input.spec.text_batch_recipe) {
             let prefix = input.prefix;
             let primary = self
                 .prepare_semantic_primary(input, false, alignment, budget_recipe)
@@ -913,7 +1120,7 @@ impl App {
         alignment: Option<SemanticAudioAlignment>,
         budget_recipe: Option<source::SourceTextBudgetRecipe>,
     ) -> Result<PreparedTranscriptBatch, AppError> {
-        if input.spec.text_batch_recipe == Some(BatchTextRecipe::ReferencedProcessedTextV6) {
+        if referenced_recipe(input.spec.text_batch_recipe) {
             let prefix = input.prefix;
             let primary = self
                 .prepare_semantic_primary(input, has_more_source, alignment, budget_recipe)
@@ -2447,7 +2654,7 @@ mod cue_whitespace_ownership_tests {
     fn private_saved_151_tail_projection_is_nonempty_without_changing_original_bytes() {
         use linewise_core::processed_text_batch::{ReferencedTextPlan, SourceUnitRange};
         use linewise_providers::{
-            cloud_asr::{cloud_asr_provider, CloudAsrConfig, CloudAsrKind},
+            cloud_asr::{CloudAsrConfig, CloudAsrKind, cloud_asr_provider},
             config::MemorySecrets,
         };
         let path = std::env::var("LINEWISE_PRIVATE_TAIL_FIXTURE").expect("private fixture path");
