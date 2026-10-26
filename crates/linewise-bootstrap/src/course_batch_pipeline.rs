@@ -1075,7 +1075,7 @@ fn publish_recorded_batch(
     received_cues: u64,
 ) -> Result<(), AppError> {
     app.check_cancelled()?;
-    app.append_course_batch(mutation)?;
+    let publication = app.append_course_batch(mutation)?;
     let index = mutation.batch_index;
     let count = mutation
         .plan
@@ -1102,15 +1102,9 @@ fn publish_recorded_batch(
         // material or prepared audio batch has been delivered yet.
         return Ok(());
     }
-    let published = if referenced_batches(&mutation.plan) {
-        app.processing_queue_repo()
-            .stage_progress(&mutation.parent_request_id)?
-            .into_iter()
-            .find(|stage| stage.measurement.stage == CourseBatchStage::Publish)
-            .map_or(1, |stage| stage.measurement.completed + 1)
-    } else {
-        index + 1
-    };
+    // Observations reset for a resumed generation; the committed receipt does
+    // not. Replaying this receipt must never manufacture another publication.
+    let published = publication.receipt.published_batches;
     let publish_total = if index + 1 == count { published } else { count };
     report_committed(
         progress,

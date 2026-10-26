@@ -243,6 +243,16 @@ fn fixture(empty: Vec<bool>, text_calls: usize) {
         (asr.measurement.completed, asr.measurement.total),
         (duration_ms, Some(duration_ms))
     );
+    if empty.iter().any(|value| !*value) && empty[empty.len() - 2..].iter().all(|value| *value) {
+        // EOF with no new tail closes the existing course at the durable
+        // business position; it does not create more text or another lesson.
+        for stage in [CourseBatchStage::Publish, CourseBatchStage::Media] {
+            let row = progress.iter().find(|row| row.measurement.stage == stage).unwrap();
+            assert_eq!(row.measurement.status, StageActivity::Completed);
+            assert_eq!((row.measurement.completed,row.measurement.total),
+                (cursor.total_batches,Some(cursor.total_batches)));
+        }
+    }
     std::fs::remove_dir_all(&root).unwrap();
 }
 #[test]
@@ -260,4 +270,8 @@ fn middle_empty_business_window_short_circuits_prefetch_and_keeps_cursor() {
 #[test]
 fn all_empty_deliveries_finish_with_no_transcript_and_replay_without_dispatch() {
     fixture(vec![true, true], 0);
+}
+#[test]
+fn empty_eof_business_window_finishes_existing_publication_and_media_progress() {
+    fixture(vec![false, false, true, true], 1);
 }
