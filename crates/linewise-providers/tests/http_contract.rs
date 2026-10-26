@@ -1701,9 +1701,7 @@ fn endpoint_v7_primary_and_review_use_shared_transport_and_preserve_internal_rev
         let content=json!({"schema_version":2,"source_binding":binding,"sentences":[{"source_end":count,"processed_text":"First sentence. Second sentence.","deleted_ranges":[],"translation":null}],"pending_tail":false}).to_string();
         let raw = envelope(&content);
         let (url, received, server) = server(200, "", raw.clone(), 0);
-        let mut configuration = config(url);
-        configuration.routes.text_processing = Some("cheap".into());
-        let provider = registry(configuration);
+        let provider = registry(canonical_config(url));
         let logical = serde_json::to_vec(&input).unwrap();
         let saved = block_on(provider.send("endpoint-v7-controlled", &logical)).unwrap();
         assert_eq!(saved, raw);
@@ -1711,6 +1709,13 @@ fn endpoint_v7_primary_and_review_use_shared_transport_and_preserve_internal_rev
             provider.decode_response_for(&logical, &saved).unwrap(),
             content.as_bytes()
         );
+        let decoded: Value =
+            serde_json::from_slice(&provider.decode_response_for(&logical, &saved).unwrap())
+                .unwrap();
+        assert_eq!(decoded["schema_version"], 2);
+        assert_eq!(decoded["sentences"][0]["source_end"], count);
+        assert!(decoded["sentences"][0].get("source_range").is_none());
+        assert_eq!(decoded["pending_tail"], false);
         let request = received.recv_timeout(Duration::from_secs(2)).unwrap();
         server.join().unwrap();
         let at = request.windows(4).position(|w| w == b"\r\n\r\n").unwrap();

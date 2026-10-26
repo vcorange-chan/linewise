@@ -1399,12 +1399,17 @@ mod endpoint_v7_contract_tests {
             content_hash(batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT.as_bytes()),
             "f4acfecdbb294b127dac29425fe63cfd5728d90e4e7e2cf88e83617abd965986"
         );
+        let default_config = ProviderConfig::default();
+        assert_eq!(
+            serde_json::to_string(&default_config).unwrap(),
+            r#"{"profiles":[],"routes":{"group_fragments":null,"rewrite_sentence":null,"verify_equivalence":null,"translate":null}}"#
+        );
         let registry = HttpRegistry::new(
-            ProviderConfig::default(),
+            default_config,
             Arc::new(crate::config::MemorySecrets::default()),
         )
         .unwrap();
-        assert_eq!(registry.identity(),"chat-json-v2:7b4bc6cb21a0e937e6d62b2c93d03628fdae5029b32e52a3a943ce8255c8d12c:f4acfecdbb294b127dac29425fe63cfd5728d90e4e7e2cf88e83617abd965986");
+        assert_eq!(registry.identity(),"chat-json-v2:9b3dfe13b638e585627f465381952ac0915e654f1e3ac0943b09743b99188676:f4acfecdbb294b127dac29425fe63cfd5728d90e4e7e2cf88e83617abd965986");
         assert_eq!(
             endpoint_text_v7_prompt_contract_fingerprint(),
             "endpoint-text-v7:30e71ec8238ba80a229af2e6bc61c2275ea8781fbc6d9c618a882c89f968664e"

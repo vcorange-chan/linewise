@@ -510,3 +510,40 @@ fn endpoint_v7_stream_preserves_sse_and_emits_only_complete_endpoint_objects() {
         raw
     );
 }
+
+#[test]
+fn endpoint_v7_incomplete_coverage_is_saved_without_inventing_a_tail() {
+    use linewise_core::{
+        processed_text_batch::ReferencedTextPlan, source_text_batch::SourceTextPlan,
+    };
+    let plan = ReferencedTextPlan::from_source_plan(&SourceTextPlan::from_text(
+        "First sentence. Second sentence.",
+    ));
+    let mut request: Value = serde_json::from_slice(&input()).unwrap();
+    request.as_object_mut().unwrap().remove("source_text");
+    request["operation"] = json!("process_referenced_text_batch_v1");
+    request["recipe"] = json!("endpoint_processed_text_v7");
+    request["schema_version"] = json!(2);
+    request["source_binding"] = json!(plan.source_binding("parent"));
+    request["source_units"] = serde_json::to_value(&plan.units).unwrap();
+    assert!(plan.units.len() > 1);
+    let response = json!({"schema_version":2,"source_binding":plan.source_binding("parent"),
+        "sentences":[{"source_end":1,"processed_text":"First","deleted_ranges":[],"translation":null}],
+        "pending_tail":false}).to_string();
+    let frames = vec![(frame(&response), 0), (end("stop"), 0)];
+    let raw = frames
+        .iter()
+        .flat_map(|(bytes, _)| bytes.clone())
+        .collect::<Vec<_>>();
+    let (result, sink, _, _) = run_input(frames, false, serde_json::to_vec(&request).unwrap());
+    let saved = result.unwrap();
+    assert_eq!(saved, raw);
+    assert_eq!(decode_chat_response(&saved).unwrap(), response.as_bytes());
+    let decoded: Value = serde_json::from_slice(&decode_chat_response(&saved).unwrap()).unwrap();
+    assert_eq!(decoded["sentences"].as_array().unwrap().len(), 1);
+    assert_eq!(decoded["sentences"][0]["source_end"], 1);
+    assert_eq!(decoded["pending_tail"], false);
+    // Coverage validation belongs to Core/App after saving this original response.
+    let events = sink.events.lock().unwrap();
+    assert_eq!(events.last().unwrap().snapshot.received_sentences, 1);
+}
