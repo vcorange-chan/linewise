@@ -1,0 +1,99 @@
+{
+  "release": {
+    "assets": [
+      {
+        "digest": "sha256:1a1cbdc6731c4e2a338ad2ea245713abfbb7a29c15204b21573e0ac03e500cfc",
+        "name": "Linewise-v1.0.2-rc.3-android-universal.apk",
+        "size": 146024162,
+        "state": "uploaded"
+      },
+      {
+        "digest": "sha256:9c872f4998c573a90ad916449612e5a262ee7b4f8b3c7f878f83f3ac9061c1b5",
+        "name": "Linewise-v1.0.2-rc.3-windows-x64-portable.zip",
+        "size": 597309762,
+        "state": "uploaded"
+      },
+      {
+        "digest": "sha256:826e05307383e9296269b9035f9ae17716606604a072725a122d71a3b9d0f24b",
+        "name": "Linewise-v1.0.2-rc.3-windows-x64-setup.exe",
+        "size": 563266718,
+        "state": "uploaded"
+      },
+      {
+        "digest": "sha256:35c5fe2f390179973b906efcb849dd200209f88ae95f2a4aec79beaa0b7196d5",
+        "name": "SHA256SUMS.txt",
+        "size": 330,
+        "state": "uploaded"
+      }
+    ],
+    "draft": false,
+    "html_url": "https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.3",
+    "id": 423880304,
+    "prerelease": true,
+    "published_at": "2026-10-26T06:10:34Z",
+    "tag_name": "v1.0.2-rc.3"
+  },
+  "source_commit": "f81ec5777a20a1fe2d1866b6034f74274ae3567f",
+  "version": "1.0.2+7",
+  "repository_visibility": "PRIVATE",
+  "previous_rc2_preserved": true,
+  "all_four_server_digests_match": true,
+  "checks": {
+    "targeted_tests_passed": 144,
+    "native_headless_fixtures_skipped": 2,
+    "business_packages_all_targets_strict": "passed",
+    "ffi_native_ctc_lib_strict": "passed",
+    "dart_static": "passed",
+    "document_drift_title_adr_pairs": 24
+  },
+  "builds": {
+    "windows_elapsed_seconds": 1122.2062395,
+    "windows_exit": 0,
+    "android_elapsed_seconds": 1757.5072776,
+    "android_exit": 0,
+    "android_initial_stale_input_gate": "failed safely, actual two-ABI incremental rebuild and standard input validation passed before retry",
+    "jni_incremental_seconds": 38.08,
+    "native_whisper_static_libraries_rebuilt": 0
+  },
+  "windows": {
+    "installed_path": "D:/Apps/Linewise",
+    "installed_version": "1.0.2+7",
+    "installer_exit": 0,
+    "package_component_matches": 4,
+    "user_database_settings_vault_files_same_before_first_launch": 5,
+    "existing_ffmpeg_ffprobe_paths_reused": true,
+    "formal_main_visible_ready": true,
+    "pages": [
+      "import",
+      "courses",
+      "progress",
+      "settings"
+    ],
+    "normal_close_process_count": 0,
+    "private_existing_astro_course_units": 447,
+    "video_frames_and_clock_advanced": true,
+    "pause_and_close_passed": true
+  },
+  "android": {
+    "device_model": "SM-X520",
+    "package": "dev.linewise.linewise_app",
+    "installed_version_code": 7,
+    "install_r": "Success",
+    "first_install_time_preserved": true,
+    "installed_base_apk_sha256": "1a1cbdc6731c4e2a338ad2ea245713abfbb7a29c15204b21573e0ac03e500cfc",
+    "formal_main_visible_ready": true,
+    "pages": [
+      "import",
+      "courses"
+    ],
+    "abi_16k_signature_native_component_gates": "passed"
+  },
+  "limitations": [
+    "Third real course experiment remains cancelled; no restart.",
+    "No new provider model requests or human listening acceptance in this patch batch.",
+    "Two existing native-headless fixtures not run; actual packaged clients separately checked.",
+    "Historical supplier error messages do not establish a current account balance."
+  ],
+  "financial_or_credential_data_included": false,
+  "checked_utc": "2026-10-26T06:11:51.2640186Z"
+}

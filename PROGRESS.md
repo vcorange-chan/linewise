@@ -1,4 +1,5 @@
 # 六阶段进度
+- **2026-10-26 rc.3八项修正补丁已交付，两端已安装。** 固定源码f81ec577、内部1.0.2+7；144项相关定向检查、五业务包及FFI严格检查、Dart静态检查通过（另2项native/headless fixture明确未跑）。Windows标准构建18分42秒，保数据安装D:/Apps/Linewise，4主要组件同包、5份资料文件在首次启动前后安装对照全同；正常就绪、页面切换、关闭及私有Astro447单元重开/视频推进/暂停/关闭通过。Android先真实增量重建双ABI适配38秒、8静态库未重编，再构建29分18秒；SM-X520同签名install-r为code7，首次安装时间保留、读回APK同SHA、正式就绪及导入/课程页通过。四附件服务器SHA一致后发布rc.3预发布，rc.2逐项未变、源码继续PRIVATE。第三份真实实验保持取消，未重跑模型或代签本候选听感；不将本批收条扩写成所有真实服务组合通过。见[交付收条](validation/github-prerelease-v1.0.2-rc.3-20261026-01.json)及[下载说明](validation/releases/linewise-v1.0.2-rc.3.md)。
 
 - **2026-10-26 C盘历史项目占用补查及去重迁移完成。** 上轮仅迁最新两批，仍留早期归档；原清单确认80份历史debug PDB从D临时归到C、共8.049GiB，现无构建/调试使用，逐项核路径/大小后清除并保清单。C交付目录、历史release及1.0.0发布工作区共6.398GiB/115文件已全SHA核对迁D；26份与D已有同字节安装包共用存储，实际仅新增D1.319GiB，C旧路径以目录连接兼容，所有发布/当前包保留。当前C约392.6GiB/D约16.7GiB可用；C还留约1.75GiB其它实验、6.42GiB在用用户工作区、1.96GiB旧Python Whisper权重，另有共享Gradle5.18/PyTorch5.51，不能全归为本项目新增。未搬活跃用户库/全局Python环境、不改系统设置，避免D低于15GiB。见validation/c-drive-project-footprint-20261026-01.json及D:/Projects/Linewise-artifacts/maintenance/c-drive-audit-20261025-01。
 

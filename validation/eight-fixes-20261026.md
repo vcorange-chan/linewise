@@ -24,3 +24,7 @@
 最初整合发现三处重复tail_recipe参数、一处测试Range向量lint和FRB镜像遗漏，均已修复；失败日志保留，不能用其替代重试后的通过记录。业务回归收条见 `integration-b7-verification-20261026.md`；桥接收条位于D私有 `validation/ffi-workspace-events-20261026/receipt.md`。文档漂移检查通过24对标题/ADR标记，不声明全文一致性已证明。
 
 无新模型/API/第三实验。新Windows GPU worker实际重编7.62秒，SHA `0268c967622fde3578e667dbd7e9c22139895738ef74de1d0a3197bb6de6388b`，CUDA探测可用。标准两端构建只从随后固定的干净提交执行，发布rc.2保留。
+
+## 交付完成
+
+Windows与Android均已保数据安装1.0.2+7、正式入口启动通过；Windows另以已保存447单元课程实际开视频/暂停/正常关闭。四附件摘要核对、旧rc.2保留和仓库PRIVATE确认后，rc.3已发布。第三实验没有重跑，新候选听感仍由用户实际确认。最终收条：[github-prerelease-v1.0.2-rc.3-20261026-01.json](github-prerelease-v1.0.2-rc.3-20261026-01.json)。
