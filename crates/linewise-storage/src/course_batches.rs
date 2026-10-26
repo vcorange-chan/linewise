@@ -619,10 +619,29 @@ fn semantic_parent_identity(
                     | "semantic_alignment_fallback_recipe"
                     | "business_batch_window_recipe"
                     | "source_text_budget_recipe"
+                    | "cloud_asr_scheduling_recipe"
             )
         })
     {
         return Ok(None);
+    }
+    if let Some(recipe) = payload
+        .get("cloud_asr_scheduling_recipe")
+        .filter(|v| !v.is_null())
+    {
+        if serde_json::from_value::<linewise_core::course_batches::CloudAsrSchedulingRecipe>(
+            recipe.clone(),
+        )
+        .is_err()
+            || business.is_none()
+            || payload["file_speech"]["kind"].as_str() != Some("cloud")
+            || serde_json::from_value::<linewise_core::course_batches::CourseBatchPolicy>(
+                payload["course_batch_policy"].clone(),
+            )
+            .is_err()
+        {
+            return Ok(None);
+        }
     }
     let Some(variants) = payload["command"].as_object().filter(|v| v.len() == 1) else {
         return Ok(None);

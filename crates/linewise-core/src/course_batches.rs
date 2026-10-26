@@ -37,6 +37,14 @@ pub enum CourseBatchPolicy {
     TenMinuteOriginalV1,
 }
 
+/// Frozen scheduling only: original ASR/provider and text recipe identities stay intact.
+/// Missing on admitted historical commands preserves consumer-driven prefetch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CloudAsrSchedulingRecipe {
+    IndependentSealedDeliveriesV1,
+}
+
 /// Business publication windows, independent from provider ASR request limits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

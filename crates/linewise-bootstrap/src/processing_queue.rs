@@ -102,6 +102,8 @@ struct Payload {
     business_batch_window_recipe: Option<linewise_core::course_batches::BusinessBatchWindowRecipe>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     source_text_budget_recipe: Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cloud_asr_scheduling_recipe: Option<linewise_core::course_batches::CloudAsrSchedulingRecipe>,
 }
 /// Non-secret execution identity captured before admission. Historical payloads
 /// without this field keep their explicitly persisted local configuration.
@@ -110,6 +112,22 @@ struct Payload {
 enum FileSpeechBinding {
     Cloud { identity: String },
     LocalWhisper { identity: String },
+}
+fn cloud_asr_schedule_for_admission(
+    previous: Option<&Payload>,
+    speech: Option<&FileSpeechBinding>,
+    policy: Option<linewise_core::course_batches::CourseBatchPolicy>,
+    window: Option<linewise_core::course_batches::BusinessBatchWindowRecipe>,
+) -> Option<linewise_core::course_batches::CloudAsrSchedulingRecipe> {
+    if let Some(previous) = previous {
+        return previous.cloud_asr_scheduling_recipe;
+    }
+    (matches!(speech, Some(FileSpeechBinding::Cloud { .. }))
+        && policy.is_some()
+        && window.is_some())
+    .then_some(
+        linewise_core::course_batches::CloudAsrSchedulingRecipe::IndependentSealedDeliveriesV1,
+    )
 }
 impl ProcessingCommand {
     fn accepts_semantic_tail(&self) -> bool {
@@ -357,6 +375,13 @@ impl ProcessingCommand {
                 ))
         {
             return Err("invalid source text budget binding".into());
+        }
+        if payload.cloud_asr_scheduling_recipe.is_some()
+            && (payload.course_batch_policy.is_none()
+                || payload.business_batch_window_recipe.is_none()
+                || !matches!(payload.file_speech, Some(FileSpeechBinding::Cloud { .. })))
+        {
+            return Err("independent ASR requires frozen sealed cloud deliveries".into());
         }
         if payload.course_batch_policy.is_some()
             && (!matches!(payload.file_speech, Some(FileSpeechBinding::Cloud { .. }))
@@ -646,6 +671,10 @@ impl QueueIngress {
             file_speech: file_speech.clone(),
             business_batch_window_recipe,
             source_text_budget_recipe,
+            cloud_asr_scheduling_recipe: cloud_asr_schedule_for_admission(
+                previous_payload.as_ref(), file_speech.as_ref(), self.course_batch_policy,
+                business_batch_window_recipe,
+            ),
             semantic_alignment_fallback_recipe: command.semantic_alignment_fallback_for_admission(previous_payload.as_ref()),
             semantic_tail_recipe: if let Some(previous) = &previous_payload {
                 previous.semantic_tail_recipe
@@ -1482,9 +1511,7 @@ fn app_failure(error: AppError) -> JobFailure {
                 http_status: None,
                 ws_message_type: None,
                 vendor_code: Some(INPUT_IN_PROGRESS_CODE.into()),
-                message:
-                    "同一素材还有未完成的处理记录，请在进度页查看并处理原任务后重试。"
-                        .into(),
+                message: "同一素材还有未完成的处理记录，请在进度页查看并处理原任务后重试。".into(),
                 request_id: None,
             };
             (error, Some(details))
@@ -2365,6 +2392,12 @@ pub(crate) fn semantic_alignment_fallback_recipe_for_job(
     Ok(ProcessingCommand::decode(job)?.semantic_alignment_fallback_recipe)
 }
 
+pub(crate) fn cloud_asr_scheduling_recipe_for_job(
+    job: &ProcessingJob,
+) -> Result<Option<linewise_core::course_batches::CloudAsrSchedulingRecipe>, String> {
+    Ok(ProcessingCommand::decode(job)?.cloud_asr_scheduling_recipe)
+}
+
 pub(crate) fn business_batch_window_recipe_for_job(
     job: &ProcessingJob,
 ) -> Result<Option<linewise_core::course_batches::BusinessBatchWindowRecipe>, String> {
@@ -2685,7 +2718,66 @@ mod semantic_alignment_fallback_contract_tests {
         let bytes = serde_json::to_vec(&old).unwrap();
         let now: Payload = serde_json::from_slice(&bytes).unwrap();
         assert!(now.semantic_alignment_fallback_recipe.is_none());
+        assert!(now.cloud_asr_scheduling_recipe.is_none());
         assert_eq!(serde_json::to_vec(&now).unwrap(), bytes);
+    }
+    #[test]
+    fn independent_cloud_scheduling_new_freeze_and_legacy_identity_are_separate() {
+        use linewise_core::course_batches::{
+            BusinessBatchWindowRecipe, CloudAsrSchedulingRecipe, CourseBatchPolicy,
+        };
+        let cloud = FileSpeechBinding::Cloud {
+            identity: "original-cloud-identity".into(),
+        };
+        let local = FileSpeechBinding::LocalWhisper {
+            identity: "original-whisper-identity".into(),
+        };
+        let policy = Some(CourseBatchPolicy::TenMinuteOriginalV1);
+        let window = Some(BusinessBatchWindowRecipe::TwentyMinutesV1);
+        let selected = Some(CloudAsrSchedulingRecipe::IndependentSealedDeliveriesV1);
+        assert_eq!(
+            cloud_asr_schedule_for_admission(None, Some(&cloud), policy, window),
+            selected
+        );
+        assert!(cloud_asr_schedule_for_admission(None, Some(&local), policy, window).is_none());
+        assert!(cloud_asr_schedule_for_admission(None, Some(&cloud), policy, None).is_none());
+        let command = command("audio_source", true, Some("semantic_text_first_v5"));
+        let legacy = job(&command, None);
+        let previous = ProcessingCommand::decode(&legacy).unwrap();
+        assert!(
+            cloud_asr_schedule_for_admission(Some(&previous), Some(&cloud), policy, window)
+                .is_none()
+        );
+        let mut value: serde_json::Value = serde_json::from_slice(&legacy.command.payload).unwrap();
+        value["file_speech"] = serde_json::to_value(&cloud).unwrap();
+        value["course_batch_policy"] = serde_json::to_value(policy).unwrap();
+        value["business_batch_window_recipe"] = serde_json::to_value(window).unwrap();
+        value["cloud_asr_scheduling_recipe"] = serde_json::to_value(selected).unwrap();
+        let mut frozen = legacy.clone();
+        frozen.command.payload = serde_json::to_vec(&value).unwrap();
+        frozen.command.payload_hash = content_hash(&frozen.command.payload);
+        let admitted = ProcessingCommand::decode(&frozen).unwrap();
+        assert_eq!(
+            cloud_asr_scheduling_recipe_for_job(&frozen).unwrap(),
+            selected
+        );
+        assert_eq!(
+            cloud_asr_schedule_for_admission(Some(&admitted), Some(&local), None, None),
+            selected
+        );
+        assert_eq!(
+            serde_json::to_vec(&admitted.command).unwrap(),
+            serde_json::to_vec(&previous.command).unwrap()
+        );
+        // The scheduling field never enters command/provider ASR identities.
+        assert_eq!(
+            frozen.command.service_identity,
+            legacy.command.service_identity
+        );
+        value["cloud_asr_scheduling_recipe"] = serde_json::json!("future_unadmitted_recipe");
+        frozen.command.payload = serde_json::to_vec(&value).unwrap();
+        frozen.command.payload_hash = content_hash(&frozen.command.payload);
+        assert!(cloud_asr_scheduling_recipe_for_job(&frozen).is_err());
     }
     #[test]
     fn native_ctc_selection_is_frozen_and_never_enters_the_asr_identity() {
