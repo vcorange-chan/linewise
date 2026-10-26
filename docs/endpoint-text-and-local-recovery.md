@@ -1,4 +1,4 @@
-# V7 连续终点协议与局部来源回退
+# V7/V8 文字协议与局部来源回退
 
 用户裁定：2026-10-26，修补真实第三课暴露的来源范围错误与整窗回退；保留已发布 rc.3，先离线复用本次原件验证，不重跑语音识别。
 
@@ -6,9 +6,28 @@
 
 服务商、平台与入口会增加，沿用已确认的边界：Rust core 负责来源覆盖、候选采纳、局部回退；providers 共用文字协议和流式解包；app/bootstrap 执行同一业务；Flutter/headless 只收集与展示。无需按方舟、Kimi、Claude等另写处理链。商业账号、计费、远端课程管理不在本批范围。
 
-## 模型填写终点，程序推导起点
+## V8 当前合同：模型只返回正文与译文（2026-10-26）
 
-新受理的联合文字处理使用 `endpoint_processed_text_v7`，既有操作名不变，请求 `schema_version=2`。响应示意：
+真实第三课继续暴露模型终点重复、倒退及终点与正文漂移。用户确认新受理默认 `endpoint_processed_text_v8`，既有操作名和 `schema_version=2` 保留；主处理与独立核对共用同一采纳实现。模型负责语义整句、白名单清洗及该正文的译文，不再要求计数来源单元、填写终点、删除范围或声音时间。正式响应为：
+
+```json
+{"schema_version":2,"source_binding":"exact-input-binding","sentences":[{"processed_text":"A complete sentence.","translation":null}],"pending_tail":false}
+```
+
+- 程序从不可变原文按词序单调证明每句来源。大小写及允许的标点/格式变化可接受；实义词、数字、否定、名称、公式等受保护。只有通过既有 filler/stutter_repeat/redundant_so 证据规则的删除才生成实际来源范围与脚本。私有旧原件附带的终点/删除字段只作可选诊断，不作为采纳正文的指令或证据。
+- 单句失败不撤其余已证明候选。先尝试有限相邻内容证明；仍失败时，只在后续最多8个候选中寻找剩余原文中唯一的无删除 exact 锚点。保留锚点前整个未匹配来源间隙为原文原声粗块，再继续采纳已证明后句。重复歧义不猜，不模糊匹配、不借声音时间推词、不采纳被拒处的清洗或译文。
+- 已认领范围连续、无重复；非EOF未认领的完整连续后缀带入下一窗口。EOF未证明部分保原文粗块，不补造完整句。`pending_tail=true` 不能把全文末尾变成等待不存在的后文，也不能把非EOF尾部冒充完整覆盖。
+- 核对的坏范围保留主处理完整句、正文及同版译文，必要时保护整条相交主处理句；覆盖拼接不一致时沿用主处理。合法邻段仍可采用。核对服务失败不重新识别、不自动换模型或重发。
+- 译文绑定最终采用正文的哈希；复用保留译文还须来源范围、主处理/核对来源集合一致。声音对齐或删除绑定失败而回到原文时，不借用清洗稿译文。既有 `FinalTextBoundedV1` 只对最终正文缺失的译文进行有界补译，补译不改变正文或声音范围。文字删除证据不等于静音授权。
+- JSON/对象结构损坏、协议或来源绑定不符、EOF错误待续和未完整结束的传输仍严格拒绝；主处理按原文兜底，核对保主处理。存储、任务身份、取消与非法声音时间线不因V8而被吞掉，不能承诺任意损坏结果都可恢复。
+
+V8配方产生新的文本请求身份；文本父窗口和来源绑定随配方冻结，不把旧V7的Unknown请求变成可重发。旧V7提示、严格终点解码、原始响应及UUID语义保持；旧任务不热升级。ASR身份、请求、原件摘要与调度范围不因本次文字协议改变；可信录音块长投影在显式V7/V8文件制课门槛内共用。
+
+源码/定向证据：`e2a3083`、`a74dc39`、`66760a0`。外围接线阶段App12、providers14、storage2、bootstrap6项及四相关模块strict通过；有限重同步追加阶段核心V8 12项、旧V7 4项与core strict通过。V8提示指纹为 `endpoint-text-v8:10ab0b9f03efea8031dadbd59d155dd15055ad4ddf6a3a60df2e2df66d2a5dba`，旧V7仍为 `endpoint-text-v7:30e71ec8238ba80a229af2e6bc61c2275ea8781fbc6d9c618a882c89f968664e`。这些是源码/离线检查证据，不是整课或两端验收。真实R3运行状态见[短交接卡](../validation/tasks/HANDOFF-V8-R3-20261026.md)，最终实测由主代理补记。
+
+## V7 冻结合同：模型填写终点，程序推导起点
+
+以下保留V8之前的历史设计；当时新受理的联合文字处理使用 `endpoint_processed_text_v7`，既有操作名不变，请求 `schema_version=2`。响应示意：
 
 ```json
 {"schema_version":2,"source_binding":"exact-input-binding","sentences":[{"source_end":8,"processed_text":"A complete sentence.","deleted_ranges":[],"translation":null}],"pending_tail":false}
@@ -58,7 +77,7 @@ Windows平台每个已认领任务按request_id、generation和worker lease持�
 
 ## Actual recorded audio bounds (2026-10-26)
 
-A frozen V7 file-source batch opts into the shared provider recorded-duration decoder after raw response persistence. The duration comes from the accepted PCM slice schedule, not vendor audio_duration_secs. Zero-width edge cues can retain complete original text as coarse ranges while independently reliable word spans remain unchanged. No word duration is invented. Inverted/overlapping/out-of-recording base ranges still fail. Default/historical direct decoders and V6 source jobs do not adopt this projection. ASR provider identity, logical request bytes, saved response hash and task ID are unchanged; a saved rejected original is reparsed without granting a new dispatch. Unknown original responses remain non-resendable.
+A frozen V7 or V8 file-source batch opts into the shared provider recorded-duration decoder after raw response persistence. The duration comes from the accepted PCM slice schedule, not vendor audio_duration_secs. Zero-width edge cues can retain complete original text as coarse ranges while independently reliable word spans remain unchanged. No word duration is invented. Inverted/overlapping/out-of-recording base ranges still fail. Default/historical direct decoders and V6 source jobs do not adopt this projection. ASR provider identity, logical request bytes, saved response hash and task ID are unchanged; a saved rejected original is reparsed without granting a new dispatch. Unknown original responses remain non-resendable.
 
 Kimi K2.6 has an explicit optional native mode: low maps to thinking.disabled and medium to thinking.enabled, without an unsupported reasoning budget. Prompt mode and its frozen contract remain unchanged. The new mode has a separate contract fingerprint, so changing a task's text settings cannot reinterpret its old request. See the official model README: https://huggingface.co/moonshotai/Kimi-K2.6/blob/main/README.md .
 
