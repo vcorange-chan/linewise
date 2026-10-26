@@ -390,6 +390,55 @@ pub(crate) fn send_scheduled(
         (None, None),
     )
 }
+// Fixed local categories only: never echo vendor prose, URLs or account IDs.
+fn review_failure_summary(failure: &ProviderFailure) -> String {
+    let status = failure
+        .details
+        .as_ref()
+        .and_then(|d| d.http_status)
+        .or_else(|| match failure.error {
+            ProviderError::RejectedPermanent { code, .. } => u16::try_from(code).ok(),
+            _ => None,
+        });
+    let quota = failure
+        .details
+        .as_ref()
+        .and_then(|d| d.vendor_code.as_deref())
+        .is_some_and(|code| {
+            matches!(
+                code.to_ascii_lowercase().as_str(),
+                "quota_exceeded"
+                    | "insufficient_quota"
+                    | "exceeded_current_quota_error"
+                    | "accountquotaexceeded"
+                    | "quotaexceeded"
+            ) || code.to_ascii_lowercase().starts_with("quotaexceeded.")
+        });
+    let reason = match &failure.error {
+        ProviderError::Cancelled => "核对已停止".to_owned(),
+        ProviderError::Ambiguous { .. } => {
+            "核对请求超时、断联或响应未完整保存，结果未知".to_owned()
+        }
+        ProviderError::NotSent {
+            cause: NotSentCause::TransportBeforeSend { .. },
+        } => "连接未建立，核对请求未发送".to_owned(),
+        ProviderError::NotSent { .. } => "配置或输入未通过，核对请求未发送".to_owned(),
+        _ => match status {
+            Some(402) => "HTTP 402：余额或付费额度不足".to_owned(),
+            Some(401) => "HTTP 401：凭据未通过".to_owned(),
+            Some(403) => "HTTP 403：服务拒绝访问".to_owned(),
+            Some(429) if quota => "HTTP 429：账户额度不足".to_owned(),
+            Some(429) => "HTTP 429：请求受限".to_owned(),
+            Some(code) => format!("HTTP {code}：核对请求被拒绝"),
+            None if quota => "核对服务账户额度不足".to_owned(),
+            None if matches!(failure.error, ProviderError::RateLimited { .. }) => {
+                "核对请求受限".to_owned()
+            }
+            None => "核对服务暂时不可用".to_owned(),
+        },
+    };
+    format!("{reason}。本批沿用未核对的主处理结果，不自动重试。")
+}
 fn send_scheduled_observed(
     profile: &ChatProfile,
     limit: u16,
@@ -446,14 +495,17 @@ fn send_scheduled_observed(
         use linewise_core::text_stream::TextStreamPhase;
         match &result {
             Ok(_) => observation.finish(TextStreamPhase::Received, None),
-            Err(failure) => observation.finish(
-                if matches!(failure.error, ProviderError::Cancelled) {
-                    TextStreamPhase::Stopped
-                } else {
-                    TextStreamPhase::Failed
-                },
-                Some("本次核对请求未完成，已保存的主处理结果保留。"),
-            ),
+            Err(failure) => {
+                let message = review_failure_summary(failure);
+                observation.finish(
+                    if matches!(failure.error, ProviderError::Cancelled) {
+                        TextStreamPhase::Stopped
+                    } else {
+                        TextStreamPhase::Failed
+                    },
+                    Some(&message),
+                );
+            }
         }
     }
     if let Err(ProviderFailure {
@@ -808,3 +860,71 @@ mod tests {
 
 // Selected only by an immutable processing_version=2 logical request. Never
 // edit the v1 prompt to repair a response that was already dispatched or saved.
+
+#[cfg(test)]
+mod review_failure_summary_tests {
+    use super::*;
+    fn failure(error: ProviderError, status: Option<u16>, code: Option<&str>) -> ProviderFailure {
+        ProviderFailure { error, details: Some(Box::new(linewise_core::processing_queue::ProviderFailureDetails {
+            http_status: status, ws_message_type: None, vendor_code: code.map(str::to_owned),
+            message: "secret-body https://private.invalid/account user-id key-value insufficient_quota".into(),
+            request_id: Some("private-request-id".into()),
+        })) }
+    }
+    #[test]
+    fn status_and_known_quota_are_clear_without_vendor_or_credential_leaks() {
+        for (status, code, expected) in [
+            (402, None, "余额"),
+            (401, None, "凭据"),
+            (429, None, "请求受限"),
+            (429, Some("insufficient_quota"), "额度不足"),
+        ] {
+            let f = failure(
+                ProviderError::RejectedPermanent {
+                    code: status,
+                    detail: "secret-error-detail".into(),
+                },
+                Some(status as u16),
+                code,
+            );
+            let summary = review_failure_summary(&f);
+            assert!(summary.contains(expected));
+            assert!(summary.contains("本批沿用未核对的主处理结果，不自动重试"));
+            for secret in [
+                "secret",
+                "https://",
+                "user-id",
+                "key-value",
+                "private-request-id",
+                "insufficient_quota",
+            ] {
+                assert!(!summary.contains(secret));
+            }
+        }
+    }
+    #[test]
+    fn unknown_cancelled_and_not_sent_keep_honest_send_classification() {
+        for (error, expected) in [
+            (
+                ProviderError::Ambiguous {
+                    task_ref: "private-task-id".into(),
+                },
+                "结果未知",
+            ),
+            (ProviderError::Cancelled, "已停止"),
+            (
+                ProviderError::NotSent {
+                    cause: NotSentCause::TransportBeforeSend {
+                        detail: "secret-url".into(),
+                    },
+                },
+                "未发送",
+            ),
+        ] {
+            let summary = review_failure_summary(&failure(error, None, None));
+            assert!(summary.contains(expected));
+            assert!(!summary.contains("private-task-id"));
+            assert!(!summary.contains("secret"));
+        }
+    }
+}
