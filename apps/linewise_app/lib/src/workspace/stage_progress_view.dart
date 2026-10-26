@@ -171,7 +171,7 @@ class _TextStreamStatusState extends State<_TextStreamStatus> {
     'thinking': '服务正在思考',
     'writing': '正在接收生成结果',
     'received': '本次响应已收齐',
-    'failed': '本次请求未完成',
+    'failed': '本次请求失败',
     'stopped': '本次请求已停止',
   };
   @override
