@@ -1454,6 +1454,9 @@ fn response_format_message(message: &str) -> String {
     }
 }
 fn app_failure(error: AppError) -> JobFailure {
+    const INPUT_IN_PROGRESS_CONFLICT: &str =
+        "the same input is still in progress; resume its original UUID";
+    const INPUT_IN_PROGRESS_CODE: &str = "file_import.input_in_progress";
     if let AppError::TextStageFailure {
         task_id,
         cause,
@@ -1472,6 +1475,20 @@ fn app_failure(error: AppError) -> JobFailure {
     let (error, details) = match error {
         // Only known program-owned markers become public diagnostics. Arbitrary
         // validation/storage text may contain a user's path or transcript.
+        AppError::Storage(linewise_core::ports::StorageError::Conflict(ref marker))
+            if marker == INPUT_IN_PROGRESS_CONFLICT =>
+        {
+            let details = linewise_core::processing_queue::ProviderFailureDetails {
+                http_status: None,
+                ws_message_type: None,
+                vendor_code: Some(INPUT_IN_PROGRESS_CODE.into()),
+                message:
+                    "同一素材还有未完成的处理记录，请在进度页查看并处理原任务后重试。"
+                        .into(),
+                request_id: None,
+            };
+            (error, Some(details))
+        }
         AppError::Storage(linewise_core::ports::StorageError::Conflict(ref marker))
             if marker == "course batch parent scope changed or stopped" =>
         {
@@ -1531,6 +1548,11 @@ fn app_failure(error: AppError) -> JobFailure {
         }
         AppError::Provider(linewise_providers::ProviderError::Unavailable { .. }) => {
             (FailureKind::Retryable, "provider_unavailable", None)
+        }
+        AppError::Storage(linewise_core::ports::StorageError::Conflict(marker))
+            if marker == INPUT_IN_PROGRESS_CONFLICT =>
+        {
+            (FailureKind::Manual, INPUT_IN_PROGRESS_CODE, None)
         }
         AppError::Storage(linewise_core::ports::StorageError::Corrupt(marker))
             if marker == "storage.sqlite_corrupt" =>
@@ -2150,6 +2172,52 @@ mod storage_failure_projection_tests {
         assert!(projected.task_id.is_none());
         assert!(projected.details.is_none());
         assert!(projected.validate());
+    }
+
+    #[test]
+    fn exact_input_in_progress_conflict_explains_the_original_task_action() {
+        let marker = "the same input is still in progress; resume its original UUID";
+        let projected = app_failure(AppError::Storage(StorageError::Conflict(marker.into())));
+        assert_eq!(projected.kind, FailureKind::Manual);
+        assert_eq!(projected.code, "file_import.input_in_progress");
+        assert!(projected.task_id.is_none());
+        let details = projected.details.as_ref().unwrap();
+        assert_eq!(
+            details.vendor_code.as_deref(),
+            Some("file_import.input_in_progress")
+        );
+        assert_eq!(
+            details.message,
+            "同一素材还有未完成的处理记录，请在进度页查看并处理原任务后重试。"
+        );
+        assert!(details.http_status.is_none());
+        assert!(details.ws_message_type.is_none());
+        assert!(details.request_id.is_none());
+        assert!(!serde_json::to_string(&projected).unwrap().contains(marker));
+        assert!(projected.validate());
+    }
+
+    #[test]
+    fn unrecognized_conflict_text_and_near_match_markers_never_leak() {
+        for marker in [
+            "C:/private/user-course.sqlite contains original transcript and credential sk-private-value",
+            "the same input is still in progress; resume its original UUID: C:/private/course.mp4",
+            "the same input is still in progress; resume its original UUID ",
+            "another storage conflict with user material",
+        ] {
+            let projected = app_failure(AppError::Storage(StorageError::Conflict(marker.into())));
+            assert_eq!(projected.kind, FailureKind::Manual);
+            assert_eq!(projected.code, "processing_requires_review");
+            assert!(projected.task_id.is_none());
+            assert!(projected.details.is_none());
+            assert!(!serde_json::to_string(&projected).unwrap().contains(marker));
+            assert!(projected.validate());
+        }
+        let io = app_failure(AppError::Storage(StorageError::Io(
+            "the same input is still in progress; resume its original UUID".into(),
+        )));
+        assert_eq!(io.code, "processing_requires_review");
+        assert!(io.details.is_none());
     }
 
     #[test]
