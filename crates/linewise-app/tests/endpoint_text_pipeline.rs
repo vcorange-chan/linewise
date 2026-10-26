@@ -21,7 +21,9 @@ struct Fixture {
     primary_bad: bool,
     review_bad: bool,
     defer_tail: bool,
+    endpoint_drift: bool,
     calls: Mutex<Vec<Value>>,
+    task_ids: Mutex<Vec<String>>,
 }
 #[async_trait]
 impl RawProvider for Fixture {
@@ -38,9 +40,10 @@ impl RawProvider for Fixture {
             translate: true,
         })
     }
-    async fn send(&self, _: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+    async fn send(&self, task_id: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
         let request: Value = serde_json::from_slice(bytes).unwrap();
-        let endpoint = request["recipe"] == "endpoint_processed_text_v7";
+        let endpoint = matches!(request["recipe"].as_str(), Some("endpoint_processed_text_v7" | "endpoint_processed_text_v8"));
+        let text_only_v8 = request["recipe"] == "endpoint_processed_text_v8" && !self.endpoint_drift;
         assert_eq!(request["schema_version"], if endpoint { 2 } else { 1 });
         let review = request["operation"] == "review_referenced_text_batch_v1";
         if review && self.primary_bad {
@@ -70,8 +73,10 @@ impl RawProvider for Fixture {
                 };
                 let mut row = json!({"processed_text":text,"deleted_ranges":[],
                 "translation":format!("{}-{i}",if review {"review"}else{"primary"})});
-                if endpoint {
-                    row["source_end"] = json!(i + 1)
+                if text_only_v8 {
+                    row.as_object_mut().unwrap().remove("deleted_ranges");
+                } else if endpoint {
+                    row["source_end"] = json!(if self.endpoint_drift && i == 1 { 1 } else { i + 1 })
                 } else {
                     // Historical V6 source ownership is still strict. V7's
                     // endpoints cannot express an independently wrong start.
@@ -84,6 +89,7 @@ impl RawProvider for Fixture {
             "source_binding":request["source_binding"],"sentences":sentences,
             "pending_tail":if endpoint{json!(pending)}else{Value::Null}});
         self.calls.lock().unwrap().push(request);
+        self.task_ids.lock().unwrap().push(task_id.to_owned());
         Ok(serde_json::to_vec(&response).unwrap())
     }
 }
@@ -145,11 +151,22 @@ fn run(
     review: bool,
     recipe: BatchTextRecipe,
 ) -> (linewise_app::PreparedTranscriptBatch, Arc<Fixture>) {
+    run_with_endpoint_drift(primary_bad, review_bad, review, recipe, false)
+}
+fn run_with_endpoint_drift(
+    primary_bad: bool,
+    review_bad: bool,
+    review: bool,
+    recipe: BatchTextRecipe,
+    endpoint_drift: bool,
+) -> (linewise_app::PreparedTranscriptBatch, Arc<Fixture>) {
     let provider = Arc::new(Fixture {
         primary_bad,
         review_bad,
         defer_tail: false,
+        endpoint_drift,
         calls: Mutex::new(vec![]),
+        task_ids: Mutex::new(vec![]),
     });
     let mut app = App::new(
         linewise_storage::SqliteStores::memory().unwrap(),
@@ -242,11 +259,18 @@ fn v6_invalid_source_range_keeps_legacy_whole_window_fallback() {
 
 #[test]
 fn v7_pending_tail_retains_only_last_cue_and_publishes_verified_prefix() {
-    let provider = Arc::new(Fixture { primary_bad:false, review_bad:false, defer_tail:true,
-        calls:Mutex::new(vec![]) });
+    pending_tail_retains_verified_prefix(BatchTextRecipe::EndpointProcessedTextV7);
+}
+#[test]
+fn v8_body_only_pending_tail_retains_only_last_cue_and_publishes_verified_prefix() {
+    pending_tail_retains_verified_prefix(BatchTextRecipe::EndpointProcessedTextV8);
+}
+fn pending_tail_retains_verified_prefix(recipe: BatchTextRecipe) {
+    let provider = Arc::new(Fixture { primary_bad:false, review_bad:false, defer_tail:true, endpoint_drift:false,
+        calls:Mutex::new(vec![]), task_ids:Mutex::new(vec![]) });
     let mut app = App::new(linewise_storage::SqliteStores::memory().unwrap(), provider.clone());
     let prefix = prefix();
-    let spec = specification(BatchTextRecipe::EndpointProcessedTextV7, false);
+    let spec = specification(recipe, false);
     let primary = futures::executor::block_on(app.prepare_semantic_primary_with_tail_recipe(
         TranscriptBatchInput { prefix:&prefix, raw:raw(), degraded_ranges:vec![],
             spec:&spec, sentence_policy:None, coarse_tail:false },
@@ -259,4 +283,69 @@ fn v7_pending_tail_retains_only_last_cue_and_publishes_verified_prefix() {
     assert_eq!(ready.next_material.sentences.len(), 2);
     assert_eq!(ready.candidate.analyses[1].translation, "primary-1");
     assert_eq!(provider.calls.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn v8_public_pipeline_recovers_text_anchored_endpoint_drift_without_reissuing() {
+    let (result, provider) = run_with_endpoint_drift(
+        false, false, false, BatchTextRecipe::EndpointProcessedTextV8, true,
+    );
+    assert_eq!(result.next_material.sentences.len(), 3);
+    for (i, sentence) in result.candidate.analyses.iter().enumerate() {
+        assert_eq!(sentence.translation, format!("primary-{i}"));
+    }
+    let calls = provider.calls.lock().unwrap();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0]["recipe"], "endpoint_processed_text_v8");
+    assert_eq!(calls[0]["schema_version"], 2);
+}
+
+#[test]
+fn v8_review_uses_the_same_local_decoder_and_preserves_valid_translation() {
+    let (result, provider) = run_with_endpoint_drift(
+        false, false, true, BatchTextRecipe::EndpointProcessedTextV8, true,
+    );
+    assert_eq!(result.next_material.sentences.len(), 3);
+    for (i, sentence) in result.candidate.analyses.iter().enumerate() {
+        assert_eq!(sentence.translation, format!("review-{i}"));
+    }
+    assert_eq!(provider.calls.lock().unwrap().len(), 2);
+}
+
+#[test]
+fn v7_endpoint_drift_retains_its_frozen_strict_whole_response_fallback() {
+    let (result, provider) = run_with_endpoint_drift(
+        false, false, false, BatchTextRecipe::EndpointProcessedTextV7, true,
+    );
+    assert_eq!(result.next_material.sentences.len(), 1);
+    assert!(result.candidate.analyses[0].translation.is_empty());
+    assert_eq!(provider.calls.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn v8_recipe_creates_a_new_text_request_id_with_the_same_source_evidence() {
+    let (_, v7) = run(false, false, false, BatchTextRecipe::EndpointProcessedTextV7);
+    let (_, v8) = run(false, false, false, BatchTextRecipe::EndpointProcessedTextV8);
+    assert_ne!(v7.task_ids.lock().unwrap()[0], v8.task_ids.lock().unwrap()[0]);
+    let old = v7.calls.lock().unwrap();
+    let new = v8.calls.lock().unwrap();
+    assert_eq!(old[0]["source_units"], new[0]["source_units"]);
+    // The parent window also freezes the text recipe, so its binding changes.
+    // The immutable source units and transport budget remain identical.
+    assert_ne!(old[0]["source_binding"], new[0]["source_binding"]);
+    assert_ne!(old[0]["window"]["parent_request_hash"], new[0]["window"]["parent_request_hash"]);
+    assert_eq!(old[0]["window"]["source_complete"], new[0]["window"]["source_complete"]);
+    assert_eq!(old[0]["window"]["budget_recipe"], new[0]["window"]["budget_recipe"]);
+}
+
+#[test]
+fn v8_body_only_primary_and_review_do_not_require_model_generated_source_ids() {
+    for review in [false, true] {
+        let (result, provider) = run(false, false, review, BatchTextRecipe::EndpointProcessedTextV8);
+        assert_eq!(result.next_material.sentences.len(), 3);
+        for (i, sentence) in result.candidate.analyses.iter().enumerate() {
+            assert_eq!(sentence.translation, format!("{}-{i}", if review { "review" } else { "primary" }));
+        }
+        assert_eq!(provider.calls.lock().unwrap().len(), if review { 2 } else { 1 });
+    }
 }

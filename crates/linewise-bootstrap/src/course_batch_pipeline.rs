@@ -721,6 +721,7 @@ fn semantic_alignment_processing_identity(
                         BatchTextRecipe::SemanticTextFirstV5
                             | BatchTextRecipe::ReferencedProcessedTextV6
                             | BatchTextRecipe::EndpointProcessedTextV7
+                            | BatchTextRecipe::EndpointProcessedTextV8
                     )
                 }) =>
         {
@@ -879,6 +880,7 @@ fn referenced_batches(plan: &CourseBatchPlan) -> bool {
             Some(
                 linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
                     | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
+                    | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV8
             )
         )
     })
@@ -977,6 +979,7 @@ async fn prepare_primary_text_batch(
                     linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
                         | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
                         | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
+                        | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV8
                 )
             )
         })
@@ -1311,8 +1314,9 @@ pub(crate) async fn run(
     };
     let base_transcriber = app.audio_batch_transcriber(asr, None);
     let base_transcriber = if plan.preparation.as_ref().is_some_and(|spec| {
-        spec.text_batch_recipe
-            == Some(linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7)
+        matches!(spec.text_batch_recipe,
+            Some(linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
+                | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV8))
     }) {
         base_transcriber.with_recorded_duration_projection()
     } else {
@@ -2045,6 +2049,7 @@ async fn run_recorded_inner(
                     linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
                         | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
                         | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
+                        | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV8
                 )
             )
         })

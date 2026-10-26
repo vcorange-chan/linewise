@@ -16,6 +16,8 @@ use std::{
 
 #[derive(Default)]
 struct SentenceObjects {
+    /// Selected only by the frozen V8 request, never by response shape/model.
+    allow_text_only: bool,
     bytes: Vec<u8>,
     cursor: usize,
     depth: usize,
@@ -86,7 +88,8 @@ impl SentenceObjects {
                                 .get("processed_text")
                                 .and_then(Value::as_str)
                                 .is_some_and(|s| !s.trim().is_empty())
-                                && (object.get("source_range").is_some_and(Value::is_object)
+                                && (self.allow_text_only
+                                    || object.get("source_range").is_some_and(Value::is_object)
                                     || object
                                         .get("source_end")
                                         .and_then(Value::as_u64)
@@ -523,6 +526,15 @@ async fn run(
         });
     let mut raw = Vec::new();
     let mut stream = Sse::default();
+    let allow_text_only = payload["messages"][1]["content"]
+        .as_str()
+        .and_then(|input| serde_json::from_str::<Value>(input).ok())
+        .is_some_and(|input| {
+            input["recipe"] == "endpoint_processed_text_v8"
+                && input["schema_version"] == 2
+                && input["operation"] == "process_referenced_text_batch_v1"
+        });
+    stream.objects.allow_text_only = allow_text_only;
     while let Some(chunk) = observed(response.chunk(), cancelled, reporter, &clock).await? {
         clock.active = Instant::now();
         raw.extend_from_slice(&chunk);
@@ -592,7 +604,7 @@ async fn run(
         }
     } else if let Ok(content) = super::decode_chat_response(&raw) {
         // Some compatible servers ignore stream=true. Keep the same one request.
-        let mut objects = SentenceObjects::default();
+        let mut objects = SentenceObjects { allow_text_only, ..Default::default() };
         if objects
             .push(std::str::from_utf8(&content).unwrap_or(""))
             .is_ok()
@@ -607,6 +619,21 @@ async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn endpoint_v8_body_only_candidates_are_explicit_and_wait_for_complete_objects() {
+        let head = r#"{"sentences":[{"processed_text":"Complete."#;
+        let tail = r#"","translation":"译文"}]}"#;
+        let mut legacy = SentenceObjects::default();
+        legacy.push(&format!("{head}{tail}")).unwrap();
+        assert!(legacy.complete.is_empty(), "old recipes still require ownership fields");
+        let mut v8 = SentenceObjects { allow_text_only:true, ..Default::default() };
+        v8.push(head).unwrap();
+        assert!(v8.complete.is_empty());
+        v8.push(tail).unwrap();
+        assert_eq!(v8.complete.len(), 1);
+        assert_eq!(v8.complete[0]["processed_text"], "Complete.");
+        assert!(v8.complete[0].get("source_end").is_none());
+    }
     #[test]
     fn referenced_objects_count_only_after_complete_object_and_include_nested_deletions() {
         let body = json!({"schema_version":1,"source_binding":"b","sentences":[

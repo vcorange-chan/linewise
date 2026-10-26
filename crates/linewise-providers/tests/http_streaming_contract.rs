@@ -449,6 +449,13 @@ fn nonstream_review_reports_its_actual_model_while_waiting_without_inventing_thi
 
 #[test]
 fn endpoint_v7_stream_preserves_sse_and_emits_only_complete_endpoint_objects() {
+    endpoint_stream_preserves_sse("endpoint_processed_text_v7");
+}
+#[test]
+fn endpoint_v8_stream_preserves_sse_and_emits_only_complete_endpoint_objects() {
+    endpoint_stream_preserves_sse("endpoint_processed_text_v8");
+}
+fn endpoint_stream_preserves_sse(recipe: &str) {
     use linewise_core::{
         processed_text_batch::ReferencedTextPlan, source_text_batch::SourceTextPlan,
     };
@@ -463,14 +470,21 @@ fn endpoint_v7_stream_preserves_sse_and_emits_only_complete_endpoint_objects() {
     let mut request: Value = serde_json::from_slice(&input()).unwrap();
     request.as_object_mut().unwrap().remove("source_text");
     request["operation"] = json!("process_referenced_text_batch_v1");
-    request["recipe"] = json!("endpoint_processed_text_v7");
+    request["recipe"] = json!(recipe);
     request["schema_version"] = json!(2);
     request["source_binding"] = json!(plan.source_binding("parent"));
     request["source_units"] = serde_json::to_value(&plan.units).unwrap();
-    let response=json!({"schema_version":2,"source_binding":plan.source_binding("parent"),"sentences":[
+    let mut response=json!({"schema_version":2,"source_binding":plan.source_binding("parent"),"sentences":[
         {"source_end":cut,"processed_text":"First sentence.","deleted_ranges":[],"translation":null},
         {"source_end":plan.units.len(),"processed_text":"Second sentence.","deleted_ranges":[],"translation":null}
-    ],"pending_tail":false}).to_string();
+    ],"pending_tail":false});
+    if recipe == "endpoint_processed_text_v8" {
+        for sentence in response["sentences"].as_array_mut().unwrap() {
+            sentence.as_object_mut().unwrap().remove("source_end");
+            sentence.as_object_mut().unwrap().remove("deleted_ranges");
+        }
+    }
+    let response = response.to_string();
     let split = response.find("translation").unwrap();
     let a = frame(&response[..split]);
     let b = frame(&response[split..]);
@@ -488,7 +502,7 @@ fn endpoint_v7_stream_preserves_sse_and_emits_only_complete_endpoint_objects() {
     assert!(wire["messages"][0]["content"]
         .as_str()
         .unwrap()
-        .contains("endpoint_processed_text_v7"));
+        .contains(recipe));
     assert_eq!(
         serde_json::from_str::<Value>(wire["messages"][1]["content"].as_str().unwrap()).unwrap(),
         request
@@ -500,7 +514,13 @@ fn endpoint_v7_stream_preserves_sse_and_emits_only_complete_endpoint_objects() {
         .flat_map(|e| e.sentences.iter())
         .collect::<Vec<_>>();
     assert_eq!(objects.len(), 2);
-    assert_eq!(objects[0]["source_end"], cut);
+    if recipe == "endpoint_processed_text_v8" {
+        assert!(objects[0].get("source_end").is_none());
+        assert!(objects[0].get("deleted_ranges").is_none());
+        assert_eq!(objects[0]["processed_text"], "First sentence.");
+    } else {
+        assert_eq!(objects[0]["source_end"], cut);
+    }
     assert!(objects[0].get("source_range").is_none());
     assert_eq!(
         events

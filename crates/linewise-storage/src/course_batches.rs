@@ -675,6 +675,7 @@ fn semantic_parent_identity(
             BatchTextRecipe::SemanticTextFirstV5
                 | BatchTextRecipe::ReferencedProcessedTextV6
                 | BatchTextRecipe::EndpointProcessedTextV7
+                | BatchTextRecipe::EndpointProcessedTextV8
         )
     ) {
         return Ok(None);
@@ -686,6 +687,7 @@ fn semantic_parent_identity(
             Some(
                 BatchTextRecipe::ReferencedProcessedTextV6
                     | BatchTextRecipe::EndpointProcessedTextV7
+                    | BatchTextRecipe::EndpointProcessedTextV8
             )
         )
     {
@@ -812,6 +814,7 @@ fn has_native_semantic_alignment(
                         "semantic_text_first_v5"
                             | "referenced_processed_text_v6"
                             | "endpoint_processed_text_v7"
+                            | "endpoint_processed_text_v8"
                     )
                 })
                 && !native["config"]["offline_alignment"].is_null()

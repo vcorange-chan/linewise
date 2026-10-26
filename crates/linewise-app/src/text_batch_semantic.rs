@@ -637,8 +637,8 @@ impl App {
                     .spec
                     .text_batch_recipe
                     .expect("referenced recipe checked"),
-                schema_version: if input.spec.text_batch_recipe
-                    == Some(BatchTextRecipe::EndpointProcessedTextV7)
+                schema_version: if matches!(input.spec.text_batch_recipe,
+                    Some(BatchTextRecipe::EndpointProcessedTextV7 | BatchTextRecipe::EndpointProcessedTextV8))
                 {
                     2
                 } else {
@@ -660,6 +660,17 @@ impl App {
             let bytes = serde_json::to_vec(&logical)
                 .map_err(|_| AppError::Invalid("referenced request serialization failed".into()))?;
             let reply = match request.validate(bytes.len()) {
+                Ok(()) if request.recipe == BatchTextRecipe::EndpointProcessedTextV8 => self
+                    .recorded::<serde_json::Value>(logical)
+                    .await
+                    .and_then(|wire| {
+                        let normalized = referenced::decode_endpoint_text_response_local_recovery(
+                            &view, wire, complete, &request.target_language,
+                            &request.source_binding, &request.language,
+                        ).map_err(AppError::ResponseFormat)?;
+                        Ok((normalized.response, normalized.validation.validated,
+                            normalized.validation.recovery, normalized.fallback_ranges))
+                    }),
                 Ok(()) if request.recipe == BatchTextRecipe::EndpointProcessedTextV7 => self
                     .recorded::<serde_json::Value>(logical)
                     .await
@@ -933,8 +944,8 @@ impl App {
                         .spec
                         .text_batch_recipe
                         .expect("referenced recipe checked"),
-                    schema_version: if primary.spec.text_batch_recipe
-                        == Some(BatchTextRecipe::EndpointProcessedTextV7)
+                    schema_version: if matches!(primary.spec.text_batch_recipe,
+                        Some(BatchTextRecipe::EndpointProcessedTextV7 | BatchTextRecipe::EndpointProcessedTextV8))
                     {
                         2
                     } else {
@@ -969,6 +980,17 @@ impl App {
                     total,
                 );
                 let result = match request.validate(bytes.len()) {
+                    Ok(()) if request.recipe == BatchTextRecipe::EndpointProcessedTextV8 => self
+                        .recorded::<serde_json::Value>(logical)
+                        .await
+                        .and_then(|wire| {
+                            let normalized = referenced::decode_endpoint_text_response_local_recovery(
+                                &view, wire, true, &request.target_language,
+                                &request.source_binding, &request.language,
+                            ).map_err(AppError::ResponseFormat)?;
+                            Ok((normalized.validation.validated,
+                                normalized.rejected_candidate_ranges))
+                        }),
                     Ok(()) if request.recipe == BatchTextRecipe::EndpointProcessedTextV7 => self
                         .recorded::<serde_json::Value>(logical)
                         .await

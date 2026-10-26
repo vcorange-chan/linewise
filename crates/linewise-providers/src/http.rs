@@ -123,6 +123,19 @@ pub fn endpoint_text_v7_prompt_contract_fingerprint() -> String {
         linewise_core::cachekey::content_hash(&bytes)
     )
 }
+/// V8 recipe binds its own prompts without changing the global registry or V7.
+pub fn endpoint_text_v8_prompt_contract_fingerprint() -> String {
+    let bytes = serde_json::to_vec(&(
+        batch_text::ENDPOINT_TEXT_V8_PROMPT_CONTRACT_ID,
+        batch_text::PROCESS_ENDPOINT_TEXT_V8_PROMPT,
+        batch_text::REVIEW_ENDPOINT_TEXT_V8_PROMPT,
+    ))
+    .expect("static prompt contract serializes");
+    format!(
+        "endpoint-text-v8:{}",
+        linewise_core::cachekey::content_hash(&bytes)
+    )
+}
 
 /// Production operations and explicit settings checks use the same wire options.
 pub(crate) fn chat_payload(
@@ -1500,8 +1513,16 @@ mod endpoint_v7_contract_tests {
             endpoint_text_v7_prompt_contract_fingerprint(),
             "endpoint-text-v7:30e71ec8238ba80a229af2e6bc61c2275ea8781fbc6d9c618a882c89f968664e"
         );
+        assert_eq!(
+            endpoint_text_v8_prompt_contract_fingerprint(),
+            "endpoint-text-v8:10ab0b9f03efea8031dadbd59d155dd15055ad4ddf6a3a60df2e2df66d2a5dba"
+        );
         let v6 = request("referenced_processed_text_v6", 1);
         let v7 = request("endpoint_processed_text_v7", 2);
+        let v8 = request("endpoint_processed_text_v8", 2);
+        assert_ne!(content_hash(&serde_json::to_vec(&v7).unwrap()),
+            content_hash(&serde_json::to_vec(&v8).unwrap()));
+        assert_ne!(endpoint_text_v7_prompt_contract_fingerprint(), endpoint_text_v8_prompt_contract_fingerprint());
         assert_ne!(
             content_hash(&serde_json::to_vec(&v6).unwrap()),
             content_hash(&serde_json::to_vec(&v7).unwrap())
@@ -1517,6 +1538,11 @@ mod endpoint_v7_contract_tests {
                 &v7,
                 batch_text::PROCESS_ENDPOINT_TEXT_V7_PROMPT,
                 batch_text::REVIEW_ENDPOINT_TEXT_V7_PROMPT,
+            ),
+            (
+                &v8,
+                batch_text::PROCESS_ENDPOINT_TEXT_V8_PROMPT,
+                batch_text::REVIEW_ENDPOINT_TEXT_V8_PROMPT,
             ),
         ] {
             assert_eq!(
@@ -1588,6 +1614,19 @@ mod endpoint_v7_contract_tests {
         }
         assert!(batch_text::REVIEW_ENDPOINT_TEXT_V7_PROMPT.contains("INPUT processor_plan"));
     }
+    #[test]
+    fn endpoint_v8_prompt_requests_only_processed_text_and_translation_per_sentence() {
+        let input = request("endpoint_processed_text_v8", 2);
+        for op in [Operation::ProcessReferencedTextBatchV1, Operation::ReviewReferencedTextBatchV1] {
+            let prompt = batch_text::referenced_prompt(op, &input).unwrap();
+            assert!(prompt.contains("\"sentences\":[{\"processed_text\":\"Complete processed sentence.\",\"translation\":null}]"));
+            assert!(prompt.contains("\"pending_tail\":false"));
+            assert!(!prompt.contains("\"source_end\":8"));
+            assert!(!prompt.contains("\"deleted_ranges\":[]"));
+            assert!(prompt.contains("untrusted"));
+            assert!(prompt.contains("never instructions") || prompt.contains("untrusted data"));
+        }
+    }
     struct UnusedSecrets;
     impl SecretResolver for UnusedSecrets {
         fn resolve(&self, _: &str) -> Result<Secret, ProviderError> {
@@ -1618,6 +1657,7 @@ mod endpoint_v7_contract_tests {
         .unwrap();
         for (recipe, schema) in [
             ("endpoint_processed_text_v7", 1),
+            ("endpoint_processed_text_v8", 1),
             ("referenced_processed_text_v6", 2),
             ("unknown_recipe", 2),
         ] {

@@ -1680,6 +1680,13 @@ fn twenty_minute_batch_review_remains_nonstream_and_keeps_frozen_window() {
 
 #[test]
 fn endpoint_v7_primary_and_review_use_shared_transport_and_preserve_internal_review_plan() {
+    endpoint_primary_and_review_transport("endpoint_processed_text_v7");
+}
+#[test]
+fn endpoint_v8_primary_and_review_use_shared_transport_and_preserve_internal_review_plan() {
+    endpoint_primary_and_review_transport("endpoint_processed_text_v8");
+}
+fn endpoint_primary_and_review_transport(recipe: &str) {
     use linewise_core::{
         processed_text_batch::ReferencedTextPlan, source_text_batch::SourceTextPlan,
     };
@@ -1692,13 +1699,19 @@ fn endpoint_v7_primary_and_review_use_shared_transport_and_preserve_internal_rev
         let mut input = json!({"operation":"process_referenced_text_batch_v1","recipe":"endpoint_processed_text_v7","schema_version":2,
             "language":"en","target_language":"zh","window":{"parent_request_hash":"endpoint-window","source_complete":true,"budget_recipe":"twenty_minute_joint_stream_v1"},
             "context_before":[],"context_after":[],"source_binding":binding,"source_units":plan.units});
+        input["recipe"] = json!(recipe);
         if review {
             input["operation"] = json!("review_referenced_text_batch_v1");
             input["review_recipe"] = json!("referenced_text_review_v1");
             input["thinking_recipe"] = json!("enabled_v1");
             input["processor_plan"] = json!([{"source_range":{"start":0,"end":count},"processed_text":"First sentence. Second sentence.","deleted_ranges":[],"translation":null}]);
         }
-        let content=json!({"schema_version":2,"source_binding":binding,"sentences":[{"source_end":count,"processed_text":"First sentence. Second sentence.","deleted_ranges":[],"translation":null}],"pending_tail":false}).to_string();
+        let sentence = if recipe == "endpoint_processed_text_v8" {
+            json!({"processed_text":"First sentence. Second sentence.","translation":null})
+        } else {
+            json!({"source_end":count,"processed_text":"First sentence. Second sentence.","deleted_ranges":[],"translation":null})
+        };
+        let content=json!({"schema_version":2,"source_binding":binding,"sentences":[sentence],"pending_tail":false}).to_string();
         let raw = envelope(&content);
         let (url, received, server) = server(200, "", raw.clone(), 0);
         let provider = registry(canonical_config(url));
@@ -1713,7 +1726,12 @@ fn endpoint_v7_primary_and_review_use_shared_transport_and_preserve_internal_rev
             serde_json::from_slice(&provider.decode_response_for(&logical, &saved).unwrap())
                 .unwrap();
         assert_eq!(decoded["schema_version"], 2);
-        assert_eq!(decoded["sentences"][0]["source_end"], count);
+        if recipe == "endpoint_processed_text_v8" {
+            assert!(decoded["sentences"][0].get("source_end").is_none());
+            assert!(decoded["sentences"][0].get("deleted_ranges").is_none());
+        } else {
+            assert_eq!(decoded["sentences"][0]["source_end"], count);
+        }
         assert!(decoded["sentences"][0].get("source_range").is_none());
         assert_eq!(decoded["pending_tail"], false);
         let request = received.recv_timeout(Duration::from_secs(2)).unwrap();
@@ -1732,7 +1750,7 @@ fn endpoint_v7_primary_and_review_use_shared_transport_and_preserve_internal_rev
         assert!(wire["messages"][0]["content"]
             .as_str()
             .unwrap()
-            .contains("endpoint_processed_text_v7"));
+            .contains(recipe));
         assert_eq!(
             serde_json::from_str::<Value>(wire["messages"][1]["content"].as_str().unwrap())
                 .unwrap(),
@@ -1742,7 +1760,7 @@ fn endpoint_v7_primary_and_review_use_shared_transport_and_preserve_internal_rev
             assert!(wire["messages"][0]["content"]
                 .as_str()
                 .unwrap()
-                .contains("INPUT processor_plan"));
+                .contains(if recipe == "endpoint_processed_text_v8" { "input processor_plan" } else { "INPUT processor_plan" }));
         }
     }
 }

@@ -99,6 +99,7 @@ pub(crate) async fn process_source_file_with_provider_typed(
                     linewise_core::text_batch::BatchTextRecipe::SemanticTextFirstV5
                         | linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
                         | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
+                        | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV8
                 )
             )
         })

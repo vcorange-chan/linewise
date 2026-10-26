@@ -107,7 +107,7 @@ fn value(input: impl Serialize) -> Result<serde_json::Value, AppError> {
 fn referenced_recipe(recipe: Option<BatchTextRecipe>) -> bool {
     matches!(
         recipe,
-        Some(BatchTextRecipe::ReferencedProcessedTextV6 | BatchTextRecipe::EndpointProcessedTextV7)
+        Some(BatchTextRecipe::ReferencedProcessedTextV6 | BatchTextRecipe::EndpointProcessedTextV7 | BatchTextRecipe::EndpointProcessedTextV8)
     )
 }
 fn bounded(input: &serde_json::Value) -> bool {

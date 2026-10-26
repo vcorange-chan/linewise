@@ -2414,6 +2414,54 @@ fn endpoint_v7_publication_replays_frozen_v2_source_authority_for_all_audio_tags
     }
 }
 #[test]
+fn endpoint_v8_publication_replays_frozen_v2_source_authority_for_all_audio_tags() {
+    use linewise_core::semantic_audio_identity::SemanticTailRecipe;
+    for (index, tag) in ["audio_source", "audio_pcm", "native_audio_source"]
+        .iter()
+        .enumerate()
+    {
+        for recorded in [false, true] {
+            let stores = SqliteStores::memory().unwrap();
+            let (mutation, _) = tail_publication(
+                &stores,
+                11800 + index as u64 * 2 + u64::from(recorded),
+                tag,
+                Some(serde_json::json!(SemanticTailRecipe::HoldUnclaimedSuffixV2)),
+                "endpoint_processed_text_v8",
+                recorded,
+            );
+            if recorded {
+                stores
+                    .queue
+                    .bind_text_failure_batch(
+                        &mutation.worker,
+                        &mutation.parent_request_id,
+                        mutation.generation,
+                        0,
+                    )
+                    .unwrap();
+            }
+            assert!(
+                !stores
+                    .materials
+                    .append_course_batch(&mutation)
+                    .unwrap()
+                    .replayed
+            );
+            assert!(
+                stores
+                    .materials
+                    .append_course_batch(&mutation)
+                    .unwrap()
+                    .replayed
+            );
+            let mut changed = mutation.clone();
+            changed.plan.processing_identity.push_str("-wrong");
+            assert!(stores.materials.append_course_batch(&changed).is_err());
+        }
+    }
+}
+#[test]
 fn semantic_tail_rejects_bare_old_identities_unknown_missing_policy_and_old_recipe() {
     use linewise_core::semantic_audio_identity::SemanticTailRecipe;
     for mode in 0..7 {
