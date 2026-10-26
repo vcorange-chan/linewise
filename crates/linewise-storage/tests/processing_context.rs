@@ -7,8 +7,12 @@ use linewise_storage::SqliteStores;
 const KEY: &str = "019a0000-0000-7000-8000-000000000154";
 fn database() -> std::path::PathBuf {
     static SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../target/processing-context-storage");
+    let root = std::env::var_os("LINEWISE_STORAGE_TEST_ROOT")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| {
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../target/processing-context-storage")
+        });
     std::fs::create_dir_all(&root).unwrap();
     root.join(format!(
         "{}-{}-{}.sqlite",

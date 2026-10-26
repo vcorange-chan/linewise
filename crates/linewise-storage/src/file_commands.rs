@@ -27,6 +27,51 @@ pub(super) fn manifest(
         _ => Err(corrupt("file input manifest checksum mismatch")),
     }
 }
+/// A terminal cancelled queue job with no published result no longer owns the
+/// cross-UUID *active* business slot. Keep every identity/checkpoint/cache row:
+/// recorded dispatch still decides whether any provider request may run again.
+fn cancelled_unpublished(tx: &Transaction<'_>, key: &str) -> Result<bool, StorageError> {
+    let Some(job) = super::processing_queue::read(tx, key)? else {
+        return Ok(false);
+    };
+    if job.state != linewise_core::TaskLifecycle::Cancelled || !job.cancel_requested {
+        return Ok(false);
+    }
+    let published: bool = tx
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM course_batch_production WHERE parent_request_id=?1)
+             OR EXISTS(SELECT 1 FROM course_batch_publications WHERE parent_request_id=?1)
+             OR EXISTS(SELECT 1 FROM processing_commands WHERE request_id=?1 AND result IS NOT NULL)
+             OR EXISTS(SELECT 1 FROM file_commands WHERE request_id=?1 AND result IS NOT NULL)",
+            [key],
+            |row| row.get(0),
+        )
+        .map_err(io)?;
+    if published {
+        return Ok(false);
+    }
+    // Do not infer native exit from a lease, elapsed time, or SQL state alone.
+    // Reuse the reader that verifies the record/hash and exact stop receipt.
+    let records = {
+        let mut statement = tx
+            .prepare("SELECT record FROM native_stages WHERE request_id=?1")
+            .map_err(io)?;
+        let rows = statement
+            .query_map([key], |row| row.get::<_, Vec<u8>>(0))
+            .map_err(io)?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(io)?
+    };
+    for bytes in records {
+        let record: linewise_core::native_stage::NativeStageRecord =
+            serde_json::from_slice(&bytes).map_err(corrupt)?;
+        let (verified, _) = super::native_stage::read(tx, &record.key)?
+            .ok_or_else(|| corrupt("cancelled processing native evidence disappeared"))?;
+        if verified.state != linewise_core::native_stage::NativeStageState::Stopped {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
 impl SqliteStores {
     pub(super) fn begin_command(
         &self,
@@ -193,8 +238,17 @@ impl SqliteStores {
             Some((_, Some(bytes))) => IdemBegin::Replayed(bytes),
             Some((_, None)) => IdemBegin::InProgress,
             None => {
-                let pending:Option<String>=tx.query_row("SELECT key FROM idempotency_keys WHERE fingerprint=?1 AND result IS NULL AND key<>?2 LIMIT 1",params![fingerprint,key],|r|r.get(0)).optional().map_err(io)?;
-                if pending.is_some() {
+                let pending = {
+                    let mut statement = tx.prepare("SELECT key FROM idempotency_keys WHERE fingerprint=?1 AND result IS NULL AND key<>?2 ORDER BY key").map_err(io)?;
+                    let rows = statement
+                        .query_map(params![fingerprint, key], |row| row.get::<_, String>(0))
+                        .map_err(io)?;
+                    rows.collect::<Result<Vec<_>, _>>().map_err(io)?
+                };
+                for previous in pending {
+                    if processing_context.is_some() && cancelled_unpublished(&tx, &previous)? {
+                        continue;
+                    }
                     return Err(StorageError::Conflict(
                         "the same input is still in progress; resume its original UUID".into(),
                     ));
