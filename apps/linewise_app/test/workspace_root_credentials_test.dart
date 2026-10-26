@@ -21,6 +21,95 @@ Map<String, dynamic> config(String reference) => {
 
 void main() {
   test(
+    'Windows ENV lookup preserves published chat and speech reference names',
+    () {
+      final services = config('Kimi_API_KEY');
+      services['speech'] = {
+        'profiles': [
+          {
+            'id': 'speech',
+            'credential_refs': {'app_id': 'Doubao_App_ID'},
+          },
+        ],
+      };
+      expect(
+        resolveRuntimeServiceSecrets(services, const {}, const {
+          'KIMI_API_KEY': 'synthetic-chat',
+          'DOUBAO_APP_ID': 'synthetic-speech',
+          'UNSELECTED': 'unused',
+        }, windowsEnvironment: true),
+        {'Kimi_API_KEY': 'synthetic-chat', 'Doubao_App_ID': 'synthetic-speech'},
+      );
+      expect(services['profiles'][0]['credential_ref'], 'Kimi_API_KEY');
+    },
+  );
+
+  test('Vault stays exact and takes precedence over case-insensitive ENV', () {
+    final services = config('Kimi_API_KEY');
+    final vault = {'Kimi_API_KEY': 'synthetic-vault', 'KIMI_API_KEY': 'other'};
+    final environment = {'KIMI_API_KEY': 'synthetic-env'};
+    expect(
+      resolveRuntimeServiceSecrets(
+        services,
+        vault,
+        environment,
+        windowsEnvironment: true,
+      ),
+      {'Kimi_API_KEY': 'synthetic-vault'},
+    );
+    expect(
+      resolveRuntimeServiceSecrets(
+        services,
+        const {'KIMI_API_KEY': 'other'},
+        const {},
+        windowsEnvironment: true,
+      ),
+      isEmpty,
+    );
+    expect(vault, {'Kimi_API_KEY': 'synthetic-vault', 'KIMI_API_KEY': 'other'});
+    expect(environment, {'KIMI_API_KEY': 'synthetic-env'});
+  });
+
+  test(
+    'Windows ENV cannot case-fold an immutable Vault credential version',
+    () {
+      const reference = 'local-v1-Mixed';
+      final services = config(reference);
+      expect(
+        resolveRuntimeServiceSecrets(services, const {}, const {
+          'LOCAL-V1-MIXED': 'synthetic-env',
+        }, windowsEnvironment: true),
+        isEmpty,
+      );
+      expect(
+        resolveRuntimeServiceSecrets(
+          services,
+          const {reference: 'synthetic-vault'},
+          const {'LOCAL-V1-MIXED': 'synthetic-env'},
+          windowsEnvironment: true,
+        ),
+        {reference: 'synthetic-vault'},
+      );
+    },
+  );
+
+  test('non-Windows ENV lookup remains case-sensitive', () {
+    final services = config('Kimi_API_KEY');
+    expect(
+      resolveRuntimeServiceSecrets(services, const {}, const {
+        'KIMI_API_KEY': 'synthetic-upper',
+      }, windowsEnvironment: false),
+      isEmpty,
+    );
+    expect(
+      resolveRuntimeServiceSecrets(services, const {}, const {
+        'KIMI_API_KEY': 'synthetic-upper',
+        'Kimi_API_KEY': 'synthetic-exact',
+      }, windowsEnvironment: false),
+      {'Kimi_API_KEY': 'synthetic-exact'},
+    );
+  });
+  test(
     'ordinary data-root selection never enables agent or ENV fallback',
     () async {
       expect(entry.workspaceRootFromArguments([]), isNull);
@@ -64,7 +153,11 @@ void main() {
     () async {
       Map<String, dynamic>? sent;
       final api = NativeWorkspaceApi(
-        environmentSecrets: {'CURRENT': 'env-value', 'OTHER': 'not-selected'},
+        environmentSecrets: {
+          'CURRENT': 'env-value',
+          'OTHER': 'not-selected',
+          'KIMI_API_KEY': 'synthetic-native-env',
+        },
         configureNativeServices:
             ({required String configJson, required String secretsJson}) async {
               sent = jsonDecode(secretsJson) as Map<String, dynamic>;
@@ -77,6 +170,10 @@ void main() {
       expect(sent, {'CURRENT': 'vault-value'});
       await api.configure(config('CURRENT'), {});
       expect(sent, {'CURRENT': 'env-value'});
+      if (Platform.isWindows) {
+        await api.configure(config('Kimi_API_KEY'), {});
+        expect(sent, {'Kimi_API_KEY': 'synthetic-native-env'});
+      }
     },
   );
 

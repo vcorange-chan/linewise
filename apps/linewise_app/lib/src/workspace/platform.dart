@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -675,8 +676,28 @@ class NativeWorkspaceApi
 Map<String, String> resolveRuntimeServiceSecrets(
   Map<String, dynamic> config,
   Map<String, String> stored,
-  Map<String, String> environment,
-) => referencedServiceSecrets(config, {...environment, ...stored});
+  Map<String, String> environment, {
+  bool? windowsEnvironment,
+}) {
+  final exactEnvironment = Map<String, String>.from(environment);
+  final environmentLookup = (windowsEnvironment ?? Platform.isWindows)
+      ? (SplayTreeMap<String, String>(
+          (left, right) => left.toUpperCase().compareTo(right.toUpperCase()),
+        )..addAll(exactEnvironment))
+      : exactEnvironment;
+  final fallback = referencedServiceSecrets(config, environmentLookup);
+  // Immutable Vault version names must never gain a case-folded ENV alias.
+  fallback.removeWhere(
+    (reference, _) =>
+        reference.toLowerCase().startsWith('local-v1-') &&
+        !exactEnvironment.containsKey(reference),
+  );
+  return {
+    ...fallback,
+    ...referencedServiceSecrets(config, Map<String, String>.from(stored)),
+  };
+}
+
 Future<WorkspaceController> createLocalWorkspace({
   bool technicalDetails = true,
   Directory? rootOverride,
