@@ -230,7 +230,7 @@ impl App {
                 let response = match response {
                     Ok(response) => response,
                     Err(error) => {
-                        let reason = optional(error)?;
+                        let reason = optional_local_audio_failure(error)?;
                         note(&mut rows[row_index], &reason);
                         progress.failed = true;
                         continue;

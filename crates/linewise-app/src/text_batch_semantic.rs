@@ -5,7 +5,7 @@ use crate::text_import::{
     LocalAlignmentRequest, SemanticAlignmentWindow, SemanticAlignmentWindowResponse,
     TextAlignmentStatus,
 };
-use linewise_core::{SplitFidelity, SubtitleCue, source_text_batch as source};
+use linewise_core::{source_text_batch as source, SplitFidelity, SubtitleCue};
 use linewise_providers::transport::RawProvider;
 use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
@@ -118,6 +118,123 @@ struct Row {
     coarse: bool,
     join_previous: bool,
     review_notice: Option<String>,
+}
+// Optional local enhancement must prove that execution never started. Keep
+// this exact marker list separate from cloud/text cleanup's broader policy.
+fn optional_local_audio_failure(error: AppError) -> Result<String, AppError> {
+    use linewise_providers::{NotSentCause, ProviderError};
+    let provider = match &error {
+        AppError::Provider(provider) => Some(provider),
+        AppError::ProviderDetailed(failure) => Some(&failure.error),
+        _ => None,
+    };
+    if let Some(ProviderError::NotSent {
+        cause: NotSentCause::InvalidInput { detail },
+    }) = provider
+    {
+        if matches!(
+            detail.as_str(),
+            "silero_invalid_source_anchors"
+                | "silero_requires_word_anchors"
+                | "requires_word_anchors"
+                | "silero_not_configured"
+                | "silero_model_unavailable"
+                | "silero_runtime_unavailable"
+                | "alignment_model_unavailable"
+                | "alignment_runtime_unavailable"
+                | "alignment_evaluation_unavailable"
+        ) {
+            // Never copy arbitrary provider details (paths or credentials).
+            return Ok(format!("not_sent.invalid_input：{detail}"));
+        }
+    }
+    Err(error)
+}
+fn optional_acoustic_reason(reason: &str) -> bool {
+    matches!(
+        reason,
+        "silero_onnx_runtime_failed"
+            | "silero_runtime_io_mismatch"
+            | "silero_probability_invalid"
+            | "silero_state_invalid"
+            | "silero_audio_duration_unsupported"
+            | "silero_requires_word_anchors"
+    )
+}
+fn acoustic_notice(row: &mut Row, reason: &str) {
+    let message = format!("声音边界修整未完成，保留原始声音范围；{reason}");
+    row.review_notice = Some(
+        row.review_notice
+            .take()
+            .map_or_else(|| message.clone(), |old| format!("{old}\n{message}")),
+    );
+}
+// Preserve the original order and actual clocks; discard only unusable items.
+fn reliable_anchor_indices(cue: &SubtitleCue) -> Vec<usize> {
+    let mut previous = cue.start_ms;
+    cue.words
+        .iter()
+        .enumerate()
+        .filter_map(|(index, word)| {
+            if word.start_ms < previous
+                || word.start_ms >= word.end_ms
+                || word.end_ms > cue.end_ms
+                || word.text.trim().is_empty()
+                || word
+                    .confidence
+                    .is_some_and(|p| !p.is_finite() || !(0.0..=1.0).contains(&p))
+            {
+                return None;
+            }
+            previous = word.end_ms;
+            Some(index)
+        })
+        .collect()
+}
+fn retain_reliable_row_anchors(row: &mut Row) -> Result<(), AppError> {
+    let Some((start_ms, end_ms)) = row.start.zip(row.end) else {
+        return Ok(());
+    };
+    if row
+        .word_sources
+        .as_ref()
+        .is_some_and(|spans| spans.len() != row.words.len())
+    {
+        return Err(AppError::Invalid(
+            "semantic word source mapping changed".into(),
+        ));
+    }
+    let cue = SubtitleCue {
+        id: 0,
+        start_ms,
+        end_ms,
+        end_estimated: false,
+        text: row.span.source_text.clone(),
+        words: row.words.clone(),
+    };
+    let kept = reliable_anchor_indices(&cue);
+    if kept.len() == row.words.len() {
+        return Ok(());
+    }
+    let mappings = row.word_sources.as_ref().map_or_else(
+        || linewise_core::timing::source_word_anchors(&cue.text, &cue.words),
+        |spans| spans.iter().cloned().enumerate().collect(),
+    );
+    let mut words = Vec::new();
+    let mut spans = Vec::new();
+    for (index, span) in mappings {
+        if kept.binary_search(&index).is_ok() {
+            words.push(cue.words[index].clone());
+            spans.push(span);
+        }
+    }
+    row.words = words;
+    row.word_sources = Some(spans);
+    if row.words.is_empty() {
+        row.coarse = true;
+    }
+    acoustic_notice(row, "silero_invalid_word_anchor");
+    Ok(())
 }
 fn text_end(text: &str, start: usize, maximum: usize) -> usize {
     let limit = text[start..]
@@ -374,7 +491,9 @@ mod endpoint_review_recovery_tests {
         reviewed_last.origin = FinalTextOrigin::Review;
         reviewed_last.translation = Some("review-gamma".into());
         let result = preserve_primary_for_review_gaps(
-            &primary, vec![merged, reviewed_last], std::slice::from_ref(&(7..12)),
+            &primary,
+            vec![merged, reviewed_last],
+            std::slice::from_ref(&(7..12)),
         );
         assert_eq!(result.len(), 3);
         assert_eq!(
@@ -659,9 +778,10 @@ impl App {
                     None,
                 )?;
                 row.coarse = true;
-                row.review_notice=Some(format!(
+                row.review_notice = Some(format!(
                     "主处理仅确认连续前缀 {}/{} 个来源单元；末尾未确认范围保留原文原声粗块，未另行请求或冒充完整句。",
-                    coverage.verified_units,coverage.total_units));
+                    coverage.verified_units, coverage.total_units
+                ));
                 raw_start = row.span.raw_span.end;
                 rows.push(row);
             }
@@ -1757,6 +1877,9 @@ impl App {
     ) -> Result<(), AppError> {
         use crate::text_import::{LocalAcousticRequest, LocalAcousticResponse};
         use linewise_core::native_stage::NativeAcousticAnchorKind;
+        for row in rows.iter_mut() {
+            retain_reliable_row_anchors(row)?;
+        }
         let mut anchors = rows
             .iter()
             .enumerate()
@@ -1782,7 +1905,19 @@ impl App {
         // Unresolved semantic endpoints cannot be invented for VAD. Observe
         // original ASR envelopes instead, retaining the unresolved coarse rows.
         if anchors.is_empty() {
-            anchors = raw.cues.iter().cloned().map(|cue| (None, cue)).collect();
+            anchors = raw
+                .cues
+                .iter()
+                .cloned()
+                .map(|mut cue| {
+                    let kept = reliable_anchor_indices(&cue);
+                    cue.words = kept
+                        .into_iter()
+                        .map(|index| cue.words[index].clone())
+                        .collect();
+                    (None, cue)
+                })
+                .collect();
         }
         if anchors.is_empty() {
             return Ok(());
@@ -1858,8 +1993,22 @@ impl App {
             &*provider,
             &bytes,
         )
-        .await?;
+        .await;
         self.check_cancelled()?;
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                let reason = optional_local_audio_failure(error)?;
+                for (index, _) in &anchors {
+                    if let Some(index) = index {
+                        acoustic_notice(&mut rows[*index], &reason);
+                    }
+                }
+                progress.failed = true;
+                progress.finish();
+                return Ok(());
+            }
+        };
         if response.source_hash != request.source_hash || response.scope != request.scope {
             return Err(AppError::Invalid("Silero source identity changed".into()));
         }
@@ -1911,11 +2060,15 @@ impl App {
             }
             progress.completed = anchors.len() as u64;
         } else if let Some(reason) = response.reason {
+            if !optional_acoustic_reason(&reason) {
+                return Err(AppError::Invalid(
+                    "Silero failure marker unsupported".into(),
+                ));
+            }
             progress.failed = true;
             for (index, _) in anchors {
                 let Some(i) = index else { continue };
-                rows[i].review_notice =
-                    Some(format!("声音边界修整未完成，保留原始声音范围；{reason}"));
+                acoustic_notice(&mut rows[i], &reason);
             }
         } else {
             return Err(AppError::Invalid("Silero result missing".into()));
@@ -2070,7 +2223,7 @@ fn frame_ms(frames: u64, rate: u32) -> u64 {
 /// V5 model proposals contain text coordinates only. Acoustic fields are
 /// program evidence derived after timing; the recorded proposal is untouched.
 fn bind_text_edits(row: &Row, mut script: EditScript) -> Result<EditScript, String> {
-    use linewise_core::{WordSpanRange, edit_script::EditOpKind};
+    use linewise_core::{edit_script::EditOpKind, WordSpanRange};
     let cue = SubtitleCue {
         id: 0,
         start_ms: row.start.unwrap_or(0),
@@ -2654,7 +2807,7 @@ mod cue_whitespace_ownership_tests {
     fn private_saved_151_tail_projection_is_nonempty_without_changing_original_bytes() {
         use linewise_core::processed_text_batch::{ReferencedTextPlan, SourceUnitRange};
         use linewise_providers::{
-            cloud_asr::{CloudAsrConfig, CloudAsrKind, cloud_asr_provider},
+            cloud_asr::{cloud_asr_provider, CloudAsrConfig, CloudAsrKind},
             config::MemorySecrets,
         };
         let path = std::env::var("LINEWISE_PRIVATE_TAIL_FIXTURE").expect("private fixture path");
@@ -2729,6 +2882,206 @@ mod cue_whitespace_ownership_tests {
         let mut rejoined = raw.cues[..cut].to_vec();
         rejoined.extend_from_slice(&raw.cues[cut..]);
         assert_eq!(rejoined, raw.cues);
-        println!("PRIVATE_CUE_OWNERSHIP cues={} units={} owned_cues={} retained_cues={} kept_sentences={}",raw.cues.len(),view.units.len(),cut,raw.cues.len()-cut,rows.len());
+        println!(
+            "PRIVATE_CUE_OWNERSHIP cues={} units={} owned_cues={} retained_cues={} kept_sentences={}",
+            raw.cues.len(),
+            view.units.len(),
+            cut,
+            raw.cues.len() - cut,
+            rows.len()
+        );
+    }
+}
+
+#[cfg(test)]
+mod acoustic_degradation_tests {
+    use super::*;
+    use linewise_core::WordSpan;
+    use linewise_providers::{NotSentCause, ProviderError};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn not_sent(code: &str) -> ProviderError {
+        ProviderError::NotSent {
+            cause: NotSentCause::InvalidInput {
+                detail: code.into(),
+            },
+        }
+    }
+    fn fixture(mapped: bool) -> (source::SourceTextPlan, Subtitle, Vec<Row>) {
+        let text = "one two three four five";
+        let words = [
+            ("one", 100, 200),
+            ("two", 150, 250),
+            ("three", 350, 450),
+            ("four", 800, 1100),
+            ("five", 700, 800),
+        ]
+        .into_iter()
+        .map(|(text, start_ms, end_ms)| WordSpan {
+            text: text.into(),
+            start_ms,
+            end_ms,
+            confidence: Some(0.9),
+        })
+        .collect::<Vec<_>>();
+        let raw = Subtitle {
+            lang: "en".into(),
+            cues: vec![SubtitleCue {
+                id: 0,
+                start_ms: 0,
+                end_ms: 1000,
+                end_estimated: false,
+                text: text.into(),
+                words: words.clone(),
+            }],
+        };
+        let plan = source::SourceTextPlan::from_fragments(&[text.into()]);
+        let mut row = source_row(&plan, 0..text.len(), 0, None).unwrap();
+        row.start = Some(0);
+        row.end = Some(1000);
+        row.words = words;
+        row.word_sources = mapped.then(|| vec![0..3, 4..7, 8..13, 14..18, 19..23]);
+        row.translation = Some("一二三四五".into());
+        (plan, raw, vec![row])
+    }
+    #[test]
+    fn invalid_derived_words_retain_good_clocks_and_paired_source_maps() {
+        for mapped in [false, true] {
+            let (plan, raw, mut rows) = fixture(mapped);
+            let original = raw.clone();
+            retain_reliable_row_anchors(&mut rows[0]).unwrap();
+            assert_eq!(
+                rows[0].words,
+                vec![
+                    raw.cues[0].words[0].clone(),
+                    raw.cues[0].words[2].clone(),
+                    raw.cues[0].words[4].clone()
+                ]
+            );
+            assert_eq!(rows[0].word_sources, Some(vec![0..3, 8..13, 19..23]));
+            assert_eq!(rows[0].translation.as_deref(), Some("一二三四五"));
+            assert_eq!(raw, original);
+            assert!(!rows[0].coarse);
+            assert!(rows[0]
+                .review_notice
+                .as_ref()
+                .unwrap()
+                .contains("silero_invalid_word_anchor"));
+            let empty = Subtitle {
+                lang: "en".into(),
+                cues: vec![],
+            };
+            let prefix = Material {
+                material_id: "acoustic-words".into(),
+                source_hash: "a".repeat(64),
+                processing_fingerprint: "b".repeat(64),
+                raw: empty.clone(),
+                linear: empty,
+                sentences: vec![],
+            };
+            let prepared = materialize(&prefix, &raw, &plan, rows, vec![]).unwrap();
+            assert_eq!(prepared.material.raw, original);
+            assert_eq!(prepared.material.linear.cues[0].words.len(), 3);
+            assert_eq!(
+                prepared.proposals[0].translation.as_deref(),
+                Some("一二三四五")
+            );
+            assert!(matches!(&prepared.proposals[0].word_timing_policy,
+                Some(linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 { word_source_bytes,.. })
+                if word_source_bytes == &vec![0..3,8..13,19..23]));
+        }
+    }
+    struct Failure {
+        error: ProviderError,
+        calls: AtomicUsize,
+    }
+    #[async_trait::async_trait]
+    impl RawProvider for Failure {
+        fn identity(&self) -> &str {
+            "acoustic-degradation-fixture-v1"
+        }
+        fn capability(&self) -> linewise_providers::transport::DispatchCapability {
+            linewise_providers::transport::DispatchCapability::LocalReadOnly
+        }
+        async fn send(&self, _: &str, bytes: &[u8]) -> Result<Vec<u8>, ProviderError> {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            let input: crate::text_import::LocalAcousticRequest =
+                serde_json::from_slice(bytes).unwrap();
+            assert!(linewise_core::validate_subtitle(&input.subtitle).is_ok());
+            assert_eq!(input.subtitle.cues[0].words.len(), 3);
+            Err(self.error.clone())
+        }
+    }
+    #[test]
+    fn acoustic_known_not_sent_retains_text_translation_and_other_words() {
+        futures::executor::block_on(async {
+            for code in [
+                "silero_invalid_source_anchors",
+                "silero_runtime_unavailable",
+                "silero_model_unavailable",
+                "silero_requires_word_anchors",
+            ] {
+                let provider = Arc::new(Failure {
+                    error: not_sent(code),
+                    calls: AtomicUsize::new(0),
+                });
+                let app = App::new(
+                    linewise_storage::SqliteStores::memory().unwrap(),
+                    provider.clone(),
+                );
+                let (plan, raw, mut rows) = fixture(true);
+                let alignment = SemanticAudioAlignment {
+                    provider: provider.clone(),
+                    acoustic_refinement: true,
+                    audio_path: "sealed.wav".into(),
+                    audio_hash: "a".repeat(64),
+                    sample_rate_hz: 16000,
+                    source_frames: 16000,
+                    fallback_recipe: None,
+                };
+                app.refine_reliable_semantic_audio(&plan, &raw, &mut rows, &alignment, 0)
+                    .await
+                    .unwrap();
+                assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+                assert_eq!(rows[0].span.source_text, "one two three four five");
+                assert_eq!(rows[0].translation.as_deref(), Some("一二三四五"));
+                assert_eq!((rows[0].start, rows[0].end), (Some(0), Some(1000)));
+                assert_eq!(rows[0].words.len(), 3);
+                assert_eq!(rows[0].word_sources, Some(vec![0..3, 8..13, 19..23]));
+                assert!(rows[0].review_notice.as_ref().unwrap().contains(code));
+            }
+        });
+    }
+    #[test]
+    fn optional_local_audio_keeps_unknown_cancellation_identity_and_storage_strict() {
+        for error in [
+            AppError::Cancelled,
+            AppError::Provider(ProviderError::Cancelled),
+            AppError::Ambiguous("pending runtime".into()),
+            AppError::Provider(ProviderError::Ambiguous {
+                task_ref: "pending".into(),
+            }),
+            AppError::Storage(linewise_core::ports::StorageError::Io("unavailable".into())),
+            AppError::Invalid("source identity changed".into()),
+            AppError::ResponseFormat("damaged original".into()),
+            AppError::Provider(not_sent("alignment_model_changed")),
+            AppError::Provider(not_sent("silero_pcm_identity_changed")),
+            AppError::Provider(not_sent("silero_storage_unavailable")),
+            AppError::Provider(not_sent("silero_invalid_identity")),
+            AppError::Provider(not_sent("silero_stage_failed")),
+            AppError::Provider(not_sent("silero_runtime_unavailable C:/secret/key")),
+            AppError::Provider(not_sent("unknown")),
+        ] {
+            assert!(optional_local_audio_failure(error).is_err());
+        }
+        let detailed = linewise_providers::transport::ProviderFailure {
+            error: not_sent("silero_runtime_unavailable"),
+            details: None,
+        };
+        assert_eq!(
+            optional_local_audio_failure(AppError::ProviderDetailed(detailed)).unwrap(),
+            "not_sent.invalid_input：silero_runtime_unavailable"
+        );
+        assert!(!optional_acoustic_reason("unknown C:/secret/key"));
     }
 }
