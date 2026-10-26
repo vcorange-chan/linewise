@@ -231,3 +231,49 @@ fn outside_empty_overlapping_or_wrong_language_still_reject_without_losing_raw_o
         assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
     }
 }
+
+#[test]
+fn empty_slice_keeps_saved_original_and_replays_while_whole_file_reports_no_transcript() {
+    for identity in [
+        "empty-eleven-fixture",
+        "empty-openai-fixture",
+        "empty-doubao-fixture",
+    ] {
+        let stores = SqliteStores::memory().unwrap();
+        let journal = stores.checkpoints.clone();
+        let asr = provider(
+            &stores,
+            identity,
+            serde_json::json!({"lang":"en","cues":[]}),
+        );
+        let mut app = App::new(stores, Arc::new(Grouping));
+        let transcriber = app.audio_batch_transcriber(asr.clone(), None);
+        let batch = futures::executor::block_on(transcriber.transcribe(request(), 600000)).unwrap();
+        assert!(batch.subtitle.cues.is_empty());
+        let replay =
+            futures::executor::block_on(transcriber.replay_saved(request(), 600000)).unwrap();
+        assert_eq!(replay.evidence, batch.evidence);
+        assert_eq!(
+            journal.raw_response(&batch.evidence.task_id).unwrap(),
+            Some(asr.original.clone())
+        );
+        assert_eq!(batch.evidence.response_hash, content_hash(&asr.original));
+        let input = request();
+        let whole = ProcessAudioRequest {
+            idempotency_key: "019a0000-0000-7000-8000-000000009976".into(),
+            audio_path: input.audio_path,
+            source_hash: input.source_hash,
+            origin_hash: None,
+            language: input.language,
+            media_duration_ms: 600000,
+        };
+        for _ in 0..2 {
+            let error =
+                futures::executor::block_on(app.process_audio(whole.clone(), asr.clone(), 100))
+                    .err()
+                    .unwrap();
+            assert!(error.to_string().contains("asr.no_transcript"));
+        }
+        assert_eq!(asr.calls.load(Ordering::SeqCst), 1);
+    }
+}

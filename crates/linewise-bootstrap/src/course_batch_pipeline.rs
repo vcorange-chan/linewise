@@ -1256,7 +1256,7 @@ pub(crate) async fn run(
     );
     // Publish the known source duration before waiting for the first remote
     // batch. No fraction is invented while the provider has not returned.
-    report(
+    report_committed(
         &progress,
         CourseBatchStage::Asr,
         if first_index < count {
@@ -1355,7 +1355,7 @@ pub(crate) async fn run(
         // Reuse recorded work while the one next ASR request is already in flight.
         prepare_prefix(app, &prefix, &plan, job).await?;
         let mut prefetched_primary: Option<
-            Result<(BatchInput, linewise_app::SemanticPrimaryTranscript), AppError>,
+            Result<(BatchInput, Option<linewise_app::SemanticPrimaryTranscript>), AppError>,
         > = None;
         for index in first_index..count {
             app.processing_queue_repo().bind_text_failure_batch(
@@ -1367,8 +1367,9 @@ pub(crate) async fn run(
                 index,
             )?;
             let staged = prefetched_primary.take().transpose()?;
+            let input_prefetched = staged.is_some();
             let (mut input, frozen_primary) = if let Some((input, primary)) = staged {
-                (input, Some(primary))
+                (input, primary)
             } else {
                 (
                     pending
@@ -1379,7 +1380,7 @@ pub(crate) async fn run(
                     None,
                 )
             };
-            if frozen_primary.is_none() {
+            if !input_prefetched {
                 delivery_index += 1;
                 app.check_cancelled()?;
                 if business_window.is_some() {
@@ -1410,7 +1411,7 @@ pub(crate) async fn run(
             if referenced_batches(&plan)
                 && (!input.recorded.subtitle.cues.is_empty() || !source_buffer.raw.cues.is_empty())
             {
-                if business_window.is_none() && frozen_primary.is_none() {
+                if business_window.is_none() && !input_prefetched {
                     source_buffer.append_borrowed(&input.recorded)?;
                 }
                 let mut current_context = app.fork_text_batch_execution_context(BatchPosition {
@@ -1542,21 +1543,29 @@ pub(crate) async fn run(
                             false,
                         )?);
                     }
-                    let primary = prepare_referenced_primary(
-                        &mut next_context,
-                        &speculative_prefix,
-                        source_buffer.raw.clone(),
-                        source_buffer.degraded_ranges.clone(),
-                        &plan,
-                        next_input.coarse_tail,
-                        index + 2 < count,
-                        initial_media.as_ref(),
-                        alignment.as_ref(),
-                        alignment_fallback,
-                        source_budget,
-                        &request.source_hash,
-                    )
-                    .await?;
+                    // An empty business window still advances via its saved ASR
+                    // originals, but must not create a text-model request.
+                    let primary = if source_buffer.raw.cues.is_empty() {
+                        None
+                    } else {
+                        Some(
+                            prepare_referenced_primary(
+                                &mut next_context,
+                                &speculative_prefix,
+                                source_buffer.raw.clone(),
+                                source_buffer.degraded_ranges.clone(),
+                                &plan,
+                                next_input.coarse_tail,
+                                index + 2 < count,
+                                initial_media.as_ref(),
+                                alignment.as_ref(),
+                                alignment_fallback,
+                                source_budget,
+                                &request.source_hash,
+                            )
+                            .await?,
+                        )
+                    };
                     Ok(Some((next_input, primary)))
                 };
                 let (ready, ahead) = futures::join!(complete_current, next_primary);
@@ -3001,3 +3010,7 @@ mod referenced_pipeline_tests;
 #[cfg(test)]
 #[path = "course_batch_progress_tests.rs"]
 mod cloud_delivery_progress_tests;
+
+#[cfg(test)]
+#[path = "cloud_empty_transcript_tests.rs"]
+mod cloud_empty_transcript_tests;

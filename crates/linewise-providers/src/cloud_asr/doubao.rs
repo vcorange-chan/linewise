@@ -489,7 +489,13 @@ fn decode_json_result(
             words,
         });
     }
-    if cues.is_empty() {
+    if cues.is_empty()
+        && (require_definite
+            || result.get("text").and_then(Value::as_str) != Some("")
+            || result
+                .get("words")
+                .is_some_and(|words| words.as_array().is_none_or(|words| !words.is_empty())))
+    {
         return Err("asr.empty_response".into());
     }
     // The streaming service may auto-detect language without a language field;

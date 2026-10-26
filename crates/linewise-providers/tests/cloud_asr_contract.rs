@@ -1489,3 +1489,58 @@ fn http_file_adapters_declare_the_same_shared_batch_capability_without_network_p
     assert!(kinds.contains("elevenlabs"));
     assert!(kinds.contains("doubao_file"));
 }
+
+#[test]
+fn explicit_empty_cloud_transcripts_decode_but_missing_or_contradictory_evidence_rejects() {
+    for (kind, empty, inconsistent) in [
+        (
+            CloudAsrKind::OpenAiWhisper,
+            json!({"language":"english","text":"","segments":[],"words":[]}),
+            vec![
+                json!({"language":"english","text":"Unlocated speech.","segments":[],"words":[]}),
+                json!({"language":"english","segments":[],"words":[]}),
+                json!({"language":"english","text":"","segments":[],"words":[{"start":0.0,"end":1.0,"word":"Speech"}]}),
+            ],
+        ),
+        (
+            CloudAsrKind::ElevenLabs,
+            json!({"language_code":"en","text":"","words":[],"audio_duration":600}),
+            vec![
+                json!({"language_code":"en","text":"Unlocated speech.","words":[]}),
+                json!({"language_code":"en","words":[]}),
+            ],
+        ),
+        (
+            CloudAsrKind::DoubaoFileFlash,
+            json!({"result":{"language":"en","text":"","utterances":[]}}),
+            vec![
+                json!({"result":{"language":"en","text":"Unlocated speech.","utterances":[]}}),
+                json!({"result":{"language":"en","utterances":[]}}),
+                json!({"result":{"language":"en","text":"","utterances":[],"words":[{"text":"Speech"}]}}),
+            ],
+        ),
+    ] {
+        let decoder = bounded_cloud_decoder(kind);
+        let raw = serde_json::to_vec(&empty).unwrap();
+        let projected = decoder
+            .decode_response_for(&saved_decode_request(), &raw)
+            .unwrap();
+        let subtitle: Subtitle = serde_json::from_slice(&projected).unwrap();
+        assert_eq!(subtitle.lang, "en-US");
+        assert!(subtitle.cues.is_empty());
+        assert_eq!(
+            decoder
+                .decode_response_for(&saved_decode_request(), &raw)
+                .unwrap(),
+            projected
+        );
+        for bad in inconsistent {
+            assert!(decoder
+                .decode_response_for(&saved_decode_request(), &serde_json::to_vec(&bad).unwrap())
+                .is_err());
+        }
+        assert!(decoder
+            .decode_response_for(&saved_decode_request(), b"{broken")
+            .is_err());
+    }
+}

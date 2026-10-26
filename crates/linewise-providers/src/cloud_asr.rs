@@ -2,10 +2,10 @@
 //! decoding is a separate, replayable operation after the executor stores them.
 //! No redirects, transport retries, model probes, or automatic provider fallback.
 use crate::{
-    NotSentCause, ProviderError,
-    config::{Secret, SecretResolver, invalid},
+    config::{invalid, Secret, SecretResolver},
     http::validate_endpoint,
     transport::{ProviderFailure, RawProvider},
+    NotSentCause, ProviderError,
 };
 use async_trait::async_trait;
 use linewise_core::{
@@ -938,6 +938,8 @@ fn language(actual: &str, requested: &str) -> Result<String, String> {
 #[derive(Deserialize)]
 struct OpenAiResponse {
     language: String,
+    #[serde(default)]
+    text: Option<String>,
     segments: Vec<Segment>,
     #[serde(default)]
     words: Vec<Word>,
@@ -996,7 +998,7 @@ fn decode_openai(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
             words,
         });
     }
-    if cues.is_empty() {
+    if cues.is_empty() && !(response.text.as_deref() == Some("") && response.words.is_empty()) {
         return Err("asr.empty_response".into());
     }
     Ok(Subtitle { cues, lang })
@@ -1020,6 +1022,10 @@ fn decode_eleven(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
     let response: ElevenResponse =
         serde_json::from_slice(raw).map_err(|_| "asr.invalid_response")?;
     let lang = language(&response.language_code, requested)?;
+    // A complete, self-consistent empty original is not a decoding error.
+    if response.text.is_empty() && response.words.is_empty() {
+        return Ok(Subtitle { cues: vec![], lang });
+    }
     let mut cues: Vec<SubtitleCue> = Vec::new();
     let mut leading = String::new();
     for (index, word) in response.words.into_iter().enumerate() {

@@ -68,7 +68,7 @@ impl LocalAsrProjection {
         requested_language: &str,
         duration_ms: u64,
     ) -> Result<(Subtitle, Vec<Range<u64>>), AppError> {
-        if duration_ms == 0 || self.subtitle.cues.is_empty() {
+        if duration_ms == 0 {
             return Err(AppError::Invalid(
                 "speech response or recorded duration is empty".into(),
             ));
@@ -726,6 +726,9 @@ impl App {
         let (mut raw, degraded_ranges) =
             projection.within_recorded_duration(&request.language, request.media_duration_ms)?;
         raw.lang = request.language.clone();
+        if raw.cues.is_empty() {
+            return Err(AppError::Invalid("asr.no_transcript".into()));
+        }
         if let Some(sink) = self.processing_progress_sink() {
             use linewise_core::course_batches::*;
             sink.report_committed(MeasuredStageProgress {
