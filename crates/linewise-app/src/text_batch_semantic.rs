@@ -101,6 +101,7 @@ struct BoundaryNeighborhood {
     fragments: Vec<LocalFragment>,
 }
 struct Row {
+    origin: FinalTextOrigin,
     span: source::SourceSentenceSpan,
     script: Option<EditScript>,
     translation: Option<String>,
@@ -205,6 +206,7 @@ fn source_row(
         projected.end
     };
     Ok(Row {
+        origin: FinalTextOrigin::Primary,
         span: source::SourceSentenceSpan {
             source_text: plan.source_text[range.clone()].to_owned(),
             raw_text: plan.raw_text[raw_start..raw_end].to_owned(),
@@ -672,6 +674,7 @@ impl App {
                                 raw_start,
                                 None,
                             )?;
+                            row.origin = FinalTextOrigin::Review;
                             row.script = adopted.script;
                             row.translation = adopted.translation;
                             let mut diagnostics = adopted.diagnostics;
@@ -700,6 +703,24 @@ impl App {
                 }
             }
         }
+        let retained_translations = primary
+            .rows
+            .iter()
+            .filter_map(|row| {
+                row.translation.as_ref().map(|translation| {
+                    let body = row.script.as_ref().map_or_else(
+                        || row.span.source_text.clone(),
+                        |script| {
+                            linewise_core::guard::apply_edit_script(&row.span.source_text, script)
+                        },
+                    );
+                    BoundTranslation {
+                        text_hash: content_hash(body.as_bytes()),
+                        translation: translation.clone(),
+                    }
+                })
+            })
+            .collect::<Vec<_>>();
         let mut evidence = primary.raw.clone();
         for cue in &mut evidence.cues {
             if primary
@@ -747,7 +768,10 @@ impl App {
                 }
             }
         }
-        let prepared = materialize(prefix, &primary.raw, &primary.plan, primary.rows, vec![])?;
+        let mut prepared = materialize(prefix, &primary.raw, &primary.plan, primary.rows, vec![])?;
+        if let Some(metadata) = &mut prepared.final_text {
+            metadata.retained = retained_translations;
+        }
         let mut spec = primary.spec;
         if spec.batch_review.as_ref().is_some_and(|review| {
             review.mode == linewise_core::course_batches::BatchReviewMode::Configured
@@ -1955,6 +1979,7 @@ fn materialize(
     let mut sentences = Vec::new();
     let mut proposals = Vec::new();
     let mut notices = Vec::new();
+    let mut origins = Vec::new();
     let mut first = 0;
     while first < rows.len() {
         let mut end = first + 1;
@@ -2049,6 +2074,13 @@ fn materialize(
             }
         }
         notices.push((!warnings.is_empty()).then(|| warnings.join("\n")));
+        let members = rows[first..end]
+            .iter()
+            .map(|row| row.origin)
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        origins.push(members);
         sentences.push(sentence);
         proposals.push(proposal);
         first = end;
@@ -2072,6 +2104,10 @@ fn materialize(
         original_groups: sentences,
         window_issues,
         notices,
+        final_text: Some(FinalTextMetadata {
+            origins,
+            retained: vec![],
+        }),
     })
 }
 

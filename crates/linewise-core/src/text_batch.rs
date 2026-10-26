@@ -228,6 +228,51 @@ pub struct TranslationBatchItem {
     pub index: usize,
     pub text: String,
 }
+/// The accepted text plan's author, never a quota/failover preference.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FinalTextOrigin {
+    Primary,
+    Review,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FinalTranslationCompletion {
+    pub schema_version: u32,
+    pub origin: FinalTextOrigin,
+    pub origin_members: Vec<Vec<FinalTextOrigin>>,
+    pub final_text_hashes: Vec<String>,
+}
+impl FinalTranslationCompletion {
+    pub fn validate(&self, items: &[TranslationBatchItem]) -> Result<(), &'static str> {
+        if self.schema_version != 1
+            || self.origin_members.len() != items.len()
+            || self.final_text_hashes.len() != items.len()
+        {
+            return Err("invalid final translation scope");
+        }
+        for ((members, hash), item) in self
+            .origin_members
+            .iter()
+            .zip(&self.final_text_hashes)
+            .zip(items)
+        {
+            if members.is_empty()
+                || members.windows(2).any(|p| p[0] >= p[1])
+                || *hash != crate::cachekey::content_hash(item.text.as_bytes())
+                || self.origin
+                    != if members.contains(&FinalTextOrigin::Review) {
+                        FinalTextOrigin::Review
+                    } else {
+                        FinalTextOrigin::Primary
+                    }
+            {
+                return Err("final translation origin or text differs");
+            }
+        }
+        Ok(())
+    }
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TranslateBatchRequest {
@@ -240,6 +285,8 @@ pub struct TranslateBatchRequest {
     pub context_before: Vec<String>,
     pub context_after: Vec<String>,
     pub items: Vec<TranslationBatchItem>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completion: Option<FinalTranslationCompletion>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

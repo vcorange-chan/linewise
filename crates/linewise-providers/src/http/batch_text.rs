@@ -184,9 +184,18 @@ pub(super) fn validate(
         Operation::TranslateBatchV1 => {
             let request: TranslateBatchRequest = serde_json::from_value(input.clone())
                 .map_err(|_| invalid("invalid translation batch request"))?;
+            let recipe = if let Some(completion) = &request.completion {
+                if request.recipe != BatchTextRecipe::ReferencedProcessedTextV6 {
+                    return Err(invalid("final translation requires the V6 recipe"));
+                }
+                completion.validate(&request.items).map_err(invalid)?;
+                BatchTextRecipe::SemanticTextFirstV5
+            } else {
+                request.recipe
+            };
             common(
                 request.schema_version,
-                request.recipe,
+                recipe,
                 &request.window,
                 &request.context_before,
                 &request.context_after,

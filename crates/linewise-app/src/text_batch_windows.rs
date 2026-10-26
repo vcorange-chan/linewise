@@ -61,7 +61,7 @@ fn end_items(indices: &[usize], texts: &[String], start: usize) -> usize {
     }
     end
 }
-fn clear_mt_notice(analysis: &mut SentenceAnalysis) {
+pub(super) fn clear_mt_notice(analysis: &mut SentenceAnalysis) {
     let kept = analysis
         .fallback_reason
         .take()
@@ -599,6 +599,7 @@ impl App {
         state: PurposeState<'_>,
         spec: &CoursePreparationSpec,
         cap: TextBatchCapability,
+        completion: Option<&FinalTranslationContext>,
     ) -> Result<(), AppError> {
         let PurposeState {
             rewrite,
@@ -622,8 +623,12 @@ impl App {
             .map(|s| s.raw_text.clone())
             .collect::<Vec<_>>();
         let parent = content_hash(
-            &serde_json::to_vec(&("purpose-batch-v1", &expected.material, spec))
-                .map_err(|_| AppError::Invalid("batch text scope serialization failed".into()))?,
+            &if let Some(context) = completion {
+                serde_json::to_vec(&("final-text-bounded-v1", &expected.material, spec, context))
+            } else {
+                serde_json::to_vec(&("purpose-batch-v1", &expected.material, spec))
+            }
+            .map_err(|_| AppError::Invalid("batch text scope serialization failed".into()))?,
         );
         let indices = rewrite
             .iter()
@@ -734,130 +739,176 @@ impl App {
             start = end;
         }
         if !spec.target_language.is_empty() {
-            let texts = expected
-                .material
-                .sentences
-                .iter()
-                .zip(work.iter())
-                .zip(&expected.choices)
-                .map(|((s, a), c)| selected(s, a, c))
-                .collect::<Vec<_>>();
-            let indices = translate
-                .iter()
-                .enumerate()
-                .filter_map(|(i, b)| (*b && cap.translate).then_some(i))
-                .collect::<Vec<_>>();
-            let mut start = 0;
-            while start < indices.len() {
-                self.check_cancelled()?;
-                let mut end = end_items(&indices, &texts, start);
-                let request = loop {
-                    let part = &indices[start..end];
-                    let (before, after) = context(&texts, part[0], part.last().unwrap() + 1);
-                    let req = value(TranslateBatchRequest {
-                        operation: TextBatchOperation::TranslateBatchV1,
-                        recipe: spec
-                            .text_batch_recipe
-                            .unwrap_or(BatchTextRecipe::CueGroupsAndTextV1),
-                        schema_version: 1,
-                        language: expected.material.raw.lang.clone(),
-                        target_language: spec.target_language.clone(),
-                        window: window(&parent, part[0], part.last().unwrap() + 1),
-                        context_before: before,
-                        context_after: after,
-                        items: part
-                            .iter()
-                            .enumerate()
-                            .map(|(index, &i)| TranslationBatchItem {
-                                index,
-                                text: texts[i].clone(),
-                            })
-                            .collect(),
-                    })?;
-                    if bounded(&req) || end == start + 1 {
-                        break req;
-                    }
-                    end -= 1;
-                };
-                let part = &indices[start..end];
-                if !bounded(&request)
-                    || part
+            let texts = completion
+                .map(|context| context.texts.clone())
+                .unwrap_or_else(|| {
+                    expected
+                        .material
+                        .sentences
                         .iter()
-                        .map(|&i| texts[i].chars().count())
-                        .sum::<usize>()
-                        > MAX_TEXT_CHARACTERS
-                {
-                    for &i in part {
-                        notice(
-                            &mut work[i],
-                            "本句翻译未完成：完整句超过批翻译预算，未截句或降为逐句请求",
-                        );
-                    }
-                    start = end;
-                    continue;
-                }
-                let response: Result<TranslateBatchResponse, AppError> =
-                    self.recorded(request).await;
-                self.check_cancelled()?;
-                match response {
-                    Ok(response) => {
-                        let valid = response.schema_version == 1
-                            && validate_item_indices(
-                                response.items.iter().map(|i| i.index),
-                                part.len(),
-                            )
-                            .is_ok();
-                        if !valid {
-                            for &i in part {
-                                notice(
-                                    &mut work[i],
-                                    "本句翻译未完成：批翻译响应版本或索引身份不合法",
-                                );
-                            }
-                        } else {
-                            let missing = validate_item_indices(
-                                response.items.iter().map(|i| i.index),
-                                part.len(),
-                            )
-                            .map_err(AppError::Invalid)?;
-                            for index in missing {
-                                notice(
-                                    &mut work[part[index]],
-                                    "本句翻译未完成：本句未获得批翻译输出",
-                                );
-                            }
-                            for item in response.items {
-                                let i = part[item.index];
-                                if item.translation.trim().is_empty()
-                                    || item.translation.len() > MAX_RESPONSE_BYTES
-                                {
-                                    notice(&mut work[i], "本句翻译未完成：批译文为空或超出预算");
-                                    continue;
+                        .zip(work.iter())
+                        .zip(&expected.choices)
+                        .map(|((s, a), c)| selected(s, a, c))
+                        .collect::<Vec<_>>()
+                });
+            let roles = if completion.is_some() {
+                vec![
+                    Some(FinalTextOrigin::Primary),
+                    Some(FinalTextOrigin::Review),
+                ]
+            } else {
+                vec![None]
+            };
+            for role in roles {
+                let indices = translate
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, b)| {
+                        (*b && cap.translate
+                            && completion.is_none_or(|context| Some(context.origin(i)) == role))
+                        .then_some(i)
+                    })
+                    .collect::<Vec<_>>();
+                let mut start = 0;
+                while start < indices.len() {
+                    self.check_cancelled()?;
+                    let mut end = end_items(&indices, &texts, start);
+                    let request = loop {
+                        let part = &indices[start..end];
+                        let (before, after) = context(&texts, part[0], part.last().unwrap() + 1);
+                        let req = value(TranslateBatchRequest {
+                            operation: TextBatchOperation::TranslateBatchV1,
+                            recipe: spec
+                                .text_batch_recipe
+                                .unwrap_or(BatchTextRecipe::CueGroupsAndTextV1),
+                            schema_version: 1,
+                            language: expected.material.raw.lang.clone(),
+                            target_language: spec.target_language.clone(),
+                            window: window(&parent, part[0], part.last().unwrap() + 1),
+                            context_before: before,
+                            context_after: after,
+                            items: part
+                                .iter()
+                                .enumerate()
+                                .map(|(index, &i)| TranslationBatchItem {
+                                    index,
+                                    text: texts[i].clone(),
+                                })
+                                .collect(),
+                            completion: completion.zip(role).map(|(context, origin)| {
+                                FinalTranslationCompletion {
+                                    schema_version: 1,
+                                    origin,
+                                    origin_members: part
+                                        .iter()
+                                        .map(|&i| context.origins[i].clone())
+                                        .collect(),
+                                    final_text_hashes: part
+                                        .iter()
+                                        .map(|&i| content_hash(texts[i].as_bytes()))
+                                        .collect(),
                                 }
-                                self.save_batch_translation(
-                                    expected,
-                                    work,
-                                    i,
-                                    &spec.target_language,
-                                    &texts[i],
-                                    &item.translation,
-                                )
-                                .await?;
-                                clear_mt_notice(&mut work[i]);
-                            }
+                            }),
+                        })?;
+                        if bounded(&req) || end == start + 1 {
+                            break req;
                         }
-                    }
-                    Err(error) => {
-                        let detail = optional(error)?;
+                        end -= 1;
+                    };
+                    let part = &indices[start..end];
+                    if !bounded(&request)
+                        || part
+                            .iter()
+                            .map(|&i| texts[i].chars().count())
+                            .sum::<usize>()
+                            > MAX_TEXT_CHARACTERS
+                    {
                         for &i in part {
                             notice(
                                 &mut work[i],
-                                &format!("本句翻译未完成：批翻译未完成；{detail}"),
+                                "本句翻译未完成：完整句超过批翻译预算，未截句或降为逐句请求",
                             );
                         }
+                        start = end;
+                        continue;
                     }
+                    let response: Result<TranslateBatchResponse, AppError> =
+                        self.recorded(request).await;
+                    self.check_cancelled()?;
+                    match response {
+                        Ok(response) => {
+                            let valid = response.schema_version == 1
+                                && validate_item_indices(
+                                    response.items.iter().map(|i| i.index),
+                                    part.len(),
+                                )
+                                .is_ok();
+                            if !valid {
+                                for &i in part {
+                                    notice(
+                                        &mut work[i],
+                                        "本句翻译未完成：批翻译响应版本或索引身份不合法",
+                                    );
+                                }
+                            } else {
+                                let missing = validate_item_indices(
+                                    response.items.iter().map(|i| i.index),
+                                    part.len(),
+                                )
+                                .map_err(AppError::Invalid)?;
+                                for index in missing {
+                                    notice(
+                                        &mut work[part[index]],
+                                        "本句翻译未完成：本句未获得批翻译输出",
+                                    );
+                                }
+                                for item in response.items {
+                                    let i = part[item.index];
+                                    if item.translation.trim().is_empty()
+                                        || item.translation.len() > MAX_RESPONSE_BYTES
+                                    {
+                                        notice(
+                                            &mut work[i],
+                                            "本句翻译未完成：批译文为空或超出预算",
+                                        );
+                                        continue;
+                                    }
+                                    if let Some(context) = completion {
+                                        self.save_final_batch_translation(
+                                            expected,
+                                            work,
+                                            i,
+                                            &spec.target_language,
+                                            context,
+                                            &item.translation,
+                                        )?;
+                                    } else {
+                                        self.save_batch_translation(
+                                            expected,
+                                            work,
+                                            i,
+                                            &spec.target_language,
+                                            &texts[i],
+                                            &item.translation,
+                                        )
+                                        .await?;
+                                    }
+                                    clear_mt_notice(&mut work[i]);
+                                }
+                            }
+                        }
+                        Err(error) => {
+                            let detail = optional(error)?;
+                            for &i in part {
+                                notice(
+                                    &mut work[i],
+                                    &format!("本句翻译未完成：批翻译未完成；{detail}"),
+                                );
+                            }
+                        }
+                    }
+                    start = end;
                 }
-                start = end;
             }
         }
         // If optional MT failed after a new body was proposed, preserve an
@@ -873,7 +924,8 @@ impl App {
                 &work[i],
                 &expected.choices[i],
             );
-            if old_text != current
+            if completion.is_none()
+                && old_text != current
                 && !baseline[i].translation.is_empty()
                 && work[i].translation.is_empty()
                 && baseline[i].translation_source_hash.as_deref()
@@ -906,11 +958,14 @@ impl App {
                 .iter()
                 .zip(&expected.material.sentences)
                 .zip(&expected.choices)
-                .filter(|((a, s), c)| {
+                .enumerate()
+                .filter(|(i, ((a, s), c))| {
+                    let text = completion
+                        .map_or_else(|| selected(s, a, c), |context| context.texts[*i].clone());
                     a.target_language == spec.target_language
                         && !a.translation.is_empty()
                         && a.translation_source_hash.as_deref()
-                            == Some(content_hash(selected(s, a, c).as_bytes()).as_str())
+                            == Some(content_hash(text.as_bytes()).as_str())
                 })
                 .count() as u64;
             report(

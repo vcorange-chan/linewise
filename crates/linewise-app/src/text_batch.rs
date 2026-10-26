@@ -58,12 +58,37 @@ struct Grouped {
     grouping: crate::grouping::CueGrouping,
     proposals: Vec<Proposal>,
 }
+#[derive(Default)]
+struct FinalTextMetadata {
+    origins: Vec<Vec<FinalTextOrigin>>,
+    retained: Vec<BoundTranslation>,
+}
+struct BoundTranslation {
+    text_hash: String,
+    translation: String,
+}
+#[derive(Serialize)]
+struct FinalTranslationContext {
+    texts: Vec<String>,
+    origins: Vec<Vec<FinalTextOrigin>>,
+    registry: String,
+}
+impl FinalTranslationContext {
+    fn origin(&self, index: usize) -> FinalTextOrigin {
+        if self.origins[index].contains(&FinalTextOrigin::Review) {
+            FinalTextOrigin::Review
+        } else {
+            FinalTextOrigin::Primary
+        }
+    }
+}
 struct PreparedSourceMaterial {
     material: Material,
     proposals: Vec<Proposal>,
     original_groups: Vec<Sentence>,
     window_issues: Vec<AudioBatchWindowIssue>,
     notices: Vec<Option<String>>,
+    final_text: Option<FinalTextMetadata>,
 }
 struct PurposeState<'a> {
     rewrite: &'a mut [bool],
@@ -576,6 +601,7 @@ impl App {
                 original_groups,
                 window_issues,
                 notices: vec![],
+                final_text: None,
             },
             MAX_RESPONSE_BYTES,
         )
@@ -596,6 +622,7 @@ impl App {
             original_groups,
             window_issues,
             notices,
+            final_text,
         } = source;
         let old_count = prefix.sentences.len();
         let consumed_raw_cues = material.raw.cues.len();
@@ -755,9 +782,20 @@ impl App {
             },
             spec,
             cap,
+            None,
         )
         .await?;
         let candidate = self.finish_batch_candidate(expected, work, spec).await?;
+        let candidate = if spec.text_batch_recipe
+            == Some(BatchTextRecipe::ReferencedProcessedTextV6)
+            && spec.translation_recipe
+                == crate::preparation::PreparationTranslationRecipe::FinalTextBoundedV1
+        {
+            self.complete_final_text_translations(candidate, final_text.unwrap_or_default(), spec)
+                .await?
+        } else {
+            candidate
+        };
         Ok(PreparedTranscriptBatch {
             candidate,
             next_material,
@@ -827,6 +865,7 @@ impl App {
             },
             spec,
             cap,
+            None,
         )
         .await?;
         self.finish_batch_candidate(expected, work, spec).await
@@ -938,10 +977,131 @@ impl App {
             },
             &spec,
             cap,
+            None,
         )
         .await?;
         self.check_cancelled()?;
         fallback.with_reviewed_analyses(work)
+    }
+    async fn complete_final_text_translations(
+        &self,
+        candidate: PreparedCourseCandidate,
+        metadata: FinalTextMetadata,
+        spec: &CoursePreparationSpec,
+    ) -> Result<PreparedCourseCandidate, AppError> {
+        if spec.target_language.is_empty() {
+            return Ok(candidate);
+        }
+        let context = FinalTranslationContext {
+            texts: candidate
+                .course
+                .sentences
+                .iter()
+                .map(|s| s.clean_text.clone())
+                .collect(),
+            origins: metadata.origins,
+            registry: self.source_provider.identity().to_owned(),
+        };
+        if context.origins.len() != candidate.analyses.len()
+            || context.texts.len() != candidate.analyses.len()
+        {
+            return Err(AppError::Invalid(
+                "final translation provenance differs from candidate".into(),
+            ));
+        }
+        let mut work = candidate.analyses.clone();
+        let mut translate = vec![false; work.len()];
+        for (i, analysis) in work.iter_mut().enumerate() {
+            let hash = content_hash(context.texts[i].as_bytes());
+            if analysis.target_language == spec.target_language
+                && !analysis.translation.trim().is_empty()
+                && analysis.translation_source_hash.as_deref() == Some(hash.as_str())
+            {
+                windows::clear_mt_notice(analysis);
+                continue;
+            }
+            windows::clear_mt_notice(analysis);
+            analysis.translation.clear();
+            analysis.translation_source_hash = None;
+            analysis.target_language = spec.target_language.clone();
+            if let Some(saved) = metadata
+                .retained
+                .iter()
+                .find(|mt| mt.text_hash == hash && !mt.translation.trim().is_empty())
+            {
+                analysis.translation = saved.translation.clone();
+                analysis.translation_source_hash = Some(hash);
+                windows::clear_mt_notice(analysis);
+            } else {
+                translate[i] = true;
+            }
+        }
+        // Deterministic windows come from this immutable candidate, never a
+        // live cache subset that could bypass a prior Unknown request.
+        self.complete_purpose_batches(
+            &candidate.expected,
+            &mut work,
+            PurposeState {
+                rewrite: &mut vec![false; translate.len()],
+                clean_ok: &mut vec![false; translate.len()],
+                translate: &mut translate,
+                report_cleanup: false,
+            },
+            spec,
+            TextBatchCapability {
+                joint: false,
+                rewrite: false,
+                translate: true,
+            },
+            Some(&context),
+        )
+        .await?;
+        let repaired = candidate.with_reviewed_analyses(work)?;
+        if repaired
+            .course
+            .sentences
+            .iter()
+            .map(|s| &s.clean_text)
+            .ne(context.texts.iter())
+            || repaired.mute_spans != candidate.mute_spans
+        {
+            return Err(AppError::Invalid(
+                "translation changed the selected text or sound".into(),
+            ));
+        }
+        Ok(repaired)
+    }
+    fn save_final_batch_translation(
+        &self,
+        expected: &MaterialReviewSnapshot,
+        work: &mut [SentenceAnalysis],
+        index: usize,
+        target: &str,
+        context: &FinalTranslationContext,
+        translation: &str,
+    ) -> Result<(), AppError> {
+        let text = &context.texts[index];
+        let mut key = self.batch_translation_cache_key(
+            &expected.material.raw.lang,
+            target,
+            text,
+            index
+                .checked_sub(1)
+                .map_or("", |i| context.texts[i].as_str()),
+            context.texts.get(index + 1).map_or("", String::as_str),
+        )?;
+        key.context = Some(format!(
+            "final-text-bounded-v1:{}:{}",
+            content_hash(
+                &serde_json::to_vec(&(&context.registry, &context.origins[index]))
+                    .map_err(|e| AppError::Invalid(e.to_string()))?
+            ),
+            key.context.unwrap_or_default()
+        ));
+        work[index].translation = self.stores.materials.save_translation(&key, translation)?;
+        work[index].target_language = target.into();
+        work[index].translation_source_hash = Some(content_hash(text.as_bytes()));
+        Ok(())
     }
     async fn finish_batch_candidate(
         &self,
@@ -1145,3 +1305,6 @@ mod referenced_adoption_tests {
         .is_err());
     }
 }
+#[cfg(test)]
+#[path = "final_translation_tests.rs"]
+mod final_translation_tests;

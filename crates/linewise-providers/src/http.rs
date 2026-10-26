@@ -49,6 +49,29 @@ impl HttpRegistry {
             identity,
         })
     }
+    fn batch_profile(
+        &self,
+        operation: Operation,
+        include_translation: bool,
+        input: &Value,
+    ) -> Result<ChatProfile, ProviderError> {
+        if operation == Operation::TranslateBatchV1 && !input["completion"].is_null() {
+            let completion: linewise_core::text_batch::FinalTranslationCompletion =
+                serde_json::from_value(input["completion"].clone())
+                    .map_err(|_| invalid("invalid final translation origin"))?;
+            let role = match completion.origin {
+                linewise_core::text_batch::FinalTextOrigin::Primary => Operation::TranslateBatchV1,
+                linewise_core::text_batch::FinalTextOrigin::Review => {
+                    Operation::ReviewReferencedTextBatchV1
+                }
+            };
+            // A source role is explicit and frozen; quota never selects another profile.
+            self.config.profile(role).cloned()
+        } else {
+            self.config
+                .text_batch_profile(operation, include_translation)
+        }
+    }
     pub fn config(&self) -> &ProviderConfig {
         &self.config
     }
@@ -203,8 +226,7 @@ impl RawProvider for HttpRegistry {
         let source_budget = batch_text::source_budget_recipe(operation, &input)?;
         let profile = if operation.is_text_batch() {
             let include_translation = batch_text::validate(operation, &input, request.len())?;
-            self.config
-                .text_batch_profile(operation, include_translation)?
+            self.batch_profile(operation, include_translation, &input)?
         } else {
             self.config.profile(operation)?.clone()
         };
@@ -860,6 +882,124 @@ mod tests {
 
 // Selected only by an immutable processing_version=2 logical request. Never
 // edit the v1 prompt to repair a response that was already dispatched or saved.
+#[cfg(test)]
+mod final_translation_contract_tests {
+    use super::*;
+    use linewise_core::{
+        cachekey::content_hash,
+        text_batch::{
+            FinalTextOrigin, FinalTranslationCompletion, TranslateBatchRequest,
+            TranslationBatchItem,
+        },
+    };
+    fn registry() -> HttpRegistry {
+        let config:ProviderConfig=serde_json::from_value(json!({
+            "profiles":[
+                {"id":"primary","endpoint":"https://primary.invalid/chat/completions","model":"primary-model","credential_ref":"primary-key","timeout_ms":1000},
+                {"id":"review","endpoint":"https://review.invalid/chat/completions","model":"review-model","credential_ref":"review-key","timeout_ms":1000}],
+            "routes":{"text_processing":"primary","verify_equivalence":"review"}
+        })).unwrap();
+        HttpRegistry::new(config, Arc::new(crate::config::MemorySecrets::default())).unwrap()
+    }
+    #[test]
+    fn optional_none_keeps_legacy_bytes_identity_and_primary_route() {
+        let original = r#"{"operation":"translate_batch_v1","recipe":"cue_groups_and_text_v1","schema_version":1,"language":"en","target_language":"zh","window":{"parent_request_hash":"frozen","start":0,"end":1,"pending_tail_count":0,"source_complete":true},"context_before":[],"context_after":[],"items":[{"index":0,"text":"Final."}]}"#;
+        let parsed: TranslateBatchRequest = serde_json::from_str(original).unwrap();
+        assert!(parsed.completion.is_none());
+        assert_eq!(serde_json::to_string(&parsed).unwrap(), original);
+        let registry = registry();
+        let before = registry.identity().to_owned();
+        let value: Value = serde_json::from_str(original).unwrap();
+        assert!(batch_text::validate(Operation::TranslateBatchV1, &value, original.len()).unwrap());
+        assert_eq!(
+            registry
+                .batch_profile(Operation::TranslateBatchV1, true, &value)
+                .unwrap()
+                .id,
+            "primary"
+        );
+        assert_eq!(registry.identity(), before);
+    }
+    #[test]
+    fn explicit_completion_follows_origin_and_does_not_make_a_fallback_route() {
+        let mut registry = registry();
+        for (origin, members, expected) in [
+            (
+                FinalTextOrigin::Primary,
+                vec![FinalTextOrigin::Primary],
+                "primary",
+            ),
+            (
+                FinalTextOrigin::Review,
+                vec![FinalTextOrigin::Review],
+                "review",
+            ),
+            (
+                FinalTextOrigin::Review,
+                vec![FinalTextOrigin::Primary, FinalTextOrigin::Review],
+                "review",
+            ),
+        ] {
+            let completion = FinalTranslationCompletion {
+                schema_version: 1,
+                origin,
+                origin_members: vec![members],
+                final_text_hashes: vec![content_hash(b"Final.")],
+            };
+            let value = json!({"operation":"translate_batch_v1","recipe":"referenced_processed_text_v6","schema_version":1,
+                "language":"en","target_language":"zh","window":{"parent_request_hash":"final-scope","start":0,"end":1,"pending_tail_count":0,"source_complete":true},
+                "context_before":[],"context_after":[],"items":[{"index":0,"text":"Final."}],"completion":completion});
+            assert!(batch_text::validate(
+                Operation::TranslateBatchV1,
+                &value,
+                serde_json::to_vec(&value).unwrap().len()
+            )
+            .unwrap());
+            assert_eq!(
+                registry
+                    .batch_profile(Operation::TranslateBatchV1, true, &value)
+                    .unwrap()
+                    .id,
+                expected
+            );
+            if origin == FinalTextOrigin::Review {
+                let saved = registry.config.routes.verify_equivalence.take();
+                assert!(
+                    registry
+                        .batch_profile(Operation::TranslateBatchV1, true, &value)
+                        .is_err(),
+                    "missing Review must not select Primary"
+                );
+                registry.config.routes.verify_equivalence = saved;
+            }
+        }
+    }
+    #[test]
+    fn completion_rejects_wrong_hash_members_version_and_legacy_v6_implicitly_enabling() {
+        let items = vec![TranslationBatchItem {
+            index: 0,
+            text: "Final.".into(),
+        }];
+        let mut scope = FinalTranslationCompletion {
+            schema_version: 1,
+            origin: FinalTextOrigin::Primary,
+            origin_members: vec![vec![FinalTextOrigin::Primary]],
+            final_text_hashes: vec![content_hash(b"Final.")],
+        };
+        assert!(scope.validate(&items).is_ok());
+        scope.origin = FinalTextOrigin::Review;
+        assert!(scope.validate(&items).is_err());
+        scope.origin = FinalTextOrigin::Primary;
+        scope.schema_version = 2;
+        assert!(scope.validate(&items).is_err());
+        scope.schema_version = 1;
+        scope.final_text_hashes[0] = content_hash(b"Other.");
+        assert!(scope.validate(&items).is_err());
+        let value = json!({"operation":"translate_batch_v1","recipe":"referenced_processed_text_v6","schema_version":1,"language":"en","target_language":"zh",
+            "window":{"parent_request_hash":"legacy","start":0,"end":1,"pending_tail_count":0,"source_complete":true},"context_before":[],"context_after":[],"items":items});
+        assert!(batch_text::validate(Operation::TranslateBatchV1, &value, 1000).is_err());
+    }
+}
 
 #[cfg(test)]
 mod review_failure_summary_tests {

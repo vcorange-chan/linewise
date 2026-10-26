@@ -68,6 +68,8 @@ pub fn business_batch_window_ms(recipe: Option<BusinessBatchWindowRecipe>) -> u6
 #[serde(rename_all = "snake_case")]
 pub enum PreparationTranslationRecipe {
     NeighborContextV1,
+    /// Explicit final-body translation completion; frozen only in new jobs.
+    FinalTextBoundedV1,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -109,6 +111,12 @@ pub struct CoursePreparationSpec {
 }
 impl CoursePreparationSpec {
     pub fn validate(&self) -> Result<(), &'static str> {
+        if self.translation_recipe == PreparationTranslationRecipe::FinalTextBoundedV1
+            && self.text_batch_recipe
+                != Some(crate::text_batch::BatchTextRecipe::ReferencedProcessedTextV6)
+        {
+            return Err("final text translation requires V6");
+        }
         if let Some(review) = &self.batch_review {
             review.validate()?;
         }
@@ -1032,5 +1040,26 @@ mod business_batch_window_contract_tests {
             (0, 5_400_000)
         );
         assert_eq!(plan.window(1).unwrap().start_ms, 1_800_000);
+    }
+}
+
+#[cfg(test)]
+mod final_text_translation_recipe_tests {
+    use super::*;
+    #[test]
+    fn final_completion_is_explicit_new_v6_identity_and_legacy_shape_is_unchanged() {
+        let old = serde_json::json!({"target_language":"zh","translation_recipe":"neighbor_context_v1","text_batch_recipe":"referenced_processed_text_v6"});
+        let legacy: CoursePreparationSpec = serde_json::from_value(old.clone()).unwrap();
+        assert!(legacy.validate().is_ok());
+        assert_eq!(serde_json::to_value(&legacy).unwrap(), old);
+        let mut new = legacy.clone();
+        new.translation_recipe = PreparationTranslationRecipe::FinalTextBoundedV1;
+        assert!(new.validate().is_ok());
+        assert_ne!(
+            serde_json::to_vec(&legacy).unwrap(),
+            serde_json::to_vec(&new).unwrap()
+        );
+        new.text_batch_recipe = Some(crate::text_batch::BatchTextRecipe::SemanticTextFirstV5);
+        assert!(new.validate().is_err());
     }
 }
