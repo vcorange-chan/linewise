@@ -995,6 +995,11 @@ impl OnnxCtcRuntime {
     pub fn model(&self) -> &InspectedModel {
         &self.model
     }
+    /// Identity of the native library actually bound when this session opened.
+    /// Model/recipe identities remain available through model() and recipe_identity().
+    pub fn runtime_sha256(&self) -> &str {
+        &self.runtime_sha256
+    }
     /// Must enter a NEW provider recipe, never replace legacy Python replay keys.
     pub fn recipe_identity(&self) -> Result<String> {
         alignment_identity(&self.model, &self.runtime_sha256)
@@ -1014,13 +1019,34 @@ impl OnnxCtcRuntime {
     }
 
     pub fn align_segments_raw_detailed(
-        self,
+        mut self,
         audio: &Path,
         sentences: &[String],
         language: &str,
         cancel: &CtcCancellation,
     ) -> Result<AlignmentAttempt> {
-        self.align_segments_raw_captured(audio, sentences, language, cancel, &mut |_, _, _| Ok(()))
+        let result = self.align_segments_raw_detailed_reusing(audio, sentences, language, cancel);
+        drop(self);
+        result
+    }
+
+    /// Sequential use of this already-open model. Every call owns fresh decoding
+    /// state and each inference owns new RunOptions; no cancellation token is cached.
+    /// The caller owns session lifetime and must drop it before claiming resource exit.
+    pub fn align_segments_raw_detailed_reusing(
+        &mut self,
+        audio: &Path,
+        sentences: &[String],
+        language: &str,
+        cancel: &CtcCancellation,
+    ) -> Result<AlignmentAttempt> {
+        self.align_segments_raw_captured_reusing(
+            audio,
+            sentences,
+            language,
+            cancel,
+            &mut |_, _, _| Ok(()),
+        )
     }
 
     /// Explicit developer capture only: first-pass, retained global-grid log
@@ -1028,6 +1054,19 @@ impl OnnxCtcRuntime {
     /// Capture errors are errors of this explicit diagnostic invocation.
     pub fn align_segments_raw_captured(
         mut self,
+        audio: &Path,
+        sentences: &[String],
+        language: &str,
+        cancel: &CtcCancellation,
+        capture: &mut EmissionCapture<'_>,
+    ) -> Result<AlignmentAttempt> {
+        let result =
+            self.align_segments_raw_captured_reusing(audio, sentences, language, cancel, capture);
+        drop(self);
+        result
+    }
+    fn align_segments_raw_captured_reusing(
+        &mut self,
         audio: &Path,
         sentences: &[String],
         language: &str,
@@ -1045,9 +1084,7 @@ impl OnnxCtcRuntime {
             },
             capture,
         );
-        let attempt = alignment_attempt(result, evidence_rejection)?;
-        drop(self);
-        Ok(attempt)
+        alignment_attempt(result, evidence_rejection)
     }
 
     /// Explicit review evidence only. Reuses the same inference windows and one
@@ -1060,32 +1097,35 @@ impl OnnxCtcRuntime {
         language: &str,
         cancel: &CtcCancellation,
     ) -> Result<EvaluatedAlignmentAttempt> {
-        let mut evaluation = EvaluationRun::new(EvaluationArtifacts {
+        let result = self.align_segments_raw_evaluated_reusing(audio, sentences, language, cancel);
+        drop(self);
+        result
+    }
+    /// Reuse model/session allocation, never evaluation results or per-run controls.
+    /// A cancelled call leaves its own token cancelled; a fresh token may run next.
+    pub fn align_segments_raw_evaluated_reusing(
+        &mut self,
+        audio: &Path,
+        sentences: &[String],
+        language: &str,
+        cancel: &CtcCancellation,
+    ) -> Result<EvaluatedAlignmentAttempt> {
+        let artifacts = EvaluationArtifacts {
             model_sha256: self.model.model_sha256.clone(),
             model_recipe_sha256: self.model.recipe_sha256.clone(),
             runtime_sha256: self.runtime_sha256.clone(),
             alignment_identity: self.recipe_identity()?,
-        });
+        };
         let labels = self.model.recipe.labels.clone();
-        let mut evidence_rejection = None;
-        let result = align_with_inference(
+        evaluated_with_inference(
             audio,
             sentences,
             language,
             cancel,
             &labels,
+            artifacts,
             &mut |samples, cancel| self.infer(samples, cancel),
-            AlignmentCallbacks {
-                observe: &mut |failure| {
-                    evidence_rejection.get_or_insert(failure);
-                },
-                capture: &mut |_, _, _| Ok(()),
-                evaluation: Some(&mut evaluation),
-            },
-        );
-        let attempt = evaluated_attempt(result, evidence_rejection, evaluation)?;
-        drop(self);
-        Ok(attempt)
+        )
     }
     fn align(
         &mut self,
@@ -1111,6 +1151,35 @@ impl OnnxCtcRuntime {
             },
         )
     }
+}
+
+fn evaluated_with_inference(
+    audio: &Path,
+    sentences: &[String],
+    language: &str,
+    cancel: &CtcCancellation,
+    labels: &[String],
+    artifacts: EvaluationArtifacts,
+    infer: &mut WindowInference<'_>,
+) -> Result<EvaluatedAlignmentAttempt> {
+    let mut evaluation = EvaluationRun::new(artifacts);
+    let mut evidence_rejection = None;
+    let result = align_with_inference(
+        audio,
+        sentences,
+        language,
+        cancel,
+        labels,
+        infer,
+        AlignmentCallbacks {
+            observe: &mut |failure| {
+                evidence_rejection.get_or_insert(failure);
+            },
+            capture: &mut |_, _, _| Ok(()),
+            evaluation: Some(&mut evaluation),
+        },
+    );
+    evaluated_attempt(result, evidence_rejection, evaluation)
 }
 
 struct EvaluationArtifacts {
@@ -1594,8 +1663,10 @@ mod evaluation_controls {
     impl OwnedAudio {
         fn new(frames: u32) -> Self {
             static COUNT: AtomicU64 = AtomicU64::new(0);
-            let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../target/ctc-evaluation-controls");
+            let root = std::env::var_os("CARGO_TARGET_DIR")
+                .map(PathBuf::from)
+                .unwrap_or_else(std::env::temp_dir)
+                .join("ctc-evaluation-controls");
             fs::create_dir_all(&root).unwrap();
             let directory = root.join(format!(
                 "{}-{}-{}",
@@ -1747,6 +1818,231 @@ mod evaluation_controls {
             captures,
         }
     }
+    struct ReusedMockInference {
+        token: char,
+        confidence: f32,
+        cancel_next: bool,
+        corrupt_next: bool,
+        calls: usize,
+    }
+    impl ReusedMockInference {
+        fn infer(&mut self, samples: &[f32], cancel: &CtcCancellation) -> Result<Vec<f32>> {
+            self.calls += 1;
+            if std::mem::take(&mut self.cancel_next) {
+                cancel.cancel()?;
+                return Err(OnnxCtcError::Cancelled);
+            }
+            let names = labels();
+            let vocabulary =
+                ctc::Vocabulary::english(&names.iter().map(String::as_str).collect::<Vec<_>>())
+                    .unwrap();
+            let token = vocabulary.token(self.token).unwrap();
+            let count = (samples.len() - 400) / 320 + 1;
+            let mut values = Vec::with_capacity(count * 29);
+            for frame in 0..count {
+                let (selected, probability) = if frame == 1 {
+                    (token, self.confidence)
+                } else {
+                    (0, 0.99)
+                };
+                values.extend((0..29).map(|index| {
+                    if index == selected {
+                        probability.ln()
+                    } else {
+                        ((1.0 - probability) / 28.0).ln()
+                    }
+                }));
+            }
+            if std::mem::take(&mut self.corrupt_next) {
+                values[0] = f32::NAN;
+            }
+            Ok(values)
+        }
+        fn run(
+            &mut self,
+            audio: &OwnedAudio,
+            text: &str,
+            cancel: &CtcCancellation,
+        ) -> Result<EvaluatedAlignmentAttempt> {
+            evaluated_with_inference(
+                &audio.path,
+                &[text.into()],
+                "en",
+                cancel,
+                &labels(),
+                artifacts(),
+                &mut |samples, cancel| self.infer(samples, cancel),
+            )
+        }
+    }
+    #[test]
+    fn reusing_evaluation_is_request_local_and_cancelled_or_bad_run_does_not_stick() {
+        let first_audio = OwnedAudio::new(16000);
+        let next_audio = OwnedAudio::new(8000);
+        let mut mock = ReusedMockInference {
+            token: 'A',
+            confidence: 0.2,
+            cancel_next: false,
+            corrupt_next: false,
+            calls: 0,
+        };
+        let first = mock
+            .run(&first_audio, "A", &CtcCancellation::new())
+            .unwrap();
+        assert!(first.strict.evidence_rejection.is_some());
+        assert!(!first.complete_evaluation.unwrap().rejections.is_empty());
+        mock.token = 'B';
+        mock.confidence = 0.95;
+        let next = mock.run(&next_audio, "B", &CtcCancellation::new()).unwrap();
+        assert!(next.strict.evidence_rejection.is_none());
+        assert!(next.evaluation_failure.is_none());
+        let report = next.complete_evaluation.unwrap();
+        report.validate().unwrap();
+        assert!(report.rejections.is_empty());
+        assert_eq!(report.binding.sentences, ["B"]);
+        assert_eq!(
+            report.binding.pcm.sha256,
+            hash_file(&next_audio.path).unwrap()
+        );
+        assert_ne!(
+            report.binding.pcm.sha256,
+            hash_file(&first_audio.path).unwrap()
+        );
+        let cancelled = CtcCancellation::new();
+        mock.cancel_next = true;
+        assert!(matches!(
+            mock.run(&first_audio, "B", &cancelled),
+            Err(OnnxCtcError::Cancelled)
+        ));
+        assert!(cancelled.is_cancelled());
+        let calls = mock.calls;
+        assert!(matches!(
+            mock.run(&first_audio, "B", &cancelled),
+            Err(OnnxCtcError::Cancelled)
+        ));
+        assert_eq!(
+            mock.calls, calls,
+            "an already cancelled request does not reach inference"
+        );
+        mock.token = 'C';
+        let recovered = mock
+            .run(&first_audio, "C", &CtcCancellation::new())
+            .unwrap();
+        assert!(recovered.strict.evidence_rejection.is_none());
+        assert!(recovered.evaluation_failure.is_none());
+        assert_eq!(
+            recovered.complete_evaluation.unwrap().binding.sentences,
+            ["C"]
+        );
+        mock.corrupt_next = true;
+        let corrupt = mock
+            .run(&first_audio, "C", &CtcCancellation::new())
+            .unwrap();
+        assert!(corrupt.complete_evaluation.is_none());
+        assert_eq!(
+            corrupt.evaluation_failure.as_deref(),
+            Some("ctc_invalid_log_probabilities")
+        );
+        mock.token = 'D';
+        let recovered = mock.run(&next_audio, "D", &CtcCancellation::new()).unwrap();
+        assert!(recovered.evaluation_failure.is_none());
+        assert!(recovered.strict.evidence_rejection.is_none());
+        let report = recovered.complete_evaluation.unwrap();
+        assert_eq!(report.binding.sentences, ["D"]);
+        assert!(report.rejections.is_empty());
+    }
+
+    #[test]
+    #[ignore = "requires explicit local ORT/model/two-window fixture; no downloads"]
+    fn reusing_real_model_two_windows_matches_consuming_sessions() {
+        #[derive(Deserialize)]
+        struct Input {
+            audio: PathBuf,
+            sentences: Vec<String>,
+            language: String,
+        }
+        #[derive(Deserialize)]
+        struct Fixture {
+            runtime: PathBuf,
+            model: PathBuf,
+            model_sha256: String,
+            first: Input,
+            second: Input,
+        }
+        let path = std::env::var_os("LINEWISE_CTC_REUSE_FIXTURE")
+            .expect("set private two-window fixture JSON");
+        let fixture: Fixture = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        let config = OnnxCtcConfig {
+            runtime_library: fixture.runtime,
+            model_path: fixture.model,
+            expected_model_sha256: fixture.model_sha256,
+            intra_threads: 1,
+        };
+        let mut runtime = OnnxCtcRuntime::open(&config, &CtcCancellation::new()).unwrap();
+        let identity = runtime.recipe_identity().unwrap();
+        let runtime_hash = runtime.runtime_sha256().to_owned();
+        for input in [&fixture.first, &fixture.second, &fixture.first] {
+            let reused = runtime
+                .align_segments_raw_evaluated_reusing(
+                    &input.audio,
+                    &input.sentences,
+                    &input.language,
+                    &CtcCancellation::new(),
+                )
+                .unwrap();
+            let consumed = OnnxCtcRuntime::open(&config, &CtcCancellation::new())
+                .unwrap()
+                .align_segments_raw_evaluated(
+                    &input.audio,
+                    &input.sentences,
+                    &input.language,
+                    &CtcCancellation::new(),
+                )
+                .unwrap();
+            assert_eq!(reused.strict.raw, consumed.strict.raw);
+            assert_eq!(
+                reused.strict.evidence_rejection,
+                consumed.strict.evidence_rejection
+            );
+            assert_eq!(reused.evaluation_failure, consumed.evaluation_failure);
+            assert_eq!(reused.complete_evaluation, consumed.complete_evaluation);
+            let detailed = runtime
+                .align_segments_raw_detailed_reusing(
+                    &input.audio,
+                    &input.sentences,
+                    &input.language,
+                    &CtcCancellation::new(),
+                )
+                .unwrap();
+            assert_eq!(detailed.raw, reused.strict.raw);
+            assert_eq!(runtime.recipe_identity().unwrap(), identity);
+            assert_eq!(runtime.runtime_sha256(), runtime_hash);
+        }
+        let cancelled = CtcCancellation::new();
+        cancelled.cancel().unwrap();
+        assert!(matches!(
+            runtime.align_segments_raw_evaluated_reusing(
+                &fixture.first.audio,
+                &fixture.first.sentences,
+                &fixture.first.language,
+                &cancelled
+            ),
+            Err(OnnxCtcError::Cancelled)
+        ));
+        let after = runtime
+            .align_segments_raw_evaluated_reusing(
+                &fixture.first.audio,
+                &fixture.first.sentences,
+                &fixture.first.language,
+                &CtcCancellation::new(),
+            )
+            .unwrap();
+        assert_eq!(
+            after.complete_evaluation.unwrap().binding.sentences,
+            fixture.first.sentences
+        );
+    }
+
     #[test]
     fn evaluated_two_window_run_keeps_later_words_without_duplicate_inference_or_changed_strict_raw(
     ) {
