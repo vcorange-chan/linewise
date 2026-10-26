@@ -616,7 +616,7 @@ fn real_journal_corruption_and_request_identity_mismatch_remain_strict() {
             candidate(1),
             FinalTextMetadata {
                 origins: vec![vec![FinalTextOrigin::Primary]],
-                source_spans: vec![0..13],
+                source_spans: std::iter::once(0..13).collect(),
                 retained: vec![],
             },
             &spec(),
