@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-26",
+  "internal_candidate_version": "1.0.2+9",
+  "branch": "codex/local-source-recovery-20261026",
+  "commits": {
+    "provider_bounded_audio": "b99202d",
+    "app_bounded_replay": "6807e2e",
+    "kimi_native_mode": "09b11f2",
+    "immediate_asr_failure": "86ce778"
+  },
+  "real_attempt": {
+    "video": "ComputerArchitectureLecture1.mp4",
+    "duration_ms": 10114473,
+    "asr_received_slices": 6,
+    "asr_progress_ms": 3000000,
+    "failure": "Sixth original persisted; final spoken word zero-width at 599968ms made the old decoder reject the entire slice. Producer error was queued while text request still ran.",
+    "kimi": {
+      "model": "kimi-k2.6",
+      "mode": "prompt/low",
+      "elapsed_ms": 550651,
+      "sse_events": 32769,
+      "finish_reason": "length",
+      "content_chars": 0,
+      "reasoning_chars": 107834
+    },
+    "first_batch_saved_as_original_coarse": true,
+    "normal_close_completed": true,
+    "full_course_completed": false
+  },
+  "fixes": {
+    "recorded_duration_context": "Trusted existing slice duration; no file/credential reads in decoder. Existing ASR request bytes and provider identity unchanged. Only frozen V7 source batch enables opt-in projection; historical/default handles keep old direct decode.",
+    "edge_word_projection": "Retain exact source text and reliable word evidence; unavailable edge/internal timings become explicitly coarse, bounded by actual clip, not vendor duration.",
+    "kimi_mode": "Explicit kimi_k26: low disables thinking, medium enables thinking. No invented effort/budget. Original Prompt and existing contract identities unchanged.",
+    "producer_progress": "ASR failure/stopped is observed immediately while available text can finish. No change to receipts, active ownership, real exit or unknown resend policy."
+  },
+  "checks": {
+    "bounded_provider_synthetic": 7,
+    "saved_sixth_original_rust_replay": 1,
+    "legacy_eleven_contract": 5,
+    "app_replay_identity_audio_cancel": 19,
+    "producer_independence_and_failure": 11,
+    "reasoning_contract": 12,
+    "flutter_settings": 20,
+    "provider_all_target_strict": true,
+    "bootstrap_actual_feature_lib_strict": true,
+    "app_bounded_target_strict": true,
+    "flutter_two_file_analyze": true
+  },
+  "saved_original_replay": {
+    "transcript_byte_equal": true,
+    "reliable_words_retained": 1871,
+    "coarse_ranges": 3,
+    "final_coarse_ms": [
+      599808,
+      600000
+    ],
+    "actual_prior_word_ms": [
+      599808,
+      599928
+    ],
+    "new_api_or_model_requests": 0
+  },
+  "delivery_scope": "Source and targeted checks. Updated +9 packages and corrected real course follow; no full-course success or hearing sign-off claimed."
+}

@@ -55,3 +55,11 @@ Windows平台每个已认领任务按request_id、generation和worker lease持�
 已知安全的未执行可选声音能力缺失只记具体稳定原因并保留可靠正文/译文/句子；坏词范围只撤对应词精确增强并维护source-map，不撤整段可靠词。不吞取消、未退出、Unknown、原件/身份变化、存储失败或未知原因。现有历史错误未保存具体detail，不能倒推本次唯一marker已确定。
 
 真实两短窗和Windows原生端口验收见[收条](../validation/native-model-job-reuse-integration-20261026.json)。用户要求候选交付后单独新跑第三视频，组合ElevenLabs文件ASR、Kimi文本、DeepSeek核对；本次新指令允许该轮真实识别，修补阶段仍未重跑任何识别。
+
+## Actual recorded audio bounds (2026-10-26)
+
+A frozen V7 file-source batch opts into the shared provider recorded-duration decoder after raw response persistence. The duration comes from the accepted PCM slice schedule, not vendor audio_duration_secs. Zero-width edge cues can retain complete original text as coarse ranges while independently reliable word spans remain unchanged. No word duration is invented. Inverted/overlapping/out-of-recording base ranges still fail. Default/historical direct decoders and V6 source jobs do not adopt this projection. ASR provider identity, logical request bytes, saved response hash and task ID are unchanged; a saved rejected original is reparsed without granting a new dispatch. Unknown original responses remain non-resendable.
+
+Kimi K2.6 has an explicit optional native mode: low maps to thinking.disabled and medium to thinking.enabled, without an unsupported reasoning budget. Prompt mode and its frozen contract remain unchanged. The new mode has a separate contract fingerprint, so changing a task's text settings cannot reinterpret its old request. See the official model README: https://huggingface.co/moonshotai/Kimi-K2.6/blob/main/README.md .
+
+An independent ASR producer immediately commits a Failed/Stopped observation before queueing its error receipt. This observation neither cancels usable text work nor releases the owned active slot. The consumer and real-exit handshake retain their existing authority.
