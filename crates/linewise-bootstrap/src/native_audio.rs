@@ -61,6 +61,9 @@ impl NativeAudioConfig {
     }
 }
 pub trait NativeAudioPlatform: Send + Sync {
+    /// Release only the matching finished job's idle alignment model resources.
+    /// In-flight work and cancellation watchers must have returned first.
+    fn release_alignment_models(&self, _job: &ProcessingJob) {}
     /// Complete CTC evidence is an explicit native capability, never a global switch.
     fn supports_alignment_evaluation(&self) -> bool {
         false
@@ -110,6 +113,28 @@ pub trait NativeAudioPlatform: Send + Sync {
         processes: &NativeExecutionProcesses,
     ) -> Option<NativeProcessDeathProof>;
 }
+/// Declared before the cancellation watcher, so unwind joins that watcher
+/// before dropping this scope. Model release never supplies a native exit proof.
+pub(crate) struct NativeModelJobScope {
+    platform: Option<Arc<dyn NativeAudioPlatform>>,
+    job: ProcessingJob,
+}
+impl NativeModelJobScope {
+    pub(crate) fn new(platform: Option<Arc<dyn NativeAudioPlatform>>, job: &ProcessingJob) -> Self {
+        Self {
+            platform,
+            job: job.clone(),
+        }
+    }
+}
+impl Drop for NativeModelJobScope {
+    fn drop(&mut self) {
+        if let Some(platform) = &self.platform {
+            platform.release_alignment_models(&self.job);
+        }
+    }
+}
+
 pub(crate) fn file_ref(path: &Path, control: &ProcessControl) -> Result<NativeFileRef, String> {
     let path = path
         .canonicalize()
@@ -555,4 +580,85 @@ pub(crate) async fn process_source_with_provider_typed(
         source_media,
     )
     .await
+}
+
+#[cfg(test)]
+mod model_job_scope_tests {
+    use super::*;
+    use std::sync::Mutex;
+    struct Platform(Arc<Mutex<Vec<&'static str>>>);
+    impl NativeAudioPlatform for Platform {
+        fn release_alignment_models(&self, _job: &ProcessingJob) {
+            self.0.lock().unwrap().push("models_released");
+        }
+        fn decode_port(&self) -> Result<Arc<dyn NativeStagePort>, String> {
+            Err("unused".into())
+        }
+        fn chunk_io(&self) -> Result<Arc<dyn ChunkSessionIo>, String> {
+            Err("unused".into())
+        }
+        fn recipe_hash(&self) -> String {
+            "unused".into()
+        }
+        fn processes(&self) -> Result<NativeExecutionProcesses, String> {
+            Err("unused".into())
+        }
+        fn prove_old_exit(
+            &self,
+            _: &NativeStageKey,
+            _: &NativeExecutionProcesses,
+        ) -> Option<NativeProcessDeathProof> {
+            None
+        }
+    }
+    fn job() -> ProcessingJob {
+        serde_json::from_value(serde_json::json!({
+            "command":{"request_id":"019a0000-0000-7000-8000-000000001841",
+                "operation":"prepare","payload":[123,125],"payload_hash":content_hash(b"{}"),
+                "service_identity":"test","file_envelope":null,"created_at_ms":0},
+            "enqueue_seq":1,"state":"active","stage":null,"revision":1,"generation":1,
+            "worker":{"owner_id":"test","term":1},"cancel_requested":false,
+            "result":null,"failure":null
+        }))
+        .unwrap()
+    }
+    struct Watcher(Arc<Mutex<Vec<&'static str>>>);
+    impl Drop for Watcher {
+        fn drop(&mut self) {
+            self.0.lock().unwrap().push("watcher_exited");
+        }
+    }
+    #[test]
+    fn normal_error_and_unwind_release_models_after_the_later_watcher() {
+        for mode in 0..3 {
+            let events = Arc::new(Mutex::new(Vec::new()));
+            let platform: Arc<dyn NativeAudioPlatform> = Arc::new(Platform(events.clone()));
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let models = NativeModelJobScope::new(Some(platform), &job());
+                let watcher = Watcher(events.clone());
+                if mode == 2 {
+                    panic!("controlled command unwind");
+                }
+                let command_result: Result<(), &str> = if mode == 0 {
+                    Ok(())
+                } else {
+                    Err("controlled command error")
+                };
+                drop(watcher);
+                drop(models);
+                command_result
+            }));
+            assert_eq!(
+                *events.lock().unwrap(),
+                ["watcher_exited", "models_released"]
+            );
+            match mode {
+                0 => assert_eq!(result.unwrap(), Ok(())),
+                1 => assert_eq!(result.unwrap(), Err("controlled command error")),
+                _ => assert!(result.is_err()),
+            }
+        }
+        // Platforms without native alignment retain the default no-op behavior.
+        drop(NativeModelJobScope::new(None, &job()));
+    }
 }

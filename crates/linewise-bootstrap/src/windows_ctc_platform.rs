@@ -1,5 +1,7 @@
 //! Windows CTC transport: synchronous safe ORT, immutable raw, real stack exit.
 //! Queue ownership, source decoding and response acceptance stay in bootstrap.
+#[path = "windows_ctc_sessions.rs"]
+mod sessions;
 use crate::{
     asr_chunk_stage::ChunkSessionIo,
     native_audio::NativeAudioPlatform,
@@ -15,12 +17,14 @@ use linewise_core::{
 };
 use linewise_media::{
     checksum::file_sha256,
-    ctc_onnx::{CtcCancellation, OnnxCtcConfig, OnnxCtcError, OnnxCtcRuntime},
+    ctc_onnx::{CtcCancellation, OnnxCtcError},
     process::ProcessControl,
 };
 use linewise_windows_process::{
     capture_current_identity, verify_execution_domain_dead, DomainDeathCheck,
 };
+use sessions::JobModels;
+pub use sessions::NativeModelMetrics;
 use std::{
     collections::BTreeMap,
     io::Write,
@@ -44,11 +48,29 @@ impl WindowsCtcPlatform {
                 runtime,
                 slots: Mutex::new(BTreeMap::new()),
                 exited: Condvar::new(),
+                models: Mutex::new(JobModels::new(
+                    std::env::var_os("LINEWISE_NATIVE_METRICS_PATH").map(PathBuf::from),
+                )),
             }),
         }
     }
+    /// Numeric diagnostics only; never model/audio contents or filesystem paths.
+    pub fn alignment_model_metrics(&self) -> NativeModelMetrics {
+        self.port
+            .models
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .metrics()
+    }
 }
 impl NativeAudioPlatform for WindowsCtcPlatform {
+    fn release_alignment_models(&self, job: &linewise_core::processing_queue::ProcessingJob) {
+        self.port
+            .models
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .release_job(job);
+    }
     fn supports_alignment_evaluation(&self) -> bool {
         true
     }
@@ -118,6 +140,7 @@ fn alignment_recipe_hash(
                 linewise_media::ctc_onnx::decoder_identity(),
                 linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID,
                 content_hash(include_bytes!("windows_ctc_platform.rs")),
+                content_hash(include_bytes!("windows_ctc_sessions.rs")),
                 content_hash(include_bytes!("native_alignment.rs")),
                 content_hash(include_bytes!("native_sentence_boundary_report.rs")),
                 content_hash(include_bytes!("../../linewise-media/src/ctc_evaluation.rs")),
@@ -141,6 +164,7 @@ fn alignment_recipe_hash(
             linewise_media::ctc_onnx::decoder_identity(),
             linewise_media::ctc_pcm::RESAMPLER_RECIPE_ID,
             content_hash(include_bytes!("windows_ctc_platform.rs")),
+            content_hash(include_bytes!("windows_ctc_sessions.rs")),
             content_hash(include_bytes!("native_alignment.rs")),
             content_hash(include_bytes!("native_alignment_report.rs")),
             content_hash(include_bytes!("../../linewise-media/src/ctc_evaluation.rs")),
@@ -165,6 +189,7 @@ struct OnnxPort {
     runtime: PathBuf,
     slots: Mutex<BTreeMap<String, Slot>>,
     exited: Condvar,
+    models: Mutex<JobModels>,
 }
 fn key(key: &NativeStageKey) -> String {
     serde_json::to_string(key).expect("native key is serializable")
@@ -191,8 +216,16 @@ impl OnnxPort {
             permit.request.operation,
             NativeStageOperation::AcousticOnly { .. }
         ) {
-            let raw =
-                crate::native_semantic_audio::acoustic_only_raw(&self.runtime, permit, cancel)?;
+            let raw = crate::native_semantic_audio::acoustic_only_raw_with_refiner(
+                permit,
+                cancel,
+                |_audio, config, subtitle, kind, cancel| {
+                    self.models
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .refine(&self.runtime, permit, config, subtitle, kind, cancel)
+                },
+            )?;
             let output = Path::new(&permit.output_path);
             let part = output.with_extension("part");
             let mut file = std::fs::OpenOptions::new()
@@ -214,11 +247,9 @@ impl OnnxPort {
         }
         let NativeStageOperation::Align {
             pcm,
-            model,
             acoustic,
-            sentences,
-            language,
             evaluation,
+            ..
         } = &permit.request.operation
         else {
             return Err(OnnxCtcError::Invalid("ctc_onnx_invalid_stage"));
@@ -247,41 +278,17 @@ impl OnnxPort {
             None
         };
         let mut complete_evaluation = None;
-        let mut evaluation_failure = None;
-        let mut raw = match OnnxCtcRuntime::open(
-            &OnnxCtcConfig {
-                runtime_library: self.runtime.clone(),
-                model_path: model.path.clone().into(),
-                expected_model_sha256: model.sha256.clone(),
-                intra_threads: 1,
-            },
+        let evaluation_failure;
+        let mut raw = match self.models.lock().unwrap_or_else(|p| p.into_inner()).align(
+            &self.runtime,
+            permit,
             cancel,
-        )
-        .and_then(|session| match evaluation {
-            Some(
-                NativeAlignmentEvaluation::CompleteWordsV1
-                | NativeAlignmentEvaluation::SentenceBoundariesV2 { .. },
-            ) => {
-                let attempt = session.align_segments_raw_evaluated(
-                    Path::new(&pcm.path),
-                    sentences,
-                    language,
-                    cancel,
-                )?;
+        ) {
+            Ok(attempt) => {
+                rejection = attempt.strict.evidence_rejection;
                 complete_evaluation = attempt.complete_evaluation;
                 evaluation_failure = attempt.evaluation_failure;
-                Ok(attempt.strict)
-            }
-            None => session.align_segments_raw_detailed(
-                Path::new(&pcm.path),
-                sentences,
-                language,
-                cancel,
-            ),
-        }) {
-            Ok(attempt) => {
-                rejection = attempt.evidence_rejection;
-                attempt.raw
+                attempt.strict.raw
             }
             Err(OnnxCtcError::Cancelled) => return Err(OnnxCtcError::Cancelled),
             Err(error @ (OnnxCtcError::Io(_) | OnnxCtcError::Runtime(_)))
@@ -300,25 +307,24 @@ impl OnnxPort {
             let acoustic = acoustic
                 .as_ref()
                 .ok_or(OnnxCtcError::Invalid("sentence_boundary_v2_vad_missing"))?;
-            // The consumed CTC session has exited before this one independent
-            // observation. Strict word rejection does not suppress VAD.
+            // The synchronous CTC run and its RunOptions have returned. Idle
+            // job-owned weights may remain; strict rejection does not suppress VAD.
             let mut observation_failure = None;
-            let observation = if let Some(complete) = &complete_evaluation {
-                match linewise_media::vad_onnx::observe_audio(
-                    &self.runtime,
+            let observation =
+                if let Some(complete) = &complete_evaluation {
+                    match self.models.lock().unwrap_or_else(|p|p.into_inner()).observe(
+                    &self.runtime, permit,
                     &linewise_media::vad_onnx::SileroConfig {
                         model_path: acoustic.model.path.clone().into(),
                         model_sha256: acoustic.model.sha256.clone(),
                         policy: acoustic.policy,
                     },
-                    Path::new(&pcm.path),
-                    &complete.binding.pcm,
-                    cancel,
+                    &complete.binding.pcm, cancel,
                 ) {
                     Ok(observation) => Some(observation),
                     Err(OnnxCtcError::Cancelled) => {
                         // CTC already completed. Retain its exact original only
-                        // after observe_audio returned and dropped its session.
+                        // after observe_audio returned and its run registration exited.
                         // App still sees the cancellation and cannot publish a
                         // successful course from this incomplete observation.
                         observation_failure = Some(
@@ -349,9 +355,9 @@ impl OnnxPort {
                         None
                     }
                 }
-            } else {
-                None
-            };
+                } else {
+                    None
+                };
             raw = crate::native_sentence_boundary_report::encode(
                 permit,
                 runtime_recipe.expect("V2 recipe captured before inference"),
@@ -364,18 +370,30 @@ impl OnnxPort {
             .map_err(OnnxCtcError::Runtime)?;
         } else {
             if let Some(acoustic) = acoustic {
-                // align_segments_raw consumes/drops CTC before VAD starts.
-                raw = linewise_media::vad_onnx::refine_alignment_raw(
-                    &self.runtime,
-                    &linewise_media::vad_onnx::SileroConfig {
-                        model_path: acoustic.model.path.clone().into(),
-                        model_sha256: acoustic.model.sha256.clone(),
-                        policy: acoustic.policy,
-                    },
-                    Path::new(&pcm.path),
+                // Keep the historical save-before-refine ordering. The closure
+                // opens/borrows VAD only if the strict response has a subtitle.
+                let config = linewise_media::vad_onnx::SileroConfig {
+                    model_path: acoustic.model.path.clone().into(),
+                    model_sha256: acoustic.model.sha256.clone(),
+                    policy: acoustic.policy,
+                };
+                raw = linewise_media::vad_onnx::refine_alignment_raw_with_refiner(
                     &raw,
                     &Path::new(&permit.output_path).with_extension("ctc.json"),
-                    cancel,
+                    &config,
+                    |subtitle| {
+                        self.models
+                            .lock()
+                            .unwrap_or_else(|p| p.into_inner())
+                            .refine(
+                                &self.runtime,
+                                permit,
+                                &config,
+                                subtitle,
+                                linewise_core::native_stage::NativeAcousticAnchorKind::SourceWords,
+                                cancel,
+                            )
+                    },
                 )?;
             }
             if *evaluation == Some(NativeAlignmentEvaluation::CompleteWordsV1) {
@@ -387,7 +405,8 @@ impl OnnxPort {
                 )?;
             }
         }
-        // ORT Session and RunOptions have returned/dropped before publication.
+        // Synchronous ORT work and RunOptions have returned before publication.
+        // Idle model sessions remain owned by this job and are released by its scope.
         // Complete raw is retained even when cancellation arrived after inference.
         let output = Path::new(&permit.output_path);
         let part = output.with_extension("part");
@@ -438,7 +457,8 @@ impl NativeStagePort for OnnxPort {
             };
         };
         // An unexpected panic leaves ownership unresolved; it never fabricates
-        // an exit receipt. Normal typed errors still unwind every local resource.
+        // an exit receipt. Normal typed errors unwind per-run resources; the
+        // queue job scope separately releases idle model allocations.
         let result =
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.run(permit, &cancel)));
         let Ok(result) = result else {
@@ -562,6 +582,18 @@ mod tests {
         assert_eq!(platform.port.wait_for_exit(&record.key).key(), &record.key);
         platform.port.release(&record.key);
         assert!(platform.port.slots.lock().unwrap().is_empty());
+    }
+    #[test]
+    fn cancellation_does_not_wait_for_the_model_session_mutex() {
+        let platform = WindowsCtcPlatform::with_runtime("missing-runtime.dll".into());
+        let record = permit(Path::new("nonexistent-ctc-control"));
+        let held_models = platform.port.models.lock().unwrap();
+        // Same-thread cancellation would deadlock if it acquired models.
+        platform.port.request_cancel(&record.key);
+        assert!(platform.port.slots.lock().unwrap()[&key(&record.key)]
+            .cancel
+            .is_cancelled());
+        drop(held_models);
     }
     #[test]
     fn inspection_of_invalid_model_does_not_load_the_packaged_runtime() {

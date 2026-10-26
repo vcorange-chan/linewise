@@ -1398,6 +1398,7 @@ impl ProcessingWorker {
             Ok(guard) => guard,
             Err(_) => return self.manual(&job, "progress_scope_unavailable"),
         };
+        let models = crate::native_audio::NativeModelJobScope::new(self.native_platform.clone(), &job);
         let watcher = match CancelWatcher::start(
             self.repo.clone(),
             key.clone(),
@@ -1417,6 +1418,7 @@ impl ProcessingWorker {
             job.command.created_at_ms,
         ));
         watcher.finish().map_err(|_| WorkerFailure::CancelMonitor)?;
+        drop(models);
         self.settle(&job, result)
     }
     fn manual(&self, job: &ProcessingJob, code: &str) -> Result<ProcessingJob, WorkerFailure> {
