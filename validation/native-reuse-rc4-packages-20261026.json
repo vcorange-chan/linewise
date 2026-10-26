@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-26",
+  "source_commit": "0fd418ffdc2b996b25dd492611fb2060ae76d81f",
+  "branch": "codex/local-source-recovery-20261026",
+  "internal_version": "1.0.2+8",
+  "formal_entry": "lib/main.dart",
+  "windows": {
+    "installed_payload_matches_package": true,
+    "actual_ffi_loaded": true,
+    "build_seconds": 1087.371,
+    "cold_reopen": true,
+    "normal_profile_initial_course_count": 0,
+    "normal_profile_files_preserved_before_first_launch": 6,
+    "normal_close": true,
+    "startup_import_courses_settings": true
+  },
+  "android": {
+    "startup_and_courses_navigation": true,
+    "first_install_time_preserved": true,
+    "build_seconds": 1972.922,
+    "version_code": 8,
+    "installed_apk_matches_candidate": true,
+    "new_model_requests_for_smoke": 0,
+    "certificate_sha256": [
+      "90672631504565476d74bae8f51b0a2d791a8aedefa7b71c80c8e0653dfe212c"
+    ],
+    "signature_verified": true,
+    "abi_load_alignment_16k_verified": true
+  },
+  "artifacts": [
+    {
+      "name": "Linewise-geek-windows-x64-0fd418ff.zip",
+      "bytes": 597384556,
+      "sha256": "6ca1f3af7f9e79f34ad19238cfd3413365639da13a485c888d057a230ea11955"
+    },
+    {
+      "name": "Linewise-geek-windows-x64-0fd418ff-setup.exe",
+      "bytes": 563333545,
+      "sha256": "1e2848bc4836039f70b6d57182ff325b5d1fa313d6cc8ea472c25c1f177e13ef"
+    },
+    {
+      "name": "Linewise-geek-android-0fd418ff.apk",
+      "bytes": 146286302,
+      "sha256": "30add8735a89e5d28d5a79de8ae33a272da4088e3f5a2744d0a1b8d1fbbc8854"
+    }
+  ],
+  "released_rc3_unchanged": true,
+  "scope": "Build, installation, startup/navigation and Windows close/cold reopen only. Fresh full ElevenLabs-Kimi-DeepSeek course follows separately; human hearing not signed off."
+}
