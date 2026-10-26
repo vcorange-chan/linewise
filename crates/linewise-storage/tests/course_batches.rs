@@ -1676,6 +1676,119 @@ fn next_prepared_batch(
     });
     m
 }
+fn partial_word_prepared_second(
+    stores: &StoreBundle,
+    first: &CourseBatchAppendMutation,
+) -> CourseBatchAppendMutation {
+    use linewise_core::{EditOp, EditOpKind, EditScript, Reason, Span, WordSpan, WordSpanRange};
+    let mut second = next_prepared_batch(stores, first);
+    let text = "Um hello uh world.";
+    let words = vec![
+        WordSpan { text:"Um".into(), start_ms:600100, end_ms:600400, confidence:None },
+        WordSpan { text:"hello".into(), start_ms:600450, end_ms:600900, confidence:None },
+        WordSpan { text:"world".into(), start_ms:601300, end_ms:601800, confidence:None },
+    ];
+    let cue = &mut second.next_material.raw.cues[1];
+    cue.text = text.into();
+    cue.end_ms = 602000;
+    cue.words = words;
+    second.next_material.linear = second.next_material.raw.clone();
+    second.next_material.sentences = linewise_core::segment_cues(
+        &second.next_material.raw.cues, &[vec![0],vec![1]],
+    ).unwrap();
+    // Production materialization retains independently source-mapped words;
+    // the legacy cue segmenter deliberately drops incomplete word coverage.
+    second.next_material.sentences[1].words = second.next_material.raw.cues[1].words.clone();
+    second.new_analyses = analyses(&second.next_material, 1);
+    let analysis = &mut second.new_analyses[0];
+    analysis.script = Some(EditScript { schema_version:2, ops:vec![
+        EditOp { op:EditOpKind::Delete, src_span:Span{start:0,end:2}, new_text:None,
+            ts:Some(WordSpanRange{from_word:0,to_word:1}), grounded:Some(true), reason:Some(Reason::Filler) },
+        EditOp { op:EditOpKind::Keep, src_span:Span{start:2,end:18}, new_text:None,
+            ts:None, grounded:None, reason:None },
+    ]});
+    analysis.word_timing_policy = Some(linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 {
+        source_text_sha256:content_hash(text.as_bytes()),
+        word_source_bytes:vec![0..2,3..8,12..17],
+    });
+    analysis.translation_source_hash = Some(content_hash(b" hello uh world."));
+    let sentence = &second.next_material.sentences[1];
+    let script = analysis.script.as_ref().unwrap();
+    assert!(linewise_core::mute::plan_mute(sentence, script, 50).unwrap().mute_spans.spans.is_empty());
+    let plan = linewise_core::mute::plan_mute_with_policy(
+        sentence, script, 50, analysis.word_timing_policy.as_ref(),
+    ).unwrap();
+    assert_eq!(plan.mute_spans.spans.len(), 1);
+    second.prepared_media.as_mut().unwrap().next_media.contract.mute_spans = plan.mute_spans;
+    second
+}
+#[test]
+fn prepared_second_batch_uses_its_persisted_partial_word_policy_without_replacing_prefix() {
+    let stores = SqliteStores::memory().unwrap();
+    let first = prepared_batch(&stores, 9651);
+    stores.materials.append_course_batch(&first).unwrap();
+    let id = &first.next_material.material_id;
+    let before = stores.materials.review_snapshot(id).unwrap().unwrap();
+    let second = partial_word_prepared_second(&stores, &first);
+    let outcome = stores.materials.append_course_batch(&second).unwrap();
+    assert!(!outcome.replayed);
+    let after = stores.materials.review_snapshot(id).unwrap().unwrap();
+    assert_eq!(after.analyses[0], before.analyses[0]);
+    assert_eq!(after.choices[0], before.choices[0]);
+    assert!(after.material.sentences.starts_with(&before.material.sentences));
+    assert_eq!(stores.materials.course_batch_cursor(id).unwrap().unwrap().next_index, 2);
+    assert!(stores.materials.append_course_batch(&second).unwrap().replayed);
+}
+#[test]
+fn prepared_second_batch_partial_policy_does_not_relax_media_or_prefix_guards() {
+    for variant in 0..5 {
+        let stores = SqliteStores::memory().unwrap();
+        let first = prepared_batch(&stores, 9652 + variant);
+        stores.materials.append_course_batch(&first).unwrap();
+        let id = &first.next_material.material_id;
+        let before = stores.materials.review_snapshot(id).unwrap();
+        let media = stores.materials.media_assets(id).unwrap();
+        let mut second = partial_word_prepared_second(&stores, &first);
+        match variant {
+            0 => second.new_analyses[0].word_timing_policy = None,
+            1 => {
+                let Some(linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 { source_text_sha256, .. }) =
+                    &mut second.new_analyses[0].word_timing_policy else { panic!("fixture policy") };
+                *source_text_sha256 = content_hash(b"different source");
+            }
+            2 => second.prepared_media.as_mut().unwrap().next_media.contract.mute_spans.spans.clear(),
+            3 => second.prepared_media.as_mut().unwrap().next_media.contract.rendered_pcm_samples -= 1,
+            _ => second.next_material.sentences[0].raw_text.push_str("changed"),
+        }
+        assert!(stores.materials.append_course_batch(&second).is_err(), "variant {variant}");
+        assert_eq!(stores.materials.review_snapshot(id).unwrap(), before);
+        assert_eq!(stores.materials.media_assets(id).unwrap(), media);
+        assert_eq!(stores.materials.course_batch_cursor(id).unwrap().unwrap().next_index, 1);
+    }
+}
+#[test]
+fn prepared_second_batch_policy_keeps_unbound_deletions_text_only() {
+    let stores = SqliteStores::memory().unwrap();
+    let first = prepared_batch(&stores, 9659);
+    stores.materials.append_course_batch(&first).unwrap();
+    let mut second = partial_word_prepared_second(&stores, &first);
+    let sentence = &mut second.next_material.sentences[1];
+    sentence.words.insert(2, linewise_core::WordSpan {
+        text:"uh".into(), start_ms:601000, end_ms:601100, confidence:None,
+    });
+    let analysis = &mut second.new_analyses[0];
+    let Some(linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 { word_source_bytes, .. }) =
+        &mut analysis.word_timing_policy else { panic!("fixture policy") };
+    word_source_bytes.insert(2,9..11);
+    let script = analysis.script.as_mut().unwrap();
+    script.ops[0].ts = None;
+    script.ops[0].grounded = None;
+    assert_eq!(linewise_core::mute::plan_mute(sentence, script, 50).unwrap().mute_spans.spans.len(), 1);
+    assert!(linewise_core::mute::plan_mute_with_policy(sentence, script, 50, analysis.word_timing_policy.as_ref())
+        .unwrap().mute_spans.spans.is_empty());
+    second.prepared_media.as_mut().unwrap().next_media.contract.mute_spans.spans.clear();
+    stores.materials.append_course_batch(&second).unwrap();
+}
 #[test]
 fn prepared_batch_append_adopts_text_and_media_together_preserving_old_choices_and_learning() {
     let p = path();
