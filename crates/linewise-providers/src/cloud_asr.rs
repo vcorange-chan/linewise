@@ -27,6 +27,8 @@ use std::{
     sync::Arc,
     time::Duration,
 };
+mod bounded_timing;
+pub use bounded_timing::{retain_zero_width_cues_within_duration, BoundedAsrProjection};
 mod doubao;
 mod doubao_flash;
 
@@ -674,6 +676,43 @@ impl RawProvider for CloudAsrProvider {
         linewise_core::validate::validate_subtitle(&subtitle).map_err(|_| "asr.invalid_timing")?;
         serde_json::to_vec(&subtitle).map_err(|_| "asr.invalid_response".into())
     }
+    fn decode_response_for_recorded_duration(
+        &self,
+        request: &[u8],
+        raw: &[u8],
+        duration_ms: u64,
+    ) -> Result<Vec<u8>, String> {
+        // Existing valid bytes and all historical strict semantics stay exact.
+        // A new frozen caller recipe, not this adapter, grants the projection.
+        match self.decode_response_for(request, raw) {
+            Ok(bytes) => return Ok(bytes),
+            Err(error) if !self.partial_words => return Err(error),
+            Err(error)
+                if !matches!(error.as_str(), "asr.invalid_timing" | "asr.invalid_segment") =>
+            {
+                return Err(error);
+            }
+            Err(_) => {}
+        }
+        let input = audio_request(request)?;
+        let subtitle = match self.config.provider {
+            CloudAsrKind::ElevenLabs => decode_eleven_cues(raw, &input.language)?,
+            CloudAsrKind::OpenAiWhisper => decode_openai_cues(raw, &input.language, true, true)?,
+            CloudAsrKind::DoubaoFileFlash => {
+                doubao::decode_recording_json_with_zero_width(raw, &input.language, true)?
+            }
+            CloudAsrKind::DoubaoStreamingFile => doubao::decode_with_zero_width(
+                raw,
+                &input.language,
+                &[],
+                self.legacy_doubao_words,
+                true,
+                true,
+            )?,
+        };
+        let projection = retain_zero_width_cues_within_duration(subtitle, duration_ms)?;
+        serde_json::to_vec(&projection).map_err(|_| "asr.invalid_response".into())
+    }
     fn decode_response(&self, _: &[u8]) -> Result<Vec<u8>, String> {
         Err("asr.request_required".into())
     }
@@ -997,6 +1036,14 @@ fn project_words(
     }
 }
 fn decode_openai(raw: &[u8], requested: &str, partial: bool) -> Result<Subtitle, String> {
+    decode_openai_cues(raw, requested, partial, false)
+}
+fn decode_openai_cues(
+    raw: &[u8],
+    requested: &str,
+    partial: bool,
+    allow_zero_width: bool,
+) -> Result<Subtitle, String> {
     let response: OpenAiResponse =
         serde_json::from_slice(raw).map_err(|_| "asr.invalid_response")?;
     let lang = language(&response.language, requested)?;
@@ -1004,7 +1051,10 @@ fn decode_openai(raw: &[u8], requested: &str, partial: bool) -> Result<Subtitle,
     for (index, segment) in response.segments.into_iter().enumerate() {
         let start_ms = millis(segment.start)?;
         let end_ms = millis(segment.end)?;
-        if start_ms >= end_ms || segment.text.trim().is_empty() {
+        if start_ms > end_ms
+            || (!allow_zero_width && start_ms == end_ms)
+            || segment.text.trim().is_empty()
+        {
             return Err("asr.invalid_segment".into());
         }
         let words = project_words(
@@ -1060,6 +1110,14 @@ struct ElevenWord {
     kind: String,
 }
 fn decode_eleven(raw: &[u8], requested: &str, partial: bool) -> Result<Subtitle, String> {
+    let subtitle = decode_eleven_cues(raw, requested)?;
+    let cues = coarsen_zero_duration_word_cues(subtitle.cues, partial)?;
+    Ok(Subtitle {
+        cues,
+        lang: subtitle.lang,
+    })
+}
+fn decode_eleven_cues(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
     let response: ElevenResponse =
         serde_json::from_slice(raw).map_err(|_| "asr.invalid_response")?;
     let lang = language(&response.language_code, requested)?;
@@ -1111,7 +1169,6 @@ fn decode_eleven(raw: &[u8], requested: &str, partial: bool) -> Result<Subtitle,
     {
         return Err("asr.transcript_evidence_mismatch".into());
     }
-    let cues = coarsen_zero_duration_word_cues(cues, partial)?;
     Ok(Subtitle { cues, lang })
 }
 

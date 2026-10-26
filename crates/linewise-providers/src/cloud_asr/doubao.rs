@@ -392,6 +392,23 @@ pub(super) fn decode(
     legacy_words: bool,
     partial_words: bool,
 ) -> Result<Subtitle, String> {
+    decode_with_zero_width(
+        raw,
+        requested,
+        sensitive_values,
+        legacy_words,
+        partial_words,
+        false,
+    )
+}
+pub(super) fn decode_with_zero_width(
+    raw: &[u8],
+    requested: &str,
+    sensitive_values: &[&str],
+    legacy_words: bool,
+    partial_words: bool,
+    allow_zero_width: bool,
+) -> Result<Subtitle, String> {
     let frame = response(raw, MAX_RESPONSE_BYTES as usize)?;
     if !frame.terminal {
         return Err("asr.incomplete_response".into());
@@ -411,7 +428,14 @@ pub(super) fn decode(
         return Err(serde_json::to_string(&error).map_err(|_| "asr.invalid_response")?);
     }
     let value: Value = serde_json::from_slice(&payload).map_err(|_| "asr.invalid_response")?;
-    decode_json_result(&value, requested, legacy_words, true, partial_words)
+    decode_json_result(
+        &value,
+        requested,
+        legacy_words,
+        true,
+        partial_words,
+        allow_zero_width,
+    )
 }
 pub(super) fn decode_recording_json(
     raw: &[u8],
@@ -419,7 +443,15 @@ pub(super) fn decode_recording_json(
     partial_words: bool,
 ) -> Result<Subtitle, String> {
     let value: Value = serde_json::from_slice(raw).map_err(|_| "asr.invalid_response")?;
-    decode_json_result(&value, requested, false, false, partial_words)
+    decode_json_result(&value, requested, false, false, partial_words, false)
+}
+pub(super) fn decode_recording_json_with_zero_width(
+    raw: &[u8],
+    requested: &str,
+    partial_words: bool,
+) -> Result<Subtitle, String> {
+    let value: Value = serde_json::from_slice(raw).map_err(|_| "asr.invalid_response")?;
+    decode_json_result(&value, requested, false, false, partial_words, true)
 }
 fn decode_json_result(
     value: &Value,
@@ -427,6 +459,7 @@ fn decode_json_result(
     legacy_words: bool,
     require_definite: bool,
     partial_words: bool,
+    allow_zero_width: bool,
 ) -> Result<Subtitle, String> {
     let result = match &value["result"] {
         Value::Array(items) if items.len() == 1 => &items[0],
@@ -446,7 +479,9 @@ fn decode_json_result(
             .ok_or("asr.invalid_timing")?;
         let end_ms = utterance["end_time"]
             .as_u64()
-            .filter(|end| *end <= 14_400_000 && *end > start_ms)
+            .filter(|end| {
+                *end <= 14_400_000 && (*end > start_ms || (allow_zero_width && *end == start_ms))
+            })
             .ok_or("asr.invalid_timing")?;
         let text = utterance["text"]
             .as_str()

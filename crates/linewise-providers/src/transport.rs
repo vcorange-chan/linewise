@@ -178,6 +178,19 @@ pub trait RawProvider: Send + Sync {
     fn decode_response_for(&self, _request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         self.decode_response(raw)
     }
+    /// Pure opt-in projection of an already saved original using the actual,
+    /// immutable recorded clip duration supplied by the trusted caller. This
+    /// neither changes dispatch identity/request bytes nor authorizes a send.
+    /// Callers must freeze permission for this projection in a new business
+    /// recipe; historical jobs keep decode_response_for unchanged.
+    fn decode_response_for_recorded_duration(
+        &self,
+        request: &[u8],
+        raw: &[u8],
+        _duration_ms: u64,
+    ) -> Result<Vec<u8>, String> {
+        self.decode_response_for(request, raw)
+    }
 }
 
 /// 无配置可启动；仅真实业务调用时报缺配置，不做预检。
