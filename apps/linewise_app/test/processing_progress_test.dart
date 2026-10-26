@@ -146,7 +146,7 @@ void main() {
   );
 
   testWidgets(
-    'preparation shows sentence counts without estimating vendor progress',
+    'preparation counts text units including coarse blocks without claiming sentence quality',
     (tester) async {
       workspace.processingJobs = [
         {
@@ -159,9 +159,9 @@ void main() {
       ];
       await show(tester);
       expect(find.text('清洗文稿 · 60%'), findsOneWidget);
-      expect(find.text('已处理 12 / 已收到 20句'), findsOneWidget);
+      expect(find.text('已处理 12 / 已收到 20段文本'), findsOneWidget);
       expect(find.text('翻译 · 83%'), findsOneWidget);
-      expect(find.text('已处理 10 / 已收到 12句'), findsOneWidget);
+      expect(find.text('已处理 10 / 已收到 12段文本'), findsOneWidget);
       expect(api.calls, 0);
     },
   );

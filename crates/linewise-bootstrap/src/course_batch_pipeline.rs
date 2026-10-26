@@ -2278,7 +2278,6 @@ async fn run_recorded_inner(
                             alignment_fallback,
                             source_budget,
                             tail_recipe,
-                            tail_recipe,
                             &request.source_hash,
                         )
                         .await?
@@ -2297,7 +2296,6 @@ async fn run_recorded_inner(
                         alignment.as_ref(),
                         alignment_fallback,
                         source_budget,
-                        tail_recipe,
                         tail_recipe,
                         &request.source_hash,
                     )
@@ -2411,7 +2409,6 @@ async fn run_recorded_inner(
                     alignment.as_ref(),
                     alignment_fallback,
                     source_budget,
-                    tail_recipe,
                     tail_recipe,
                     &request.source_hash,
                 )

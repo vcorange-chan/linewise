@@ -71,15 +71,11 @@ class StageProgressView extends StatelessWidget {
           '${total == null ? '时长待确认' : _audioTime(total)}';
     } else {
       final unit = switch (value['unit']) {
-        'items' =>
-          const {
-                'cleanup',
-                'verification',
-                'translation',
-                'acoustic',
-              }.contains(stage)
-              ? '句'
-              : '项',
+        'items' => switch (stage) {
+          'cleanup' || 'verification' || 'translation' => '段文本',
+          'acoustic' => '段音频',
+          _ => '项',
+        },
         'batches' => '批',
         'bytes' => '字节',
         _ => '',
