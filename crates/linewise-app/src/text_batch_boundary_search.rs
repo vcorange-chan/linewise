@@ -31,6 +31,12 @@ fn canonical_word(plan: &source::SourceTextPlan, raw: Range<usize>) -> Option<Ra
 }
 impl BoundarySearch {
     pub fn new(plan: &source::SourceTextPlan, raw: &Subtitle) -> Self {
+        Self::from_words(plan, raw, false)
+    }
+    pub(super) fn new_partial(plan: &source::SourceTextPlan, raw: &Subtitle) -> Self {
+        Self::from_words(plan, raw, true)
+    }
+    fn from_words(plan: &source::SourceTextPlan, raw: &Subtitle, partial: bool) -> Self {
         let mut search = Self {
             anchors: vec![],
             visited: BTreeSet::new(),
@@ -38,8 +44,10 @@ impl BoundarySearch {
             probes: BTreeSet::new(),
         };
         for (index, cue) in raw.cues.iter().enumerate() {
-            let Some(words) = crate::offline_audio::word_ranges(cue) else {
-                continue;
+            let words = if partial {
+                crate::offline_audio::partial_word_ranges(cue)
+            } else {
+                crate::offline_audio::word_ranges(cue).unwrap_or_default()
             };
             for (span, word) in words {
                 if word.start_ms >= word.end_ms

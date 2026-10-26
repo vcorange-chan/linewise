@@ -289,10 +289,13 @@ mod alignment_recipe_tests {
         assert_ne!(complete_words_recipe_hash(), legacy_alignment_recipe_hash());
     }
     #[test]
-    fn asr_recipe_still_hashes_the_same_seven_unmodified_inputs() {
+    fn asr_recipe_tracks_shared_native_source_changes() {
         assert_eq!(
             android_asr_recipe_hash(),
-            "9ba84d8b0e5b808b2fd9ce1a526b392c5b5367ef11dd856f31c28a5156ca707c"
+            "5a48b2b96a63b3bd3e142cf843bc0bd8fc4042e0ff9b009414141c12925c8a69"
         );
+        // Android output stays on its legacy branch, but a changed native
+        // source digest must never impersonate an old unfinished JNI session.
+        assert_ne!(android_asr_recipe_hash(), "9ba84d8b0e5b808b2fd9ce1a526b392c5b5367ef11dd856f31c28a5156ca707c");
     }
 }

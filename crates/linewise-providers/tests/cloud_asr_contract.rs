@@ -1,14 +1,14 @@
 #![cfg(feature = "http")]
 use futures::executor::block_on;
-use linewise_core::{Subtitle, cachekey::content_hash};
+use linewise_core::{cachekey::content_hash, Subtitle};
 use linewise_providers::{
-    ProviderError,
     cloud_asr::{
-        CloudAsrConfig, CloudAsrKind, cloud_asr_presets, cloud_asr_provider,
-        extract_cloud_asr_error,
+        cloud_asr_presets, cloud_asr_provider, extract_cloud_asr_error, CloudAsrConfig,
+        CloudAsrKind,
     },
     config::MemorySecrets,
     transport::{DispatchCapability, RawProvider},
+    ProviderError,
 };
 use serde_json::json;
 use std::{
@@ -17,9 +17,8 @@ use std::{
     net::TcpListener,
     path::PathBuf,
     sync::{
-        Arc,
         atomic::{AtomicU64, Ordering},
-        mpsc,
+        mpsc, Arc,
     },
     time::Duration,
 };
@@ -460,13 +459,30 @@ fn decoder_keeps_valid_segments_but_rejects_language_or_cue_boundary_corruption(
         .unwrap();
     let subtitle: Subtitle = serde_json::from_slice(&decoded).unwrap();
     assert_eq!(subtitle.cues[0].text, "Hello world.");
-    assert!(subtitle.cues[0].words.is_empty());
-    raw["segments"][0]["end"] = json!(0.05);
-    assert!(
-        provider
-            .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
-            .is_err()
+    assert_eq!(
+        subtitle.cues[0]
+            .words
+            .iter()
+            .map(|word| word.text.as_str())
+            .collect::<Vec<_>>(),
+        ["world."]
     );
+    let legacy = provider
+        .historical_response_versions()
+        .into_iter()
+        .next()
+        .unwrap();
+    let old: Subtitle = serde_json::from_slice(
+        &legacy
+            .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
+            .unwrap(),
+    )
+    .unwrap();
+    assert!(old.cues[0].words.is_empty());
+    raw["segments"][0]["end"] = json!(0.05);
+    assert!(provider
+        .decode_response_for(&input, &serde_json::to_vec(&raw).unwrap())
+        .is_err());
     raw = serde_json::from_slice(&openai_raw()).unwrap();
     raw["language"] = json!("chinese");
     assert_eq!(
@@ -690,7 +706,15 @@ fn doubao_identity_versions_resampling_without_breaking_saved_raw_decoding() {
         other.model,
         content_hash(&serde_json::to_vec(&other).unwrap())
     );
-    assert_eq!(provider(other).identity(), expected);
+    let current = provider(other);
+    assert_eq!(
+        current.identity(),
+        format!("{expected}:source-mapped-partial-words-v1")
+    );
+    assert_eq!(
+        current.historical_response_versions()[0].identity(),
+        expected
+    );
 }
 
 #[test]
@@ -1061,13 +1085,20 @@ fn doubao_spacing_recipe_keeps_acoustic_words_and_legacy_recipe_bytes() {
         json!({"text":" ","start_time":-2,"end_time":-2}),
         json!({"text":"bad","start_time":200,"end_time":500}),
     ] {
-        assert!(decode(bad, &*reader).cues[0].words.is_empty());
+        assert_eq!(decode(bad.clone(), &*reader).cues[0].words.len(), 2);
+        let previous_spacing = reader
+            .historical_response_versions()
+            .into_iter()
+            .find(|version| version.identity().starts_with("cloud-file-asr-v3:"))
+            .unwrap();
+        assert!(decode(bad, &*previous_spacing).cues[0].words.is_empty());
     }
     for kind in [CloudAsrKind::OpenAiWhisper, CloudAsrKind::ElevenLabs] {
         assert!(
             provider(config(kind, "https://example.invalid/transcribe".into()))
                 .historical_response_versions()
-                .is_empty()
+                .len()
+                == 1
         );
     }
 }
@@ -1204,7 +1235,14 @@ fn eleven_zero_word_keeps_all_text_and_spacing_with_only_bounded_coarse_evidence
     let coarse = &subtitle.cues[1];
     assert_eq!((coarse.id, coarse.start_ms, coarse.end_ms), (2, 200, 700));
     assert_eq!(coarse.text, "left  um\nright\t");
-    assert!(coarse.words.is_empty());
+    assert_eq!(
+        coarse
+            .words
+            .iter()
+            .map(|word| word.text.as_str())
+            .collect::<Vec<_>>(),
+        ["left", "right"]
+    );
     assert!(!coarse.end_estimated);
     assert_eq!(subtitle.cues[0].text, "keep\t");
     assert_eq!(subtitle.cues[0].words[0].text, "keep");
@@ -1238,7 +1276,14 @@ fn eleven_bounded_consecutive_zero_words_and_punctuation_keep_the_original_trans
         (subtitle.cues[0].start_ms, subtitle.cues[0].end_ms),
         (100, 700)
     );
-    assert!(subtitle.cues[0].words.is_empty());
+    assert_eq!(
+        subtitle.cues[0]
+            .words
+            .iter()
+            .map(|word| word.text.as_str())
+            .collect::<Vec<_>>(),
+        ["left", "right"]
+    );
 }
 
 #[test]
@@ -1261,7 +1306,14 @@ fn eleven_shared_reliable_anchor_merges_ranges_without_duplicate_text_or_overlap
         (subtitle.cues[0].start_ms, subtitle.cues[0].end_ms),
         (100, 1500)
     );
-    assert!(subtitle.cues[0].words.is_empty());
+    assert_eq!(
+        subtitle.cues[0]
+            .words
+            .iter()
+            .map(|word| word.text.as_str())
+            .collect::<Vec<_>>(),
+        ["left", "anchor", "right"]
+    );
 }
 
 #[test]
@@ -1366,6 +1418,7 @@ fn bounded_cloud_anomalies_withdraw_only_affected_word_evidence_and_keep_origina
     for kind in [
         CloudAsrKind::OpenAiWhisper,
         CloudAsrKind::DoubaoStreamingFile,
+        CloudAsrKind::DoubaoFileFlash,
     ] {
         let decoder = bounded_cloud_decoder(kind);
         let valid = [(0.1, 0.3), (0.4, 0.5), (0.6, 0.9), (1.1, 1.5)];
@@ -1391,11 +1444,28 @@ fn bounded_cloud_anomalies_withdraw_only_affected_word_evidence_and_keep_origina
             let actual: Subtitle = serde_json::from_slice(&normalized).unwrap();
             linewise_core::validate_subtitle(&actual).unwrap();
             let mut expected = valid_subtitle.clone();
-            expected.cues[0].words.clear();
+            expected.cues[0].words.remove(word);
             assert_eq!(actual, expected, "{kind:?} {word} {range:?}");
             assert_eq!(actual.cues[0].text, "left um right");
             assert_eq!((actual.cues[0].start_ms, actual.cues[0].end_ms), (0, 1000));
             assert_eq!(actual.cues[1].words.len(), 1);
+            let legacy = decoder
+                .historical_response_versions()
+                .into_iter()
+                .next()
+                .unwrap();
+            let old: Subtitle = serde_json::from_slice(
+                &legacy
+                    .decode_response_for(&saved_decode_request(), &bounded_cloud_raw(kind, &ranges))
+                    .unwrap(),
+            )
+            .unwrap();
+            let mut historical = valid_subtitle.clone();
+            historical.cues[0].words.clear();
+            assert_eq!(
+                old, historical,
+                "old decoder identity retains exact historical projection"
+            );
         }
     }
 }

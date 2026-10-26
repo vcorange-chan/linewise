@@ -37,6 +37,27 @@
 
 本批未运行 API、真实识别模型或 SDK 安装包构建。最初严格检查发现两处新增测试的 `Vec<Range>` 单元素写法警告，已改为明确的单元素迭代器构造，复检通过。
 
-## 第二批（独立提交）
+## 第二批：供应商及 Windows 原生逐词保留
 
-供应商解析及原生 Whisper 的“一个词异常就撤整片词数组”仍需独立修复：新解析身份必须保留旧身份的历史解码；原生 worker 改动必须生成新二进制摘要并重新交付。不能仅修改参数后称完成。本文件在第二批完成后补充实际验证记录。
+- OpenAI、ElevenLabs、豆包文件/旧文件流式适配共用 `reliable_word_evidence_within_cue`。不合法词仅失去自身时间，邻词原时间与完整原文保留；不为零时长词造时间。ElevenLabs 的粗范围仍保留可用邻词。
+- 新云响应身份追加 `:source-mapped-partial-words-v1`，请求协议、上传及服务参数不变。旧身份注册历史解码器，继续执行原先的整片检查，不以新解析结果替换已受理旧任务的结果。真实 SQLite/executor 夹具同时检查已保存原件可重放、结果未知仍不新派发。
+- 部分词进入 V2 句内定位前，以单调词序和原文位置进行唯一性映射。重复词存在多个可行位置时不猜；该处留待局部 CTC，不把缩短后的数组下标当成原文词号。
+- Windows GPU Whisper 编译分支按词标记可用性：坏词不再清空其左右可靠词。Android 本地分支保留原输出规则；两端云识别使用上述共用 Rust 修复。
+
+### 交付必须完成的原生边界
+
+需在最终整合树重建 `crates/linewise-media/native-whisper/CMakeLists.txt` 的 `linewise-whisper-worker` 目标，保存新 worker SHA 并打包；不能沿用旧 worker 二进制。该 SHA 自然进入既有 Windows 运行身份。
+
+Android ASR recipe 按原算法摘要七份实际源码。共享头文件变化使本树摘要变为 `5a48b2b96a63b3bd3e142cf843bc0bd8fc4042e0ff9b009414141c12925c8a69`；未硬编码旧摘要掩盖变更。Android 本地输出规则保持旧分支，不等于旧未完成 JNI 会话可跨 recipe 直接续推；身份不符只提示，不自动识别。已保存原件和课程继续读取。
+
+### 原生无模型夹具
+
+`D:/Projects/Linewise-artifacts/validation/word-timestamp-native-host-20261026/20261026T043225Z-5472a3ff2187/summary.json`：生产头文件 host oracle 通过，current/Android 各执行 20 项；含 4 组单坏词左右邻词保留。Android 旧分支与基线输出字节一致，旧有效输出字节一致。实际测试数由程序输出读取，不以零项或硬编码计数冒充通过。
+
+该测试仅用开发期 Python 驱动宿主 C++ 夹具，不运行 Python 产品链、不加载 Whisper/CTC 模型、不生成 APK/JNI、不替代真机或人工验收。修正了旧 fixture 对“完整诊断原件返回后可进入下一块”的过期断言，未修改该生产恢复行为。
+
+第二批定向回归：供应商 HTTP 契约 28 项通过、1 项因需私人已保存 wire 明确跳过；App 目标词 6 项、历史服务上下文 2 项通过。后者含四种文件适配 × 已保存/结果未知八个子场景，复用真实 SQLite/executor，确认保存的原件字节不变、未知请求不自动派发。新增时间轴用例确认局部 CTC 100–250ms 映射回原课程 5100–5250ms，既有句首尾不改变。
+
+第二批 core/app/providers（providers 启用 HTTP）`--all-targets -D warnings` 严格 Clippy 通过。跨工作树共享缓存切换前只刷新 core 单包，日志确认三模块实际从本工作树重新编译；不以旧二进制或零项测试认定通过。新增历史重放夹具曾用错 `Ambiguous` 的测试字段名，改为真实 `task_ref` 后再执行上述检查通过。
+
+Android recipe 的 Rust golden 已按实际七文件 SHA 更新，尚待最终整合树执行 FFI 测试/两端原生构建；本分支没有重新编译完整 FFI 或生成安装包。当前真实模型与试听仍由整合任务后续完成。

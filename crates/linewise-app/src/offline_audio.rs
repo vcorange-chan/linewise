@@ -160,6 +160,24 @@ pub(crate) fn word_ranges(cue: &SubtitleCue) -> Option<Vec<(Range<usize>, &WordS
     (cursor == source.len() && !ranges.is_empty()).then_some(ranges)
 }
 
+/// Explicit partial evidence for the new source-mapped processing recipe.
+/// Old complete-list callers continue using word_ranges unchanged.
+pub(crate) fn partial_word_ranges(cue: &SubtitleCue) -> Vec<(Range<usize>, &WordSpan)> {
+    linewise_core::timing::source_word_anchors(&cue.text, &cue.words)
+        .into_iter()
+        .filter_map(|(index, span)| {
+            let word = &cue.words[index];
+            (word.start_ms < word.end_ms
+                && cue.start_ms <= word.start_ms
+                && word.end_ms <= cue.end_ms
+                && !word
+                    .confidence
+                    .is_some_and(|p| !p.is_finite() || !(0.0..=1.0).contains(&p)))
+            .then_some((span, word))
+        })
+        .collect()
+}
+
 pub(crate) struct TimedPart {
     pub(crate) start_ms: u64,
     pub(crate) end_ms: u64,

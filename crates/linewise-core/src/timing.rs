@@ -95,6 +95,35 @@ pub fn word_evidence_within_cue(
     retained
 }
 
+/// New response recipe: retain independently usable candidates in their
+/// original order. This is a partial list, not full source coverage. Consumers
+/// must resolve exact source membership before using an index for cleanup.
+pub fn reliable_word_evidence_within_cue(
+    start_ms: u64,
+    end_ms: u64,
+    words: impl IntoIterator<Item = Option<WordSpan>>,
+) -> Vec<WordSpan> {
+    let mut previous = start_ms;
+    words
+        .into_iter()
+        .flatten()
+        .filter(|word| {
+            if word.text.trim().is_empty()
+                || word.start_ms < previous
+                || word.start_ms >= word.end_ms
+                || word.end_ms > end_ms
+                || word
+                    .confidence
+                    .is_some_and(|p| !p.is_finite() || !(0.0..=1.0).contains(&p))
+            {
+                return false;
+            }
+            previous = word.end_ms;
+            true
+        })
+        .collect()
+}
+
 /// 词下标区间：Delete/Substitute 的音频时间戳载体（EditOp v2 的 `ts`）。
 ///
 /// 半开区间 `[from_word, to_word)`，指向**所属 `Sentence` 的合并 `words`

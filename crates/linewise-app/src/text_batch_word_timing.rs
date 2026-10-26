@@ -169,7 +169,7 @@ impl App {
         rows: &mut [Row],
         alignment: &SemanticAudioAlignment,
     ) -> Result<(), AppError> {
-        let mut search = BoundarySearch::new(plan, raw);
+        let mut search = BoundarySearch::new_partial(plan, raw);
         install_anchors(plan, rows, &search);
         let mut visited = BTreeSet::new();
         let mut progress = None;
@@ -660,6 +660,74 @@ mod tests {
                 result.candidate.mute_spans,
                 "reopened playback/media uses the same persisted explicit policy"
             );
+        });
+    }
+
+    #[test]
+    fn partial_asr_candidates_in_one_cue_keep_unique_targets_without_extra_ctc() {
+        futures::executor::block_on(async {
+            let provider = Arc::new(Measured {
+                calls: AtomicUsize::new(0),
+                fail: true,
+                wrong_identity: false,
+            });
+            let app = App::new(
+                linewise_storage::SqliteStores::memory().unwrap(),
+                provider.clone(),
+            );
+            let (plan, mut raw, mut rows) = fixture();
+            raw.cues[0].words = vec![
+                WordSpan {
+                    text: "Um".into(),
+                    start_ms: 100,
+                    end_ms: 250,
+                    confidence: None,
+                },
+                WordSpan {
+                    text: "world".into(),
+                    start_ms: 600,
+                    end_ms: 800,
+                    confidence: None,
+                },
+            ];
+            project_row(&plan, &raw, &mut rows[0]).unwrap();
+            assert!(rows[0].words.is_empty());
+            app.align_semantic_rows(&plan, &raw, &mut rows, &alignment(provider.clone()), 0)
+                .await
+                .unwrap();
+            assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
+            assert_eq!(rows[0].word_sources, Some(vec![0..2, 9..14]));
+            assert!(bind_text_edits(&rows[0], rows[0].script.clone().unwrap()).is_ok());
+        });
+    }
+
+    #[test]
+    fn local_target_word_times_map_back_to_the_original_course_offset() {
+        futures::executor::block_on(async {
+            let provider = Arc::new(Measured {
+                calls: AtomicUsize::new(0),
+                fail: false,
+                wrong_identity: false,
+            });
+            let app = App::new(
+                linewise_storage::SqliteStores::memory().unwrap(),
+                provider.clone(),
+            );
+            let (plan, mut raw, mut rows) = fixture();
+            raw.cues[0].start_ms = 5000;
+            raw.cues[0].end_ms = 6000;
+            project_row(&plan, &raw, &mut rows[0]).unwrap();
+            let mut configuration = alignment(provider.clone());
+            configuration.source_frames = 96000;
+            app.align_semantic_rows(&plan, &raw, &mut rows, &configuration, 0)
+                .await
+                .unwrap();
+            assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+            assert_eq!(
+                (rows[0].words[0].start_ms, rows[0].words[0].end_ms),
+                (5100, 5250)
+            );
+            assert_eq!((rows[0].start, rows[0].end), (Some(5000), Some(6000)));
         });
     }
 }

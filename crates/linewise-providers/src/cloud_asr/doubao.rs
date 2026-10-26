@@ -390,6 +390,7 @@ pub(super) fn decode(
     requested: &str,
     sensitive_values: &[&str],
     legacy_words: bool,
+    partial_words: bool,
 ) -> Result<Subtitle, String> {
     let frame = response(raw, MAX_RESPONSE_BYTES as usize)?;
     if !frame.terminal {
@@ -410,17 +411,22 @@ pub(super) fn decode(
         return Err(serde_json::to_string(&error).map_err(|_| "asr.invalid_response")?);
     }
     let value: Value = serde_json::from_slice(&payload).map_err(|_| "asr.invalid_response")?;
-    decode_json_result(&value, requested, legacy_words, true)
+    decode_json_result(&value, requested, legacy_words, true, partial_words)
 }
-pub(super) fn decode_recording_json(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
+pub(super) fn decode_recording_json(
+    raw: &[u8],
+    requested: &str,
+    partial_words: bool,
+) -> Result<Subtitle, String> {
     let value: Value = serde_json::from_slice(raw).map_err(|_| "asr.invalid_response")?;
-    decode_json_result(&value, requested, false, false)
+    decode_json_result(&value, requested, false, false, partial_words)
 }
 fn decode_json_result(
     value: &Value,
     requested: &str,
     legacy_words: bool,
     require_definite: bool,
+    partial_words: bool,
 ) -> Result<Subtitle, String> {
     let result = match &value["result"] {
         Value::Array(items) if items.len() == 1 => &items[0],
@@ -447,7 +453,7 @@ fn decode_json_result(
             .filter(|s| !s.trim().is_empty())
             .ok_or("asr.invalid_response")?
             .to_owned();
-        let words = word_evidence_within_cue(
+        let words = project_words(
             start_ms,
             end_ms,
             utterance["words"]
@@ -479,6 +485,7 @@ fn decode_json_result(
                         })
                     })())
                 }),
+            partial_words,
         );
         cues.push(SubtitleCue {
             id: index as u64,

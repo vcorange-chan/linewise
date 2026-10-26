@@ -861,6 +861,157 @@ mod speech_recipe_context_tests {
         transport::UnconfiguredProvider,
     };
     #[test]
+    fn historical_cloud_word_recipes_replay_saved_originals_without_new_asr() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        struct Fixture {
+            id: String,
+            raw: Vec<u8>,
+            unknown: bool,
+            calls: Arc<AtomicUsize>,
+            decoder: Arc<dyn RawProvider>,
+        }
+        #[async_trait::async_trait]
+        impl linewise_providers::transport::RawProvider for Fixture {
+            fn identity(&self) -> &str {
+                &self.id
+            }
+            async fn send(
+                &self,
+                _: &str,
+                _: &[u8],
+            ) -> Result<Vec<u8>, linewise_providers::ProviderError> {
+                self.calls.fetch_add(1, Ordering::SeqCst);
+                if self.unknown {
+                    Err(linewise_providers::ProviderError::Ambiguous {
+                        task_ref: "fixture transport unknown".into(),
+                    })
+                } else {
+                    Ok(self.raw.clone())
+                }
+            }
+            fn decode_response_for(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
+                self.decoder.decode_response_for(request, raw)
+            }
+        }
+        futures::executor::block_on(async {
+            for kind in [
+                CloudAsrKind::OpenAiWhisper,
+                CloudAsrKind::ElevenLabs,
+                CloudAsrKind::DoubaoFileFlash,
+                CloudAsrKind::DoubaoStreamingFile,
+            ] {
+                for unknown in [false, true] {
+                    let current = cloud_asr_provider(
+                        CloudAsrConfig {
+                            provider: kind,
+                            endpoint: if kind == CloudAsrKind::DoubaoStreamingFile {
+                                "ws://127.0.0.1:1/never-send"
+                            } else {
+                                "https://example.invalid/never-send"
+                            }
+                            .into(),
+                            model: match kind {
+                                CloudAsrKind::OpenAiWhisper => "whisper-1",
+                                CloudAsrKind::ElevenLabs => "scribe_v2",
+                                _ => "bigmodel",
+                            }
+                            .into(),
+                            credential_ref: "missing-test-reference".into(),
+                            timeout_ms: 1000,
+                        },
+                        Arc::new(MemorySecrets::default()),
+                    )
+                    .unwrap();
+                    let old = current
+                        .historical_response_versions()
+                        .into_iter()
+                        .next()
+                        .unwrap();
+                    let payload = serde_json::json!({"result":{"utterances":[{"definite":true,"start_time":0,"end_time":1000,"text":"left um right","words":[
+                        {"text":"left","start_time":100,"end_time":300},{"text":"um","start_time":400,"end_time":400},{"text":"right","start_time":500,"end_time":800}]}]}});
+                    let raw = match kind {
+                        CloudAsrKind::OpenAiWhisper => serde_json::to_vec(&serde_json::json!({"language":"english","segments":[{"start":0,"end":1,"text":"left um right"}],"words":[
+                            {"word":"left","start":0.1,"end":0.3},{"word":"um","start":0.4,"end":0.4},{"word":"right","start":0.5,"end":0.8}]})).unwrap(),
+                        CloudAsrKind::ElevenLabs => serde_json::to_vec(&serde_json::json!({"language_code":"en","text":"left um right","words":[
+                            {"text":"left ","type":"word","start":0.1,"end":0.3},{"text":"um ","type":"word","start":0.4,"end":0.4},{"text":"right","type":"word","start":0.5,"end":0.8}]})).unwrap(),
+                        CloudAsrKind::DoubaoFileFlash => serde_json::to_vec(&payload).unwrap(),
+                        CloudAsrKind::DoubaoStreamingFile => {
+                            let bytes = serde_json::to_vec(&payload).unwrap();
+                            let mut frame = vec![0x11, 0x93, 0x10, 0];
+                            frame.extend_from_slice(&(-1_i32).to_be_bytes());
+                            frame.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
+                            frame.extend(bytes); frame
+                        }
+                    };
+                    let stores = linewise_storage::SqliteStores::memory().unwrap();
+                    let calls = Arc::new(AtomicUsize::new(0));
+                    let seed = Fixture {
+                        id: old.identity().into(),
+                        raw: raw.clone(),
+                        unknown,
+                        calls: calls.clone(),
+                        decoder: old.clone(),
+                    };
+                    let request = br#"{"operation":"transcribe_audio","audio_path":"unavailable.wav","source_hash":"0000000000000000000000000000000000000000000000000000000000000000","language":"en"}"#;
+                    let first = crate::executor::execute::<serde_json::Value>(
+                        &*stores.checkpoints,
+                        &seed,
+                        "legacy-word-request",
+                        request,
+                    )
+                    .await;
+                    assert_eq!(first.is_ok(), !unknown);
+                    let before = stores.checkpoints.trace("legacy-word-request").unwrap();
+                    let mut app = App::new(stores, Arc::new(UnconfiguredProvider));
+                    let old_id = old.identity().to_owned();
+                    app.replace_services(Arc::new(UnconfiguredProvider), Some(current));
+                    let context = app.file_speech_execution_context(&old_id).unwrap();
+                    let legacy = context.configured_file_speech().unwrap();
+                    // No source file or credentials exist. A transport entry
+                    // would fail instead of producing a successful saved decode.
+                    let replay = crate::executor::execute::<linewise_core::Subtitle>(
+                        &*context.stores.checkpoints,
+                        &*legacy,
+                        "legacy-word-request",
+                        request,
+                    )
+                    .await;
+                    if unknown {
+                        assert!(matches!(replay, Err(AppError::Ambiguous(_))));
+                    } else {
+                        let subtitle = replay.unwrap();
+                        assert_eq!(subtitle.cues[0].text.trim(), "left um right");
+                        assert!(
+                            subtitle.cues[0].words.is_empty(),
+                            "historical decoder is not upgraded to partial words"
+                        );
+                        assert_eq!(
+                            context
+                                .stores
+                                .checkpoints
+                                .raw_response("legacy-word-request")
+                                .unwrap(),
+                            Some(raw)
+                        );
+                    }
+                    assert_eq!(
+                        context
+                            .stores
+                            .checkpoints
+                            .trace("legacy-word-request")
+                            .unwrap(),
+                        before
+                    );
+                    assert_eq!(
+                        calls.load(Ordering::SeqCst),
+                        1,
+                        "only initial synthetic fixture entry happened"
+                    );
+                }
+            }
+        });
+    }
+    #[test]
     fn historical_speech_context_shares_every_store_and_runtime_scope_without_changing_route() {
         let text = Arc::new(UnconfiguredProvider);
         let mut app = App::new(
@@ -934,7 +1085,7 @@ mod speech_recipe_context_tests {
                 .unwrap()
                 .historical_response_versions()
                 .len(),
-            1
+            2
         );
         assert!(app
             .file_speech_execution_context("untrusted-identity")

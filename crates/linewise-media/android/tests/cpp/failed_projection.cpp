@@ -92,6 +92,9 @@ whisper_token whisper_token_eot(whisper_context *) { return 100; }
 const char *whisper_full_get_token_text(whisper_context *, int, int index) { return fixture::tokens.empty() ? " hello" : fixture::tokens[index].text; }
 }
 
+#ifndef LINEWISE_EXPECT_LEGACY_WORDS
+#define LINEWISE_PARTIAL_WORD_EVIDENCE_V2
+#endif
 #include LINEWISE_SESSION_HEADER
 #include LINEWISE_LEGACY_HEADER
 
@@ -135,8 +138,19 @@ int main(int argc, char **argv) {
         if (mode == 3) require(raw.find("\"cancelled_after_completion\":true") != std::string::npos);
         save("failed-" + std::to_string(mode) + ".json", raw);
         refuses([&] { value->next(0, 480000); });
-        refuses([&] { value->next(480000, 496000); });
-        require(fixture::calls == 1); value->close(); require(fixture::frees == 1); ++cases;
+        if (mode == 3) {
+            // Cancellation still blocks a new inference after preserving the
+            // completed diagnostic original.
+            refuses([&] { value->next(480000, 496000); });
+            require(fixture::calls == 1);
+        } else {
+            // A complete failed-projection original consumes its exact input
+            // window. The caller persists it before asking for the next chunk.
+            const auto next = value->next(480000, 496000);
+            require(next.find("\"failed_projection\":{\"version\":1") != std::string::npos);
+            require(fixture::calls == 2);
+        }
+        value->close(); require(fixture::frees == 1); ++cases;
     }
     for (int mode : {4, 5}) {
         fixture::mode = mode;
@@ -178,6 +192,26 @@ int main(int argc, char **argv) {
     std::cout << "TOKEN_WORD_HOST_CASES cases=" << token_cases.size() << " failures=" << token_failures << " models_run=0\n";
     if (token_failures != 0) return 1;
 #endif
+    const std::vector<std::pair<int64_t, int64_t>> invalid_words = {{4, 4}, {-1, -1}, {5, 4}, {4, 20}};
+    for (size_t index = 0; index < invalid_words.size(); ++index) {
+        fixture::mode = 0;
+        fixture::tokens = {{" left", 1, 3}, {" um", invalid_words[index].first, invalid_words[index].second}, {" right", 6, 8}};
+        fixture::token_text = " left um right";
+        auto value = session(); value->load_model("controlled");
+        const auto raw = value->next(0, 480000);
+        save("partial-words-" + std::to_string(index) + ".json", raw);
+        require(raw.find("\"text\":\" left um right\"") != std::string::npos);
+#if defined(LINEWISE_EXPECT_LEGACY_WORDS) || defined(LINEWISE_BASELINE)
+        require(raw.find("\"words\":[]") != std::string::npos);
+#else
+        require(raw.find("\"word\":\" left\",\"start\":0.01,\"end\":0.03") != std::string::npos);
+        require(raw.find("\"word\":\" right\",\"start\":0.06,\"end\":0.08") != std::string::npos);
+        require(raw.find("\"word\":\" um\"") == std::string::npos);
+#endif
+        value->close(); require(fixture::frees == 1 && fixture::calls == 1); ++cases;
+    }
+    fixture::tokens.clear(); fixture::token_text.clear();
+    std::cout << "PARTIAL_WORD_HOST_CASES cases=" << invalid_words.size() << " models_run=0\n";
     for (int mode : {0, 6}) {
         fixture::mode = mode; fixture::calls = 0; fixture::frees = 0;
         fixture::expected_independent = false;

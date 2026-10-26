@@ -44,6 +44,13 @@ ChunkOutput infer_chunk(whisper_context *context, Wave &wave, uint64_t frames,
                        const std::string &language, int threads,
                        const std::atomic_bool &cancelled, int64_t offset_ms,
                        bool independent_context) {
+#if defined(LINEWISE_WINDOWS_CUDA_REQUIRED) || defined(LINEWISE_PARTIAL_WORD_EVIDENCE_V2)
+    constexpr bool partial_word_evidence = true;
+#else
+    // Android's existing recipe stays byte-compatible until it explicitly
+    // versions its native session protocol. Cloud adapters are independent.
+    constexpr bool partial_word_evidence = false;
+#endif
     auto samples = resample(wave.read(frames, cancelled), wave.rate, cancelled);
     auto parameters = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     parameters.language = language.c_str(); parameters.n_threads = std::clamp(threads, 1, 4);
@@ -69,8 +76,12 @@ ChunkOutput infer_chunk(whisper_context *context, Wave &wave, uint64_t frames,
         const int64_t end = std::min<int64_t>(whisper_full_get_segment_t1(context, index) * 10, duration_ms);
         if (text.empty()) continue;
         if (start < 0 || end <= start || !valid_utf8(text)) throw linewise::SegmentProjectionFailure();
-        std::vector<Word> words; Word current; bool evidence = true;
-        auto finish_word = [&]() { if (!current.text.empty()) { words.push_back(current); current = Word{}; } };
+        std::vector<Word> words; std::vector<bool> usable; Word current;
+        bool current_usable = true, evidence = true;
+        auto finish_word = [&]() { if (!current.text.empty()) {
+            words.push_back(current); usable.push_back(current_usable);
+            current = Word{}; current_usable = true;
+        } };
         for (int token = 0; token < whisper_full_n_tokens(context, index); ++token) {
             const auto data = whisper_full_get_token_data(context, index, token);
             if (data.id >= whisper_token_eot(context)) continue;
@@ -85,7 +96,7 @@ ChunkOutput infer_chunk(whisper_context *context, Wave &wave, uint64_t frames,
                 && piece.find_first_not_of(" \t\n.,!?;:\"'()[]{}") == std::string::npos;
             if (!zero_width_punctuation) {
                 if (data.t0 < 0 || data.t1 <= data.t0) {
-                    evidence = false; ++diagnostic.invalid_intervals;
+                    evidence = false; current_usable = false; ++diagnostic.invalid_intervals;
                     diagnostic.reject("non_positive_interval", index);
                 } else {
                     if (current.start < 0) current.start = data.t0 * 10;
@@ -97,7 +108,8 @@ ChunkOutput infer_chunk(whisper_context *context, Wave &wave, uint64_t frames,
         finish_word();
         std::string joined; int64_t previous = start;
         diagnostic.candidates += words.size();
-        for (const auto &word : words) {
+        for (size_t word_index = 0; word_index < words.size(); ++word_index) {
+            const auto &word = words[word_index];
             joined += word.text;
             if (!diagnostic.has_range) {
                 diagnostic.minimum_start = word.start; diagnostic.maximum_end = word.end; diagnostic.has_range = true;
@@ -105,7 +117,7 @@ ChunkOutput infer_chunk(whisper_context *context, Wave &wave, uint64_t frames,
                 diagnostic.minimum_start = std::min(diagnostic.minimum_start, word.start);
                 diagnostic.maximum_end = std::max(diagnostic.maximum_end, word.end);
             }
-            auto reject = [&](const char *reason) { evidence = false; diagnostic.reject(reason, index); };
+            auto reject = [&](const char *reason) { evidence = false; usable[word_index] = false; diagnostic.reject(reason, index); };
             if (!valid_utf8(word.text)) { ++diagnostic.invalid_utf8_words; reject("invalid_utf8"); }
             if (word.start < previous) { ++diagnostic.overlaps; reject("start_before_previous"); }
             if (word.end <= word.start) { ++diagnostic.invalid_intervals; reject("non_positive_interval"); }
@@ -113,16 +125,25 @@ ChunkOutput infer_chunk(whisper_context *context, Wave &wave, uint64_t frames,
             if (!std::isfinite(word.probability) || word.probability < 0 || word.probability > word.tokens) {
                 ++diagnostic.invalid_probabilities; reject("invalid_probability");
             }
-            previous = word.end;
+            if constexpr (partial_word_evidence) {
+                if (usable[word_index]) previous = word.end;
+            } else {
+                previous = word.end;
+            }
         }
         if (joined != text) { evidence = false; ++diagnostic.text_mismatches; diagnostic.reject("text_mismatch", index); }
         if (!evidence) ++diagnostic.rejected_segments;
+        if constexpr (!partial_word_evidence) {
+            if (!evidence) std::fill(usable.begin(), usable.end(), false);
+        }
         if (!first_segment) chunk << ',';
         first_segment = false;
         chunk << "{\"start\":" << (start + offset_ms) / 1000.0 << ",\"end\":" << (end + offset_ms) / 1000.0 << ",\"text\":" << quote(text) << ",\"words\":[";
-        if (evidence) {
+        {
             bool first_word = true;
-            for (const auto &word : words) {
+            for (size_t word_index = 0; word_index < words.size(); ++word_index) {
+                if (!usable[word_index]) continue;
+                const auto &word = words[word_index];
                 if (!first_word) chunk << ',';
                 first_word = false;
                 chunk << "{\"word\":" << quote(word.text) << ",\"start\":" << (word.start + offset_ms) / 1000.0 << ",\"end\":" << (word.end + offset_ms) / 1000.0 << ",\"probability\":" << word.probability / word.tokens << '}';

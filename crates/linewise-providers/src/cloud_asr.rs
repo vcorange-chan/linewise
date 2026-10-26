@@ -11,10 +11,10 @@ use async_trait::async_trait;
 use linewise_core::{
     cachekey::content_hash,
     subtitle::{Subtitle, SubtitleCue},
-    timing::{WordSpan, word_evidence_within_cue},
+    timing::{word_evidence_within_cue, WordSpan},
 };
 use reqwest::{
-    blocking::{Client, multipart},
+    blocking::{multipart, Client},
     redirect::Policy,
 };
 use serde::{Deserialize, Serialize};
@@ -38,6 +38,7 @@ const OPENAI_MAX_FILE_BYTES: u64 = 25_000_000;
 const ELEVEN_MAX_FILE_BYTES: u64 = 3_000_000_000;
 const MAX_RESPONSE_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_REQUEST_BYTES: usize = 64 * 1024;
+const PARTIAL_WORD_RESPONSE_RECIPE: &str = ":source-mapped-partial-words-v1";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -456,24 +457,26 @@ pub fn cloud_asr_provider(
         CloudAsrKind::DoubaoStreamingFile => "doubao",
         CloudAsrKind::DoubaoFileFlash => "doubao_file",
     };
+    let identity = if config.provider == CloudAsrKind::DoubaoStreamingFile {
+        format!(
+            "cloud-file-asr-v3:{provider_id}:{}:{}:{}:spacing-sentinel-v1",
+            config.model,
+            content_hash(&bytes),
+            doubao::file_audio_recipe()
+        )
+    } else {
+        format!(
+            "cloud-file-asr-v1:{provider_id}:{}:{}",
+            config.model,
+            content_hash(&bytes)
+        )
+    };
     Ok(Arc::new(CloudAsrProvider {
-        identity: if config.provider == CloudAsrKind::DoubaoStreamingFile {
-            format!(
-                "cloud-file-asr-v3:{provider_id}:{}:{}:{}:spacing-sentinel-v1",
-                config.model,
-                content_hash(&bytes),
-                doubao::file_audio_recipe()
-            )
-        } else {
-            format!(
-                "cloud-file-asr-v1:{provider_id}:{}:{}",
-                config.model,
-                content_hash(&bytes)
-            )
-        },
+        identity: format!("{identity}{PARTIAL_WORD_RESPONSE_RECIPE}"),
         config,
         secrets,
         legacy_doubao_words: false,
+        partial_words: true,
     }))
 }
 
@@ -482,6 +485,7 @@ struct CloudAsrProvider {
     secrets: Arc<dyn SecretResolver>,
     identity: String,
     legacy_doubao_words: bool,
+    partial_words: bool,
 }
 
 // Same shape as App's LocalAsrRequest, without depending on the App crate.
@@ -529,13 +533,27 @@ impl RawProvider for CloudAsrProvider {
         &self.identity
     }
     fn historical_response_versions(&self) -> Vec<Arc<dyn RawProvider>> {
+        let mut versions: Vec<Arc<dyn RawProvider>> = Vec::new();
+        if self.partial_words {
+            versions.push(Arc::new(Self {
+                identity: self
+                    .identity
+                    .strip_suffix(PARTIAL_WORD_RESPONSE_RECIPE)
+                    .expect("current response recipe")
+                    .into(),
+                config: self.config.clone(),
+                secrets: self.secrets.clone(),
+                legacy_doubao_words: self.legacy_doubao_words,
+                partial_words: false,
+            }));
+        }
         if self.config.provider != CloudAsrKind::DoubaoStreamingFile || self.legacy_doubao_words {
-            return Vec::new();
+            return versions;
         }
         // The exact same config hash binds endpoint, model, credential reference
         // and timeout. A changed service cannot impersonate a historical recipe.
         let bytes = serde_json::to_vec(&self.config).expect("serializable ASR config");
-        vec![Arc::new(Self {
+        versions.push(Arc::new(Self {
             identity: format!(
                 "cloud-file-asr-v2:doubao:{}:{}:{}",
                 self.config.model,
@@ -545,7 +563,9 @@ impl RawProvider for CloudAsrProvider {
             config: self.config.clone(),
             secrets: self.secrets.clone(),
             legacy_doubao_words: true,
-        })]
+            partial_words: false,
+        }));
+        versions
     }
     async fn send(&self, task_id: &str, request: &[u8]) -> Result<Vec<u8>, ProviderError> {
         self.send_detailed(task_id, request)
@@ -631,16 +651,24 @@ impl RawProvider for CloudAsrProvider {
         // original audio/model/environment has disappeared.
         let input = audio_request(request)?;
         let subtitle = match self.config.provider {
-            CloudAsrKind::OpenAiWhisper => decode_openai(raw, &input.language)?,
-            CloudAsrKind::ElevenLabs => decode_eleven(raw, &input.language)?,
-            CloudAsrKind::DoubaoFileFlash => doubao::decode_recording_json(raw, &input.language)?,
+            CloudAsrKind::OpenAiWhisper => decode_openai(raw, &input.language, self.partial_words)?,
+            CloudAsrKind::ElevenLabs => decode_eleven(raw, &input.language, self.partial_words)?,
+            CloudAsrKind::DoubaoFileFlash => {
+                doubao::decode_recording_json(raw, &input.language, self.partial_words)?
+            }
             CloudAsrKind::DoubaoStreamingFile => {
                 let secret = self.secrets.resolve(&self.config.credential_ref).ok();
                 let known = secret
                     .as_ref()
                     .map(|s| vec![s.expose()])
                     .unwrap_or_default();
-                doubao::decode(raw, &input.language, &known, self.legacy_doubao_words)?
+                doubao::decode(
+                    raw,
+                    &input.language,
+                    &known,
+                    self.legacy_doubao_words,
+                    self.partial_words,
+                )?
             }
         };
         linewise_core::validate::validate_subtitle(&subtitle).map_err(|_| "asr.invalid_timing")?;
@@ -956,7 +984,19 @@ struct Word {
     end: f64,
     word: String,
 }
-fn decode_openai(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
+fn project_words(
+    start_ms: u64,
+    end_ms: u64,
+    words: impl IntoIterator<Item = Option<WordSpan>>,
+    partial: bool,
+) -> Vec<WordSpan> {
+    if partial {
+        linewise_core::timing::reliable_word_evidence_within_cue(start_ms, end_ms, words)
+    } else {
+        word_evidence_within_cue(start_ms, end_ms, words)
+    }
+}
+fn decode_openai(raw: &[u8], requested: &str, partial: bool) -> Result<Subtitle, String> {
     let response: OpenAiResponse =
         serde_json::from_slice(raw).map_err(|_| "asr.invalid_response")?;
     let lang = language(&response.language, requested)?;
@@ -967,7 +1007,7 @@ fn decode_openai(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
         if start_ms >= end_ms || segment.text.trim().is_empty() {
             return Err("asr.invalid_segment".into());
         }
-        let words = word_evidence_within_cue(
+        let words = project_words(
             start_ms,
             end_ms,
             response.words.iter().filter_map(|word| {
@@ -988,6 +1028,7 @@ fn decode_openai(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
                     })
                 })())
             }),
+            partial,
         );
         cues.push(SubtitleCue {
             id: index as u64,
@@ -1018,7 +1059,7 @@ struct ElevenWord {
     #[serde(rename = "type")]
     kind: String,
 }
-fn decode_eleven(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
+fn decode_eleven(raw: &[u8], requested: &str, partial: bool) -> Result<Subtitle, String> {
     let response: ElevenResponse =
         serde_json::from_slice(raw).map_err(|_| "asr.invalid_response")?;
     let lang = language(&response.language_code, requested)?;
@@ -1070,14 +1111,18 @@ fn decode_eleven(raw: &[u8], requested: &str) -> Result<Subtitle, String> {
     {
         return Err("asr.transcript_evidence_mismatch".into());
     }
-    let cues = coarsen_zero_duration_word_cues(cues)?;
+    let cues = coarsen_zero_duration_word_cues(cues, partial)?;
     Ok(Subtitle { cues, lang })
 }
 
 /// A zero-length word has no usable word clock. Only real, monotonic words on
-/// both sides can bound a coarse cue. Keep their exact text/spacing and remove
-/// word evidence for the whole range; never invent a duration for the zero.
-fn coarsen_zero_duration_word_cues(cues: Vec<SubtitleCue>) -> Result<Vec<SubtitleCue>, String> {
+/// both sides can bound a coarse cue. Keep exact text/spacing and never invent
+/// a duration for the zero. The old response recipe removes the whole range's
+/// word evidence; the new partial recipe retains usable neighboring words.
+fn coarsen_zero_duration_word_cues(
+    cues: Vec<SubtitleCue>,
+    partial: bool,
+) -> Result<Vec<SubtitleCue>, String> {
     if cues.iter().all(|cue| cue.start_ms < cue.end_ms) {
         return Ok(cues); // Preserve every previously valid response byte.
     }
@@ -1127,10 +1172,11 @@ fn coarsen_zero_duration_word_cues(cues: Vec<SubtitleCue>) -> Result<Vec<Subtitl
             coarse.words.extend(next.words);
             index += 1;
         }
-        coarse.words = word_evidence_within_cue(
+        coarse.words = project_words(
             coarse.start_ms,
             coarse.end_ms,
             coarse.words.into_iter().map(Some),
+            partial,
         );
         output.push(coarse);
     }

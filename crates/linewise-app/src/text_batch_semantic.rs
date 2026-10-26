@@ -1296,9 +1296,13 @@ impl App {
                 index += 1;
                 continue;
             };
-            let mut search = alignment
-                .fallback_recipe
-                .map(|_| BoundarySearch::new(plan, raw));
+            let mut search = alignment.fallback_recipe.map(|recipe| {
+                if recipe == linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsAndWordTargetsV2 {
+                    BoundarySearch::new_partial(plan, raw)
+                } else {
+                    BoundarySearch::new(plan, raw)
+                }
+            });
             let mut fallback_rounds = 0usize;
             loop {
                 if let Some(search) = &mut search {
@@ -2038,9 +2042,11 @@ fn materialize(
         });
         let proposal = if end - first == 1 {
             Proposal {
-                word_timing_policy: a.word_sources.as_ref().map(|spans| linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 {
-                    source_text_sha256: content_hash(sentence.raw_text.as_bytes()),
-                    word_source_bytes: spans.clone(),
+                word_timing_policy: a.word_sources.as_ref().map(|spans| {
+                    linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 {
+                        source_text_sha256: content_hash(sentence.raw_text.as_bytes()),
+                        word_source_bytes: spans.clone(),
+                    }
                 }),
                 sentence: sentence.clone(),
                 script: a.script.clone(),
