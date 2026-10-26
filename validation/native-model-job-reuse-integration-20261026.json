@@ -1,0 +1,93 @@
+{
+  "date": "2026-10-26",
+  "internal_candidate_version": "1.0.2+8",
+  "branch": "codex/local-source-recovery-20261026",
+  "commits": {
+    "whitespace": "dc93a30",
+    "v7_core": "63b17b2",
+    "v7_app": "8a6d4fe",
+    "ctc_api": "2a29f23",
+    "silero_api": "c239d36",
+    "raw_order": "b18a055",
+    "local_degradation": "14dc557",
+    "windows_job_models": "5939e0d"
+  },
+  "native_port_real": {
+    "cache_hit": 2,
+    "cancelled_stage_exited": true,
+    "ctc_and_silero_released": true,
+    "ctc_model_loads": 1,
+    "ctc_runs": 2,
+    "elapsed_ms": 20087,
+    "metrics": {
+      "cache_hit": 2,
+      "ctc_model_load_count": 1,
+      "ctc_resident": false,
+      "ctc_runs": 2,
+      "inference_decode_ms": 432,
+      "job_releases": 1,
+      "model_load_count": 2,
+      "model_load_ms": 17111,
+      "observation_cache_hit": 0,
+      "silero_model_load_count": 1,
+      "silero_resident": false,
+      "vad_ms": 18,
+      "vad_runs": 2
+    },
+    "new_stage_after_cancel_succeeded": true,
+    "scope": "Actual Windows NativeStagePort + immutable output files on two short PCM windows. Controlled permit fixture, not App queue admission/publication, full course, GUI or hearing acceptance.",
+    "silero_model_loads": 1,
+    "vad_runs": 2
+  },
+  "target_planning": {
+    "known_boundaries_skip_alignment": true,
+    "missing_delete_targets_only": true,
+    "multi_fragment_shared_alignment_exists": true,
+    "saved_windows": 348,
+    "distinct_pcm": 348,
+    "multi_sentence_windows": 178,
+    "scope": "Code and saved artifacts audited; no fabricated duplicate-PCM savings. Additional generic clustering not introduced."
+  },
+  "checks": {
+    "v7_core": 26,
+    "saved_source_replay": 1,
+    "v7_providers_distinct": 13,
+    "v7_app_storage_bootstrap": 23,
+    "ctc_controls": 7,
+    "silero": 14,
+    "silero_original_order_incremental": 1,
+    "local_degradation_distinct": 19,
+    "windows_model_ownership": 7,
+    "actual_media_models": 2,
+    "actual_windows_port": 1,
+    "bootstrap_full_suite": {
+      "passed": 178,
+      "failed_initially": 1,
+      "ignored": 3,
+      "failure": "Async test read material before later progress commit; isolated original test passed; corrected test waits both facts within same existing held-chunk deadline. No production change for this failure.",
+      "affected_local_stream_group_after_fix_passed": 12
+    },
+    "strict": [
+      "core all-targets",
+      "providers http all-targets",
+      "app/storage/bootstrap actual native features all-targets",
+      "media ctc-onnx all-targets",
+      "FFI native-ctc lib",
+      "real Windows port test"
+    ],
+    "drift_pairs": 24
+  },
+  "remaining": [
+    "Fixed source candidate Windows and Android builds",
+    "Installed startup/basic-flow checks",
+    "New explicit third-course ElevenLabs + Kimi + DeepSeek run after delivery; credentials user says replenished",
+    "Human hearing only user may sign off"
+  ],
+  "new_api_requests_during_repairs": 0,
+  "new_asr_during_repairs": 0,
+  "limits": [
+    "Short model timings do not prove full-course multiplier",
+    "Prior third-course exact NotSent detail was absent; narrow known-local downgrade and safe-code preservation fixed, not retrospective unique-root-cause proof",
+    "V6 tasks not silently upgraded; rc.3 preserved"
+  ]
+}

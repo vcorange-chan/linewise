@@ -549,7 +549,27 @@ fn fixture_with_window(
             );
         }
     }
-    let measured = stores.queue.stage_progress(key).unwrap();
+    // Material publication and progress observations are separate durable
+    // writes. Wait for both while the next native chunk is still held; reading
+    // the material alone must not race the subsequent progress commit.
+    let measured = loop {
+        let measured = stores.queue.stage_progress(key).unwrap();
+        let text_committed = measured.iter().any(|p| {
+            p.measurement.stage == CourseBatchStage::Text
+                && p.measurement.completed == first.raw.cues.len() as u64
+        });
+        let publication_committed = measured.iter().any(|p| {
+            p.measurement.stage == CourseBatchStage::Publish && p.measurement.completed == 1
+        });
+        if text_committed && publication_committed {
+            break measured;
+        }
+        assert!(
+            Instant::now() < until,
+            "published prefix progress must commit before the held native chunk is released"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    };
     let text_progress = measured
         .iter()
         .find(|p| p.measurement.stage == CourseBatchStage::Text)
