@@ -82,6 +82,7 @@ fn candidate(count: usize) -> PreparedCourseCandidate {
     let work = ids
         .iter()
         .map(|id| SentenceAnalysis {
+            word_timing_policy: None,
             sentence_id: id.clone(),
             script: None,
             target_language: "zh".into(),
