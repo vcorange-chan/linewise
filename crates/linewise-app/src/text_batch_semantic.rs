@@ -715,6 +715,8 @@ impl App {
                         },
                     );
                     BoundTranslation {
+                        source_span: row.span.canonical_span.clone(),
+                        origin_members: vec![row.origin],
                         text_hash: content_hash(body.as_bytes()),
                         translation: translation.clone(),
                     }
@@ -1980,6 +1982,7 @@ fn materialize(
     let mut proposals = Vec::new();
     let mut notices = Vec::new();
     let mut origins = Vec::new();
+    let mut source_spans = Vec::new();
     let mut first = 0;
     while first < rows.len() {
         let mut end = first + 1;
@@ -2081,6 +2084,7 @@ fn materialize(
             .into_iter()
             .collect();
         origins.push(members);
+        source_spans.push(a.span.canonical_span.start..b.span.canonical_span.end);
         sentences.push(sentence);
         proposals.push(proposal);
         first = end;
@@ -2106,6 +2110,7 @@ fn materialize(
         notices,
         final_text: Some(FinalTextMetadata {
             origins,
+            source_spans,
             retained: vec![],
         }),
     })

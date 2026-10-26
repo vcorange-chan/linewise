@@ -29,6 +29,11 @@ impl RawProvider for Reply {
         }
         let mut items=r["items"].as_array().unwrap().iter().enumerate().map(|(index,item)|
     serde_json::json!({"index":index,"translation":format!("MT:{}",item["text"].as_str().unwrap())})).collect::<Vec<_>>();
+        if self.mode == 5 {
+            for (i, item) in items.iter_mut().enumerate() {
+                item["translation"] = format!("MT:slot-{i}").into();
+            }
+        }
         if self.mode == 3 {
             items.truncate(1);
         }
@@ -130,6 +135,7 @@ fn exact_matching_mt_is_not_sent_and_missing_items_are_bounded_by_origin() {
         draft.course.sentences[0].clean_text.as_bytes(),
     ));
     let metadata = FinalTextMetadata {
+        source_spans: vec![0..13, 100..113, 200..213, 300..313],
         origins: vec![
             vec![FinalTextOrigin::Primary],
             vec![FinalTextOrigin::Primary],
@@ -172,10 +178,14 @@ fn withdrawn_same_hash_translation_is_retained_but_wrong_version_is_not_retagged
     let draft = candidate(2);
     let retained = vec![
         BoundTranslation {
+            source_span: 0..13,
+            origin_members: vec![FinalTextOrigin::Review],
             text_hash: content_hash(draft.course.sentences[0].clean_text.as_bytes()),
             translation: "Kept review MT.".into(),
         },
         BoundTranslation {
+            source_span: 100..113,
+            origin_members: vec![FinalTextOrigin::Review],
             text_hash: content_hash(b"Rejected changed body."),
             translation: "Wrong version.".into(),
         },
@@ -183,6 +193,7 @@ fn withdrawn_same_hash_translation_is_retained_but_wrong_version_is_not_retagged
     let ready = futures::executor::block_on(app.complete_final_text_translations(
         draft,
         FinalTextMetadata {
+            source_spans: vec![0..13, 100..113],
             origins: vec![vec![FinalTextOrigin::Review]; 2],
             retained,
         },
@@ -204,6 +215,7 @@ fn saved_response_replays_and_unknown_never_creates_another_dispatch() {
             let ready = futures::executor::block_on(app.complete_final_text_translations(
                 draft.clone(),
                 FinalTextMetadata {
+                    source_spans: vec![0..13, 100..113],
                     origins: vec![vec![FinalTextOrigin::Review]; 2],
                     retained: vec![],
                 },
@@ -392,4 +404,249 @@ fn public_v6_coarse_body_completes_only_for_new_recipe_and_uses_actual_plan_orig
             );
         }
     }
+}
+
+fn repeated_candidate() -> PreparedCourseCandidate {
+    repeated_candidate_count(2)
+}
+fn repeated_candidate_count(count: usize) -> PreparedCourseCandidate {
+    let draft = candidate(count);
+    let mut expected = draft.expected.clone();
+    let text = expected.material.sentences[0].raw_text.clone();
+    for i in 1..count {
+        expected.material.sentences[i].raw_text = text.clone();
+        expected.material.raw.cues[i].text = text.clone();
+        expected.material.linear.cues[i].text = text.clone();
+    }
+    PreparedCourseCandidate::from_batch_analyses(expected, draft.analyses.clone(), draft.analyses)
+        .unwrap()
+}
+#[test]
+fn repeated_text_at_another_source_position_does_not_borrow_its_translation() {
+    let (app, reply, _) = app(0);
+    let draft = repeated_candidate();
+    let hash = content_hash(draft.course.sentences[0].clean_text.as_bytes());
+    let ready = futures::executor::block_on(app.complete_final_text_translations(
+        draft,
+        FinalTextMetadata {
+            origins: vec![vec![FinalTextOrigin::Review]; 2],
+            source_spans: vec![0..13, 100..113],
+            retained: vec![BoundTranslation {
+                source_span: 0..13,
+                origin_members: vec![FinalTextOrigin::Review],
+                text_hash: hash,
+                translation: "Context of the first occurrence.".into(),
+            }],
+        },
+        &spec(),
+    ))
+    .unwrap();
+    assert_eq!(
+        ready.analyses[0].translation,
+        "Context of the first occurrence."
+    );
+    assert_ne!(ready.analyses[1].translation, ready.analyses[0].translation);
+    let requests = reply.requests.lock().unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0]["window"]["start"], 1);
+}
+#[test]
+fn repeated_text_cannot_reuse_a_translation_from_a_different_origin_even_at_same_range() {
+    let (app, reply, _) = app(0);
+    let draft = repeated_candidate();
+    let hash = content_hash(draft.course.sentences[0].clean_text.as_bytes());
+    let ready = futures::executor::block_on(app.complete_final_text_translations(
+        draft,
+        FinalTextMetadata {
+            origins: vec![
+                vec![FinalTextOrigin::Primary],
+                vec![FinalTextOrigin::Review],
+            ],
+            source_spans: vec![0..13, 100..113],
+            retained: vec![
+                BoundTranslation {
+                    source_span: 0..13,
+                    origin_members: vec![FinalTextOrigin::Primary],
+                    text_hash: hash.clone(),
+                    translation: "Primary first occurrence.".into(),
+                },
+                BoundTranslation {
+                    source_span: 100..113,
+                    origin_members: vec![FinalTextOrigin::Primary],
+                    text_hash: hash,
+                    translation: "Wrong origin at second occurrence.".into(),
+                },
+            ],
+        },
+        &spec(),
+    ))
+    .unwrap();
+    assert_eq!(ready.analyses[0].translation, "Primary first occurrence.");
+    assert_ne!(
+        ready.analyses[1].translation,
+        "Wrong origin at second occurrence."
+    );
+    let requests = reply.requests.lock().unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0]["completion"]["origin"], "review");
+    assert_eq!(requests[0]["window"]["start"], 1);
+}
+#[test]
+fn optional_metadata_and_bad_repair_keep_the_established_candidate() {
+    let (app, reply, _) = app(0);
+    let draft = candidate(2);
+    for metadata in [
+        FinalTextMetadata::default(),
+        FinalTextMetadata {
+            origins: vec![vec![FinalTextOrigin::Primary]; 2],
+            source_spans: vec![100..113, 0..13],
+            retained: vec![],
+        },
+    ] {
+        let ready = futures::executor::block_on(app.complete_final_text_translations(
+            draft.clone(),
+            metadata,
+            &spec(),
+        ))
+        .unwrap();
+        assert_eq!(
+            ready.course.sentences[0].clean_text,
+            draft.course.sentences[0].clean_text
+        );
+        assert_eq!(ready.mute_spans, draft.mute_spans);
+        assert!(ready.analyses.iter().all(|a| a
+            .fallback_reason
+            .as_deref()
+            .unwrap()
+            .contains("本句翻译未完成")));
+    }
+    let rejected = App::adopt_final_translation_repair(draft.clone(), vec![], &spec()).unwrap();
+    assert_eq!(
+        rejected.course.sentences.len(),
+        draft.course.sentences.len()
+    );
+    assert!(rejected.analyses[0]
+        .fallback_reason
+        .as_deref()
+        .unwrap()
+        .contains("本次补译未采用"));
+    let mut selected = candidate(1);
+    selected.expected.choices[0].adopted_ungrounded = true;
+    let mut work = selected.analyses.clone();
+    work[0].script=Some(serde_json::from_value(serde_json::json!({"schema_version":2,"ops":[{"op":"substitute","src_span":{"start":0,"end":13},"new_text":"Other selected body.","ts":null,"grounded":false,"reason":"asr_error"}]})).unwrap());
+    let guarded = App::adopt_final_translation_repair(selected.clone(), work, &spec()).unwrap();
+    assert_eq!(
+        guarded.course.sentences[0].clean_text,
+        selected.course.sentences[0].clean_text
+    );
+    assert_eq!(guarded.mute_spans, selected.mute_spans);
+    assert!(guarded.analyses[0]
+        .fallback_reason
+        .as_deref()
+        .unwrap()
+        .contains("本次补译未采用"));
+    assert!(reply.requests.lock().unwrap().is_empty());
+}
+struct BrokenJournal(bool);
+impl linewise_core::ports::CheckpointRepo for BrokenJournal {
+    fn latest(
+        &self,
+        task: &str,
+    ) -> Result<Option<linewise_core::execution::Checkpoint>, linewise_core::ports::StorageError>
+    {
+        if self.0 {
+            return Err(linewise_core::ports::StorageError::Corrupt(
+                "controlled raw/journal corruption".into(),
+            ));
+        }
+        Ok(Some(linewise_core::execution::Checkpoint {
+            task_id: task.into(),
+            request_hash: content_hash(b"different request"),
+            step: linewise_core::DispatchStep::Sent,
+            response_hash: None,
+        }))
+    }
+    fn save(
+        &self,
+        _: &linewise_core::execution::Checkpoint,
+    ) -> Result<(), linewise_core::ports::StorageError> {
+        unreachable!()
+    }
+    fn save_response(
+        &self,
+        _: &linewise_core::execution::Checkpoint,
+        _: &[u8],
+    ) -> Result<(), linewise_core::ports::StorageError> {
+        unreachable!()
+    }
+    fn raw_response(&self, _: &str) -> Result<Option<Vec<u8>>, linewise_core::ports::StorageError> {
+        unreachable!()
+    }
+    fn trace(
+        &self,
+        _: &str,
+    ) -> Result<Vec<linewise_core::execution::Checkpoint>, linewise_core::ports::StorageError> {
+        unreachable!()
+    }
+}
+#[test]
+fn real_journal_corruption_and_request_identity_mismatch_remain_strict() {
+    let (app, reply, _) = app(0);
+    let mut broken = candidate(1);
+    broken.analyses[0].sentence_id = "different-original-sentence".into();
+    let error = futures::executor::block_on(app.complete_final_text_translations(
+        broken,
+        FinalTextMetadata::default(),
+        &spec(),
+    ))
+    .err()
+    .unwrap();
+    assert!(matches!(error, AppError::Invalid(_)));
+    assert!(reply.requests.lock().unwrap().is_empty());
+    for corrupt in [false, true] {
+        let mut stores = linewise_storage::SqliteStores::memory().unwrap();
+        stores.checkpoints = Arc::new(BrokenJournal(corrupt));
+        let reply = Arc::new(Reply {
+            mode: 0,
+            requests: Mutex::default(),
+        });
+        let app = App::new(stores, reply.clone());
+        let error = futures::executor::block_on(app.complete_final_text_translations(
+            candidate(1),
+            FinalTextMetadata {
+                origins: vec![vec![FinalTextOrigin::Primary]],
+                source_spans: vec![0..13],
+                retained: vec![],
+            },
+            &spec(),
+        ))
+        .err()
+        .unwrap();
+        if corrupt {
+            assert!(matches!(
+                error,
+                AppError::Storage(linewise_core::ports::StorageError::Corrupt(_))
+            ));
+        } else {
+            assert!(matches!(error, AppError::Invalid(_)));
+        }
+        assert!(reply.requests.lock().unwrap().is_empty());
+    }
+}
+#[test]
+fn same_neighbor_texts_cannot_make_saved_cache_replace_another_source_positions_mt() {
+    let (app, reply, _) = app(5);
+    let ready = futures::executor::block_on(app.complete_final_text_translations(
+        repeated_candidate_count(4),
+        FinalTextMetadata {
+            origins: vec![vec![FinalTextOrigin::Review]; 4],
+            source_spans: vec![0..13, 100..113, 200..213, 300..313],
+            retained: vec![],
+        },
+        &spec(),
+    ))
+    .unwrap();
+    assert_eq!(reply.requests.lock().unwrap().len(), 1);
+    assert_eq!(ready.analyses[1].translation, "MT:slot-1");
+    assert_eq!(ready.analyses[2].translation, "MT:slot-2");
 }

@@ -61,9 +61,12 @@ struct Grouped {
 #[derive(Default)]
 struct FinalTextMetadata {
     origins: Vec<Vec<FinalTextOrigin>>,
+    source_spans: Vec<Range<usize>>,
     retained: Vec<BoundTranslation>,
 }
 struct BoundTranslation {
+    source_span: Range<usize>,
+    origin_members: Vec<FinalTextOrigin>,
     text_hash: String,
     translation: String,
 }
@@ -71,6 +74,7 @@ struct BoundTranslation {
 struct FinalTranslationContext {
     texts: Vec<String>,
     origins: Vec<Vec<FinalTextOrigin>>,
+    source_spans: Vec<Range<usize>>,
     registry: String,
 }
 impl FinalTranslationContext {
@@ -992,6 +996,24 @@ impl App {
         if spec.target_language.is_empty() {
             return Ok(candidate);
         }
+        // Validate the already-established candidate before considering optional MT.
+        let baseline = PreparedCourseCandidate::from_batch_analyses(
+            candidate.expected.clone(),
+            candidate.analyses.clone(),
+            candidate.analyses.clone(),
+        )?;
+        if baseline
+            .course
+            .sentences
+            .iter()
+            .map(|s| &s.clean_text)
+            .ne(candidate.course.sentences.iter().map(|s| &s.clean_text))
+            || baseline.mute_spans != candidate.mute_spans
+        {
+            return Err(AppError::Invalid(
+                "final translation base candidate identity differs".into(),
+            ));
+        }
         let context = FinalTranslationContext {
             texts: candidate
                 .course
@@ -1000,14 +1022,30 @@ impl App {
                 .map(|s| s.clean_text.clone())
                 .collect(),
             origins: metadata.origins,
+            source_spans: metadata.source_spans,
             registry: self.source_provider.identity().to_owned(),
         };
         if context.origins.len() != candidate.analyses.len()
+            || context.source_spans.len() != candidate.analyses.len()
             || context.texts.len() != candidate.analyses.len()
+            || context
+                .origins
+                .iter()
+                .any(|m| m.is_empty() || m.windows(2).any(|p| p[0] >= p[1]))
+            || context
+                .source_spans
+                .iter()
+                .any(|span| span.start >= span.end)
+            || context
+                .source_spans
+                .windows(2)
+                .any(|p| p[0].end > p[1].start)
         {
-            return Err(AppError::Invalid(
-                "final translation provenance differs from candidate".into(),
-            ));
+            return Self::reject_final_translation(
+                candidate,
+                spec,
+                "最终稿补译来源或范围未通过，本次补译未采用；保留已有正文与声音",
+            );
         }
         let mut work = candidate.analyses.clone();
         let mut translate = vec![false; work.len()];
@@ -1024,11 +1062,12 @@ impl App {
             analysis.translation.clear();
             analysis.translation_source_hash = None;
             analysis.target_language = spec.target_language.clone();
-            if let Some(saved) = metadata
-                .retained
-                .iter()
-                .find(|mt| mt.text_hash == hash && !mt.translation.trim().is_empty())
-            {
+            if let Some(saved) = metadata.retained.iter().find(|mt| {
+                mt.text_hash == hash
+                    && mt.source_span == context.source_spans[i]
+                    && mt.origin_members == context.origins[i]
+                    && !mt.translation.trim().is_empty()
+            }) {
                 analysis.translation = saved.translation.clone();
                 analysis.translation_source_hash = Some(hash);
                 windows::clear_mt_notice(analysis);
@@ -1056,18 +1095,66 @@ impl App {
             Some(&context),
         )
         .await?;
-        let repaired = candidate.with_reviewed_analyses(work)?;
+        Self::adopt_final_translation_repair(candidate, work, spec)
+    }
+    fn reject_final_translation(
+        candidate: PreparedCourseCandidate,
+        spec: &CoursePreparationSpec,
+        reason: &str,
+    ) -> Result<PreparedCourseCandidate, AppError> {
+        let mut analyses = candidate.analyses.clone();
+        for (body, analysis) in candidate.course.sentences.iter().zip(&mut analyses) {
+            if analysis.target_language != spec.target_language
+                || analysis.translation.trim().is_empty()
+                || analysis.translation_source_hash.as_deref()
+                    != Some(content_hash(body.clean_text.as_bytes()).as_str())
+            {
+                notice(analysis, &format!("本句翻译未完成：{reason}"));
+            }
+        }
+        // This adds diagnostics only; basic snapshot/identity failures stay strict.
+        candidate.with_reviewed_analyses(analyses)
+    }
+    fn adopt_final_translation_repair(
+        candidate: PreparedCourseCandidate,
+        work: Vec<SentenceAnalysis>,
+        spec: &CoursePreparationSpec,
+    ) -> Result<PreparedCourseCandidate, AppError> {
+        if work.len() != candidate.analyses.len()
+            || work.iter().zip(&candidate.analyses).any(|(next, prior)| {
+                next.sentence_id != prior.sentence_id || next.script != prior.script
+            })
+        {
+            return Self::reject_final_translation(
+                candidate,
+                spec,
+                "补译结果改变了正文或声音范围，本次补译未采用；保留已有正文与声音",
+            );
+        }
+        let repaired = match candidate.with_reviewed_analyses(work) {
+            Ok(repaired) => repaired,
+            Err(AppError::Invalid(_) | AppError::ResponseFormat(_)) => {
+                return Self::reject_final_translation(
+                    candidate,
+                    spec,
+                    "补译结果未通过原候选边界，本次补译未采用；保留已有正文与声音",
+                )
+            }
+            Err(error) => return Err(error),
+        };
         if repaired
             .course
             .sentences
             .iter()
             .map(|s| &s.clean_text)
-            .ne(context.texts.iter())
+            .ne(candidate.course.sentences.iter().map(|s| &s.clean_text))
             || repaired.mute_spans != candidate.mute_spans
         {
-            return Err(AppError::Invalid(
-                "translation changed the selected text or sound".into(),
-            ));
+            return Self::reject_final_translation(
+                candidate,
+                spec,
+                "补译结果改变了正文或声音范围，本次补译未采用；保留已有正文与声音",
+            );
         }
         Ok(repaired)
     }
@@ -1093,8 +1180,14 @@ impl App {
         key.context = Some(format!(
             "final-text-bounded-v1:{}:{}",
             content_hash(
-                &serde_json::to_vec(&(&context.registry, &context.origins[index]))
-                    .map_err(|e| AppError::Invalid(e.to_string()))?
+                &serde_json::to_vec(&(
+                    &context.registry,
+                    &context.origins[index],
+                    &context.source_spans[index],
+                    &expected.material.source_hash,
+                    &expected.material.processing_fingerprint
+                ))
+                .map_err(|e| AppError::Invalid(e.to_string()))?
             ),
             key.context.unwrap_or_default()
         ));
