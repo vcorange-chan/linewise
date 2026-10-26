@@ -13,24 +13,24 @@ use cloud_asr_producer::{InputPrefetch, SealedInputProducer};
 use futures::FutureExt;
 
 use linewise_app::{
-    App, AppError, AudioBatchWindowIssue, BuiltAudioBatchMaterial,
     audio_import::{
         AudioBatchTranscriber, LocalAsrRequest, ProcessAudioRequest, RecordedAudioBatch,
     },
     cancellation::CancellationToken,
     contract::CommandResult,
+    App, AppError, AudioBatchWindowIssue, BuiltAudioBatchMaterial,
 };
 use linewise_core::{
-    SplitFidelity, Subtitle,
     cachekey::content_hash,
     course_batch_publication::{CourseBatchAppendMutation, CourseBatchPreparedMedia},
     course_batches::{
-        BatchPosition, CourseBatchPlan, CourseBatchPolicy, CourseBatchStage, MeasuredStageProgress,
-        ProgressBasis, ProgressUnit, StageActivity, StageProgressSink, course_batch_prefix,
+        course_batch_prefix, BatchPosition, CourseBatchPlan, CourseBatchPolicy, CourseBatchStage,
+        MeasuredStageProgress, ProgressBasis, ProgressUnit, StageActivity, StageProgressSink,
     },
     execution::{Material, MaterialReviewSnapshot, MediaAssets, SentenceAnalysis, SentenceChoice},
     mute::{MuteSpans, ProcessedAudioContract},
     processing_queue::ProcessingJob,
+    SplitFidelity, Subtitle,
 };
 use linewise_media::{
     checksum::file_sha256,
@@ -42,8 +42,8 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
     sync::{
-        Arc,
         atomic::{AtomicU64, Ordering},
+        Arc,
     },
     thread::JoinHandle,
 };
@@ -1310,6 +1310,14 @@ pub(crate) async fn run(
         None
     };
     let base_transcriber = app.audio_batch_transcriber(asr, None);
+    let base_transcriber = if plan.preparation.as_ref().is_some_and(|spec| {
+        spec.text_batch_recipe
+            == Some(linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7)
+    }) {
+        base_transcriber.with_recorded_duration_projection()
+    } else {
+        base_transcriber
+    };
     let input_spec =
         |index: u64, start_ms: u64, replay_only: bool| -> Result<InputSpec, AppError> {
             let end_ms = delivery_schedule.end_ms(index)?;
@@ -2013,7 +2021,7 @@ async fn run_recorded_inner(
     stream_local: bool,
     alignment: Option<Arc<dyn linewise_providers::transport::RawProvider>>,
 ) -> Result<CommandResult, AppError> {
-    use linewise_core::text_failure_resolution::{TEXT_FAILURE_RECIPE, TextFailureAction};
+    use linewise_core::text_failure_resolution::{TextFailureAction, TEXT_FAILURE_RECIPE};
     app.check_cancelled()?;
     if resolution.is_some_and(|record| {
         record.request.request_id != request.idempotency_key
@@ -2811,10 +2819,10 @@ mod committed_progress_tests {
 mod semantic_wiring_identity_tests {
     use super::*;
     use linewise_core::{
-        TaskLifecycle,
         course_batches::{CoursePreparationSpec, PreparationTranslationRecipe},
         processing_queue::{NewProcessingJob, ProcessingOperation},
         text_batch::BatchTextRecipe,
+        TaskLifecycle,
     };
 
     fn job(recipe: BatchTextRecipe, model: Option<&str>) -> ProcessingJob {

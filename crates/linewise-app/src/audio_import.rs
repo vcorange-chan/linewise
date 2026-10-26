@@ -802,6 +802,7 @@ pub struct AudioBatchTranscriber {
     journal: Arc<dyn linewise_core::ports::CheckpointRepo>,
     provider: Arc<dyn RawProvider>,
     cancellation: crate::cancellation::CancellationToken,
+    recorded_duration_projection: bool,
 }
 pub struct RecordedAudioBatch {
     pub subtitle: Subtitle,
@@ -809,6 +810,12 @@ pub struct RecordedAudioBatch {
     pub evidence: linewise_core::course_batch_publication::CourseBatchRawEvidence,
 }
 impl AudioBatchTranscriber {
+    /// Only a caller selected from a frozen source-aware business recipe may
+    /// opt into coarse edge-word recovery. Historical callers keep old decode.
+    pub fn with_recorded_duration_projection(mut self) -> Self {
+        self.recorded_duration_projection = true;
+        self
+    }
     pub fn with_progress(
         &self,
         progress: Option<Arc<dyn linewise_core::course_batches::StageProgressSink>>,
@@ -821,6 +828,7 @@ impl AudioBatchTranscriber {
                 progress,
             ),
             cancellation: self.cancellation.clone(),
+            recorded_duration_projection: self.recorded_duration_projection,
         }
     }
     /// Restore an already delivered cloud slice without granting fresh ASR.
@@ -864,12 +872,22 @@ impl AudioBatchTranscriber {
     ) -> Result<RecordedAudioBatch, AppError> {
         let bytes =
             serde_json::to_vec(&request).map_err(|error| AppError::Invalid(error.to_string()))?;
-        let projection: LocalAsrProjection = crate::local_provider::execute_local(
-            self.journal.as_ref(),
-            self.provider.as_ref(),
-            &bytes,
-        )
-        .await?;
+        let projection: LocalAsrProjection = if self.recorded_duration_projection {
+            crate::local_provider::execute_local_with_recorded_duration(
+                self.journal.as_ref(),
+                self.provider.as_ref(),
+                &bytes,
+                duration_ms,
+            )
+            .await?
+        } else {
+            crate::local_provider::execute_local(
+                self.journal.as_ref(),
+                self.provider.as_ref(),
+                &bytes,
+            )
+            .await?
+        };
         let (mut subtitle, degraded_ranges) =
             projection.within_recorded_duration(&request.language, duration_ms)?;
         subtitle.lang = request.language;
@@ -919,6 +937,7 @@ impl App {
                 progress,
             ),
             cancellation: self.cancellation_token(),
+            recorded_duration_projection: false,
         }
     }
     pub fn begin_audio_batch_import(

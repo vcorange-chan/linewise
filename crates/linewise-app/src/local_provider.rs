@@ -63,18 +63,42 @@ pub(crate) async fn execute_local<T: DeserializeOwned>(
     provider: &dyn RawProvider,
     execution_request: &[u8],
 ) -> Result<T, AppError> {
-    // Preserve the exact old byte order and request identity. In particular a
-    // sent old task without a response must never become a fresh logical task.
-    let old_task = task_id(provider.identity(), execution_request);
-    if journal.latest(&old_task)?.is_some() {
-        return executor::execute(journal, provider, &old_task, execution_request).await;
+    execute_local_projection(journal, provider, execution_request, None).await
+}
+
+/// An opt-in, source-bound interpretation of already durable audio evidence.
+/// The actual clip duration changes neither the wire request nor ASR task ID.
+pub(crate) async fn execute_local_with_recorded_duration<T: DeserializeOwned>(
+    journal: &dyn CheckpointRepo,
+    provider: &dyn RawProvider,
+    execution_request: &[u8],
+    duration_ms: u64,
+) -> Result<T, AppError> {
+    if duration_ms == 0 {
+        return Err(AppError::Invalid("recorded audio duration is empty".into()));
     }
-    let logical_request = logical_request(execution_request)?;
-    let task = task_id(provider.identity(), &logical_request);
+    execute_local_projection(journal, provider, execution_request, Some(duration_ms)).await
+}
+
+async fn execute_local_projection<T: DeserializeOwned>(
+    journal: &dyn CheckpointRepo,
+    provider: &dyn RawProvider,
+    execution_request: &[u8],
+    recorded_duration_ms: Option<u64>,
+) -> Result<T, AppError> {
+    // Sent actual-path work remains authoritative, including an unknown result.
+    let old_task = task_id(provider.identity(), execution_request);
+    let (task, logical_request) = if journal.latest(&old_task)?.is_some() {
+        (old_task, execution_request.to_vec())
+    } else {
+        let logical = logical_request(execution_request)?;
+        (task_id(provider.identity(), &logical), logical)
+    };
     let mapped = LocalPathProvider {
         provider,
         logical_request,
         execution_request,
+        recorded_duration_ms,
     };
     executor::execute(journal, &mapped, &task, &mapped.logical_request).await
 }
@@ -83,6 +107,7 @@ struct LocalPathProvider<'a> {
     provider: &'a dyn RawProvider,
     logical_request: Vec<u8>,
     execution_request: &'a [u8],
+    recorded_duration_ms: Option<u64>,
 }
 #[async_trait]
 impl RawProvider for LocalPathProvider<'_> {
@@ -201,14 +226,30 @@ impl RawProvider for LocalPathProvider<'_> {
             .await
     }
     fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
-        self.provider
-            .decode_response_for(self.execution_request, raw)
+        match self.recorded_duration_ms {
+            Some(duration_ms) => self.provider.decode_response_for_recorded_duration(
+                self.execution_request,
+                raw,
+                duration_ms,
+            ),
+            None => self
+                .provider
+                .decode_response_for(self.execution_request, raw),
+        }
     }
     fn decode_response_for(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         if request != self.logical_request {
             return Err("local request mapping changed".into());
         }
-        self.provider
-            .decode_response_for(self.execution_request, raw)
+        match self.recorded_duration_ms {
+            Some(duration_ms) => self.provider.decode_response_for_recorded_duration(
+                self.execution_request,
+                raw,
+                duration_ms,
+            ),
+            None => self
+                .provider
+                .decode_response_for(self.execution_request, raw),
+        }
     }
 }

@@ -230,6 +230,15 @@ impl RawProvider for CancellationGuardProvider {
     fn decode_response_for(&self, request: &[u8], raw: &[u8]) -> Result<Vec<u8>, String> {
         self.provider.decode_response_for(request, raw)
     }
+    fn decode_response_for_recorded_duration(
+        &self,
+        request: &[u8],
+        raw: &[u8],
+        duration_ms: u64,
+    ) -> Result<Vec<u8>, String> {
+        self.provider
+            .decode_response_for_recorded_duration(request, raw, duration_ms)
+    }
 }
 impl std::fmt::Debug for CancellationProbeGuard {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
