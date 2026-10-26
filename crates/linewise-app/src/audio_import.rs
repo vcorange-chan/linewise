@@ -61,6 +61,51 @@ struct LocalTimingDegradation {
     code: String,
 }
 impl LocalAsrProjection {
+    /// Derived playback projection only. Saved provider bytes/request identities
+    /// stay unchanged; a bounded tail is coarse evidence, never precise words.
+    fn within_recorded_duration(
+        mut self,
+        requested_language: &str,
+        duration_ms: u64,
+    ) -> Result<(Subtitle, Vec<Range<u64>>), AppError> {
+        if duration_ms == 0 || self.subtitle.cues.is_empty() {
+            return Err(AppError::Invalid(
+                "speech response or recorded duration is empty".into(),
+            ));
+        }
+        if self.subtitle.lang.is_empty()
+            || requested_language.is_empty()
+            || self.subtitle.lang.split('-').next() != requested_language.split('-').next()
+        {
+            return Err(AppError::Invalid(
+                "speech language does not match requested language".into(),
+            ));
+        }
+        linewise_core::validate_subtitle(&self.subtitle)
+            .map_err(|_| AppError::Invalid("invalid recorded speech timeline".into()))?;
+        let mut clipped = Vec::new();
+        for cue in &mut self.subtitle.cues {
+            if cue.start_ms >= duration_ms {
+                return Err(AppError::Invalid(format!(
+                    "speech cue outside recorded audio: cue_id={} start_ms={} end_ms={} duration_ms={duration_ms}",
+                    cue.id, cue.start_ms, cue.end_ms,
+                )));
+            }
+            if cue.end_ms > duration_ms {
+                cue.end_ms = duration_ms;
+                cue.end_estimated = true;
+                cue.words.clear();
+                clipped.push(cue.start_ms..cue.end_ms);
+            }
+        }
+        let mut degraded = self.degraded_ranges()?;
+        degraded.extend(clipped);
+        degraded.sort_by_key(|range| (range.start, range.end));
+        degraded.dedup();
+        linewise_core::validate_subtitle(&self.subtitle)
+            .map_err(|_| AppError::Invalid("invalid bounded speech timeline".into()))?;
+        Ok((self.subtitle, degraded))
+    }
     fn degraded_ranges(&self) -> Result<Vec<Range<u64>>, AppError> {
         self.timing_degradations
             .iter()
@@ -678,23 +723,8 @@ impl App {
         let projection: LocalAsrProjection =
             crate::local_provider::execute_local(&*self.stores.checkpoints, &*asr, &bytes).await?;
         self.check_cancelled()?;
-        let degraded_ranges = projection.degraded_ranges()?;
-        let mut raw = projection.subtitle;
-        if raw.lang.split('-').next() != request.language.split('-').next() {
-            return Err(AppError::Invalid(
-                "speech language does not match requested language".into(),
-            ));
-        }
-        if raw.cues.is_empty()
-            || raw
-                .cues
-                .iter()
-                .any(|cue| cue.end_ms > request.media_duration_ms)
-        {
-            return Err(AppError::Invalid(
-                "speech response is empty or exceeds audio duration".into(),
-            ));
-        }
+        let (mut raw, degraded_ranges) =
+            projection.within_recorded_duration(&request.language, request.media_duration_ms)?;
         raw.lang = request.language.clone();
         if let Some(sink) = self.processing_progress_sink() {
             use linewise_core::course_batches::*;
@@ -837,18 +867,8 @@ impl AudioBatchTranscriber {
             &bytes,
         )
         .await?;
-        let degraded_ranges = projection.degraded_ranges()?;
-        let mut subtitle = projection.subtitle;
-        if subtitle.lang.split('-').next() != request.language.split('-').next()
-            || subtitle.cues.is_empty()
-            || subtitle.cues.iter().any(|cue| cue.end_ms > duration_ms)
-        {
-            return Err(AppError::Invalid(
-                "batch speech response is empty or outside its recorded source".into(),
-            ));
-        }
-        linewise_core::validate_subtitle(&subtitle)
-            .map_err(|_| AppError::Invalid("invalid batch speech timeline".into()))?;
+        let (mut subtitle, degraded_ranges) =
+            projection.within_recorded_duration(&request.language, duration_ms)?;
         subtitle.lang = request.language;
         let candidates = crate::local_provider::local_request_identity_candidates(
             self.provider.identity(),

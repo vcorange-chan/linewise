@@ -3126,3 +3126,85 @@ fn v6_ctc_silero_parent_scope_still_rejects_wrong_acoustic_identity_and_owner_ge
         assert!(stores.materials.list().unwrap().is_empty());
     }
 }
+
+#[test]
+fn bounded_tail_publication_keeps_original_overshooting_asr_bytes_and_hash() {
+    let stores = SqliteStores::open(path()).unwrap();
+    let mut mutation = seed(&stores, 99126);
+    let original = br#"{"audio_info":{"duration":600000},"result":{"utterances":[{"start_time":591450,"end_time":600050,"text":"Retained sentence 0.","words":[{"start_time":599930,"end_time":600050,"text":"0."}]}]}}"#;
+    let task_id = "overshooting-tail-original".to_owned();
+    let request_hash = content_hash(b"unchanged captured ASR request");
+    for step in [DispatchStep::Dispatched, DispatchStep::Sent] {
+        stores
+            .checkpoints
+            .save(&Checkpoint {
+                task_id: task_id.clone(),
+                request_hash: request_hash.clone(),
+                step,
+                response_hash: None,
+            })
+            .unwrap();
+    }
+    let response_hash = content_hash(original);
+    stores
+        .checkpoints
+        .save_response(
+            &Checkpoint {
+                task_id: task_id.clone(),
+                request_hash: request_hash.clone(),
+                step: DispatchStep::ResponsePersisted,
+                response_hash: Some(response_hash.clone()),
+            },
+            original,
+        )
+        .unwrap();
+    mutation.raw_evidence = vec![CourseBatchRawEvidence {
+        task_id: task_id.clone(),
+        request_hash,
+        response_hash: response_hash.clone(),
+    }];
+    let cue = &mut mutation.next_material.raw.cues[0];
+    cue.start_ms = 591450;
+    cue.end_ms = 600000;
+    cue.end_estimated = true;
+    cue.words.clear();
+    mutation.next_material.linear = mutation.next_material.raw.clone();
+    mutation.next_material.sentences =
+        linewise_core::segment_cues(&mutation.next_material.raw.cues, &[vec![0]]).unwrap();
+    mutation.new_analyses = analyses(&mutation.next_material, 0);
+    assert!(
+        !stores
+            .materials
+            .append_course_batch(&mutation)
+            .unwrap()
+            .replayed
+    );
+    let saved = stores
+        .materials
+        .get(&mutation.next_material.material_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(saved.raw.cues[0].end_ms, 600000);
+    assert!(saved.raw.cues[0].end_estimated);
+    assert!(saved.raw.cues[0].words.is_empty());
+    assert_eq!(
+        stores.checkpoints.raw_response(&task_id).unwrap(),
+        Some(original.to_vec())
+    );
+    assert_eq!(
+        stores
+            .checkpoints
+            .latest(&task_id)
+            .unwrap()
+            .unwrap()
+            .response_hash,
+        Some(response_hash)
+    );
+    assert!(
+        stores
+            .materials
+            .append_course_batch(&mutation)
+            .unwrap()
+            .replayed
+    );
+}
