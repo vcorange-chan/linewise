@@ -16,3 +16,11 @@
 验证入口：`validation/cloud-asr-independent-producer-20261026.md`、`validation/reviews/word-timestamp-retention-20261026.md`、`docs/final-text-translations.md`、`docs/text-relative-reasoning.md`、`validation/semantic-tail-prefix-20261026.md`。
 
 本轮候选产物与完整私有日志位于 `D:/Projects/Linewise-artifacts/working/linewise-v1.0.2-rc.3-20261026-07/`。模块测试通过不替代新包可见启动，也不替代用户真实试听；没有重跑第三实验。
+
+## 构建前整合收口
+
+功能基线 `0bcbe7a`。100项Rust整合定向、38项客户端进度/思考设置以及6项事件转换检查通过（共144个顶层定向检查）；五业务包all-targets严格Clippy与FFI native-ctc lib严格Clippy通过，Dart workspace/生成目录和事件接线静态检查通过。两个依赖新DLL/真实headless的既有事件fixture明确跳过，不计通过；新包默认DLL加载与安装仍由标准打包/主代理验证。
+
+最初整合发现三处重复tail_recipe参数、一处测试Range向量lint和FRB镜像遗漏，均已修复；失败日志保留，不能用其替代重试后的通过记录。业务回归收条见 `integration-b7-verification-20261026.md`；桥接收条位于D私有 `validation/ffi-workspace-events-20261026/receipt.md`。文档漂移检查通过24对标题/ADR标记，不声明全文一致性已证明。
+
+无新模型/API/第三实验。新Windows GPU worker实际重编7.62秒，SHA `0268c967622fde3578e667dbd7e9c22139895738ef74de1d0a3197bb6de6388b`，CUDA探测可用。标准两端构建只从随后固定的干净提交执行，发布rc.2保留。
