@@ -123,6 +123,8 @@ pub enum RelativeReasoningMode {
     Openai,
     Deepseek,
     Ark,
+    /// Explicit official Kimi K2.6 thinking switch; not a generic Kimi dialect.
+    KimiK26,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

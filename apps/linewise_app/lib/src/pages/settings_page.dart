@@ -1036,6 +1036,12 @@ class _SettingsPageState extends State<SettingsPage> {
         profile.requestOptions?['dialect'] == 'relative_reasoning_v1' ||
         profile.isNew;
     final options = _relativeOptions(profile);
+    final kimiK26 = options['mode'] == 'kimi_k26';
+    final nativeOption = _presetFor(
+      profile,
+    )?['relative_reasoning_native_option'];
+    final offersKimiK26 =
+        nativeOption is Map && nativeOption['mode'] == 'kimi_k26';
     void update(String key, String value) => setState(() {
       profile.requestOptions = {...options, key: value};
       if (key == 'level') profile.reasoningLevelExplicit = true;
@@ -1052,10 +1058,13 @@ class _SettingsPageState extends State<SettingsPage> {
           items: [
             if (!relative)
               const DropdownMenuItem(value: 'legacy', child: Text('沿用已保存设置')),
-            const DropdownMenuItem(value: 'low', child: Text('Low（低，主处理默认）')),
-            const DropdownMenuItem(
+            DropdownMenuItem(
+              value: 'low',
+              child: Text(kimiK26 ? 'Low（快速，不深度思考）' : 'Low（低，主处理默认）'),
+            ),
+            DropdownMenuItem(
               value: 'medium',
-              child: Text('Medium（中，独立核对默认）'),
+              child: Text(kimiK26 ? 'Medium（开启思考，非硬预算）' : 'Medium（中，独立核对默认）'),
             ),
           ],
           onChanged: !available
@@ -1075,17 +1084,25 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             initialValue: options['mode'] as String,
             decoration: const InputDecoration(labelText: '强度控制方式'),
-            items: const [
-              DropdownMenuItem(value: 'prompt', child: Text('相对提示（兼容默认）')),
-              DropdownMenuItem(
+            items: [
+              const DropdownMenuItem(
+                value: 'prompt',
+                child: Text('相对提示（兼容默认）'),
+              ),
+              const DropdownMenuItem(
                 value: 'openai',
                 child: Text('OpenAI 原生（需模型支持）'),
               ),
-              DropdownMenuItem(
+              const DropdownMenuItem(
                 value: 'deepseek',
                 child: Text('DeepSeek 原生（需模型支持）'),
               ),
-              DropdownMenuItem(value: 'ark', child: Text('方舟原生（需模型支持）')),
+              const DropdownMenuItem(value: 'ark', child: Text('方舟原生（需模型支持）')),
+              if (offersKimiK26 || kimiK26)
+                const DropdownMenuItem(
+                  value: 'kimi_k26',
+                  child: Text('Kimi K2.6 原生思考开关（需模型支持）'),
+                ),
             ],
             onChanged: !available
                 ? null
@@ -1113,7 +1130,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
           ),
           Text(
-            options['mode'] == 'deepseek'
+            kimiK26
+                ? 'Kimi K2.6：Low 关闭深度思考，Medium 开启思考；不发送思考额度参数，不保证固定耗时。其他 Kimi 型号请核对支持，或改回相对提示。'
+                : options['mode'] == 'deepseek'
                 ? 'DeepSeek 相对 Low 发送 low，相对 Medium 发送 high，均保持思考开启。'
                 : '相对提示只约束处理方式，不保证固定耗时或额度，也不关闭模型思考。原生方式请确认所选模型支持。',
           ),

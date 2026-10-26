@@ -74,6 +74,23 @@ class _DeepseekApi extends _Api implements ServiceModelDiscovery {
       'label': '示例云',
       'chat_endpoint': 'https://example.invalid/chat/completions',
     },
+    {
+      'id': 'kimi_cn',
+      'label': 'Kimi（中国站）',
+      'chat_endpoint': 'https://api.moonshot.cn/v1/chat/completions',
+      'relative_reasoning_default': {
+        'dialect': 'relative_reasoning_v1',
+        'level': 'low',
+        'mode': 'prompt',
+        'json_mode': 'json_object',
+      },
+      'relative_reasoning_native_option': {
+        'dialect': 'relative_reasoning_v1',
+        'level': 'low',
+        'mode': 'kimi_k26',
+        'json_mode': 'json_object',
+      },
+    },
   ];
 
   @override
@@ -396,6 +413,78 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  for (final choice in ['low', 'medium', 'prompt']) {
+    testWidgets('Kimi K2.6 thinking switch is explicit and saves $choice', (
+      tester,
+    ) async {
+      controller.dispose();
+      final ui = _SaveUiController(_DeepseekApi(), root);
+      controller = ui;
+      ui.serviceConfig['profiles'][0]['endpoint'] =
+          'https://api.moonshot.cn/v1/chat/completions';
+      await _show(tester, ui);
+      await tester.pumpAndSettle();
+      expect(ui.calls, isEmpty);
+      expect(
+        find.byKey(const ValueKey('service-reasoning-level-saved-legacy')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('service-preset-saved')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kimi（中国站）').last);
+      await tester.pumpAndSettle();
+      final promptMode = find.byKey(
+        const ValueKey('service-reasoning-mode-saved-prompt'),
+      );
+      expect(promptMode, findsOneWidget);
+      await tester.ensureVisible(promptMode);
+      await tester.tap(promptMode);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kimi K2.6 原生思考开关（需模型支持）').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Low（快速，不深度思考）'), findsOneWidget);
+      if (choice == 'medium') {
+        await tester.tap(
+          find.byKey(const ValueKey('service-reasoning-level-saved-low')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Medium（开启思考，非硬预算）').last);
+        await tester.pumpAndSettle();
+      } else if (choice == 'prompt') {
+        final nativeMode = find.byKey(
+          const ValueKey('service-reasoning-mode-saved-kimi_k26'),
+        );
+        await tester.ensureVisible(nativeMode);
+        await tester.tap(nativeMode);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('相对提示（兼容默认）').last);
+        await tester.pumpAndSettle();
+      }
+      // Selecting a transport option must leave a hand-entered model available.
+      await tester.enterText(_field('模型 ID'), 'kimi-k2.6');
+      final save = find.byKey(const ValueKey('save-settings'));
+      await tester.scrollUntilVisible(
+        save,
+        400,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
+      await tester.tap(save);
+      await tester.pump();
+      final saved = ui.calls.single.services['profiles'][0] as Map;
+      expect(saved['model'], 'kimi-k2.6');
+      expect(saved['request_options'], {
+        'dialect': 'relative_reasoning_v1',
+        'level': choice == 'medium' ? 'medium' : 'low',
+        'mode': choice == 'prompt' ? 'prompt' : 'kimi_k26',
+        'json_mode': 'json_object',
+      });
+      ui.saveGate.complete('设置已保存');
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 
   testWidgets(
     'relative reasoning review defaults medium and explicit native mode can return to prompt',

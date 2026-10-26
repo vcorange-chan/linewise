@@ -52,6 +52,18 @@ impl HttpRegistry {
             identity.push(':');
             identity.push_str(&crate::relative_reasoning::contract_identity());
         }
+        if config.profiles.iter().any(|profile| {
+            matches!(
+                profile.request_options,
+                Some(ChatRequestOptions::RelativeReasoningV1 {
+                    mode: crate::config::RelativeReasoningMode::KimiK26,
+                    ..
+                })
+            )
+        }) {
+            identity.push(':');
+            identity.push_str(&crate::relative_reasoning::kimi_k26_contract_identity());
+        }
         Ok(Self {
             config,
             secrets,
@@ -1183,6 +1195,80 @@ mod relative_reasoning_tests {
     #[test]
     fn relative_reasoning_ark_preset_defaults_native_and_maps_medium() {
         assert_native_preset("ark", Mode::Ark, "medium");
+    }
+    #[test]
+    fn relative_reasoning_kimi_k26_is_opt_in_and_uses_only_a_thinking_switch() {
+        for preset in crate::catalog::service_presets() {
+            let is_kimi = matches!(preset.id, "kimi_cn" | "kimi_global");
+            assert_eq!(preset.relative_reasoning_native_option.is_some(), is_kimi);
+            if is_kimi {
+                assert_eq!(
+                    Some(preset.relative_reasoning_default),
+                    options(Level::Low, Mode::Prompt, JsonMode::JsonObject)
+                );
+                assert_eq!(
+                    preset.relative_reasoning_native_option,
+                    options(Level::Low, Mode::KimiK26, JsonMode::JsonObject)
+                );
+            }
+        }
+        for (level, thinking) in [(Level::Low, "disabled"), (Level::Medium, "enabled")] {
+            // The synthetic endpoint/model proves dispatch does not guess a provider.
+            let profile = profile(options(level, Mode::KimiK26, JsonMode::JsonObject));
+            assert_eq!(
+                serde_json::to_value(&profile.request_options).unwrap()["mode"],
+                "kimi_k26"
+            );
+            for operation in [
+                Operation::ProcessReferencedTextBatchV1,
+                Operation::ReviewReferencedTextBatchV1,
+                Operation::TranslateBatchV1,
+            ] {
+                let payload = chat_payload(&profile, operation, "task", "{}");
+                assert_eq!(payload["thinking"], json!({"type": thinking}));
+                assert!(payload.get("reasoning_effort").is_none());
+                assert!(payload.get("max_tokens").is_none());
+                assert!(payload.get("extra_body").is_none());
+                assert_eq!(payload["response_format"]["type"], "json_object");
+            }
+        }
+    }
+    #[test]
+    fn relative_reasoning_kimi_k26_has_an_additive_contract_without_changing_history() {
+        assert_eq!(
+            crate::relative_reasoning::contract_identity(),
+            "e63dd31becfed75a9fd64b4e2867f893ee998fd61ce142deb5e14a778e5dff1e"
+        );
+        for mode in [
+            Mode::Prompt,
+            Mode::Openai,
+            Mode::Deepseek,
+            Mode::Ark,
+            Mode::KimiK26,
+        ] {
+            let config = ProviderConfig {
+                profiles: vec![profile(options(Level::Low, mode, JsonMode::JsonObject))],
+                ..ProviderConfig::default()
+            };
+            let mut expected = format!(
+                "{}:{}",
+                registry_identity(
+                    &serde_json::to_vec(&config).unwrap(),
+                    batch_text::REVIEW_REFERENCED_TEXT_V1_PROMPT
+                ),
+                crate::relative_reasoning::contract_identity()
+            );
+            if mode == Mode::KimiK26 {
+                expected.push(':');
+                expected.push_str(&crate::relative_reasoning::kimi_k26_contract_identity());
+            }
+            assert_eq!(
+                HttpRegistry::new(config, Arc::new(MemorySecrets::default()))
+                    .unwrap()
+                    .identity(),
+                expected
+            );
+        }
     }
     #[test]
     fn relative_reasoning_v1_maps_only_explicit_native_contracts() {

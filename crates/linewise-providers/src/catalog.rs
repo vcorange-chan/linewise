@@ -38,6 +38,9 @@ pub struct ServicePreset {
     pub request_options: Option<ChatRequestOptions>,
     /// Only published by an explicit new selection; historical profiles stay frozen.
     pub relative_reasoning_default: ChatRequestOptions,
+    /// Opt-in native contract. A preset never asserts all its models support it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relative_reasoning_native_option: Option<ChatRequestOptions>,
 }
 
 #[derive(Debug, Serialize)]
@@ -72,6 +75,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             chat_endpoint: "https://api.openai.com/v1/chat/completions",
             request_options: None,
             relative_reasoning_default: relative_default(RelativeReasoningMode::Prompt, RelativeJsonMode::JsonObject),
+            relative_reasoning_native_option: None,
             models_endpoint: Some("https://api.openai.com/v1/models"),
             console_url: None,
             discovery_hint: "主动获取服务返回的模型列表。",
@@ -82,6 +86,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             chat_endpoint: "https://api.deepseek.com/chat/completions",
             request_options: None,
             relative_reasoning_default: relative_default(RelativeReasoningMode::Deepseek, RelativeJsonMode::JsonObject),
+            relative_reasoning_native_option: None,
             models_endpoint: Some("https://api.deepseek.com/models"),
             console_url: None,
             discovery_hint: "主动获取服务返回的模型列表。",
@@ -92,6 +97,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             chat_endpoint: "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
             request_options: None,
             relative_reasoning_default: relative_default(RelativeReasoningMode::Ark, RelativeJsonMode::JsonObject),
+            relative_reasoning_native_option: None,
             models_endpoint: None,
             console_url: Some("https://console.volcengine.com/ark/"),
             discovery_hint: "请从方舟控制台复制本账号已开通的 Model ID 或自建接入点 ep-*。当前 API Key 不用于已核实的模型列表管理接口，此处不会返回参考型号。",
@@ -102,6 +108,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             chat_endpoint: "https://api.anthropic.com/v1/chat/completions",
             request_options: Some(ChatRequestOptions::PromptJson),
             relative_reasoning_default: relative_default(RelativeReasoningMode::Prompt, RelativeJsonMode::PromptOnly),
+            relative_reasoning_native_option: None,
             models_endpoint: Some("https://api.anthropic.com/v1/models"),
             console_url: Some("https://platform.claude.com/settings/keys"),
             discovery_hint: "Claude 官方 OpenAI 兼容接口；可获取模型列表或手填已开通的模型 ID，无列表时请查控制台。保存时采用提示词 JSON 模式，不发送 response_format；JSON 能否使用以显式“保存并检查”结果为准；请使用已限定工作区的 API Key。",
@@ -112,6 +119,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             chat_endpoint: "https://open.bigmodel.cn/api/paas/v4/chat/completions",
             request_options: None,
             relative_reasoning_default: relative_default(RelativeReasoningMode::Prompt, RelativeJsonMode::JsonObject),
+            relative_reasoning_native_option: None,
             models_endpoint: None,
             console_url: None,
             discovery_hint: "官方参考模型未验证账号权限；请使用标准 API Key。",
@@ -122,9 +130,10 @@ pub fn service_presets() -> Vec<ServicePreset> {
             chat_endpoint: "https://api.moonshot.cn/v1/chat/completions",
             request_options: None,
             relative_reasoning_default: relative_default(RelativeReasoningMode::Prompt, RelativeJsonMode::JsonObject),
+            relative_reasoning_native_option: Some(relative_default(RelativeReasoningMode::KimiK26, RelativeJsonMode::JsonObject)),
             models_endpoint: Some("https://api.moonshot.cn/v1/models"),
             console_url: None,
-            discovery_hint: "主动获取服务返回的模型列表；请使用对应站点的开放平台 Key。",
+            discovery_hint: "主动获取服务返回的模型列表；请使用对应站点的开放平台 Key。Kimi K2.6 可手选原生思考开关：Low 快速、不深度思考，Medium 开启思考但不是硬预算；其他型号请保留相对提示或先核对支持。",
         },
         ServicePreset {
             id: "kimi_global",
@@ -132,9 +141,10 @@ pub fn service_presets() -> Vec<ServicePreset> {
             chat_endpoint: "https://api.moonshot.ai/v1/chat/completions",
             request_options: None,
             relative_reasoning_default: relative_default(RelativeReasoningMode::Prompt, RelativeJsonMode::JsonObject),
+            relative_reasoning_native_option: Some(relative_default(RelativeReasoningMode::KimiK26, RelativeJsonMode::JsonObject)),
             models_endpoint: Some("https://api.moonshot.ai/v1/models"),
             console_url: None,
-            discovery_hint: "主动获取服务返回的模型列表；请使用对应站点的开放平台 Key。",
+            discovery_hint: "主动获取服务返回的模型列表；请使用对应站点的开放平台 Key。Kimi K2.6 可手选原生思考开关：Low 快速、不深度思考，Medium 开启思考但不是硬预算；其他型号请保留相对提示或先核对支持。",
         },
         ServicePreset {
             id: "mistral",
@@ -142,6 +152,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             chat_endpoint: "https://api.mistral.ai/v1/chat/completions",
             request_options: None,
             relative_reasoning_default: relative_default(RelativeReasoningMode::Prompt, RelativeJsonMode::JsonObject),
+            relative_reasoning_native_option: None,
             models_endpoint: Some("https://api.mistral.ai/v1/models"),
             console_url: None,
             discovery_hint: "主动获取服务返回的模型列表。",
@@ -152,6 +163,7 @@ pub fn service_presets() -> Vec<ServicePreset> {
             chat_endpoint: "https://api.upstage.ai/v1/chat/completions",
             request_options: None,
             relative_reasoning_default: relative_default(RelativeReasoningMode::Prompt, RelativeJsonMode::JsonObject),
+            relative_reasoning_native_option: None,
             models_endpoint: None,
             console_url: None,
             discovery_hint: "官方参考模型未验证账号权限；也可手填模型 ID。",
