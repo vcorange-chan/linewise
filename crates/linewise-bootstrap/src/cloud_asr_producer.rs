@@ -53,6 +53,29 @@ impl InputPrefetch {
         }
     }
 }
+fn report_delivery_failure(spec: &InputSpec, error: &AppError) {
+    let cancelled = matches!(
+        error,
+        AppError::Cancelled | AppError::Provider(linewise_providers::ProviderError::Cancelled)
+    ) || matches!(error, AppError::ProviderDetailed(failure)
+        if matches!(failure.error, linewise_providers::ProviderError::Cancelled));
+    report_committed(
+        &spec.progress,
+        CourseBatchStage::Asr,
+        if cancelled || spec.cancel.is_cancelled() {
+            StageActivity::Stopped
+        } else {
+            StageActivity::Failed
+        },
+        spec.counters.recognized.load(Ordering::Acquire),
+        spec.source_ms,
+        ProgressBasis::WholeSource,
+        ProgressUnit::AudioMs,
+        spec.index,
+        spec.count,
+    );
+}
+
 struct ExitSignal(Option<oneshot::Sender<()>>);
 impl Drop for ExitSignal {
     fn drop(&mut self) {
@@ -124,6 +147,7 @@ impl SealedInputProducer {
                                         as Arc<dyn StageProgressSink>
                                 }));
                         if spec.cancel.is_cancelled() {
+                            report_delivery_failure(&spec, &AppError::Cancelled);
                             let _ = send.unbounded_send(Err(AppError::Cancelled));
                             return;
                         }
@@ -143,6 +167,12 @@ impl SealedInputProducer {
                         }
                         .await;
                         let failed = result.is_err();
+                        if let Err(error) = &result {
+                            // The text consumer may still be waiting on usable
+                            // earlier input. Publish this observation now; keep
+                            // ownership, cancellation and receipt handling intact.
+                            report_delivery_failure(&spec, error);
+                        }
                         if send.unbounded_send(result).is_err() || failed {
                             return;
                         }

@@ -25,6 +25,8 @@ struct Speech {
     calls: AtomicUsize,
     empty: Vec<bool>,
     unknown: bool,
+    terminal_index: Option<(usize, bool)>,
+    parse_failure_index: Option<usize>,
     block_index: Option<usize>,
     entered: mpsc::Sender<usize>,
     cancelled: mpsc::Sender<()>,
@@ -38,6 +40,15 @@ impl RawProvider for Speech {
     }
     async fn send(&self, _: &str, _: &[u8]) -> Result<Vec<u8>, ProviderError> {
         unreachable!()
+    }
+    fn decode_response(&self, raw: &[u8]) -> Result<Vec<u8>, String> {
+        if let Some(index) = self.parse_failure_index {
+            let value: serde_json::Value = serde_json::from_slice(raw).unwrap();
+            if value["cues"][0]["text"] == format!("Original delivery {index}.") {
+                return Err("asr.invalid_timing".into());
+            }
+        }
+        Ok(raw.to_vec())
     }
     async fn send_detailed_with_context(
         &self,
@@ -65,7 +76,10 @@ impl RawProvider for Speech {
             assert!(*released, "controlled real-exit gate not released");
             return Err(ProviderError::Cancelled.into());
         }
-        if self.unknown {
+        if self.terminal_index == Some((index, true)) {
+            return Err(ProviderError::Cancelled.into());
+        }
+        if self.unknown || self.terminal_index == Some((index, false)) {
             return Err(ProviderError::Ambiguous {
                 task_ref: task.into(),
             }
@@ -227,6 +241,8 @@ fn fixture(
         calls: AtomicUsize::new(0),
         empty,
         unknown,
+        terminal_index: None,
+        parse_failure_index: None,
         block_index,
         entered: asr_send,
         cancelled: cancel_send,
@@ -622,4 +638,127 @@ fn independent_valid_high_rate_pcm_schedule_over_24_is_not_rejected() {
     let producer = SealedInputProducer::start(template, schedule, 0).unwrap();
     futures::executor::block_on(producer.finish(true)).unwrap();
     assert_eq!(f.speech.calls.load(Ordering::Acquire), 0);
+}
+
+fn assert_early_asr_terminal_observation(cancelled: bool, parse_failure: bool) {
+    let (mut f, mut gates) = fixture(vec![false; 6], None, false, false, false);
+    let speech = Arc::get_mut(&mut f.speech).unwrap();
+    if parse_failure {
+        speech.parse_failure_index = Some(2);
+    } else {
+        speech.terminal_index = Some((2, cancelled));
+    }
+    let queue = f.stores.queue.clone();
+    let lease = f.job.worker.clone().unwrap();
+    let job = f.job.clone();
+    let speech = f.speech.clone();
+    let text = f.text.clone();
+    let root = f.root.clone();
+    let mut next = f.job.command.clone();
+    next.request_id = "019a0000-0000-7000-8000-000000005513".into();
+    next.created_at_ms += 1;
+    let mut payload: serde_json::Value = serde_json::from_slice(&next.payload).unwrap();
+    payload["command"]["audio_pcm"]["request"]["idempotency_key"] =
+        serde_json::json!(next.request_id);
+    next.payload = serde_json::to_vec(&payload).unwrap();
+    next.payload_hash = content_hash(&next.payload);
+    queue.enqueue(&next, None).unwrap();
+    let returned = Arc::new(AtomicBool::new(false));
+    let returned2 = returned.clone();
+    let worker = std::thread::spawn(move || {
+        let result = f.run();
+        returned2.store(true, Ordering::Release);
+        (f, result)
+    });
+    gates
+        .text_entered
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap();
+    let expected = if cancelled {
+        StageActivity::Stopped
+    } else {
+        StageActivity::Failed
+    };
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let terminal = loop {
+        if let Some(row) = queue
+            .stage_progress(&job.command.request_id)
+            .unwrap()
+            .into_iter()
+            .find(|row| {
+                row.measurement.stage == CourseBatchStage::Asr && row.measurement.status == expected
+            })
+        {
+            break row.measurement;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "ASR terminal observation must persist while text gate stays closed"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    assert_eq!(
+        (terminal.completed, terminal.total),
+        (1_200_000, Some(3_600_000))
+    );
+    assert_eq!(terminal.basis, ProgressBasis::WholeSource);
+    assert_eq!(terminal.unit, ProgressUnit::AudioMs);
+    assert_eq!(terminal.batch, Some(BatchPosition { index: 2, total: 6 }));
+    assert_eq!(
+        speech.calls.load(Ordering::Acquire),
+        3,
+        "no later ASR after error/unknown result"
+    );
+    assert_eq!(
+        text.calls.load(Ordering::Acquire),
+        1,
+        "usable earlier text remains in flight"
+    );
+    assert!(
+        !gates.cancel.is_cancelled(),
+        "observing ASR failure must not cancel the text consumer"
+    );
+    assert!(
+        !returned.load(Ordering::Acquire),
+        "text owner must remain active until its gate returns"
+    );
+    assert!(
+        queue.claim_next(&lease).unwrap().is_none(),
+        "terminal ASR observation must not release the active job slot"
+    );
+    let connection = rusqlite::Connection::open(root.join("state.sqlite")).unwrap();
+    let saved: usize = connection
+        .query_row("select count(*) from raw_responses", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(
+        saved,
+        if parse_failure { 3 } else { 2 },
+        "complete originals survive parsing failure; unknown/cancelled responses are absent"
+    );
+    drop(connection);
+    gates.release_text();
+    let (mut f, result) = worker.join().unwrap();
+    assert!(result.is_err());
+    assert_eq!(f.speech.calls.load(Ordering::Acquire), 3);
+    if !cancelled {
+        f.app.cancellation_token().reset();
+        assert!(f.run().is_err());
+        assert_eq!(
+            f.speech.calls.load(Ordering::Acquire),
+            3,
+            "unknown or saved-invalid ASR must not resend on resume"
+        );
+    }
+}
+#[test]
+fn independent_asr_failure_is_saved_before_waiting_text_returns() {
+    assert_early_asr_terminal_observation(false, false);
+}
+#[test]
+fn independent_asr_stopped_is_saved_before_waiting_text_returns() {
+    assert_early_asr_terminal_observation(true, false);
+}
+#[test]
+fn independent_asr_parse_failure_is_saved_before_waiting_text_returns() {
+    assert_early_asr_terminal_observation(false, true);
 }
