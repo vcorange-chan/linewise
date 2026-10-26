@@ -112,8 +112,13 @@ pub struct CoursePreparationSpec {
 impl CoursePreparationSpec {
     pub fn validate(&self) -> Result<(), &'static str> {
         if self.translation_recipe == PreparationTranslationRecipe::FinalTextBoundedV1
-            && self.text_batch_recipe
-                != Some(crate::text_batch::BatchTextRecipe::ReferencedProcessedTextV6)
+            && !matches!(
+                self.text_batch_recipe,
+                Some(
+                    crate::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
+                        | crate::text_batch::BatchTextRecipe::EndpointProcessedTextV7
+                )
+            )
         {
             return Err("final text translation requires V6");
         }
@@ -1059,6 +1064,8 @@ mod final_text_translation_recipe_tests {
             serde_json::to_vec(&legacy).unwrap(),
             serde_json::to_vec(&new).unwrap()
         );
+        new.text_batch_recipe = Some(crate::text_batch::BatchTextRecipe::EndpointProcessedTextV7);
+        assert!(new.validate().is_ok());
         new.text_batch_recipe = Some(crate::text_batch::BatchTextRecipe::SemanticTextFirstV5);
         assert!(new.validate().is_err());
     }

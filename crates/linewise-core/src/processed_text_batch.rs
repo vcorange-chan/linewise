@@ -16,6 +16,15 @@ mod tail;
 pub use tail::{
     validate_referenced_text_prefix, PrefixTailValidation, TailCoverageRecovery, TailRecoveryReason,
 };
+#[path = "processed_text_endpoints.rs"]
+mod endpoints;
+pub use endpoints::decode_endpoint_text_response;
+#[path = "processed_text_recovery.rs"]
+mod recovery;
+pub use recovery::{
+    validate_referenced_text_local_recovery, LocalReferencedRecovery,
+    LOCAL_SOURCE_RECOVERY_DIAGNOSTIC,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -159,8 +168,11 @@ pub struct ReferencedTextBatchRequest {
 impl ReferencedTextBatchRequest {
     pub fn validate(&self, input_bytes: usize) -> Result<(), String> {
         if self.operation != TextBatchOperation::ProcessReferencedTextBatchV1
-            || self.recipe != BatchTextRecipe::ReferencedProcessedTextV6
-            || self.schema_version != 1
+            || !matches!(
+                (self.recipe, self.schema_version),
+                (BatchTextRecipe::ReferencedProcessedTextV6, 1)
+                    | (BatchTextRecipe::EndpointProcessedTextV7, 2)
+            )
             || self.window.parent_request_hash.is_empty()
         {
             return Err("invalid V6 referenced processed text recipe".into());

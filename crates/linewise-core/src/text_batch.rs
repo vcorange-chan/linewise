@@ -16,6 +16,7 @@ pub enum BatchTextRecipe {
     CueGroupsAndTextV4,
     SemanticTextFirstV5,
     ReferencedProcessedTextV6,
+    EndpointProcessedTextV7,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
