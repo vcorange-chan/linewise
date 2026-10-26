@@ -2,7 +2,7 @@
 use super::*;
 use linewise_core::{
     execution::{MaterialReviewSnapshot, PreparedCourseMutation},
-    mute::{plan_mute, MuteSpans},
+    mute::{plan_mute_with_policy, MuteSpans},
     processing_queue::{NewProcessingJob, ProcessingOperation},
 };
 fn conflict(code: &str) -> StorageError {
@@ -79,8 +79,10 @@ pub(super) fn candidate_snapshot(
         }
         if !choice.restored {
             if let Some(script) = &analysis.script {
+                // Match the producer's persisted per-analysis timing policy.
+                // None retains the historical complete-word mute calculation.
                 spans.extend(
-                    plan_mute(sentence, script, 50)
+                    plan_mute_with_policy(sentence, script, 50, analysis.word_timing_policy.as_ref())
                         .map_err(corrupt)?
                         .mute_spans
                         .spans,

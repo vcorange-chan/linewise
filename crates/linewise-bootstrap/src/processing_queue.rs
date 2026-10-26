@@ -1560,6 +1560,36 @@ fn response_format_message(message: &str) -> String {
         "响应格式或字段校验未通过；原始响应已保存，当前没有可公开的位置详情。".into()
     }
 }
+/// Only exact program-owned publication guards may become public diagnostics.
+/// Never expose arbitrary validation/storage strings, paths or transcript text.
+fn batch_publication_diagnostic(error: &AppError) -> Option<(&'static str, &'static str)> {
+    use linewise_core::ports::StorageError;
+    match error {
+        AppError::Storage(StorageError::Corrupt(marker)) => match marker.as_str() {
+            "prepared_course.audio_text_mismatch" => Some(("course_batch.audio_text_mismatch", "处理音轨与当前正文的静音证据不一致；已发布课程保留，本批未发布。")),
+            "prepared_course.text_version_mismatch" => Some(("course_batch.text_version_mismatch", "本批译文与当前正文版本不一致；已发布课程保留，本批未发布。")),
+            "prepared_course.incompatible_timeline" => Some(("course_batch.incompatible_timeline", "本批处理音轨与保留原声的时间轴不一致；已发布课程保留，本批未发布。")),
+            "prepared_course.invalid_candidate" => Some(("course_batch.invalid_candidate", "本批候选的句子或处理结果编号不一致；已发布课程保留，本批未发布。")),
+            "prepared_course.invalid_script" => Some(("course_batch.invalid_script", "本批清洗脚本未通过原文校验；已发布课程保留，本批未发布。")),
+            "invalid prepared batch media binding" => Some(("course_batch.media_binding_changed", "本批处理音轨与课程绑定不一致；已发布课程保留，本批未发布。")),
+            _ => None,
+        },
+        AppError::Storage(StorageError::Conflict(marker)) => match marker.as_str() {
+            "course_batch.prepared_snapshot_changed" => Some(("course_batch.prepared_snapshot_changed", "已发布课程的正文或学习选择已变化；本批未覆盖现有版本。")),
+            "course_batch.prepared_media_changed" => Some(("course_batch.prepared_media_changed", "已发布课程的声音版本已变化；本批未覆盖现有版本。")),
+            "course batch cannot replace its published prefix" => Some(("course_batch.published_prefix_changed", "本批试图改变已发布课程前缀；已有正文、声音和学习记录保留。")),
+            "course batch publication cursor changed" => Some(("course_batch.publication_cursor_changed", "课程发布位置与本批预期不一致；已发布结果保留，本批未发布。")),
+            _ => None,
+        },
+        AppError::Invalid(marker) => match marker.as_str() {
+            "appended mute ranges overlap retained prefix" => Some(("course_batch.mute_prefix_overlap", "本批静音范围与已发布前缀重叠；已发布声音保留，本批未发布。")),
+            "retained processed prefix media is invalid" => Some(("course_batch.retained_media_invalid", "已发布前缀的处理音轨未通过校验；原件保留，本批未发布。")),
+            "semantic final playback range invalid" => Some(("course_batch.playback_range_invalid", "本批最终播放范围无效；已发布课程保留，本批未发布。")),
+            _ => None,
+        },
+        _ => None,
+    }
+}
 fn app_failure(error: AppError) -> JobFailure {
     const INPUT_IN_PROGRESS_CONFLICT: &str =
         "the same input is still in progress; resume its original UUID";
@@ -1578,6 +1608,20 @@ fn app_failure(error: AppError) -> JobFailure {
             format!("semantic_grouping.{}", failure.code)
         };
         return failure;
+    }
+    if let Some((code, message)) = batch_publication_diagnostic(&error) {
+        return JobFailure {
+            kind: FailureKind::Manual,
+            code: code.into(),
+            task_id: None,
+            details: Some(linewise_core::processing_queue::ProviderFailureDetails {
+                http_status: None,
+                ws_message_type: None,
+                vendor_code: Some(code.into()),
+                message: message.into(),
+                request_id: None,
+            }),
+        };
     }
     let (error, details) = match error {
         // Only known program-owned markers become public diagnostics. Arbitrary
@@ -2268,6 +2312,55 @@ mod cuda_failure_projection_tests {
 mod storage_failure_projection_tests {
     use super::*;
     use linewise_core::ports::StorageError;
+
+    #[test]
+    fn exact_publication_guards_have_stable_codes_and_safe_chinese_details() {
+        for (error, code) in [
+            (AppError::Storage(StorageError::Corrupt("prepared_course.audio_text_mismatch".into())), "course_batch.audio_text_mismatch"),
+            (AppError::Storage(StorageError::Corrupt("prepared_course.text_version_mismatch".into())), "course_batch.text_version_mismatch"),
+            (AppError::Storage(StorageError::Corrupt("prepared_course.incompatible_timeline".into())), "course_batch.incompatible_timeline"),
+            (AppError::Storage(StorageError::Corrupt("prepared_course.invalid_candidate".into())), "course_batch.invalid_candidate"),
+            (AppError::Storage(StorageError::Corrupt("prepared_course.invalid_script".into())), "course_batch.invalid_script"),
+            (AppError::Storage(StorageError::Corrupt("invalid prepared batch media binding".into())), "course_batch.media_binding_changed"),
+            (AppError::Storage(StorageError::Conflict("course_batch.prepared_snapshot_changed".into())), "course_batch.prepared_snapshot_changed"),
+            (AppError::Storage(StorageError::Conflict("course_batch.prepared_media_changed".into())), "course_batch.prepared_media_changed"),
+            (AppError::Storage(StorageError::Conflict("course batch cannot replace its published prefix".into())), "course_batch.published_prefix_changed"),
+            (AppError::Storage(StorageError::Conflict("course batch publication cursor changed".into())), "course_batch.publication_cursor_changed"),
+            (AppError::Invalid("appended mute ranges overlap retained prefix".into()), "course_batch.mute_prefix_overlap"),
+            (AppError::Invalid("retained processed prefix media is invalid".into()), "course_batch.retained_media_invalid"),
+            (AppError::Invalid("semantic final playback range invalid".into()), "course_batch.playback_range_invalid"),
+        ] {
+            let failure = app_failure(error);
+            assert_eq!(failure.kind, FailureKind::Manual);
+            assert_eq!(failure.code, code);
+            assert!(failure.task_id.is_none());
+            let details = failure.details.as_ref().unwrap();
+            assert_eq!(details.vendor_code.as_deref(), Some(code));
+            assert!(!details.message.is_ascii());
+            assert!(details.http_status.is_none() && details.ws_message_type.is_none() && details.request_id.is_none());
+            assert!(failure.validate());
+        }
+    }
+
+    #[test]
+    fn publication_guard_near_matches_and_wrong_error_types_never_leak() {
+        let marker = "prepared_course.audio_text_mismatch";
+        for error in [
+            AppError::Storage(StorageError::Corrupt(format!("{marker}: private transcript C:/private/file.wav"))),
+            AppError::Storage(StorageError::Corrupt(format!("{marker} "))),
+            AppError::Storage(StorageError::Conflict(marker.into())),
+            AppError::Storage(StorageError::Io(marker.into())),
+            AppError::Invalid(marker.into()),
+            AppError::Storage(StorageError::Conflict("course_batch.prepared_media_changed: private path".into())),
+        ] {
+            let failure = app_failure(error);
+            assert_eq!(failure.code, "processing_requires_review");
+            assert!(failure.details.is_none());
+            let encoded = serde_json::to_string(&failure).unwrap();
+            assert!(!encoded.contains(marker) && !encoded.contains("private"));
+            assert!(failure.validate());
+        }
+    }
 
     #[test]
     fn exact_sqlite_corruption_marker_has_a_stable_manual_public_code() {
