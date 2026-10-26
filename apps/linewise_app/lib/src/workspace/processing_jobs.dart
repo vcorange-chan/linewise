@@ -111,7 +111,8 @@ class _JobProgress extends StatelessWidget {
       'cancelled' => '任务已停止 · $stage',
       'interrupted' => '任务已中断 · $stage',
       'awaiting_retry' => '等待继续 · $stage',
-      'needs_manual' => '处理未完成 · $stage',
+      'needs_manual' =>
+        measured.isNotEmpty ? '处理未完成，请查看阶段与原因' : '处理未完成 · $stage',
       _ => '进度待确认',
     };
 

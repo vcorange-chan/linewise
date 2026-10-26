@@ -491,23 +491,76 @@ void main() {
     },
   );
 
-  testWidgets('a media tail failure does not claim translation failed', (
-    tester,
-  ) async {
-    workspace.processingJobs = [
-      _job(
-        state: 'needs_manual',
-        stage: 'translate',
-        failure: {'kind': 'manual', 'code': 'media.preparation_failed'},
-      ),
-    ];
-    await show(tester);
-    expect(find.text('处理未完成 · 最后记录工序：翻译'), findsOneWidget);
-    expect(find.textContaining('文稿已保存，但音频准备失败'), findsOneWidget);
-    expect(find.textContaining('翻译失败'), findsNothing);
-    expect(find.textContaining('无需重新识别或整理'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+  testWidgets(
+    'a media tail failure keeps detailed stages without blaming history',
+    (tester) async {
+      for (final hasMeasuredStages in [false, true]) {
+        workspace.processingJobs = [
+          {
+            ..._job(
+              state: 'needs_manual',
+              stage: hasMeasuredStages ? 'asr' : 'translate',
+              failure: {'kind': 'manual', 'code': 'media.preparation_failed'},
+            ),
+            if (hasMeasuredStages)
+              'stage_progress': [
+                measured(
+                  'asr',
+                  completed: 10114473,
+                  total: 10114473,
+                  percent: 100,
+                  status: 'completed',
+                  unit: 'audio_ms',
+                  basis: 'whole_source',
+                ),
+                measured(
+                  'translation',
+                  completed: 248,
+                  total: 248,
+                  percent: 100,
+                  status: 'completed',
+                ),
+                measured(
+                  'publish',
+                  completed: 1,
+                  total: 9,
+                  percent: 11,
+                  status: 'stopped',
+                  unit: 'batches',
+                ),
+              ],
+          },
+        ];
+        await show(tester);
+        expect(
+          find.text(hasMeasuredStages ? '处理未完成，请查看阶段与原因' : '处理未完成 · 最后记录工序：翻译'),
+          findsOneWidget,
+        );
+        expect(find.text('处理未完成 · 最后记录工序：识别语音'), findsNothing);
+        expect(find.textContaining('文稿已保存，但音频准备失败'), findsOneWidget);
+        expect(find.textContaining('翻译失败'), findsNothing);
+        expect(find.textContaining('识别失败'), findsNothing);
+        expect(find.textContaining('无需重新识别或整理'), findsOneWidget);
+        if (hasMeasuredStages) {
+          expect(
+            find.byKey(const ValueKey('stage-progress-row-original-asr-0')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(
+              const ValueKey('stage-progress-row-original-translation-0'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('stage-progress-row-original-publish-0')),
+            findsOneWidget,
+          );
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
 
   testWidgets('failed task without stage does not guess where it stopped', (
     tester,
