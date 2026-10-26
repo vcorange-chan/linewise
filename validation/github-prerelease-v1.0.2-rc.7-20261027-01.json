@@ -1,0 +1,50 @@
+{
+  "status": "published_private_prerelease_verified",
+  "observed_utc": "2026-10-26T16:31:55.3798826Z",
+  "repository": "vcorange-chan/linewise",
+  "repository_private": true,
+  "url": "https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.7",
+  "tag": "v1.0.2-rc.7",
+  "source_commit": "6f9044a975526a094f14218d38f261db248db8d6",
+  "internal_version": "1.0.2+11",
+  "is_prerelease": true,
+  "is_draft": false,
+  "prior_releases_preserved": [
+    "v1.0.2-rc.3",
+    "v1.0.2-rc.2"
+  ],
+  "assets": [
+    {
+      "name": "Linewise-1.0.2-rc.7-android.apk",
+      "bytes": 146400990,
+      "digest": "sha256:2dd21a516edf6f25f646dc6c327f461529f74860e7334fcd41a7e1da34ee2489",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.7/Linewise-1.0.2-rc.7-android.apk"
+    },
+    {
+      "name": "Linewise-1.0.2-rc.7-windows-x64-setup.exe",
+      "bytes": 563388339,
+      "digest": "sha256:fba14ab695d393bc69cefc225a0530f49a5b02319f7e8033f07531a9378ec689",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.7/Linewise-1.0.2-rc.7-windows-x64-setup.exe"
+    },
+    {
+      "name": "Linewise-1.0.2-rc.7-windows-x64.zip",
+      "bytes": 597450528,
+      "digest": "sha256:7dc6888b6c867de142ba3a689736d3aea9d0dbb69f8b7038786a0a1f2cf7485a",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.7/Linewise-1.0.2-rc.7-windows-x64.zip"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 311,
+      "digest": "sha256:90f69a75039b66780ca01add6e85151f3c3a30d2ea13c04c495c3158457a6295",
+      "url": "https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.7/SHA256SUMS.txt"
+    }
+  ],
+  "server_digests_match_local": true,
+  "both_platforms_installed": true,
+  "windows_gui": "long path playback/mode switch/natural stop/normal close/cold reopen passed",
+  "android_gui": "same-PID ready and import/courses navigation passed; course hearing not claimed",
+  "course": "cached ASR resume 9/9 batches, 2126 sentences/translations;55 coarse units and83 diagnostics retained",
+  "human_hearing_signed_off": false,
+  "private_evidence_root": "D:/Projects/Linewise-artifacts/working/linewise-v1.0.2-rc.7-20261027-11",
+  "full_project_regression_rerun_claimed": false
+}
