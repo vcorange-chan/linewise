@@ -24,6 +24,7 @@ enum Fault {
     Gap,
     Binding,
     Full,
+    ValidTail,
 }
 struct Text {
     fault: Fault,
@@ -74,6 +75,8 @@ impl RawProvider for Text {
         }
         let tail = if matches!(fault, Fault::Missing | Fault::Full) {
             Value::Null
+        } else if matches!(fault, Fault::ValidTail) {
+            json!({"start":limit,"end":units.len()})
         } else {
             json!({"start":limit,"end":units.len()-1})
         };
@@ -341,5 +344,96 @@ fn old_none_v1_and_invalid_internal_ownership_do_not_salvage() {
                 .all(|e| !matches!(e.event, Event::TextTailDeferred { .. })));
             assert_eq!(text.calls.load(Ordering::Acquire), 1);
         }
+    });
+}
+
+#[test]
+fn v2_whitespace_cue_ownership_keeps_151_sentences_and_only_holds_28_tail_words() {
+    futures::executor::block_on(async {
+        let (mut app, text, journal) = fixture(Fault::ValidTail);
+        let p = prefix();
+        let mut cues = (0..151)
+            .map(|i| cue(i, i * 1100, &format!("Line{i:03} complete. ")))
+            .collect::<Vec<_>>();
+        cues.extend((0..28).map(|i| {
+            cue(
+                151 + i,
+                (151 + i) * 1100,
+                if i == 0 { "Unfinished " } else { "pending " },
+            )
+        }));
+        let original = Subtitle {
+            lang: "en".into(),
+            cues,
+        };
+        let primary = prepare(
+            &mut app,
+            &p,
+            original.clone(),
+            true,
+            Some(SemanticTailRecipe::HoldUnclaimedSuffixV2),
+        )
+        .await;
+        assert_eq!(primary.consumed_raw_cues(), 151);
+        assert_eq!(primary.retained_raw().cues, original.cues[151..]);
+        let saved = text.raw.lock().unwrap().clone();
+        let first = app.finish_semantic_primary(&p, primary).await.unwrap();
+        assert_eq!(first.next_material.sentences.len(), 151);
+        assert_eq!(first.next_material.raw.cues, original.cues[..151]);
+        let replay_primary = prepare(
+            &mut app,
+            &p,
+            original.clone(),
+            true,
+            Some(SemanticTailRecipe::HoldUnclaimedSuffixV2),
+        )
+        .await;
+        let replay = app
+            .finish_semantic_primary(&p, replay_primary)
+            .await
+            .unwrap();
+        assert_eq!(first.next_material, replay.next_material);
+        assert_eq!(text.calls.load(Ordering::Acquire), 1);
+        assert_eq!(*text.raw.lock().unwrap(), saved);
+        for (task, raw) in &saved {
+            assert_eq!(journal.raw_response(task).unwrap().unwrap(), *raw);
+        }
+        let mut following = first.retained_raw.clone();
+        following.cues.push(cue(179, 179 * 1100, "Then finished."));
+        let primary = prepare(
+            &mut app,
+            &first.next_material,
+            following,
+            false,
+            Some(SemanticTailRecipe::HoldUnclaimedSuffixV2),
+        )
+        .await;
+        let next = app
+            .finish_semantic_primary(&first.next_material, primary)
+            .await
+            .unwrap();
+        let mut expected = original.cues;
+        expected.push(cue(179, 179 * 1100, "Then finished."));
+        assert_eq!(
+            next.next_material.raw.cues, expected,
+            "all original bytes including spacing remain once across both windows"
+        );
+        let words = |texts: Vec<&str>| {
+            texts
+                .into_iter()
+                .flat_map(|s| s.split_whitespace().map(str::to_owned))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            words(
+                next.next_material
+                    .sentences
+                    .iter()
+                    .map(|s| s.raw_text.as_str())
+                    .collect()
+            ),
+            words(expected.iter().map(|c| c.text.as_str()).collect())
+        );
+        assert!(next.retained_raw.cues.is_empty());
     });
 }

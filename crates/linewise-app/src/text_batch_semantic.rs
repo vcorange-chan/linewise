@@ -135,7 +135,17 @@ fn raw_cues(plan: &source::SourceTextPlan, range: &Range<usize>) -> Option<Range
         .fragments
         .iter()
         .enumerate()
-        .filter(|(_, r)| r.start < range.end && range.start < r.end)
+        .filter(|(_, r)| {
+            let start = r.start.max(range.start);
+            let end = r.end.min(range.end);
+            // Raw ownership includes neighboring whitespace for lossless replay.
+            // Only non-whitespace source content can make a cue acoustically shared.
+            start < end
+                && plan
+                    .raw_text
+                    .get(start..end)
+                    .is_some_and(|text| text.chars().any(|ch| !ch.is_whitespace()))
+        })
         .map(|(i, _)| i);
     let first = indices.next()?;
     Some(first..indices.next_back().unwrap_or(first) + 1)
@@ -2398,5 +2408,120 @@ mod referenced_budget_tests {
         assert!(primary.rows.iter().all(|row| row.coarse));
         assert!(primary.rows.iter().any(|row| row.review_notice.is_some()));
         assert_eq!(provider.0.load(Ordering::Acquire), 3);
+    }
+}
+
+#[cfg(test)]
+mod cue_whitespace_ownership_tests {
+    use super::*;
+    #[test]
+    fn whitespace_intersection_does_not_own_neighboring_speech_or_change_raw_bytes() {
+        for spacing in [" ", "\t\r\n", "\u{2003}\u{a0}"] {
+            let plan = source::SourceTextPlan::from_fragments(&[
+                format!("Alpha.{spacing}"),
+                "Beta.".into(),
+            ]);
+            let split = plan.source_text.find("Beta.").unwrap();
+            let left = source_row(&plan, 0..split - 1, 0, None).unwrap();
+            let right = source_row(
+                &plan,
+                split..plan.source_text.len(),
+                left.span.raw_span.end,
+                None,
+            )
+            .unwrap();
+            assert_eq!(raw_cues(&plan, &right.span.raw_span), Some(1..2));
+            assert_eq!(
+                format!("{}{}", left.span.raw_text, right.span.raw_text),
+                plan.raw_text
+            );
+            assert_eq!(right.span.raw_span.start, left.span.raw_span.end);
+            assert!(right.span.raw_text.starts_with(spacing));
+            let spoken_overlap = plan.fragments[0].end - spacing.len() - 1..plan.fragments[1].end;
+            assert_eq!(raw_cues(&plan, &spoken_overlap), Some(0..2));
+        }
+    }
+
+    #[test]
+    #[ignore = "requires explicit private saved-original fixture; no network"]
+    fn private_saved_151_tail_projection_is_nonempty_without_changing_original_bytes() {
+        use linewise_core::processed_text_batch::{ReferencedTextPlan, SourceUnitRange};
+        use linewise_providers::{
+            cloud_asr::{cloud_asr_provider, CloudAsrConfig, CloudAsrKind},
+            config::MemorySecrets,
+        };
+        let path = std::env::var("LINEWISE_PRIVATE_TAIL_FIXTURE").expect("private fixture path");
+        let fixture: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let provider = cloud_asr_provider(
+            CloudAsrConfig {
+                provider: CloudAsrKind::ElevenLabs,
+                endpoint: "https://api.elevenlabs.io/v1/speech-to-text".into(),
+                model: "scribe_v2".into(),
+                credential_ref: "unused-private-replay".into(),
+                timeout_ms: 1000,
+            },
+            Arc::new(MemorySecrets::default()),
+        )
+        .unwrap();
+        let request = serde_json::to_vec(&serde_json::json!({"operation":"transcribe_audio","audio_path":"unused-saved-original.wav","source_hash":"0".repeat(64),"language":"en"})).unwrap();
+        let decoded = provider
+            .decode_response_for(&request, fixture["asr"].as_str().unwrap().as_bytes())
+            .unwrap();
+        let mut raw: Subtitle = serde_json::from_slice(&decoded).unwrap();
+        for (id, cue) in raw.cues.iter_mut().enumerate() {
+            cue.id = id as u64;
+            cue.start_ms += 600_000;
+            cue.end_ms += 600_000;
+            for word in &mut cue.words {
+                word.start_ms += 600_000;
+                word.end_ms += 600_000;
+            }
+        }
+        assert_eq!(raw.cues.len(), 1434);
+        let original_bytes = serde_json::to_vec(&raw).unwrap();
+        let plan = source::SourceTextPlan::from_fragments(
+            &raw.cues
+                .iter()
+                .map(|cue| cue.text.clone())
+                .collect::<Vec<_>>(),
+        );
+        let view = ReferencedTextPlan::from_source_plan(&source::SourceTextPlan::from_text(
+            &plan.source_text,
+        ));
+        assert_eq!(view.units.len(), 1462);
+        let response = &fixture["primary"];
+        assert_eq!(response["sentences"].as_array().unwrap().len(), 151);
+        let mut rows = vec![];
+        let mut raw_start = 0;
+        for sentence in response["sentences"].as_array().unwrap() {
+            let range: SourceUnitRange =
+                serde_json::from_value(sentence["source_range"].clone()).unwrap();
+            let span = view.span(range).unwrap();
+            let row = source_row(&plan, span.canonical_span, raw_start, None).unwrap();
+            raw_start = row.span.raw_span.end;
+            rows.push(row);
+        }
+        let tail: SourceUnitRange =
+            serde_json::from_value(response["pending_tail"].clone()).unwrap();
+        assert_eq!((tail.start, tail.end), (1434, 1462));
+        let span = view.span(tail).unwrap();
+        let mut row = source_row(&plan, span.canonical_span, raw_start, None).unwrap();
+        row.coarse = true;
+        rows.push(row);
+        assert_eq!(
+            rows.iter()
+                .map(|row| row.span.raw_text.as_str())
+                .collect::<String>(),
+            plan.raw_text
+        );
+        let cut = referenced_owned_prefix(&plan, &raw, &mut rows).unwrap();
+        assert!(cut > 0 && cut < raw.cues.len());
+        assert!(!rows.is_empty() && rows.len() <= 151);
+        assert_eq!(serde_json::to_vec(&raw).unwrap(), original_bytes);
+        let mut rejoined = raw.cues[..cut].to_vec();
+        rejoined.extend_from_slice(&raw.cues[cut..]);
+        assert_eq!(rejoined, raw.cues);
+        println!("PRIVATE_CUE_OWNERSHIP cues={} units={} owned_cues={} retained_cues={} kept_sentences={}",raw.cues.len(),view.units.len(),cut,raw.cues.len()-cut,rows.len());
     }
 }
