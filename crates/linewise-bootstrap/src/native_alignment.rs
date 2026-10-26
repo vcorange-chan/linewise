@@ -240,6 +240,8 @@ pub(crate) fn admit_model(
 }
 
 mod semantic_window;
+#[cfg(windows)]
+mod verified_inputs;
 
 const OFFLINE_ALIGNMENT_POLICY: &str = "offline-native-ctc-boundaries-v1";
 
@@ -280,6 +282,8 @@ pub(crate) fn offline_provider(
         stages: app.native_stage_repo(),
         queue: app.processing_queue_repo(),
         cancellation: app.cancellation_token(),
+        #[cfg(windows)]
+        file_proofs: Arc::new(verified_inputs::JobFileProofs::new(job)),
     }))
 }
 
@@ -353,6 +357,8 @@ pub fn semantic_provider(
         stages: app.native_stage_repo(),
         queue: app.processing_queue_repo(),
         cancellation: app.cancellation_token(),
+        #[cfg(windows)]
+        file_proofs: Arc::new(verified_inputs::JobFileProofs::new(job)),
     }))
 }
 
@@ -364,6 +370,8 @@ struct OfflineCtcProvider {
     stages: Arc<dyn NativeStageRepo>,
     queue: Arc<dyn ProcessingQueueRepo>,
     cancellation: CancellationToken,
+    #[cfg(windows)]
+    file_proofs: Arc<verified_inputs::JobFileProofs>,
 }
 impl OfflineCtcProvider {
     fn delegate(
@@ -416,6 +424,18 @@ impl OfflineCtcProvider {
             }
             // Unlike TXT import, transient absence is never a permanent
             // alignment_unavailable binding or a completed reading response.
+            #[cfg(windows)]
+            let model = self.file_proofs.model(
+                &self.job,
+                &self
+                    .config
+                    .model_path
+                    .canonicalize()
+                    .map_err(|_| not_sent("alignment_model_unavailable"))?,
+                None,
+                &control,
+            )?;
+            #[cfg(not(windows))]
             let model = file_ref(&self.config.model_path, &control).map_err(|_| {
                 if self.cancellation.is_cancelled() {
                     ProviderError::Cancelled
@@ -440,6 +460,17 @@ impl OfflineCtcProvider {
                     .acoustic
                     .as_ref()
                     .map(|config| {
+                        #[cfg(windows)]
+                        let model = self.file_proofs.model(
+                            &self.job,
+                            &config
+                                .model_path
+                                .canonicalize()
+                                .map_err(|_| not_sent("alignment_model_unavailable"))?,
+                            None,
+                            &control,
+                        )?;
+                        #[cfg(not(windows))]
                         let model = file_ref(&config.model_path, &control)
                             .map_err(|_| not_sent("alignment_model_unavailable"))?;
                         Ok::<_, ProviderError>(linewise_core::native_stage::NativeAcousticConfig {
@@ -480,7 +511,26 @@ impl OfflineCtcProvider {
             };
             pcm.clone()
         } else if input.semantic_window.is_some() {
-            semantic_window::prepare_pcm(&input, &self.config.job_root, &stage_id, &control)?
+            #[cfg(windows)]
+            {
+                let proof = self.file_proofs.pcm(
+                    &self.job,
+                    Path::new(&input.audio_path),
+                    &input.source_hash,
+                    &control,
+                )?;
+                semantic_window::prepare_pcm_pinned(
+                    &input,
+                    &self.config.job_root,
+                    &stage_id,
+                    &control,
+                    &proof,
+                )?
+            }
+            #[cfg(not(windows))]
+            {
+                semantic_window::prepare_pcm(&input, &self.config.job_root, &stage_id, &control)?
+            }
         } else {
             file_ref(Path::new(&input.audio_path), &control).map_err(|_| {
                 if self.cancellation.is_cancelled() {
@@ -517,6 +567,8 @@ impl OfflineCtcProvider {
             queue: self.queue.clone(),
             cancellation: self.cancellation.clone(),
             strict_readiness: true,
+            #[cfg(windows)]
+            file_proofs: Some(self.file_proofs.clone()),
             semantic_input: input.semantic_window.as_ref().map(|_| input.clone()),
         }))
     }
@@ -631,6 +683,8 @@ struct NativeCtcProvider {
     queue: Arc<dyn ProcessingQueueRepo>,
     cancellation: CancellationToken,
     strict_readiness: bool,
+    #[cfg(windows)]
+    file_proofs: Option<Arc<verified_inputs::JobFileProofs>>,
     semantic_input: Option<LocalAlignmentRequest>,
 }
 fn not_sent(message: &str) -> ProviderError {
@@ -680,17 +734,46 @@ impl NativeCtcProvider {
         }
         if self.strict_readiness {
             let control = ProcessControl::from_shared_cancel(self.cancellation.shared_flag());
-            let hash = linewise_media::checksum::file_sha256(
-                Path::new(&self.binding.model.path),
-                &control,
-            )
-            .map_err(|_| {
-                if self.cancellation.is_cancelled() {
-                    ProviderError::Cancelled
-                } else {
-                    not_sent("alignment_model_unavailable")
+            #[cfg(windows)]
+            let held = if let Some(proofs) = &self.file_proofs {
+                let model = proofs.model(
+                    &self.job,
+                    Path::new(&self.binding.model.path),
+                    Some(&self.binding.model.sha256),
+                    &control,
+                )?;
+                if model != self.binding.model {
+                    return Ok(Some("alignment_model_changed"));
                 }
-            })?;
+                if let Some(acoustic) = &self.binding.acoustic {
+                    let model = proofs.model(
+                        &self.job,
+                        Path::new(&acoustic.model.path),
+                        Some(&acoustic.model.sha256),
+                        &control,
+                    )?;
+                    if model != acoustic.model {
+                        return Ok(Some("alignment_model_changed"));
+                    }
+                }
+                Some(model.sha256)
+            } else {
+                None
+            };
+            #[cfg(not(windows))]
+            let held: Option<String> = None;
+            let hash = if let Some(hash) = held {
+                hash
+            } else {
+                linewise_media::checksum::file_sha256(Path::new(&self.binding.model.path), &control)
+                    .map_err(|_| {
+                        if self.cancellation.is_cancelled() {
+                            ProviderError::Cancelled
+                        } else {
+                            not_sent("alignment_model_unavailable")
+                        }
+                    })?
+            };
             if hash != self.binding.model.sha256 {
                 return Ok(Some("alignment_model_changed"));
             }
@@ -1177,6 +1260,8 @@ async fn import_text_mode(
             queue: app.processing_queue_repo(),
             cancellation,
             strict_readiness: false,
+            #[cfg(windows)]
+            file_proofs: None,
             semantic_input: None,
         }) as Arc<dyn RawProvider>
     });

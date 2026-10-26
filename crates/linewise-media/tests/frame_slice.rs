@@ -1,6 +1,4 @@
-use linewise_media::{checksum, process, wav, MediaError, Result};
-#[path = "../src/frame_slice.rs"]
-mod frame_slice;
+use linewise_media::{checksum, frame_slice, process, MediaError};
 use frame_slice::{AudioLayer, FrameRange};
 use std::path::{Path, PathBuf};
 fn root() -> PathBuf {

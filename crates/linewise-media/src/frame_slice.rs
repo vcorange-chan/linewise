@@ -67,6 +67,69 @@ fn cancelled(control: &ProcessControl) -> Result<()> {
         Ok(())
     }
 }
+
+/// A full PCM identity verified once while the underlying Windows file is pinned.
+#[cfg(windows)]
+pub struct VerifiedPcmSource {
+    file: crate::checksum::PinnedReadOnlyFile,
+    info: wav::WavInfo,
+}
+#[cfg(windows)]
+impl VerifiedPcmSource {
+    pub fn open(source: &Path, expected_sha256: &str, control: &ProcessControl) -> Result<Self> {
+        let file =
+            crate::checksum::PinnedReadOnlyFile::open(source, Some(expected_sha256), control)?;
+        let info = file.wav_info()?;
+        Ok(Self { file, info })
+    }
+    pub fn path(&self) -> &Path {
+        self.file.path()
+    }
+    pub fn sha256(&self) -> &str {
+        self.file.sha256()
+    }
+    pub fn info(&self) -> &wav::WavInfo {
+        &self.info
+    }
+}
+trait ReadSeek: Read + Seek {}
+impl<T: Read + Seek> ReadSeek for T {}
+#[derive(Clone, Copy)]
+enum SliceSource<'a> {
+    Path(&'a Path),
+    #[cfg(windows)]
+    Verified(&'a VerifiedPcmSource),
+}
+impl<'a> SliceSource<'a> {
+    fn matches(self, expected: &str, control: &ProcessControl) -> Result<()> {
+        cancelled(control)?;
+        match self {
+            Self::Path(path) => source_matches(path, expected, control),
+            #[cfg(windows)]
+            Self::Verified(proof) => {
+                if expected != proof.sha256() {
+                    return Err(MediaError::Invalid("verified PCM scope changed"));
+                }
+                Ok(())
+            }
+        }
+    }
+    fn info(self) -> Result<wav::WavInfo> {
+        match self {
+            Self::Path(path) => wav::inspect(path),
+            #[cfg(windows)]
+            Self::Verified(proof) => Ok(proof.info.clone()),
+        }
+    }
+    fn reader(self) -> Result<Box<dyn ReadSeek + 'a>> {
+        match self {
+            Self::Path(path) => Ok(Box::new(File::open(path)?)),
+            #[cfg(windows)]
+            Self::Verified(proof) => Ok(Box::new(proof.file.reader())),
+        }
+    }
+}
+
 fn source_matches(source: &Path, expected: &str, control: &ProcessControl) -> Result<()> {
     if expected.len() != 64
         || !expected.bytes().all(|b| b.is_ascii_hexdigit())
@@ -99,11 +162,46 @@ pub fn slice(
     expected_source_sha256: &str,
     control: &ProcessControl,
 ) -> Result<FrameSliceReport> {
+    slice_inner(
+        SliceSource::Path(source),
+        target,
+        range,
+        layer,
+        expected_source_sha256,
+        control,
+    )
+}
+#[cfg(windows)]
+pub fn slice_verified(
+    source: &VerifiedPcmSource,
+    target: &Path,
+    range: FrameRange,
+    layer: AudioLayer,
+    expected_source_sha256: &str,
+    control: &ProcessControl,
+) -> Result<FrameSliceReport> {
+    slice_inner(
+        SliceSource::Verified(source),
+        target,
+        range,
+        layer,
+        expected_source_sha256,
+        control,
+    )
+}
+fn slice_inner(
+    source: SliceSource<'_>,
+    target: &Path,
+    range: FrameRange,
+    layer: AudioLayer,
+    expected_source_sha256: &str,
+    control: &ProcessControl,
+) -> Result<FrameSliceReport> {
     cancelled(control)?;
-    source_matches(source, expected_source_sha256, control)?;
-    let info = wav::inspect(source)?;
+    source.matches(expected_source_sha256, control)?;
+    let info = source.info()?;
     let (clip_frames, data_bytes, byte_rate) = layout(&info, range)?;
-    let mut input = File::open(source)?;
+    let mut input = source.reader()?;
     let mut output = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -151,7 +249,7 @@ pub fn slice(
             clip_sha256: file_sha256(target, control)?,
             pcm_sha256: format!("{:x}", hash.finalize()),
         };
-        verify(source, target, &report, control)?;
+        verify_inner(source, target, &report, control)?;
         Ok(report)
     })();
     drop(output);
@@ -168,9 +266,26 @@ pub fn verify(
     report: &FrameSliceReport,
     control: &ProcessControl,
 ) -> Result<()> {
+    verify_inner(SliceSource::Path(source), clip, report, control)
+}
+#[cfg(windows)]
+pub fn verify_verified(
+    source: &VerifiedPcmSource,
+    clip: &Path,
+    report: &FrameSliceReport,
+    control: &ProcessControl,
+) -> Result<()> {
+    verify_inner(SliceSource::Verified(source), clip, report, control)
+}
+fn verify_inner(
+    source: SliceSource<'_>,
+    clip: &Path,
+    report: &FrameSliceReport,
+    control: &ProcessControl,
+) -> Result<()> {
     cancelled(control)?;
-    source_matches(source, &report.source_sha256, control)?;
-    let source_info = wav::inspect(source)?;
+    source.matches(&report.source_sha256, control)?;
+    let source_info = source.info()?;
     let clip_info = wav::inspect(clip)?;
     let (frames, bytes, _) = layout(&source_info, report.range)?;
     if report.schema_version != 1
@@ -189,7 +304,7 @@ pub fn verify(
     if file_sha256(clip, control)? != report.clip_sha256 {
         return Err(MediaError::Invalid("slice checksum changed"));
     }
-    let mut original = File::open(source)?;
+    let mut original = source.reader()?;
     let mut derived = File::open(clip)?;
     original.seek(SeekFrom::Start(
         source_info.data_offset + report.range.start_frame * source_info.channels as u64 * 2,
@@ -215,5 +330,84 @@ pub fn verify(
     if format!("{:x}", hash.finalize()) != report.pcm_sha256 {
         return Err(MediaError::Invalid("slice PCM identity changed"));
     }
-    source_matches(source, &report.source_sha256, control)
+    source.matches(&report.source_sha256, control)
+}
+
+#[cfg(all(test, windows))]
+mod verified_tests {
+    use super::*;
+    fn source(path: &Path) {
+        let mut bytes = Vec::new();
+        let data: Vec<u8> = (0..64i16).flat_map(i16::to_le_bytes).collect();
+        bytes.extend(b"RIFF");
+        bytes.extend((36 + data.len() as u32).to_le_bytes());
+        bytes.extend(b"WAVEfmt ");
+        bytes.extend(16u32.to_le_bytes());
+        bytes.extend(1u16.to_le_bytes());
+        bytes.extend(1u16.to_le_bytes());
+        bytes.extend(16000u32.to_le_bytes());
+        bytes.extend(32000u32.to_le_bytes());
+        bytes.extend(2u16.to_le_bytes());
+        bytes.extend(16u16.to_le_bytes());
+        bytes.extend(b"data");
+        bytes.extend((data.len() as u32).to_le_bytes());
+        bytes.extend(data);
+        std::fs::write(path, bytes).unwrap();
+    }
+    #[test]
+    fn verified_slice_matches_legacy_bytes_and_still_rejects_forged_clip_or_report() {
+        let root = std::env::temp_dir().join(format!(
+            "linewise-verified-slice-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&root).unwrap();
+        let pcm = root.join("source.wav");
+        source(&pcm);
+        let control = ProcessControl::default();
+        let expected = file_sha256(&pcm, &control).unwrap();
+        let original = root.join("legacy.wav");
+        let optimized = root.join("verified.wav");
+        let range = FrameRange {
+            start_frame: 3,
+            end_frame: 17,
+        };
+        let legacy = slice(&pcm, &original, range, AudioLayer::Raw, &expected, &control).unwrap();
+        let proof = VerifiedPcmSource::open(&pcm, &expected, &control).unwrap();
+        let mut report = slice_verified(
+            &proof,
+            &optimized,
+            range,
+            AudioLayer::Raw,
+            &expected,
+            &control,
+        )
+        .unwrap();
+        assert_eq!(report, legacy);
+        assert_eq!(
+            std::fs::read(&original).unwrap(),
+            std::fs::read(&optimized).unwrap()
+        );
+        verify_verified(&proof, &optimized, &report, &control).unwrap();
+        let mut forged = std::fs::read(&optimized).unwrap();
+        forged[44] ^= 1;
+        std::fs::write(&optimized, &forged).unwrap();
+        report.clip_sha256 = file_sha256(&optimized, &control).unwrap();
+        report.pcm_sha256 = format!("{:x}", Sha256::digest(&forged[44..]));
+        // Even forged self-consistent clip hashes cannot replace held source bytes.
+        assert!(verify_verified(&proof, &optimized, &report, &control).is_err());
+        let mut wrong = legacy;
+        wrong.source_sha256 = "0".repeat(64);
+        assert!(verify_verified(&proof, &original, &wrong, &control).is_err());
+        control.cancel();
+        assert!(matches!(
+            verify_verified(&proof, &original, &report, &control),
+            Err(MediaError::Cancelled)
+        ));
+        drop(proof);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }

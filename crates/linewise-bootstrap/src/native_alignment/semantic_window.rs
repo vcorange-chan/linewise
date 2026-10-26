@@ -70,11 +70,48 @@ pub(super) fn prepare_pcm(
     stage: &str,
     control: &ProcessControl,
 ) -> Result<NativeFileRef, ProviderError> {
+    prepare_pcm_inner(
+        input,
+        root,
+        stage,
+        control,
+        #[cfg(windows)]
+        None,
+    )
+}
+#[cfg(windows)]
+pub(super) fn prepare_pcm_pinned(
+    input: &LocalAlignmentRequest,
+    root: &Path,
+    stage: &str,
+    control: &ProcessControl,
+    proof: &linewise_media::frame_slice::VerifiedPcmSource,
+) -> Result<NativeFileRef, ProviderError> {
+    if Path::new(&input.audio_path).canonicalize().ok().as_deref() != Some(proof.path())
+        || input.source_hash != proof.sha256()
+    {
+        return Err(not_sent("semantic alignment pinned source scope changed"));
+    }
+    prepare_pcm_inner(input, root, stage, control, Some(proof))
+}
+fn prepare_pcm_inner(
+    input: &LocalAlignmentRequest,
+    root: &Path,
+    stage: &str,
+    control: &ProcessControl,
+    #[cfg(windows)] proof: Option<&linewise_media::frame_slice::VerifiedPcmSource>,
+) -> Result<NativeFileRef, ProviderError> {
     let scope = input
         .semantic_window
         .as_ref()
         .ok_or_else(|| not_sent("semantic alignment scope missing"))?;
     let source = Path::new(&input.audio_path);
+    #[cfg(windows)]
+    let info = match proof {
+        Some(proof) => proof.info().clone(),
+        None => wav::inspect(source).map_err(|_| not_sent("semantic alignment PCM invalid"))?,
+    };
+    #[cfg(not(windows))]
     let info = wav::inspect(source).map_err(|_| not_sent("semantic alignment PCM invalid"))?;
     if info.sample_rate_hz != scope.sample_rate_hz || scope.end_frame > info.frames {
         return Err(not_sent("semantic alignment PCM range changed"));
@@ -100,18 +137,45 @@ pub(super) fn prepare_pcm(
         {
             return Err(not_sent("semantic alignment slice scope changed"));
         }
-        frame_slice::verify(source, &clip, &saved, control)
-            .map_err(|error| media_error(error, "semantic alignment slice identity changed"))?;
+        #[cfg(windows)]
+        let result = match proof {
+            Some(proof) => frame_slice::verify_verified(proof, &clip, &saved, control),
+            None => frame_slice::verify(source, &clip, &saved, control),
+        };
+        #[cfg(not(windows))]
+        let result = frame_slice::verify(source, &clip, &saved, control);
+        result.map_err(|error| media_error(error, "semantic alignment slice identity changed"))?;
     } else {
-        let saved = frame_slice::slice(
+        #[cfg(windows)]
+        let result = match proof {
+            Some(proof) => frame_slice::slice_verified(
+                proof,
+                &clip,
+                range,
+                AudioLayer::Raw,
+                &input.source_hash,
+                control,
+            ),
+            None => frame_slice::slice(
+                source,
+                &clip,
+                range,
+                AudioLayer::Raw,
+                &input.source_hash,
+                control,
+            ),
+        };
+        #[cfg(not(windows))]
+        let result = frame_slice::slice(
             source,
             &clip,
             range,
             AudioLayer::Raw,
             &input.source_hash,
             control,
-        )
-        .map_err(|error| media_error(error, "semantic alignment slice unavailable"))?;
+        );
+        let saved =
+            result.map_err(|error| media_error(error, "semantic alignment slice unavailable"))?;
         let mut file = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
