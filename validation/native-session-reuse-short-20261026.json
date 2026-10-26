@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-26",
+  "ctc_reusable_api_commit": "2a29f2388fb016226ef2c9329df383742580eb34",
+  "silero_reusable_api_base_commit": "c239d36b555740d4f056ecfc1fd798c435901857",
+  "ctc": {
+    "complete_evidence_equal": true,
+    "fresh_inference_decode_ms": [
+      287.4121,
+      284.49960000000004
+    ],
+    "fresh_load_ms": [
+      16685.7604,
+      16420.8969
+    ],
+    "fresh_sessions": 2,
+    "model_sha256": "00425739055e2357b9f76ddbaba10d5cb1232cbb6fb263390b084495cf456952",
+    "new_cancel_token_recovers": true,
+    "outputs_byte_equal": true,
+    "pre_cancelled_call_rejected": true,
+    "reuse_inference_decode_ms": [
+      211.8106,
+      218.46689999999998
+    ],
+    "reuse_load_ms": 16237.7101,
+    "reused_sessions": 1,
+    "scope": "Two short CPU CTC windows; first load includes cold ORT initialization, later loads are warm. No full-course speed claim, ASR, API or packaged acceptance."
+  },
+  "silero": {
+    "cancel_then_new_token_recovers": true,
+    "fresh_load_ms": 497.5294,
+    "fresh_observation_ms": 8.8185,
+    "fresh_session_observation_equal": true,
+    "model_sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+    "pcm_sha256": "07036b1324e106c84f7f54164e46279acdbda26aef12d32895f18308a78c91f8",
+    "reuse_load_ms": 496.0368,
+    "reused_observation_ms": [
+      9.0614,
+      8.4712
+    ],
+    "same_session_observations_equal": true,
+    "scope": "One short PCM; no full-course speed or hearing claim. No ASR or API."
+  },
+  "checks": {
+    "actual_model_tests_passed": 2,
+    "test_seconds": 51.44,
+    "new_asr": 0,
+    "api_requests": 0,
+    "single_model_serial": true
+  },
+  "sampled_resources": {
+    "peak_working_set_MiB": 738.2,
+    "available_system_memory_GiB_at_sample": 2.23,
+    "note": "One running-process observation; not a full trace or App peak. Standing short-sample low-memory authorization used."
+  },
+  "limits": [
+    "No Windows task-cache lifecycle acceptance yet",
+    "No whole-course speed multiplier",
+    "No GUI/installer/Android runtime or hearing acceptance",
+    "CTC CPU single-thread benchmark, not Whisper ASR performance"
+  ]
+}
