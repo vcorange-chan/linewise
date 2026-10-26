@@ -1,0 +1,63 @@
+{
+  "status": "passed_both_patches_built_and_installed",
+  "checked_utc": "2026-10-26T18:05:38.9430554Z",
+  "source_commit": "13a30bfa3ce293c6964d31b81b7e44b2e7cbc570",
+  "version": "1.0.2+12",
+  "candidate_root": "D:/Projects/Linewise-artifacts/working/linewise-v1.0.2-rc.8-20261027-12",
+  "windows": {
+    "installer_exit": 0,
+    "build_seconds": 848.1584135,
+    "version": "1.0.2+12",
+    "all_components_match_package": true,
+    "user_files_byte_identical": true,
+    "actual_gui_review_and_study_passed": true,
+    "installed_path": "D:/Apps/Linewise",
+    "preserved_user_files": 6
+  },
+  "android": {
+    "first_install_time_preserved": true,
+    "versionCode": 12,
+    "build_seconds": 970.795128,
+    "signature_preserved": true,
+    "installed_apk_matches_package": true,
+    "device": "Samsung SM-X520",
+    "serial": "R5GL112SCMN",
+    "visible_basic_ui_passed": true
+  },
+  "actual_course": {
+    "cases": [
+      7,
+      11,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      1269
+    ],
+    "data_not_rebuilt": true,
+    "sentences": 2126,
+    "red_review_findings": 0,
+    "ordinary_processing_records": 83
+  },
+  "packages": [
+    {
+      "name": "Linewise-1.0.2-rc.8-windows-x64-setup.exe",
+      "path": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-rc.8-20261027-12\\Linewise-1.0.2-rc.8-windows-x64-setup.exe",
+      "bytes": 563388583,
+      "sha256": "75e0bbc8776ca61c104bd200e45ca81eec4a8f338e72eedd7560cfb5667bd4e4"
+    },
+    {
+      "name": "Linewise-1.0.2-rc.8-android.apk",
+      "path": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-rc.8-20261027-12\\Linewise-1.0.2-rc.8-android.apk",
+      "bytes": 146400994,
+      "sha256": "009dd46e3776f7bca28d93378805bd03ae5776b3792516c163d89a187007ce16"
+    }
+  ],
+  "old_release_preserved": true,
+  "new_github_release_created": false,
+  "new_model_requests": 0,
+  "cache_cleanup_receipt": "D:/Projects/Linewise-artifacts/maintenance/pre-b12-inactive-build-cache-20261027.json",
+  "human_hearing_claimed": false
+}
