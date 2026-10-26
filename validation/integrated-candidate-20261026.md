@@ -1,6 +1,6 @@
 # 2026-10-26 集成候选构建与安装记录
 
-候选源码固定为 `ca67c779c4be6fb57f8c72b0246c13a31466de6c`，产品版本 `1.0.2+5`（Windows安装器 `1.0.2.5`）。本记录只整理既有证据，没有重跑测试、模型或网络请求；当前Release保留，主源码仓库继续私有。
+首轮已构建候选源码固定为 `ca67c779c4be6fb57f8c72b0246c13a31466de6c`，产品版本 `1.0.2+5`（Windows安装器 `1.0.2.5`）。本记录只整理既有证据，没有重跑测试、模型或网络请求；当前Release保留，主源码仓库继续私有。
 
 证据根目录（下称B）：`D:/Projects/Linewise-artifacts/working/linewise-v1.0.2-rc.3-20261026-01`。
 
@@ -39,8 +39,28 @@
 
 只读复核三文件存在且大小与清单一致，CTC/Silero的MIT许可与source.json齐全，无.part残留。此准备只做兼容格式/摘要检查，不进行模型推理；不将ready等同于真实课程对齐质量通过。
 
+## 真实首课暴露的四类故障与修复
+
+以下是后续现场修复，不能反推首轮ca67包已包含修复。本次仅整理既有脱敏收条与提交记录，没有新跑API、模型、SDK或测试。
+
+| 真实故障 | 最小修复与身份边界 | 已完成定向检查 |
+| --- | --- | --- |
+| V6独立核对HTTP400：`json_object`要求提示含JSON，而review提示仅列结构 | `3005aec`补明确单个JSON对象/禁止代码围栏和评论；provider升`chat-json-v2`并绑定提示全文摘要，旧UUID不能换正文。该身份属于整个HttpRegistry，包含primary/review并参与组合service context；采用正常新queue提交复用ASR，没有回滚身份或手工改旧任务 | providers离线8项通过，严格Clippy通过；后续真实DeepSeek核对收到合法响应，原始响应先存后验 |
+| 首轮`course_batch.parent_scope_changed`：生产者含CTC+Silero，storage仍按CTC-only重建父身份 | `6319593`让bootstrap与storage共用core纯身份helper，保原生产者字节；worker/term/generation/取消/退出围栏不放宽 | SQLite发布2项（覆盖5种音频入口）及实际生产者字节等价1项通过；错误模型、策略和owner/generation等反例拒绝 |
+| 新UUID复用旧任务的permit-bound本地原件，报`semantic_alignment_saved_admission_missing` | `7143e79`仅在CTC/AcousticOnly的recording namespace绑定不可变UUID+file envelope；同UUID恢复稳定，跨UUID不借用本地执行凭据。纯课程计划身份、ASR身份与完整缓存不变 | 真实SQLite journal+实际executor定向2项通过，无模型/API |
+| 取消后的空业务指纹仍被当active，第三UUID约3秒即`processing_requires_review`、stage=null | `0b393bb`同事务检查全部同fingerprint空结果行，仅忽略Cancelled+cancel_requested、native为0或严格Stopped、无production/publications/既有结果的旧占用；旧idem/UUID/ASR/Unknown原件全留，真Active/NeedsManual与部分已发布仍阻挡。`c6c47b3`另将固定已知冲突投影为安全的`file_import.input_in_progress`诊断 | 新SQLite6项+既有file_commands4项+processing_context5项共15通过，storage严格Clippy通过；已知冲突投影5项通过。同UUID完成回放/输入冲突保留，Unknown仍不得自动重发 |
+
+身份一致性细节见[CTC+Silero父范围修复](course-batch-parent-scope-ctc-silero-20261026.md)与[本地原件受理范围](semantic-native-recording-admission-scope-20261026.md)。以上定向检查不是全课或真机模型质量签收。
+
+## 当前现场进展与包边界
+
+- 当前修复源码为`0b393bb87b2618fa385b9c2b8dc5c789a86654d9`，已推送私有仓库。Windows `1.0.2+6`标准包基于`7143e79`，构建940.378秒（15分40.378秒）、exit0；现场随后更新至0b DLL，SHA-256 `11f315572bf58c533840cb8a110978ba19c3f44219a03a771bda98e0c9aed212`。证据B2：`D:/Projects/Linewise-artifacts/working/linewise-v1.0.2-rc.3-20261026-02`下windows-build-result.json、windows-native-patch-installed.json；后者明确`final_installers_pending=true`。
+- 首课第三UUID `01a17585-a712-76b4-afa8-590e28906f37`经正常resume进入generation2，parent仍Active。只读收条在本地10:38:20确认首批125句/前20分钟已发布；root随后现场确认累计**2/3批、294句（125+169）**。首课仍未全课完成，不能按已发布批次把三课记为完成。
+- ASR继续复用原完整manifest与120块，没有为此次恢复重新识别；首批review复用已有合法响应。这里不扩张为整个运行过程零API：后续文本处理/核对仍可处于真实运行中。
+- 首批收条记录119句有译文、6句缺译文并保留原文、36句fidelity=degraded；这些仅指首批观察，不当作全课汇总或全部清洗/对齐通过。完整耗时、后两课及最终质量由root后续补证。
+- 脱敏证据根：`D:/Projects/Linewise-artifacts/validation/three-course-20261026-01`；引用observer-course-1-diagnostic.json、observer-course-1-retry-asr-reuse.json、observer-course-1-retry-diagnostic.json、observer-course-1-third-admission-diagnostic.json、observer-course-1-gen2-progress.json。原始音视频、响应正文与凭据留私有目录，不在本文复制。
 ## 此刻尚未完成
 
-- 三个服务组合的全课验证为 **0/3，尚未运行**；后续由root在同一workspace串行启动并补实际结果。本记录不作课程、播放、句界质量或费用请求成功推断。
-- **Android安装结果待root补充**。构建成功与包内检查已确认，安装/启动及真机模型执行尚不在本记录验收范围。
+- 三个服务组合的完整全课验证仍为 **0/3**；首课运行中，已发布2/3批不算整课完成；后两课待root串行继续。总耗时和最终质量稍后补充。
+- **包含全部修复的最终两端安装包与统一设备验收未完成**。首轮构建/包内检查、Windows现场DLL和前缀发布均不能替代最终包或Android真机CTC验收。
 - 这里只建立集成候选证据，不改PROGRESS勾选，不替换当前Release，不将主源码仓库公开。

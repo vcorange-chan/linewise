@@ -1,4 +1,5 @@
 # OMP 开发交接记录
+- **2026-10-26 集成候选四类现场阻断已修，首课已发布294句，完整三课仍0/3。** 3005aec补V6核对JSON约束并绑定新提示身份；6319593统一CTC/Silero父身份，7143e79限定本地原件UUID+file-envelope范围；c6c47b3安全说明真实未结占用，0b393bb仅释放已取消、已退出且无发布结果的旧指纹占用，保留旧UUID/ASR/Unknown守门。对应定向回归及严格检查见[集成候选记录](validation/integrated-candidate-20261026.md)。第三UUID正常resume至gen2，复用原120块ASR及合法首批review；parent仍Active，2/3批125+169句不等于全课完成。Windows+6标准包后又更新现场DLL，含全部修复的最终两端包未完成；当前Release保留、主源码私有，不改PROGRESS勾选。整课耗时与后两课由root补证。
 
 - **2026-10-26 V6加工稿、前后批并发与人工分合句源码整合通过，未更新安装包。** 协议3dcb519/局部容错7570e2e、人工修订582f8385已提交；联合接线在同一提交封存。新任务V6原稿引用+加工稿/删除范围/译文同对象，旧V5及UUID冻结；review n与primary n+1最多重叠一批、顺序保存、半句续接，真实SQLite/生成PCM/受控供应商6项、受理14及预算1通过。根App117项、core411及本地HTTP流式7/V6协议3通过，完整App/Bootstrap原生features all-targets严格Clippy通过。真实已存课程私有副本26→27原41表全同、343句/14复查/165信息，第二进程同；这只是迁移重开证明，非新制课。正式库/API/ASR/模型/发布未动。带mute句结构变更仍需现有重准备音频，非流式已发请求取消仍等响应或超时；模型自动下载仅登记需求，V6新真实整课/试听/两端包待验。见validation/referenced-text-and-manual-editing-integration-20261026-01.json、docs/review-handoff-and-manual-editing.md。
 
