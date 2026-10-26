@@ -19,6 +19,9 @@ pub use tail::{
 #[path = "processed_text_endpoints.rs"]
 mod endpoints;
 pub use endpoints::decode_endpoint_text_response;
+#[path = "processed_text_anchor_recovery.rs"]
+mod anchors;
+pub use anchors::decode_endpoint_text_response_local_recovery;
 #[path = "processed_text_recovery.rs"]
 mod recovery;
 pub use recovery::{
@@ -172,6 +175,7 @@ impl ReferencedTextBatchRequest {
                 (self.recipe, self.schema_version),
                 (BatchTextRecipe::ReferencedProcessedTextV6, 1)
                     | (BatchTextRecipe::EndpointProcessedTextV7, 2)
+                    | (BatchTextRecipe::EndpointProcessedTextV8, 2)
             )
             || self.window.parent_request_hash.is_empty()
         {

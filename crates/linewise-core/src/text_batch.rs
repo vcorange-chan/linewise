@@ -17,6 +17,7 @@ pub enum BatchTextRecipe {
     SemanticTextFirstV5,
     ReferencedProcessedTextV6,
     EndpointProcessedTextV7,
+    EndpointProcessedTextV8,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

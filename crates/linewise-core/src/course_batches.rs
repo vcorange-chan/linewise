@@ -117,6 +117,7 @@ impl CoursePreparationSpec {
                 Some(
                     crate::text_batch::BatchTextRecipe::ReferencedProcessedTextV6
                         | crate::text_batch::BatchTextRecipe::EndpointProcessedTextV7
+                        | crate::text_batch::BatchTextRecipe::EndpointProcessedTextV8
                 )
             )
         {
