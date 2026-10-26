@@ -4,9 +4,11 @@ use serde_json::{json, Value};
 
 const LOW: &str = "Relative reasoning level: LOW. Use a concise direct approach and only the checks needed to satisfy this task faithfully. Preserve all required content and output fields. Do not output reasoning or a chain of thought. Return only the final JSON required by the task.";
 const MEDIUM: &str = "Relative reasoning level: MEDIUM. Use a balanced amount of internal checking for meaning, evidence and completeness before answering. Preserve all required content and output fields. Do not output reasoning or a chain of thought. Return only the final JSON required by the task.";
+pub(crate) const DEEPSEEK_LARGE_SOURCE_MAX_TOKENS: u32 = 131_072;
+
 /// Includes every prompt/mapping byte that can affect new versioned requests.
 pub(crate) fn contract_identity() -> String {
-    linewise_core::cachekey::content_hash(format!("relative-reasoning-v1;openai=low,medium;deepseek=enabled:low,high;ark=enabled:low,medium;{LOW};{MEDIUM}").as_bytes())
+    linewise_core::cachekey::content_hash(format!("relative-reasoning-v1;openai=low,medium;deepseek=enabled:low,high;deepseek-large-source-max-tokens={DEEPSEEK_LARGE_SOURCE_MAX_TOKENS};ark=enabled:low,medium;{LOW};{MEDIUM}").as_bytes())
 }
 pub(crate) fn apply(
     payload: &mut Value,

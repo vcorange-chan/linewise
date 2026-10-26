@@ -156,7 +156,7 @@ fn chat_payload_with_source_budget(
         crate::relative_reasoning::apply(&mut payload, level, mode, json_mode);
         // Preserve the existing source-output allowance for the explicit DeepSeek wire contract.
         if mode == crate::config::RelativeReasoningMode::Deepseek && matches!(source_budget, Some(linewise_core::source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1 | linewise_core::source_text_batch::SourceTextBudgetRecipe::TwentyMinuteJointStreamV1)) {
-            payload["max_tokens"] = json!(131_072);
+            payload["max_tokens"] = json!(crate::relative_reasoning::DEEPSEEK_LARGE_SOURCE_MAX_TOKENS);
         }
     }
     payload
@@ -1117,7 +1117,10 @@ mod relative_reasoning_tests {
     }
     #[test]
     fn relative_reasoning_presets_publish_compatible_defaults_without_model_guesses() {
-        for preset in crate::catalog::service_presets() {
+        for preset in crate::catalog::service_presets()
+            .into_iter()
+            .filter(|preset| !matches!(preset.id, "deepseek" | "ark"))
+        {
             assert_eq!(
                 preset.relative_reasoning_default,
                 ChatRequestOptions::RelativeReasoningV1 {
@@ -1131,6 +1134,38 @@ mod relative_reasoning_tests {
                 }
             );
         }
+    }
+    fn assert_native_preset(id: &str, expected_mode: Mode, medium_effort: &str) {
+        let preset = crate::catalog::service_presets()
+            .into_iter()
+            .find(|preset| preset.id == id)
+            .unwrap();
+        assert_eq!(
+            preset.relative_reasoning_default,
+            ChatRequestOptions::RelativeReasoningV1 {
+                level: Level::Low,
+                mode: expected_mode,
+                json_mode: JsonMode::JsonObject
+            }
+        );
+        for (level, effort) in [(Level::Low, "low"), (Level::Medium, medium_effort)] {
+            let payload = chat_payload(
+                &profile(options(level, expected_mode, JsonMode::JsonObject)),
+                Operation::ReviewBatch,
+                "task",
+                "{}",
+            );
+            assert_eq!(payload["thinking"]["type"], "enabled");
+            assert_eq!(payload["reasoning_effort"], effort);
+        }
+    }
+    #[test]
+    fn relative_reasoning_deepseek_preset_defaults_native_and_maps_relative_medium_high() {
+        assert_native_preset("deepseek", Mode::Deepseek, "high");
+    }
+    #[test]
+    fn relative_reasoning_ark_preset_defaults_native_and_maps_medium() {
+        assert_native_preset("ark", Mode::Ark, "medium");
     }
     #[test]
     fn relative_reasoning_v1_maps_only_explicit_native_contracts() {
@@ -1278,5 +1313,45 @@ mod relative_reasoning_tests {
         );
         assert_eq!(payload["max_tokens"], 131_072);
         assert_eq!(payload["stream"], true);
+    }
+    #[test]
+    fn relative_reasoning_thirty_minute_allowance_is_only_explicit_deepseek_native() {
+        use linewise_core::source_text_batch::SourceTextBudgetRecipe::ThirtyMinuteJointV1;
+        for request_options in [
+            None,
+            options(Level::Low, Mode::Prompt, JsonMode::JsonObject),
+            options(Level::Low, Mode::Openai, JsonMode::JsonObject),
+            options(Level::Low, Mode::Ark, JsonMode::JsonObject),
+            options(Level::Low, Mode::Deepseek, JsonMode::JsonObject),
+            options(Level::Medium, Mode::Deepseek, JsonMode::JsonObject),
+        ] {
+            let native_deepseek = matches!(
+                request_options,
+                Some(ChatRequestOptions::RelativeReasoningV1 {
+                    mode: Mode::Deepseek,
+                    ..
+                })
+            );
+            let profile = profile(request_options);
+            let payload = chat_payload_with_source_budget(
+                &profile,
+                Operation::ProcessReferencedTextBatchV1,
+                "task",
+                "{}",
+                Some(ThirtyMinuteJointV1),
+            );
+            if native_deepseek {
+                assert_eq!(payload["max_tokens"], 131_072);
+            } else {
+                assert!(payload.get("max_tokens").is_none());
+            }
+            let ordinary = chat_payload(
+                &profile,
+                Operation::ProcessReferencedTextBatchV1,
+                "task",
+                "{}",
+            );
+            assert!(ordinary.get("max_tokens").is_none());
+        }
     }
 }
