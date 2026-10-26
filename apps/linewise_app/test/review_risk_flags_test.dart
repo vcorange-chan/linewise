@@ -42,8 +42,8 @@ class _Workspace extends WorkspaceController {
         _sentence('second'),
         {
           ..._sentence('third'),
-          'fallback_reason': '本句清洗未完成，已保留原文原声。',
-          'review_reason': '本句清洗未完成，已保留原文原声。',
+          'fallback_reason': '本句译文未完成或与当前正文版本不符；原文原声仍可使用。',
+          'review_reason': '本句译文未完成或与当前正文版本不符；原文原声仍可使用。',
         },
         {
           ..._sentence('fourth'),
@@ -199,8 +199,8 @@ void main() {
     workspace.course!['sentences'] = [
       {
         ..._sentence('long'),
-        'fallback_reason': '本句保留原文原声，需复查。' * 12,
-        'review_reason': '本句保留原文原声，需复查。' * 12,
+        'fallback_reason': '本句译文缺失，需要补充。' * 12,
+        'review_reason': '本句译文缺失，需要补充。' * 12,
       },
     ];
     await _show(tester, workspace, size: const Size(320, 700), scale: 1.4);
@@ -226,14 +226,14 @@ void main() {
         },
         {
           ..._sentence('real'),
-          'fallback_reason': '普通说明\n本句模型候选被拒绝。',
-          'review_reason': '本句模型候选被拒绝。',
+          'fallback_reason': '普通说明\n本句译文未完成或与当前正文版本不符；原文原声仍可使用。',
+          'review_reason': '本句译文未完成或与当前正文版本不符；原文原声仍可使用。',
           'information': '普通说明',
         },
         {
           ..._sentence('boundary'),
-          'fallback_reason': '句界或逐词定位待确认。',
-          'review_reason': '句界或逐词定位待确认。',
+          'fallback_reason': '原始材料已变化，旧手调播放范围未采用；请重新核对句界。',
+          'review_reason': '原始材料已变化，旧手调播放范围未采用；请重新核对句界。',
           'information': null,
         },
       ];

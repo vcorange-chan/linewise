@@ -175,10 +175,10 @@ pub(crate) fn valid_command(id: &str, now: i64) -> Result<(), AppError> {
 }
 const COARSE_BOUNDARY_REVIEW: &str =
     "本段按原始范围保留为粗块，句界或逐词定位待确认；仍可播放原始范围。";
-// Only this deterministic successful-processing log is informational. Mixed
-// boundary/word uncertainty is not proof that the sentence boundary is safe.
+#[cfg(test)]
 const NORMAL_PROCESSING_INFORMATION: &str =
     "程序保留完整句切点；组级脚本/译文未拆贴，按新句单元批量补处理。";
+#[cfg(test)]
 const REVIEW_RESCUE_INFORMATION_PREFIX: &str = "主处理候选未采用，已采用独立核对的完整原文计划；";
 fn sentence_diagnostics(
     sentence: &linewise_core::Sentence,
@@ -205,17 +205,14 @@ fn sentence_diagnostics(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        let target = if line == NORMAL_PROCESSING_INFORMATION
-            || line.starts_with(REVIEW_RESCUE_INFORMATION_PREFIX)
-        {
-            &mut information
-        } else {
-            &mut review
-        };
-        if !target.iter().any(|old| old == line) {
-            target.push(line.into());
+        // Persisted fallback text describes processing history, not a current
+        // defect in the usable course. Keep it accessible without requiring
+        // the learner to review every unused proposal or retained coarse block.
+        if !information.iter().any(|old| old == line) {
+            information.push(line.into());
         }
     }
+
     if has_ungrounded {
         review.push("文字建议尚未核对到原音；采纳不会改变音频证据。".into());
     }
@@ -819,7 +816,7 @@ mod review_projection_tests {
         assert_eq!(serde_json::to_vec(&(&sentence, &a)).unwrap(), before);
     }
     #[test]
-    fn reviewed_rescue_is_information_but_real_sentence_defects_remain_red() {
+    fn processing_fallbacks_are_information_but_missing_translation_remains_red() {
         let mut s = sentence();
         let reason = format!("{REVIEW_RESCUE_INFORMATION_PREFIX}response_format：原始响应已保存");
         let mut a = analysis(&reason);
@@ -833,19 +830,18 @@ mod review_projection_tests {
         a.translation_source_hash = None;
         let (_, review, information) = sentence_diagnostics(&s, Some(&a), &s.raw_text, false);
         let review = review.unwrap();
-        assert!(review.contains(COARSE_BOUNDARY_REVIEW));
+        assert!(!review.contains(COARSE_BOUNDARY_REVIEW));
         assert!(review.contains("译文未完成"));
         assert!(!review.contains(REVIEW_RESCUE_INFORMATION_PREFIX));
-        assert_eq!(information.as_deref(), Some(reason.as_str()));
+        assert!(information.unwrap().contains(COARSE_BOUNDARY_REVIEW));
         let failed = analysis("批次核对未完成：已保留主处理的原文计划与译文；result_unknown");
-        assert!(
-            sentence_diagnostics(&sentence(), Some(&failed), &sentence().raw_text, false)
-                .1
-                .is_some()
-        );
+        let (_, review, information) =
+            sentence_diagnostics(&sentence(), Some(&failed), &sentence().raw_text, false);
+        assert!(review.is_none());
+        assert!(information.unwrap().contains("批次核对未完成"));
     }
     #[test]
-    fn actual_model_rejection_or_missing_translation_remains_reviewable_separately() {
+    fn current_translation_and_ungrounded_findings_are_separate_from_history() {
         let mut sentence = sentence();
         sentence.fidelity = SplitFidelity::Degraded;
         let mut a = analysis(&format!(
@@ -857,30 +853,33 @@ mod review_projection_tests {
         let (_, review, information) =
             sentence_diagnostics(&sentence, Some(&a), &sentence.raw_text, true);
         let review = review.unwrap();
-        assert!(review.contains("编辑格式未通过"));
+        assert!(!review.contains("编辑格式未通过"));
         assert!(review.contains("译文未完成或与当前正文版本不符"));
         assert!(review.contains("文字建议尚未核对到原音"));
         assert!(!review.contains(NORMAL_PROCESSING_INFORMATION));
         assert!(information.unwrap().contains(NORMAL_PROCESSING_INFORMATION));
-        // Unknown sentence boundaries cannot be downgraded merely because the
-        // same historical message also mentions unavailable internal word times.
+        // Retained coarse ranges and unfinished optional cleanup are usable
+        // results, not mandatory learner review tasks.
         for reason in [
             COARSE_BOUNDARY_REVIEW,
+            "该源范围的核对候选不可采用，保留主处理的完整句、正文及对应译文",
+            "清洗目标声音定位未完成，保留原声；目标词仍缺少足够证据，不借用邻词的时间",
+            "V6 translation unavailable for adopted text",
             "完整原文与粗句范围保留；内部词时间或完整句界待核对，未按长度强拆。",
             "句级原文原声范围已保留供学习；内部安全切点或完整句界证据待核对，未按长度强拆。",
         ] {
             let a = analysis(reason);
             let (_, review, information) =
                 sentence_diagnostics(&sentence, Some(&a), &sentence.raw_text, false);
-            assert!(review.unwrap().contains(reason));
-            assert!(information.is_none());
+            assert!(review.is_none());
+            assert!(information.unwrap().contains(reason));
         }
-        // Similar-looking unrecognized diagnostics are never silently downgraded.
+        // Unknown historical wording also stays in the processing record; a new
+        // provider message cannot invent a mandatory learner review task.
         let a = analysis("跨窗尾部尚未确认，保留完整粗范围，不强拆或漏掉尾cue");
-        assert!(
-            sentence_diagnostics(&sentence, Some(&a), &sentence.raw_text, false)
-                .1
-                .is_some()
-        );
+        let (_, review, information) =
+            sentence_diagnostics(&sentence, Some(&a), &sentence.raw_text, false);
+        assert!(review.is_none());
+        assert!(information.unwrap().contains("跨窗尾部尚未确认"));
     }
 }

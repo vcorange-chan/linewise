@@ -1,0 +1,51 @@
+{
+  "status": "passed_source_and_targeted_checks",
+  "observed_utc": "2026-10-26T16:58:07.7305749Z",
+  "base_commit": "28c9975",
+  "scope": "Usable historical fallbacks are information; present-result findings remain separately reviewable. Shared Rust projection for Flutter/headless; no per-provider string allowlist.",
+  "input_hashes": [
+    {
+      "path": "crates/linewise-app/src/workspace.rs",
+      "sha256": "7713032d08659991b57d961f90de42eab122831022db1a753311969edaf3ca49"
+    },
+    {
+      "path": "apps/linewise_app/test/review_risk_flags_test.dart",
+      "sha256": "259866cc61b7da7ae6bd03732bc15b45c355ba26acc1ebdd3280bdb0b5cdb124"
+    },
+    {
+      "path": "docs/review-handoff-and-manual-editing.md",
+      "sha256": "99f58891a333bb50724610b3d825b59135595218d82f50189730d23c86b6b438"
+    }
+  ],
+  "rust": {
+    "failed": 0,
+    "passed": 3,
+    "compile_seconds": 428,
+    "test_seconds": 0,
+    "filter": "workspace::review_projection_tests",
+    "command": "cargo test --release --offline --locked -p linewise-app --lib --target x86_64-pc-windows-msvc --target-dir target -j 1 review_projection_tests",
+    "package": "linewise-app"
+  },
+  "flutter": {
+    "initial_fixture_failure": "Longer replacement fixture text moved the small-screen test click offscreen; corrected fixture. One relative-path edit attempt failed before applying; final run passed.",
+    "files": [
+      "review_risk_flags_test.dart",
+      "optional_review_navigation_test.dart",
+      "review_confirmation_test.dart"
+    ],
+    "analyze_issues": 0,
+    "passed": 18,
+    "failed": 0
+  },
+  "clippy": {
+    "package": "linewise-app",
+    "warnings_denied": true,
+    "target": "lib",
+    "exit_code": 0
+  },
+  "course_data_or_media_modified": false,
+  "new_model_or_api_requests": 0,
+  "packages_rebuilt": false,
+  "currently_installed_release": "v1.0.2-rc.7 / 1.0.2+11",
+  "installed_app_contains_this_change": false
+}
