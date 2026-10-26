@@ -69,6 +69,18 @@ pub fn refine_alignment_raw(
     })
 }
 
+/// Retain and parse completed CTC evidence before the caller borrows/opens its
+/// reusable refiner. Failed model loading therefore keeps the same sidecar and
+/// optional-acoustic fallback as the legacy wrapper; absent subtitles do no work.
+pub fn refine_alignment_raw_with_refiner(
+    raw: &[u8],
+    ctc_original: &Path,
+    config: &SileroConfig,
+    refine: impl FnOnce(&Subtitle) -> Result<AcousticBoundaries>,
+) -> Result<Vec<u8>> {
+    refine_saved_alignment(raw, ctc_original, config, refine)
+}
+
 fn refine_saved_alignment(
     raw: &[u8],
     evidence_path: &Path,
@@ -182,6 +194,22 @@ impl SileroRuntime {
 
     pub fn runtime_sha256(&self) -> &str {
         &self.runtime_sha256
+    }
+
+    /// Retain the completed CTC original before parsing or refining it with
+    /// this already-open model session. Uses the same fallback and evidence
+    /// ordering as the free compatibility wrapper.
+    pub fn refine_alignment_raw(
+        &mut self,
+        audio: &Path,
+        raw: &[u8],
+        ctc_original: &Path,
+        cancel: &CtcCancellation,
+    ) -> Result<Vec<u8>> {
+        let config = self.config.clone();
+        refine_saved_alignment(raw, ctc_original, &config, |subtitle| {
+            self.refine_audio(audio, subtitle, cancel)
+        })
     }
 
     /// Historical word-anchor refinement, with the unchanged V1 sample/time
@@ -878,6 +906,48 @@ mod tests {
         assert!(cancel.is_cancelled());
         std::fs::remove_file(path).unwrap();
     }
+    #[test]
+    fn completed_ctc_is_saved_before_the_reused_refiner_and_its_result_is_preserved() {
+        let raw = br#"{"status":"aligned","reason":null,"subtitle":{"lang":"en","cues":[{"id":0,"start_ms":100,"end_ms":500,"text":"Hello.","words":[{"start_ms":100,"end_ms":500,"text":"Hello","confidence":0.9}]}]}}"#;
+        let path = evidence_path();
+        let config = SileroConfig {
+            model_path: "unused".into(),
+            model_sha256: "a".repeat(64),
+            policy: Default::default(),
+        };
+        let expected = AcousticBoundaries {
+            recipe: "reused-refiner-fixture".into(),
+            model_sha256: config.model_sha256.clone(),
+            policy: config.policy,
+            sentences: vec![SentencePlaybackRange {
+                evidence: TimeRange {
+                    start_ms: 100,
+                    end_ms: 500,
+                },
+                playback: TimeRange {
+                    start_ms: 80,
+                    end_ms: 520,
+                },
+                issues: vec![],
+            }],
+        };
+        let mut calls = 0;
+        let response = refine_alignment_raw_with_refiner(raw, &path, &config, |subtitle| {
+            assert_eq!(std::fs::read(&path).unwrap(), raw);
+            assert_eq!(subtitle.cues[0].words[0].start_ms, 100);
+            calls += 1;
+            Ok(expected.clone())
+        })
+        .unwrap();
+        assert_eq!(calls, 1);
+        let response: AlignmentResponse = serde_json::from_slice(&response).unwrap();
+        assert_eq!(response.status, crate::alignment::AlignmentStatus::Aligned);
+        assert!(response.reason.is_none());
+        assert_eq!(response.acoustic_boundaries, Some(expected));
+        assert_eq!(response.subtitle.unwrap().cues[0].words[0].end_ms, 500);
+        std::fs::remove_file(path).unwrap();
+    }
+
     #[test]
     fn invalid_ctc_response_is_retained_before_any_parse_failure() {
         let path = evidence_path();
