@@ -62,6 +62,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SourceUnitRange dco_decode_box_autoadd_source_unit_range(dynamic raw);
+
+  @protected
+  TailCoverageRecovery dco_decode_box_autoadd_tail_coverage_recovery(
+    dynamic raw,
+  );
+
+  @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
@@ -119,6 +127,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Material? dco_decode_opt_box_autoadd_material(dynamic raw);
 
   @protected
+  SourceUnitRange? dco_decode_opt_box_autoadd_source_unit_range(dynamic raw);
+
+  @protected
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
@@ -134,6 +145,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Sentence dco_decode_sentence(dynamic raw);
 
   @protected
+  SourceUnitRange dco_decode_source_unit_range(dynamic raw);
+
+  @protected
   SplitFidelity dco_decode_split_fidelity(dynamic raw);
 
   @protected
@@ -144,6 +158,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SubtitleFormat dco_decode_subtitle_format(dynamic raw);
+
+  @protected
+  TailCoverageRecovery dco_decode_tail_coverage_recovery(dynamic raw);
+
+  @protected
+  TailRecoveryReason dco_decode_tail_recovery_reason(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -210,6 +230,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SourceUnitRange sse_decode_box_autoadd_source_unit_range(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TailCoverageRecovery sse_decode_box_autoadd_tail_coverage_recovery(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
@@ -271,6 +301,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Material? sse_decode_opt_box_autoadd_material(SseDeserializer deserializer);
 
   @protected
+  SourceUnitRange? sse_decode_opt_box_autoadd_source_unit_range(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
@@ -288,6 +323,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Sentence sse_decode_sentence(SseDeserializer deserializer);
 
   @protected
+  SourceUnitRange sse_decode_source_unit_range(SseDeserializer deserializer);
+
+  @protected
   SplitFidelity sse_decode_split_fidelity(SseDeserializer deserializer);
 
   @protected
@@ -298,6 +336,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SubtitleFormat sse_decode_subtitle_format(SseDeserializer deserializer);
+
+  @protected
+  TailCoverageRecovery sse_decode_tail_coverage_recovery(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TailRecoveryReason sse_decode_tail_recovery_reason(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -377,6 +425,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_source_unit_range(
+    SourceUnitRange self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_tail_coverage_recovery(
+    TailCoverageRecovery self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
@@ -449,6 +509,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_source_unit_range(
+    SourceUnitRange? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
@@ -470,6 +536,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_sentence(Sentence self, SseSerializer serializer);
 
   @protected
+  void sse_encode_source_unit_range(
+    SourceUnitRange self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_split_fidelity(SplitFidelity self, SseSerializer serializer);
 
   @protected
@@ -481,6 +553,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_subtitle_format(
     SubtitleFormat self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_tail_coverage_recovery(
+    TailCoverageRecovery self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_tail_recovery_reason(
+    TailRecoveryReason self,
     SseSerializer serializer,
   );
 

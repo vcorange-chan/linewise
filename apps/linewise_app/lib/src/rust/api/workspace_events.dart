@@ -30,6 +30,65 @@ enum ProcessingStage {
   export_,
 }
 
+class SourceUnitRange {
+  final BigInt start;
+  final BigInt end;
+
+  const SourceUnitRange({required this.start, required this.end});
+
+  @override
+  int get hashCode => start.hashCode ^ end.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SourceUnitRange &&
+          runtimeType == other.runtimeType &&
+          start == other.start &&
+          end == other.end;
+}
+
+class TailCoverageRecovery {
+  final String sourceBinding;
+  final BigInt verifiedUnits;
+  final BigInt totalUnits;
+  final SourceUnitRange? modelPendingTail;
+  final bool sourceComplete;
+  final TailRecoveryReason reason;
+
+  const TailCoverageRecovery({
+    required this.sourceBinding,
+    required this.verifiedUnits,
+    required this.totalUnits,
+    this.modelPendingTail,
+    required this.sourceComplete,
+    required this.reason,
+  });
+
+  @override
+  int get hashCode =>
+      sourceBinding.hashCode ^
+      verifiedUnits.hashCode ^
+      totalUnits.hashCode ^
+      modelPendingTail.hashCode ^
+      sourceComplete.hashCode ^
+      reason.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TailCoverageRecovery &&
+          runtimeType == other.runtimeType &&
+          sourceBinding == other.sourceBinding &&
+          verifiedUnits == other.verifiedUnits &&
+          totalUnits == other.totalUnits &&
+          modelPendingTail == other.modelPendingTail &&
+          sourceComplete == other.sourceComplete &&
+          reason == other.reason;
+}
+
+enum TailRecoveryReason { missingTail, shortDeclaredTail, unfinishedEofSuffix }
+
 class WorkspaceEvent {
   final BigInt seq;
   final WorkspaceEventKind event;
@@ -60,4 +119,8 @@ sealed class WorkspaceEventKind with _$WorkspaceEventKind {
   }) = WorkspaceEventKind_TaskStageChanged;
   const factory WorkspaceEventKind.materialReady({required String materialId}) =
       WorkspaceEventKind_MaterialReady;
+  const factory WorkspaceEventKind.textTailDeferred({
+    required String requestFingerprint,
+    required TailCoverageRecovery coverage,
+  }) = WorkspaceEventKind_TextTailDeferred;
 }

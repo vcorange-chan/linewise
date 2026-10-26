@@ -1106,6 +1106,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SourceUnitRange dco_decode_box_autoadd_source_unit_range(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_source_unit_range(raw);
+  }
+
+  @protected
+  TailCoverageRecovery dco_decode_box_autoadd_tail_coverage_recovery(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_tail_coverage_recovery(raw);
+  }
+
+  @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_u_64(raw);
@@ -1249,6 +1263,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SourceUnitRange? dco_decode_opt_box_autoadd_source_unit_range(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_source_unit_range(raw);
+  }
+
+  @protected
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_64(raw);
@@ -1303,6 +1323,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SourceUnitRange dco_decode_source_unit_range(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SourceUnitRange(
+      start: dco_decode_usize(arr[0]),
+      end: dco_decode_usize(arr[1]),
+    );
+  }
+
+  @protected
   SplitFidelity dco_decode_split_fidelity(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return SplitFidelity.values[raw as int];
@@ -1340,6 +1372,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SubtitleFormat dco_decode_subtitle_format(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return SubtitleFormat.values[raw as int];
+  }
+
+  @protected
+  TailCoverageRecovery dco_decode_tail_coverage_recovery(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return TailCoverageRecovery(
+      sourceBinding: dco_decode_String(arr[0]),
+      verifiedUnits: dco_decode_usize(arr[1]),
+      totalUnits: dco_decode_usize(arr[2]),
+      modelPendingTail: dco_decode_opt_box_autoadd_source_unit_range(arr[3]),
+      sourceComplete: dco_decode_bool(arr[4]),
+      reason: dco_decode_tail_recovery_reason(arr[5]),
+    );
+  }
+
+  @protected
+  TailRecoveryReason dco_decode_tail_recovery_reason(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TailRecoveryReason.values[raw as int];
   }
 
   @protected
@@ -1412,6 +1466,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         return WorkspaceEventKind_MaterialReady(
           materialId: dco_decode_String(raw[1]),
+        );
+      case 3:
+        return WorkspaceEventKind_TextTailDeferred(
+          requestFingerprint: dco_decode_String(raw[1]),
+          coverage: dco_decode_box_autoadd_tail_coverage_recovery(raw[2]),
         );
       default:
         throw Exception("unreachable");
@@ -1502,6 +1561,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_process_subtitle_request(deserializer));
+  }
+
+  @protected
+  SourceUnitRange sse_decode_box_autoadd_source_unit_range(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_source_unit_range(deserializer));
+  }
+
+  @protected
+  TailCoverageRecovery sse_decode_box_autoadd_tail_coverage_recovery(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_tail_coverage_recovery(deserializer));
   }
 
   @protected
@@ -1697,6 +1772,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SourceUnitRange? sse_decode_opt_box_autoadd_source_unit_range(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_source_unit_range(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1764,6 +1852,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SourceUnitRange sse_decode_source_unit_range(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_start = sse_decode_usize(deserializer);
+    var var_end = sse_decode_usize(deserializer);
+    return SourceUnitRange(start: var_start, end: var_end);
+  }
+
+  @protected
   SplitFidelity sse_decode_split_fidelity(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -1802,6 +1898,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return SubtitleFormat.values[inner];
+  }
+
+  @protected
+  TailCoverageRecovery sse_decode_tail_coverage_recovery(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sourceBinding = sse_decode_String(deserializer);
+    var var_verifiedUnits = sse_decode_usize(deserializer);
+    var var_totalUnits = sse_decode_usize(deserializer);
+    var var_modelPendingTail = sse_decode_opt_box_autoadd_source_unit_range(
+      deserializer,
+    );
+    var var_sourceComplete = sse_decode_bool(deserializer);
+    var var_reason = sse_decode_tail_recovery_reason(deserializer);
+    return TailCoverageRecovery(
+      sourceBinding: var_sourceBinding,
+      verifiedUnits: var_verifiedUnits,
+      totalUnits: var_totalUnits,
+      modelPendingTail: var_modelPendingTail,
+      sourceComplete: var_sourceComplete,
+      reason: var_reason,
+    );
+  }
+
+  @protected
+  TailRecoveryReason sse_decode_tail_recovery_reason(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TailRecoveryReason.values[inner];
   }
 
   @protected
@@ -1876,6 +2004,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         var var_materialId = sse_decode_String(deserializer);
         return WorkspaceEventKind_MaterialReady(materialId: var_materialId);
+      case 3:
+        var var_requestFingerprint = sse_decode_String(deserializer);
+        var var_coverage = sse_decode_box_autoadd_tail_coverage_recovery(
+          deserializer,
+        );
+        return WorkspaceEventKind_TextTailDeferred(
+          requestFingerprint: var_requestFingerprint,
+          coverage: var_coverage,
+        );
       default:
         throw UnimplementedError('');
     }
@@ -1987,6 +2124,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_process_subtitle_request(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_source_unit_range(
+    SourceUnitRange self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_source_unit_range(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_tail_coverage_recovery(
+    TailCoverageRecovery self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tail_coverage_recovery(self, serializer);
   }
 
   @protected
@@ -2164,6 +2319,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_source_unit_range(
+    SourceUnitRange? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_source_unit_range(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2215,6 +2383,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_source_unit_range(
+    SourceUnitRange self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(self.start, serializer);
+    sse_encode_usize(self.end, serializer);
+  }
+
+  @protected
   void sse_encode_split_fidelity(SplitFidelity self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -2241,6 +2419,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_subtitle_format(
     SubtitleFormat self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_tail_coverage_recovery(
+    TailCoverageRecovery self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.sourceBinding, serializer);
+    sse_encode_usize(self.verifiedUnits, serializer);
+    sse_encode_usize(self.totalUnits, serializer);
+    sse_encode_opt_box_autoadd_source_unit_range(
+      self.modelPendingTail,
+      serializer,
+    );
+    sse_encode_bool(self.sourceComplete, serializer);
+    sse_encode_tail_recovery_reason(self.reason, serializer);
+  }
+
+  @protected
+  void sse_encode_tail_recovery_reason(
+    TailRecoveryReason self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -2314,6 +2518,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case WorkspaceEventKind_MaterialReady(materialId: final materialId):
         sse_encode_i_32(2, serializer);
         sse_encode_String(materialId, serializer);
+      case WorkspaceEventKind_TextTailDeferred(
+        requestFingerprint: final requestFingerprint,
+        coverage: final coverage,
+      ):
+        sse_encode_i_32(3, serializer);
+        sse_encode_String(requestFingerprint, serializer);
+        sse_encode_box_autoadd_tail_coverage_recovery(coverage, serializer);
     }
   }
 }

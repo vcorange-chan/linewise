@@ -55,13 +55,14 @@ extension WorkspaceEventKindPatterns on WorkspaceEventKind {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WorkspaceEventKind_ImportStarted value)?  importStarted,TResult Function( WorkspaceEventKind_TaskStageChanged value)?  taskStageChanged,TResult Function( WorkspaceEventKind_MaterialReady value)?  materialReady,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WorkspaceEventKind_ImportStarted value)?  importStarted,TResult Function( WorkspaceEventKind_TaskStageChanged value)?  taskStageChanged,TResult Function( WorkspaceEventKind_MaterialReady value)?  materialReady,TResult Function( WorkspaceEventKind_TextTailDeferred value)?  textTailDeferred,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case WorkspaceEventKind_ImportStarted() when importStarted != null:
 return importStarted(_that);case WorkspaceEventKind_TaskStageChanged() when taskStageChanged != null:
 return taskStageChanged(_that);case WorkspaceEventKind_MaterialReady() when materialReady != null:
-return materialReady(_that);case _:
+return materialReady(_that);case WorkspaceEventKind_TextTailDeferred() when textTailDeferred != null:
+return textTailDeferred(_that);case _:
   return orElse();
 
 }
@@ -79,13 +80,14 @@ return materialReady(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WorkspaceEventKind_ImportStarted value)  importStarted,required TResult Function( WorkspaceEventKind_TaskStageChanged value)  taskStageChanged,required TResult Function( WorkspaceEventKind_MaterialReady value)  materialReady,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WorkspaceEventKind_ImportStarted value)  importStarted,required TResult Function( WorkspaceEventKind_TaskStageChanged value)  taskStageChanged,required TResult Function( WorkspaceEventKind_MaterialReady value)  materialReady,required TResult Function( WorkspaceEventKind_TextTailDeferred value)  textTailDeferred,}){
 final _that = this;
 switch (_that) {
 case WorkspaceEventKind_ImportStarted():
 return importStarted(_that);case WorkspaceEventKind_TaskStageChanged():
 return taskStageChanged(_that);case WorkspaceEventKind_MaterialReady():
-return materialReady(_that);}
+return materialReady(_that);case WorkspaceEventKind_TextTailDeferred():
+return textTailDeferred(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -99,13 +101,14 @@ return materialReady(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WorkspaceEventKind_ImportStarted value)?  importStarted,TResult? Function( WorkspaceEventKind_TaskStageChanged value)?  taskStageChanged,TResult? Function( WorkspaceEventKind_MaterialReady value)?  materialReady,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WorkspaceEventKind_ImportStarted value)?  importStarted,TResult? Function( WorkspaceEventKind_TaskStageChanged value)?  taskStageChanged,TResult? Function( WorkspaceEventKind_MaterialReady value)?  materialReady,TResult? Function( WorkspaceEventKind_TextTailDeferred value)?  textTailDeferred,}){
 final _that = this;
 switch (_that) {
 case WorkspaceEventKind_ImportStarted() when importStarted != null:
 return importStarted(_that);case WorkspaceEventKind_TaskStageChanged() when taskStageChanged != null:
 return taskStageChanged(_that);case WorkspaceEventKind_MaterialReady() when materialReady != null:
-return materialReady(_that);case _:
+return materialReady(_that);case WorkspaceEventKind_TextTailDeferred() when textTailDeferred != null:
+return textTailDeferred(_that);case _:
   return null;
 
 }
@@ -122,12 +125,13 @@ return materialReady(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  importStarted,TResult Function( ProcessingStage stage,  int percent)?  taskStageChanged,TResult Function( String materialId)?  materialReady,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  importStarted,TResult Function( ProcessingStage stage,  int percent)?  taskStageChanged,TResult Function( String materialId)?  materialReady,TResult Function( String requestFingerprint,  TailCoverageRecovery coverage)?  textTailDeferred,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case WorkspaceEventKind_ImportStarted() when importStarted != null:
 return importStarted();case WorkspaceEventKind_TaskStageChanged() when taskStageChanged != null:
 return taskStageChanged(_that.stage,_that.percent);case WorkspaceEventKind_MaterialReady() when materialReady != null:
-return materialReady(_that.materialId);case _:
+return materialReady(_that.materialId);case WorkspaceEventKind_TextTailDeferred() when textTailDeferred != null:
+return textTailDeferred(_that.requestFingerprint,_that.coverage);case _:
   return orElse();
 
 }
@@ -145,12 +149,13 @@ return materialReady(_that.materialId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  importStarted,required TResult Function( ProcessingStage stage,  int percent)  taskStageChanged,required TResult Function( String materialId)  materialReady,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  importStarted,required TResult Function( ProcessingStage stage,  int percent)  taskStageChanged,required TResult Function( String materialId)  materialReady,required TResult Function( String requestFingerprint,  TailCoverageRecovery coverage)  textTailDeferred,}) {final _that = this;
 switch (_that) {
 case WorkspaceEventKind_ImportStarted():
 return importStarted();case WorkspaceEventKind_TaskStageChanged():
 return taskStageChanged(_that.stage,_that.percent);case WorkspaceEventKind_MaterialReady():
-return materialReady(_that.materialId);}
+return materialReady(_that.materialId);case WorkspaceEventKind_TextTailDeferred():
+return textTailDeferred(_that.requestFingerprint,_that.coverage);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -164,12 +169,13 @@ return materialReady(_that.materialId);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  importStarted,TResult? Function( ProcessingStage stage,  int percent)?  taskStageChanged,TResult? Function( String materialId)?  materialReady,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  importStarted,TResult? Function( ProcessingStage stage,  int percent)?  taskStageChanged,TResult? Function( String materialId)?  materialReady,TResult? Function( String requestFingerprint,  TailCoverageRecovery coverage)?  textTailDeferred,}) {final _that = this;
 switch (_that) {
 case WorkspaceEventKind_ImportStarted() when importStarted != null:
 return importStarted();case WorkspaceEventKind_TaskStageChanged() when taskStageChanged != null:
 return taskStageChanged(_that.stage,_that.percent);case WorkspaceEventKind_MaterialReady() when materialReady != null:
-return materialReady(_that.materialId);case _:
+return materialReady(_that.materialId);case WorkspaceEventKind_TextTailDeferred() when textTailDeferred != null:
+return textTailDeferred(_that.requestFingerprint,_that.coverage);case _:
   return null;
 
 }
@@ -337,6 +343,74 @@ class _$WorkspaceEventKind_MaterialReadyCopyWithImpl<$Res>
   return _then(WorkspaceEventKind_MaterialReady(
 materialId: null == materialId ? _self.materialId : materialId // ignore: cast_nullable_to_non_nullable
 as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class WorkspaceEventKind_TextTailDeferred extends WorkspaceEventKind {
+  const WorkspaceEventKind_TextTailDeferred({required this.requestFingerprint, required this.coverage}): super._();
+
+
+ final  String requestFingerprint;
+ final  TailCoverageRecovery coverage;
+
+/// Create a copy of WorkspaceEventKind
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WorkspaceEventKind_TextTailDeferredCopyWith<WorkspaceEventKind_TextTailDeferred> get copyWith => _$WorkspaceEventKind_TextTailDeferredCopyWithImpl<WorkspaceEventKind_TextTailDeferred>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkspaceEventKind_TextTailDeferred&&(identical(other.requestFingerprint, requestFingerprint) || other.requestFingerprint == requestFingerprint)&&(identical(other.coverage, coverage) || other.coverage == coverage));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,requestFingerprint,coverage);
+
+@override
+String toString() {
+  return 'WorkspaceEventKind.textTailDeferred(requestFingerprint: $requestFingerprint, coverage: $coverage)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WorkspaceEventKind_TextTailDeferredCopyWith<$Res> implements $WorkspaceEventKindCopyWith<$Res> {
+  factory $WorkspaceEventKind_TextTailDeferredCopyWith(WorkspaceEventKind_TextTailDeferred value, $Res Function(WorkspaceEventKind_TextTailDeferred) _then) = _$WorkspaceEventKind_TextTailDeferredCopyWithImpl;
+@useResult
+$Res call({
+ String requestFingerprint, TailCoverageRecovery coverage
+});
+
+
+
+
+}
+/// @nodoc
+class _$WorkspaceEventKind_TextTailDeferredCopyWithImpl<$Res>
+    implements $WorkspaceEventKind_TextTailDeferredCopyWith<$Res> {
+  _$WorkspaceEventKind_TextTailDeferredCopyWithImpl(this._self, this._then);
+
+  final WorkspaceEventKind_TextTailDeferred _self;
+  final $Res Function(WorkspaceEventKind_TextTailDeferred) _then;
+
+/// Create a copy of WorkspaceEventKind
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? requestFingerprint = null,Object? coverage = null,}) {
+  return _then(WorkspaceEventKind_TextTailDeferred(
+requestFingerprint: null == requestFingerprint ? _self.requestFingerprint : requestFingerprint // ignore: cast_nullable_to_non_nullable
+as String,coverage: null == coverage ? _self.coverage : coverage // ignore: cast_nullable_to_non_nullable
+as TailCoverageRecovery,
   ));
 }
 

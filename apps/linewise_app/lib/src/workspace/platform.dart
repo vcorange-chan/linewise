@@ -94,6 +94,34 @@ Map<String, dynamic> _workspaceEvent(native_events.WorkspaceEvent value) {
       },
     native_events.WorkspaceEventKind_MaterialReady(:final materialId) =>
       <String, dynamic>{'kind': 'material_ready', 'material_id': materialId},
+    native_events.WorkspaceEventKind_TextTailDeferred(
+      :final requestFingerprint,
+      :final coverage,
+    ) =>
+      {
+        'kind': 'text_tail_deferred',
+        'request_fingerprint': requestFingerprint,
+        'coverage': {
+          'source_binding': coverage.sourceBinding,
+          'verified_units': coverage.verifiedUnits.toInt(),
+          'total_units': coverage.totalUnits.toInt(),
+          'model_pending_tail': switch (coverage.modelPendingTail) {
+            final tail? => {
+              'start': tail.start.toInt(),
+              'end': tail.end.toInt(),
+            },
+            null => null,
+          },
+          'source_complete': coverage.sourceComplete,
+          'reason': switch (coverage.reason) {
+            native_events.TailRecoveryReason.missingTail => 'missing_tail',
+            native_events.TailRecoveryReason.shortDeclaredTail =>
+              'short_declared_tail',
+            native_events.TailRecoveryReason.unfinishedEofSuffix =>
+              'unfinished_eof_suffix',
+          },
+        },
+      },
   };
   return {'seq': value.seq.toInt(), 'event': event};
 }

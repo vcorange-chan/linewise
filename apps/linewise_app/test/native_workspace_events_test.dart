@@ -38,6 +38,33 @@ Map<String, dynamic> _canonical(typed.WorkspaceEvent value) => {
       'kind': 'material_ready',
       'material_id': materialId,
     },
+    typed.WorkspaceEventKind_TextTailDeferred(
+      :final requestFingerprint,
+      :final coverage,
+    ) =>
+      {
+        'kind': 'text_tail_deferred',
+        'request_fingerprint': requestFingerprint,
+        'coverage': {
+          'source_binding': coverage.sourceBinding,
+          'verified_units': coverage.verifiedUnits.toInt(),
+          'total_units': coverage.totalUnits.toInt(),
+          'model_pending_tail': switch (coverage.modelPendingTail) {
+            final tail? => {
+              'start': tail.start.toInt(),
+              'end': tail.end.toInt(),
+            },
+            null => null,
+          },
+          'source_complete': coverage.sourceComplete,
+          'reason': switch (coverage.reason) {
+            typed.TailRecoveryReason.missingTail => 'missing_tail',
+            typed.TailRecoveryReason.shortDeclaredTail => 'short_declared_tail',
+            typed.TailRecoveryReason.unfinishedEofSuffix =>
+              'unfinished_eof_suffix',
+          },
+        },
+      },
   },
 };
 
@@ -259,6 +286,59 @@ void main() {
     // ignore: avoid_print
     print('WORKSPACE_EVENTS_PROOF|${suite.path}');
   });
+
+  test(
+    'typed deferred-tail diagnosis preserves canonical JSON and sequence',
+    () {
+      for (final (reason, wire) in [
+        (typed.TailRecoveryReason.missingTail, 'missing_tail'),
+        (typed.TailRecoveryReason.shortDeclaredTail, 'short_declared_tail'),
+        (typed.TailRecoveryReason.unfinishedEofSuffix, 'unfinished_eof_suffix'),
+      ]) {
+        for (final hasTail in [false, true]) {
+          final event = typed.WorkspaceEvent(
+            seq: BigInt.from(7),
+            event: typed.WorkspaceEventKind.textTailDeferred(
+              requestFingerprint: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+              coverage: typed.TailCoverageRecovery(
+                sourceBinding: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+                verifiedUnits: BigInt.from(1438),
+                totalUnits: BigInt.from(1466),
+                modelPendingTail: hasTail
+                    ? typed.SourceUnitRange(
+                        start: BigInt.from(1438),
+                        end: BigInt.from(1465),
+                      )
+                    : null,
+                sourceComplete:
+                    reason == typed.TailRecoveryReason.unfinishedEofSuffix,
+                reason: reason,
+              ),
+            ),
+          );
+          final canonical = _canonical(event);
+          expect(jsonDecode(jsonEncode(canonical)), {
+            'seq': 7,
+            'event': {
+              'kind': 'text_tail_deferred',
+              'request_fingerprint': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+              'coverage': {
+                'source_binding': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+                'verified_units': 1438,
+                'total_units': 1466,
+                'model_pending_tail': hasTail
+                    ? {'start': 1438, 'end': 1465}
+                    : null,
+                'source_complete':
+                    reason == typed.TailRecoveryReason.unfinishedEofSuffix,
+                'reason': wire,
+              },
+            },
+          });
+        }
+      }
+    },
+  );
 
   test(
     'typed live/backlog events retain canonical sequence across FFI and both RPC aliases',

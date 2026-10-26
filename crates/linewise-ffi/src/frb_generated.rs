@@ -1096,6 +1096,11 @@ const _: fn() = || {
         let _: crate::api::session::SplitFidelity = Sentence.fidelity;
     }
     {
+        let SourceUnitRange = None::<crate::api::workspace_events::SourceUnitRange>.unwrap();
+        let _: usize = SourceUnitRange.start;
+        let _: usize = SourceUnitRange.end;
+    }
+    {
         let Subtitle = None::<crate::api::echo::Subtitle>.unwrap();
         let _: Vec<crate::api::echo::SubtitleCue> = Subtitle.cues;
         let _: String = Subtitle.lang;
@@ -1108,6 +1113,17 @@ const _: fn() = || {
         let _: bool = SubtitleCue.end_estimated;
         let _: String = SubtitleCue.text;
         let _: Vec<crate::api::echo::WordSpan> = SubtitleCue.words;
+    }
+    {
+        let TailCoverageRecovery =
+            None::<crate::api::workspace_events::TailCoverageRecovery>.unwrap();
+        let _: String = TailCoverageRecovery.source_binding;
+        let _: usize = TailCoverageRecovery.verified_units;
+        let _: usize = TailCoverageRecovery.total_units;
+        let _: Option<crate::api::workspace_events::SourceUnitRange> =
+            TailCoverageRecovery.model_pending_tail;
+        let _: bool = TailCoverageRecovery.source_complete;
+        let _: crate::api::workspace_events::TailRecoveryReason = TailCoverageRecovery.reason;
     }
     {
         let WordSpan = None::<crate::api::echo::WordSpan>.unwrap();
@@ -1129,6 +1145,13 @@ const _: fn() = || {
         }
         crate::api::workspace_events::WorkspaceEventKind::MaterialReady { material_id } => {
             let _: String = material_id;
+        }
+        crate::api::workspace_events::WorkspaceEventKind::TextTailDeferred {
+            request_fingerprint,
+            coverage,
+        } => {
+            let _: String = request_fingerprint;
+            let _: crate::api::workspace_events::TailCoverageRecovery = coverage;
         }
     }
 };
@@ -1395,6 +1418,19 @@ impl SseDecode for Option<crate::api::session::Material> {
     }
 }
 
+impl SseDecode for Option<crate::api::workspace_events::SourceUnitRange> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::workspace_events::SourceUnitRange>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<u64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1474,6 +1510,18 @@ impl SseDecode for crate::api::session::Sentence {
     }
 }
 
+impl SseDecode for crate::api::workspace_events::SourceUnitRange {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_start = <usize>::sse_decode(deserializer);
+        let mut var_end = <usize>::sse_decode(deserializer);
+        return crate::api::workspace_events::SourceUnitRange {
+            start: var_start,
+            end: var_end,
+        };
+    }
+}
+
 impl SseDecode for crate::api::session::SplitFidelity {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1529,6 +1577,41 @@ impl SseDecode for crate::api::session::SubtitleFormat {
             3 => crate::api::session::SubtitleFormat::Lrc,
             4 => crate::api::session::SubtitleFormat::Txt,
             _ => unreachable!("Invalid variant for SubtitleFormat: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::workspace_events::TailCoverageRecovery {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sourceBinding = <String>::sse_decode(deserializer);
+        let mut var_verifiedUnits = <usize>::sse_decode(deserializer);
+        let mut var_totalUnits = <usize>::sse_decode(deserializer);
+        let mut var_modelPendingTail =
+            <Option<crate::api::workspace_events::SourceUnitRange>>::sse_decode(deserializer);
+        let mut var_sourceComplete = <bool>::sse_decode(deserializer);
+        let mut var_reason =
+            <crate::api::workspace_events::TailRecoveryReason>::sse_decode(deserializer);
+        return crate::api::workspace_events::TailCoverageRecovery {
+            source_binding: var_sourceBinding,
+            verified_units: var_verifiedUnits,
+            total_units: var_totalUnits,
+            model_pending_tail: var_modelPendingTail,
+            source_complete: var_sourceComplete,
+            reason: var_reason,
+        };
+    }
+}
+
+impl SseDecode for crate::api::workspace_events::TailRecoveryReason {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::workspace_events::TailRecoveryReason::MissingTail,
+            1 => crate::api::workspace_events::TailRecoveryReason::ShortDeclaredTail,
+            2 => crate::api::workspace_events::TailRecoveryReason::UnfinishedEofSuffix,
+            _ => unreachable!("Invalid variant for TailRecoveryReason: {}", inner),
         };
     }
 }
@@ -1616,6 +1699,15 @@ impl SseDecode for crate::api::workspace_events::WorkspaceEventKind {
                 let mut var_materialId = <String>::sse_decode(deserializer);
                 return crate::api::workspace_events::WorkspaceEventKind::MaterialReady {
                     material_id: var_materialId,
+                };
+            }
+            3 => {
+                let mut var_requestFingerprint = <String>::sse_decode(deserializer);
+                let mut var_coverage =
+                    <crate::api::workspace_events::TailCoverageRecovery>::sse_decode(deserializer);
+                return crate::api::workspace_events::WorkspaceEventKind::TextTailDeferred {
+                    request_fingerprint: var_requestFingerprint,
+                    coverage: var_coverage,
                 };
             }
             _ => {
@@ -1923,6 +2015,27 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::session::Sentence>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::workspace_events::SourceUnitRange> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.start.into_into_dart().into_dart(),
+            self.0.end.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::workspace_events::SourceUnitRange>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::workspace_events::SourceUnitRange>>
+    for crate::api::workspace_events::SourceUnitRange
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::workspace_events::SourceUnitRange> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::session::SplitFidelity> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self.0 {
@@ -2014,6 +2127,59 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::session::SubtitleF
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for FrbWrapper<crate::api::workspace_events::TailCoverageRecovery>
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.source_binding.into_into_dart().into_dart(),
+            self.0.verified_units.into_into_dart().into_dart(),
+            self.0.total_units.into_into_dart().into_dart(),
+            self.0.model_pending_tail.into_into_dart().into_dart(),
+            self.0.source_complete.into_into_dart().into_dart(),
+            self.0.reason.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::workspace_events::TailCoverageRecovery>
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        FrbWrapper<crate::api::workspace_events::TailCoverageRecovery>,
+    > for crate::api::workspace_events::TailCoverageRecovery
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::workspace_events::TailCoverageRecovery> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for FrbWrapper<crate::api::workspace_events::TailRecoveryReason>
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::workspace_events::TailRecoveryReason::MissingTail => 0.into_dart(),
+            crate::api::workspace_events::TailRecoveryReason::ShortDeclaredTail => 1.into_dart(),
+            crate::api::workspace_events::TailRecoveryReason::UnfinishedEofSuffix => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::workspace_events::TailRecoveryReason>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::workspace_events::TailRecoveryReason>>
+    for crate::api::workspace_events::TailRecoveryReason
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::workspace_events::TailRecoveryReason> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::echo::WordSpan> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2078,6 +2244,15 @@ impl flutter_rust_bridge::IntoDart
             crate::api::workspace_events::WorkspaceEventKind::MaterialReady { material_id } => {
                 [2.into_dart(), material_id.into_into_dart().into_dart()].into_dart()
             }
+            crate::api::workspace_events::WorkspaceEventKind::TextTailDeferred {
+                request_fingerprint,
+                coverage,
+            } => [
+                3.into_dart(),
+                request_fingerprint.into_into_dart().into_dart(),
+                coverage.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -2308,6 +2483,16 @@ impl SseEncode for Option<crate::api::session::Material> {
     }
 }
 
+impl SseEncode for Option<crate::api::workspace_events::SourceUnitRange> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::workspace_events::SourceUnitRange>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<u64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2372,6 +2557,14 @@ impl SseEncode for crate::api::session::Sentence {
     }
 }
 
+impl SseEncode for crate::api::workspace_events::SourceUnitRange {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <usize>::sse_encode(self.start, serializer);
+        <usize>::sse_encode(self.end, serializer);
+    }
+}
+
 impl SseEncode for crate::api::session::SplitFidelity {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2418,6 +2611,38 @@ impl SseEncode for crate::api::session::SubtitleFormat {
                 crate::api::session::SubtitleFormat::Ass => 2,
                 crate::api::session::SubtitleFormat::Lrc => 3,
                 crate::api::session::SubtitleFormat::Txt => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::workspace_events::TailCoverageRecovery {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.source_binding, serializer);
+        <usize>::sse_encode(self.verified_units, serializer);
+        <usize>::sse_encode(self.total_units, serializer);
+        <Option<crate::api::workspace_events::SourceUnitRange>>::sse_encode(
+            self.model_pending_tail,
+            serializer,
+        );
+        <bool>::sse_encode(self.source_complete, serializer);
+        <crate::api::workspace_events::TailRecoveryReason>::sse_encode(self.reason, serializer);
+    }
+}
+
+impl SseEncode for crate::api::workspace_events::TailRecoveryReason {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::workspace_events::TailRecoveryReason::MissingTail => 0,
+                crate::api::workspace_events::TailRecoveryReason::ShortDeclaredTail => 1,
+                crate::api::workspace_events::TailRecoveryReason::UnfinishedEofSuffix => 2,
                 _ => {
                     unimplemented!("");
                 }
@@ -2499,6 +2724,16 @@ impl SseEncode for crate::api::workspace_events::WorkspaceEventKind {
             crate::api::workspace_events::WorkspaceEventKind::MaterialReady { material_id } => {
                 <i32>::sse_encode(2, serializer);
                 <String>::sse_encode(material_id, serializer);
+            }
+            crate::api::workspace_events::WorkspaceEventKind::TextTailDeferred {
+                request_fingerprint,
+                coverage,
+            } => {
+                <i32>::sse_encode(3, serializer);
+                <String>::sse_encode(request_fingerprint, serializer);
+                <crate::api::workspace_events::TailCoverageRecovery>::sse_encode(
+                    coverage, serializer,
+                );
             }
             _ => {
                 unimplemented!("");

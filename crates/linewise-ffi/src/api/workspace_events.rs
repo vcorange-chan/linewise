@@ -3,6 +3,9 @@
 
 use crate::frb_generated::StreamSink;
 pub use linewise_app::contract::{AppEvent as WorkspaceEvent, Event as WorkspaceEventKind};
+pub use linewise_core::processed_text_batch::{
+    SourceUnitRange, TailCoverageRecovery, TailRecoveryReason,
+};
 pub use linewise_core::Stage as ProcessingStage;
 
 #[flutter_rust_bridge::frb(mirror(WorkspaceEvent))]
@@ -14,8 +17,40 @@ pub struct _WorkspaceEventMirror {
 #[flutter_rust_bridge::frb(mirror(WorkspaceEventKind))]
 pub enum _WorkspaceEventKindMirror {
     ImportStarted,
-    TaskStageChanged { stage: ProcessingStage, percent: u8 },
-    MaterialReady { material_id: String },
+    TaskStageChanged {
+        stage: ProcessingStage,
+        percent: u8,
+    },
+    MaterialReady {
+        material_id: String,
+    },
+    TextTailDeferred {
+        request_fingerprint: String,
+        coverage: TailCoverageRecovery,
+    },
+}
+
+#[flutter_rust_bridge::frb(mirror(TailCoverageRecovery))]
+pub struct _TailCoverageRecoveryMirror {
+    pub source_binding: String,
+    pub verified_units: usize,
+    pub total_units: usize,
+    pub model_pending_tail: Option<SourceUnitRange>,
+    pub source_complete: bool,
+    pub reason: TailRecoveryReason,
+}
+
+#[flutter_rust_bridge::frb(mirror(TailRecoveryReason))]
+pub enum _TailRecoveryReasonMirror {
+    MissingTail,
+    ShortDeclaredTail,
+    UnfinishedEofSuffix,
+}
+
+#[flutter_rust_bridge::frb(mirror(SourceUnitRange))]
+pub struct _SourceUnitRangeMirror {
+    pub start: usize,
+    pub end: usize,
 }
 
 #[flutter_rust_bridge::frb(mirror(ProcessingStage))]
