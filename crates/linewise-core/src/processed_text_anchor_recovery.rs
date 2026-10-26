@@ -1,5 +1,6 @@
 //! V8 ownership from monotonic source text evidence. V7 numeric commands and
-//! original wire bytes remain unchanged. No source search, fuzzy matching or time.
+//! original wire bytes remain unchanged. Only bounded candidate resynchronization
+//! at a unique exact source anchor is allowed; no fuzzy matching or time.
 use super::*;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -124,6 +125,33 @@ fn anchored(
         None
     }
 }
+/// A resynchronization point must be unique in the entire remaining source.
+/// This uses exact existing content signatures, without deletion transitions.
+fn unique_exact_anchor(units: &[Vec<String>], cursor: usize, text: &str) -> Option<(usize, usize)> {
+    let target = content_signature(text);
+    if target.is_empty() {
+        return None;
+    }
+    let mut found = None;
+    for start in cursor..units.len() {
+        let mut used = 0;
+        for (at, unit) in units.iter().enumerate().skip(start) {
+            if used + unit.len() > target.len() || target[used..used + unit.len()] != *unit {
+                break;
+            }
+            used += unit.len();
+            if used == target.len() {
+                if found.is_some() {
+                    return None;
+                }
+                found = Some((start, at + 1));
+                break;
+            }
+        }
+    }
+    found
+}
+
 fn original(
     plan: &ReferencedTextPlan,
     range: SourceUnitRange,
@@ -139,7 +167,7 @@ fn original(
 
 /// Explicit V8 entry only. Bad in-bounds model endpoints are rejected as
 /// ownership evidence; independently proved source text supplies new ranges.
-/// Global binding/type failures never authorize source search. Only program-
+/// Global binding/type failures remain rejected. Only program-
 /// proved source ranges are adopted; optional model numeric hints are ignored.
 pub fn decode_endpoint_text_response_local_recovery(
     plan: &ReferencedTextPlan,
@@ -255,6 +283,36 @@ pub fn decode_endpoint_text_response_local_recovery(
             cursor = end;
             index = last + 1;
         } else {
+            let resync = candidates
+                .iter()
+                .enumerate()
+                .take(
+                    index
+                        .saturating_add(MAX_NEIGHBOR_CANDIDATES + 1)
+                        .min(candidates.len()),
+                )
+                .skip(index + 1)
+                .find_map(|(next, neighbor)| {
+                    unique_exact_anchor(&unit_signatures, cursor, &neighbor.processed_text)
+                        .map(|(start, _)| (next, start))
+                });
+            if let Some((next, start)) = resync {
+                // Rejected candidate text/MT never becomes source evidence.
+                // Preserve the ENTIRE unmatched source gap, then resume at the
+                // independently proved anchor. A zero gap only rejects an
+                // unowned response; it never deletes or duplicates source.
+                if start > cursor {
+                    let range = SourceUnitRange {
+                        start: cursor,
+                        end: start,
+                    };
+                    normalized.push(original(plan, range)?);
+                    coarse.push(range);
+                }
+                cursor = start;
+                index = next;
+                continue;
+            }
             break;
         }
     }
@@ -490,17 +548,80 @@ mod tests {
         assert_eq!(r.response.sentences[0].processed_text, "um um Alpha. Beta.");
     }
     #[test]
-    fn endpoint_v8_never_searches_past_omitted_substantive_source() {
+    fn endpoint_v8_resync_preserves_omitted_substantive_source_as_coarse() {
         let p = plan("not Alpha beta. Gamma.");
         let v = wire(
             json!([{"processed_text":"Alpha beta.","translation":"unsafe"},{"processed_text":"Gamma.","translation":"also unsafe after gap"}]),
             false,
         );
         let r = run(&p, v, false).unwrap();
+        assert_eq!(r.response.sentences.len(), 2);
+        assert_eq!(
+            r.fallback_ranges,
+            vec![SourceUnitRange { start: 0, end: 3 }]
+        );
+        assert_eq!(r.response.sentences[0].processed_text, "not Alpha beta.");
+        assert!(r.validation.validated.sentences[0].translation.is_none());
+        assert_eq!(
+            r.validation.validated.sentences[1].translation.as_deref(),
+            Some("also unsafe after gap")
+        );
+        assert!(r.response.pending_tail.is_none());
+    }
+    #[test]
+    fn endpoint_v8_changed_word_coarsens_gap_but_preserves_following_exact_sentence() {
+        let p = plan("Alpha beta. Gamma delta.");
+        let v = wire(
+            json!([{"processed_text":"Alpha CHANGED.","translation":"reject"},{"processed_text":"Gamma delta.","translation":"keep"}]),
+            false,
+        );
+        let r = run(&p, v, false).unwrap();
+        assert_eq!(r.response.sentences.len(), 2);
+        assert_eq!(
+            r.fallback_ranges,
+            vec![SourceUnitRange { start: 0, end: 2 }]
+        );
+        assert_eq!(r.response.sentences[0].processed_text, "Alpha beta.");
+        assert!(r.validation.validated.sentences[0].translation.is_none());
+        assert_eq!(
+            r.validation.validated.sentences[1].translation.as_deref(),
+            Some("keep")
+        );
+        assert_eq!(
+            r.response.sentences[1].source_range,
+            SourceUnitRange { start: 2, end: 4 }
+        );
+        assert!(r.response.pending_tail.is_none());
+        // A unique anchor at cursor rejects only an extra, unowned candidate.
+        let v = wire(
+            json!([{"processed_text":"EXTRA RESPONSE.","translation":"reject"},{"processed_text":"Alpha beta. Gamma delta.","translation":"whole"}]),
+            false,
+        );
+        let r = run(&p, v, true).unwrap();
+        assert_eq!(r.response.sentences.len(), 1);
+        assert!(r.fallback_ranges.is_empty());
+        assert_eq!(
+            r.response.sentences[0].source_range,
+            SourceUnitRange { start: 0, end: 4 }
+        );
+        assert_eq!(
+            r.validation.validated.sentences[0].translation.as_deref(),
+            Some("whole")
+        );
+    }
+    #[test]
+    fn endpoint_v8_repeated_exact_resync_anchor_remains_ambiguous() {
+        let p = plan("Alpha beta. Gamma delta. Gamma delta.");
+        let v = wire(
+            json!([{"processed_text":"Alpha CHANGED.","translation":"reject"},{"processed_text":"Gamma delta.","translation":"ambiguous"}]),
+            false,
+        );
+        let r = run(&p, v, false).unwrap();
         assert!(r.response.sentences.is_empty());
+        assert!(r.fallback_ranges.is_empty());
         assert_eq!(
             r.response.pending_tail,
-            Some(SourceUnitRange { start: 0, end: 4 })
+            Some(SourceUnitRange { start: 0, end: 6 })
         );
     }
     #[test]
