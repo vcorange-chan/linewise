@@ -1,0 +1,132 @@
+{
+  "schema": "linewise.release_and_cleanup.v1",
+  "verified_utc": "2026-10-26T18:30:16.9826902Z",
+  "release": {
+    "verified_utc": "2026-10-26T18:27:36.4480873Z",
+    "repository": "https://github.com/vcorange-chan/linewise",
+    "private": true,
+    "version": "1.0.2+12",
+    "tag": "v1.0.2-rc.8",
+    "url": "https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.8",
+    "draft": false,
+    "prerelease": true,
+    "commit": "13a30bfa3ce293c6964d31b81b7e44b2e7cbc570",
+    "assets": [
+      {
+        "name": "Linewise-1.0.2-rc.8-android.apk",
+        "size": 146400994,
+        "digest": "sha256:009dd46e3776f7bca28d93378805bd03ae5776b3792516c163d89a187007ce16",
+        "state": "uploaded"
+      },
+      {
+        "name": "Linewise-1.0.2-rc.8-windows-x64-setup.exe",
+        "size": 563388583,
+        "digest": "sha256:75e0bbc8776ca61c104bd200e45ca81eec4a8f338e72eedd7560cfb5667bd4e4",
+        "state": "uploaded"
+      },
+      {
+        "name": "Linewise-1.0.2-rc.8-windows-x64.zip",
+        "size": 597450590,
+        "digest": "sha256:2eafff2c46fc37097613dc8bcbc535eb7d0d802975ab83e7f2341f0c42d671c0",
+        "state": "uploaded"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "size": 311,
+        "digest": "sha256:f6c243dde8bdb1d64cfe50efe6873ac63a6f2d2a058601513c409e7b6c53048e",
+        "state": "uploaded"
+      }
+    ],
+    "removed_old_releases": [
+      "v1.0.2-rc.7",
+      "v1.0.2-rc.3",
+      "v1.0.2-rc.2"
+    ],
+    "git_history_tags_branches_preserved": true
+  },
+  "cleanup": {
+    "d_old_package_paths_deleted": 101,
+    "d_actual_free_delta_bytes": 17752264704,
+    "d_actual_free_delta_gib": 16.533,
+    "d_logical_package_bytes": 28286830419.0,
+    "d_skipped_package_paths": 2,
+    "d_skip_reason": "Historical manifest hash mismatch; retained for provenance review",
+    "c_deleted_paths": 218,
+    "c_deleted_files": 559.0,
+    "c_separately_measured_cleanup_free_delta_bytes": 4931366912,
+    "c_separately_measured_cleanup_free_delta_gib": 4.593,
+    "measurement_note": "C results sum two bounded cleanup windows; concurrent system activity also changes total free space. D hardlinks use observed free-space delta, not logical byte totals.",
+    "current_free": [
+      {
+        "drive": "C",
+        "free_bytes": 438858121216,
+        "free_gib": 408.718
+      },
+      {
+        "drive": "D",
+        "free_bytes": 20465545216,
+        "free_gib": 19.06
+      }
+    ],
+    "c_current_attributable_directories": [
+      {
+        "path": "C:\\Users\\1\\Documents\\OMP\\working",
+        "bytes": 1931243575,
+        "GiB": 1.799,
+        "files": 2324,
+        "junctions_skipped": 16
+      },
+      {
+        "path": "C:\\Users\\1\\AppData\\Roaming\\dev.linewise",
+        "bytes": 7532915710,
+        "GiB": 7.016,
+        "files": 730,
+        "junctions_skipped": 0
+      },
+      {
+        "path": "C:\\Users\\1\\.cache\\whisper",
+        "bytes": 2101558856,
+        "GiB": 1.957,
+        "files": 2,
+        "junctions_skipped": 0
+      },
+      {
+        "path": "C:\\Users\\1\\.gradle",
+        "bytes": 5811111147,
+        "GiB": 5.412,
+        "files": 49873,
+        "junctions_skipped": 5
+      },
+      {
+        "path": "C:\\Users\\1\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\torch",
+        "bytes": 5913303878,
+        "GiB": 5.507,
+        "files": 12824,
+        "junctions_skipped": 0
+      },
+      {
+        "path": "C:\\Users\\1\\AppData\\Local\\Programs\\ffmpeg",
+        "bytes": 385331283,
+        "GiB": 0.359,
+        "files": 38,
+        "junctions_skipped": 0
+      },
+      {
+        "path": "C:\\Users\\1\\AppData\\Local\\Pub\\Cache",
+        "bytes": 0,
+        "GiB": 0.0,
+        "files": 0,
+        "junctions_skipped": 0
+      }
+    ]
+  },
+  "preserved": [
+    "Current +12 packages and installed clients",
+    "Source, Git history, branches and tags",
+    "Active build/runtime dependencies including prepared GPU worker",
+    "Models, user courses, credentials, original experiments and evidence",
+    "Shared Gradle/Python/PyTorch/ffmpeg installations"
+  ],
+  "evidence_root": "D:/Projects/Linewise-artifacts/maintenance/release-and-disk-cleanup-20261027",
+  "disk_monitor_reenabled": false
+}
