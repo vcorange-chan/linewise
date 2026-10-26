@@ -121,6 +121,173 @@ fn refine_saved_alignment(
     serde_json::to_vec(&response).map_err(OnnxCtcError::Json)
 }
 
+/// A caller-owned, sequential Silero model session. Model/runtime identity and
+/// I/O are verified on open; no audio-dependent recurrent state is retained here.
+/// The owner must key any observation cache by the exact PCM, model, policy,
+/// resampler/sample format and runtime identities, rather than by target rows.
+pub struct SileroRuntime {
+    session: Session,
+    config: SileroConfig,
+    runtime_sha256: String,
+}
+
+impl SileroRuntime {
+    pub fn open(
+        runtime_library: &Path,
+        config: &SileroConfig,
+        cancel: &CtcCancellation,
+    ) -> Result<Self> {
+        cancel.check()?;
+        let control = ProcessControl::from_shared_cancel(cancel.shared_flag());
+        if file_sha256(&config.model_path, &control).map_err(media_error)? != config.model_sha256 {
+            return invalid("silero_model_identity_changed");
+        }
+        let runtime_sha256 = initialize_runtime(runtime_library)?;
+        cancel.check()?;
+        let session = Session::builder()
+            .map_err(ort_error)?
+            .with_intra_threads(1)
+            .map_err(ort_error)?
+            .with_inter_threads(1)
+            .map_err(ort_error)?
+            .commit_from_file(&config.model_path)
+            .map_err(ort_error)?;
+        cancel.check()?;
+        if session.inputs.len() != 3
+            || session.outputs.len() != 2
+            || !["input", "state", "sr"]
+                .iter()
+                .all(|name| session.inputs.iter().any(|v| v.name == *name))
+            || !["output", "stateN"]
+                .iter()
+                .all(|name| session.outputs.iter().any(|v| v.name == *name))
+        {
+            return invalid("silero_runtime_io_mismatch");
+        }
+        // Bound model replacement during session construction once per open.
+        // Subsequent observations use this already-loaded immutable model.
+        if file_sha256(&config.model_path, &control).map_err(media_error)? != config.model_sha256 {
+            return invalid("silero_model_identity_changed");
+        }
+        Ok(Self {
+            session,
+            config: config.clone(),
+            runtime_sha256,
+        })
+    }
+
+    pub fn config(&self) -> &SileroConfig {
+        &self.config
+    }
+
+    pub fn runtime_sha256(&self) -> &str {
+        &self.runtime_sha256
+    }
+
+    /// Historical word-anchor refinement, with the unchanged V1 sample/time
+    /// projection. This reuses only the model session, never an audio's state.
+    pub fn refine_audio(
+        &mut self,
+        audio: &Path,
+        subtitle: &Subtitle,
+        cancel: &CtcCancellation,
+    ) -> Result<AcousticBoundaries> {
+        cancel.check()?;
+        self.config
+            .policy
+            .validate()
+            .map_err(OnnxCtcError::Invalid)?;
+        let observed =
+            self.infer_samples(Pcm16kReader::open(audio).map_err(media_error)?, cancel)?;
+        legacy_boundaries(
+            &self.config,
+            subtitle,
+            observed.output_samples_16k,
+            &observed.frames,
+        )
+    }
+
+    /// Explicit coarse-envelope refinement, retaining the legacy V1 projection
+    /// and original cue evidence without inventing word timestamps.
+    pub fn refine_source_envelopes_audio(
+        &mut self,
+        audio: &Path,
+        subtitle: &Subtitle,
+        cancel: &CtcCancellation,
+    ) -> Result<AcousticBoundaries> {
+        cancel.check()?;
+        self.config
+            .policy
+            .validate()
+            .map_err(OnnxCtcError::Invalid)?;
+        let observed =
+            self.infer_samples(Pcm16kReader::open(audio).map_err(media_error)?, cancel)?;
+        let anchors = subtitle
+            .cues
+            .iter()
+            .map(|cue| TimeRange {
+                start_ms: cue.start_ms,
+                end_ms: cue.end_ms,
+            })
+            .collect::<Vec<_>>();
+        legacy_ranges(
+            &self.config,
+            &anchors,
+            observed.output_samples_16k,
+            &observed.frames,
+        )
+    }
+
+    /// Observe one complete original PCM binding. Every call resets state,
+    /// context and accumulated probabilities, including after a failed/cancelled
+    /// previous call. The cancellation registration belongs only to each run.
+    pub fn observe_audio(
+        &mut self,
+        audio: &Path,
+        expected_pcm: &EvaluationPcmBinding,
+        cancel: &CtcCancellation,
+    ) -> Result<SileroObservation> {
+        let (source, reader) = observation_source(audio, expected_pcm, cancel)?;
+        self.observe_source(source, reader, expected_pcm, cancel)
+    }
+
+    fn observe_source(
+        &mut self,
+        source: EvaluationPcmSource,
+        reader: Pcm16kReader,
+        expected_pcm: &EvaluationPcmBinding,
+        cancel: &CtcCancellation,
+    ) -> Result<SileroObservation> {
+        let observed = self.infer_samples(reader, cancel)?;
+        let pcm = source.finish(observed.output_samples_16k, expected_pcm.emission_frames)?;
+        if pcm != *expected_pcm {
+            return invalid("silero_observation_pcm_mismatch");
+        }
+        let result = SileroObservation {
+            schema_version: 1,
+            recipe: OBSERVATION_RECIPE.into(),
+            inference_recipe: VAD_RECIPE.into(),
+            model_sha256: self.config.model_sha256.clone(),
+            runtime_sha256: self.runtime_sha256.clone(),
+            resampler_recipe: crate::ctc_pcm::RESAMPLER_RECIPE_ID.into(),
+            pcm,
+            frames: observed.frames,
+        };
+        result.validate().map_err(OnnxCtcError::Invalid)?;
+        Ok(result)
+    }
+
+    fn infer_samples(
+        &mut self,
+        reader: Pcm16kReader,
+        cancel: &CtcCancellation,
+    ) -> Result<SampleObservation> {
+        infer_reader(reader, cancel, |input, state| {
+            infer_frame(&mut self.session, input, state, cancel)
+        })
+    }
+}
+
 /// CTC Session must have returned before this function is entered. A missing VAD
 /// is an explicit optional capability; it never silently starts Python/downloads.
 pub fn refine_audio(
@@ -132,18 +299,7 @@ pub fn refine_audio(
 ) -> Result<AcousticBoundaries> {
     cancel.check()?;
     config.policy.validate().map_err(OnnxCtcError::Invalid)?;
-    let observed = infer_samples(
-        runtime_library,
-        config,
-        || Pcm16kReader::open(audio).map_err(media_error),
-        cancel,
-    )?;
-    legacy_boundaries(
-        config,
-        subtitle,
-        observed.output_samples_16k,
-        &observed.frames,
-    )
+    SileroRuntime::open(runtime_library, config, cancel)?.refine_audio(audio, subtitle, cancel)
 }
 
 /// Explicit source-envelope refinement. This preserves coarse provenance and
@@ -157,26 +313,8 @@ pub fn refine_source_envelopes_audio(
 ) -> Result<AcousticBoundaries> {
     cancel.check()?;
     config.policy.validate().map_err(OnnxCtcError::Invalid)?;
-    let observed = infer_samples(
-        runtime_library,
-        config,
-        || Pcm16kReader::open(audio).map_err(media_error),
-        cancel,
-    )?;
-    let anchors = subtitle
-        .cues
-        .iter()
-        .map(|cue| TimeRange {
-            start_ms: cue.start_ms,
-            end_ms: cue.end_ms,
-        })
-        .collect::<Vec<_>>();
-    legacy_ranges(
-        config,
-        &anchors,
-        observed.output_samples_16k,
-        &observed.frames,
-    )
+    SileroRuntime::open(runtime_library, config, cancel)?
+        .refine_source_envelopes_audio(audio, subtitle, cancel)
 }
 
 /// Explicit complete observation for sentence-first planning. The caller must
@@ -189,6 +327,21 @@ pub fn observe_audio(
     expected_pcm: &EvaluationPcmBinding,
     cancel: &CtcCancellation,
 ) -> Result<SileroObservation> {
+    // Keep the legacy wrapper's PCM validation ahead of any model/runtime I/O.
+    let (source, reader) = observation_source(audio, expected_pcm, cancel)?;
+    SileroRuntime::open(runtime_library, config, cancel)?.observe_source(
+        source,
+        reader,
+        expected_pcm,
+        cancel,
+    )
+}
+
+fn observation_source(
+    audio: &Path,
+    expected_pcm: &EvaluationPcmBinding,
+    cancel: &CtcCancellation,
+) -> Result<(EvaluationPcmSource, Pcm16kReader)> {
     cancel.check()?;
     expected_pcm
         .validate()
@@ -198,67 +351,73 @@ pub fn observe_audio(
     if source.binding(reader.frames(), expected_pcm.emission_frames) != *expected_pcm {
         return invalid("silero_observation_pcm_mismatch");
     }
-    let observed = infer_samples(runtime_library, config, || Ok(reader), cancel)?;
-    let pcm = source.finish(observed.output_samples_16k, expected_pcm.emission_frames)?;
-    if pcm != *expected_pcm {
-        return invalid("silero_observation_pcm_mismatch");
-    }
-    let result = SileroObservation {
-        schema_version: 1,
-        recipe: OBSERVATION_RECIPE.into(),
-        inference_recipe: VAD_RECIPE.into(),
-        model_sha256: config.model_sha256.clone(),
-        runtime_sha256: observed.runtime_sha256,
-        resampler_recipe: crate::ctc_pcm::RESAMPLER_RECIPE_ID.into(),
-        pcm,
-        frames: observed.frames,
-    };
-    result.validate().map_err(OnnxCtcError::Invalid)?;
-    Ok(result)
+    Ok((source, reader))
 }
 
 struct SampleObservation {
     output_samples_16k: u64,
-    runtime_sha256: String,
     frames: Vec<VadSampleFrame>,
 }
 
-/// One Silero session/pass. The old and new adapters only project its unchanged
-/// actual sample intervals differently; zero-padded tail input stays excluded.
-fn infer_samples(
-    runtime_library: &Path,
-    config: &SileroConfig,
-    reader: impl FnOnce() -> Result<Pcm16kReader>,
+fn infer_frame(
+    session: &mut Session,
+    input: &[f32; 576],
+    state: &[f32; 256],
     cancel: &CtcCancellation,
+) -> Result<(f32, [f32; 256])> {
+    let rate = [16_000i64];
+    let input_tensor =
+        TensorRef::from_array_view(([1usize, 576], &input[..])).map_err(ort_error)?;
+    let state_tensor =
+        TensorRef::from_array_view(([2usize, 1, 128], &state[..])).map_err(ort_error)?;
+    let rate_tensor =
+        TensorRef::from_array_view((Vec::<usize>::new(), &rate[..])).map_err(ort_error)?;
+    let options = Arc::new(RunOptions::new().map_err(ort_error)?);
+    let registration = cancel.register(options.clone())?;
+    let outputs = match session.run_with_options(
+        ort::inputs!["input"=>input_tensor,"state"=>state_tensor,"sr"=>rate_tensor],
+        &options,
+    ) {
+        Ok(outputs) => outputs,
+        Err(_) if cancel.is_cancelled() => return Err(OnnxCtcError::Cancelled),
+        Err(error) => return Err(ort_error(error)),
+    };
+    let (shape, probabilities) = outputs["output"]
+        .try_extract_tensor::<f32>()
+        .map_err(ort_error)?;
+    if shape.as_ref() != [1, 1]
+        || probabilities.len() != 1
+        || !probabilities[0].is_finite()
+        || !(0.0..=1.0).contains(&probabilities[0])
+    {
+        return invalid("silero_probability_invalid");
+    }
+    let probability = probabilities[0];
+    let (shape, next_state) = outputs["stateN"]
+        .try_extract_tensor::<f32>()
+        .map_err(ort_error)?;
+    if shape.as_ref() != [2, 1, 128]
+        || next_state.len() != 256
+        || next_state.iter().any(|v| !v.is_finite())
+    {
+        return invalid("silero_state_invalid");
+    }
+    let mut owned_state = [0.0; 256];
+    owned_state.copy_from_slice(next_state);
+    drop(outputs);
+    drop(registration);
+    Ok((probability, owned_state))
+}
+
+/// One audio pass on a reusable predictor. All audio-dependent state is local to
+/// this function, and short-tail zero padding is excluded from observed ranges.
+fn infer_reader(
+    mut reader: Pcm16kReader,
+    cancel: &CtcCancellation,
+    mut predict: impl FnMut(&[f32; 576], &[f32; 256]) -> Result<(f32, [f32; 256])>,
 ) -> Result<SampleObservation> {
     cancel.check()?;
     let control = ProcessControl::from_shared_cancel(cancel.shared_flag());
-    if file_sha256(&config.model_path, &control).map_err(media_error)? != config.model_sha256 {
-        return invalid("silero_model_identity_changed");
-    }
-    let runtime_sha256 = initialize_runtime(runtime_library)?;
-    cancel.check()?;
-    let mut session = Session::builder()
-        .map_err(ort_error)?
-        .with_intra_threads(1)
-        .map_err(ort_error)?
-        .with_inter_threads(1)
-        .map_err(ort_error)?
-        .commit_from_file(&config.model_path)
-        .map_err(ort_error)?;
-    cancel.check()?;
-    if session.inputs.len() != 3
-        || session.outputs.len() != 2
-        || !["input", "state", "sr"]
-            .iter()
-            .all(|name| session.inputs.iter().any(|v| v.name == *name))
-        || !["output", "stateN"]
-            .iter()
-            .all(|name| session.outputs.iter().any(|v| v.name == *name))
-    {
-        return invalid("silero_runtime_io_mismatch");
-    }
-    let mut reader = reader()?;
     let total = reader.frames();
     if total == 0 || total > 14_400 * 16_000 {
         return invalid("silero_audio_duration_unsupported");
@@ -277,44 +436,8 @@ fn infer_samples(
         for (index, samples) in block.chunks(512).enumerate() {
             cancel.check()?;
             let input = frame_input(&context, samples)?;
-            let rate = [16_000i64];
-            let input_tensor =
-                TensorRef::from_array_view(([1usize, 576], &input[..])).map_err(ort_error)?;
-            let state_tensor =
-                TensorRef::from_array_view(([2usize, 1, 128], &state[..])).map_err(ort_error)?;
-            let rate_tensor =
-                TensorRef::from_array_view((Vec::<usize>::new(), &rate[..])).map_err(ort_error)?;
-            let options = Arc::new(RunOptions::new().map_err(ort_error)?);
-            let registration = cancel.register(options.clone())?;
-            let outputs = match session.run_with_options(
-                ort::inputs!["input"=>input_tensor,"state"=>state_tensor,"sr"=>rate_tensor],
-                &options,
-            ) {
-                Ok(outputs) => outputs,
-                Err(_) if cancel.is_cancelled() => return Err(OnnxCtcError::Cancelled),
-                Err(error) => return Err(ort_error(error)),
-            };
-            let (shape, probabilities) = outputs["output"]
-                .try_extract_tensor::<f32>()
-                .map_err(ort_error)?;
-            if shape.as_ref() != [1, 1]
-                || probabilities.len() != 1
-                || !probabilities[0].is_finite()
-                || !(0.0..=1.0).contains(&probabilities[0])
-            {
-                return invalid("silero_probability_invalid");
-            }
-            let probability = probabilities[0];
-            let (shape, next_state) = outputs["stateN"]
-                .try_extract_tensor::<f32>()
-                .map_err(ort_error)?;
-            if shape.as_ref() != [2, 1, 128]
-                || next_state.len() != 256
-                || next_state.iter().any(|v| !v.is_finite())
-            {
-                return invalid("silero_state_invalid");
-            }
-            state.copy_from_slice(next_state);
+            let (probability, next_state) = predict(&input, &state)?;
+            state = next_state;
             context.copy_from_slice(&input[512..]);
             let sample_start = start + index as u64 * 512;
             let sample_end = sample_start + samples.len() as u64;
@@ -323,21 +446,12 @@ fn infer_samples(
                 end_sample: sample_end,
                 speech_probability: probability,
             });
-            drop(outputs);
-            drop(registration);
         }
         start = end;
     }
-    // All inference is complete. A late cancel cannot erase completed evidence;
-    // bounded identity verification still rejects concurrent model replacement.
-    if file_sha256(&config.model_path, &ProcessControl::default()).map_err(media_error)?
-        != config.model_sha256
-    {
-        return invalid("silero_model_identity_changed");
-    }
+    // A late cancellation must not erase complete inference evidence.
     Ok(SampleObservation {
         output_samples_16k: total,
-        runtime_sha256,
         frames,
     })
 }
@@ -400,6 +514,144 @@ fn media_error(error: crate::MediaError) -> OnnxCtcError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn mock_pcm(samples: &[i16]) -> PathBuf {
+        let path = evidence_path();
+        let bytes = (samples.len() * 2) as u32;
+        let mut wav = b"RIFF".to_vec();
+        wav.extend_from_slice(&(36 + bytes).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16_u32.to_le_bytes());
+        wav.extend_from_slice(&1_u16.to_le_bytes());
+        wav.extend_from_slice(&1_u16.to_le_bytes());
+        wav.extend_from_slice(&16_000_u32.to_le_bytes());
+        wav.extend_from_slice(&32_000_u32.to_le_bytes());
+        wav.extend_from_slice(&2_u16.to_le_bytes());
+        wav.extend_from_slice(&16_u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&bytes.to_le_bytes());
+        for sample in samples {
+            wav.extend_from_slice(&sample.to_le_bytes());
+        }
+        std::fs::write(&path, wav).unwrap();
+        path
+    }
+
+    #[test]
+    fn reused_predictor_resets_recurrent_context_and_probability_frames_for_each_audio() {
+        let path = mock_pcm(&[8192; 515]);
+        let mut calls = 0;
+        let mut predictor = |input: &[f32; 576], state: &[f32; 256]| {
+            if calls % 2 == 0 {
+                assert_eq!(state, &[0.0; 256]);
+                assert_eq!(&input[..64], &[0.0; 64]);
+            } else {
+                assert_eq!(state, &[0.25; 256]);
+                assert_eq!(&input[..64], &[0.25; 64]);
+                assert_eq!(&input[64..67], &[0.25; 3]);
+                assert!(input[67..].iter().all(|v| *v == 0.0));
+            }
+            calls += 1;
+            Ok((state[0], [state[0] + 0.25; 256]))
+        };
+        let cancel = CtcCancellation::new();
+        let first =
+            infer_reader(Pcm16kReader::open(&path).unwrap(), &cancel, &mut predictor).unwrap();
+        let second =
+            infer_reader(Pcm16kReader::open(&path).unwrap(), &cancel, &mut predictor).unwrap();
+        assert_eq!(calls, 4);
+        assert_eq!(first.output_samples_16k, 515);
+        assert_eq!(first.frames, second.frames);
+        assert_eq!(second.frames.len(), 2);
+        assert_eq!(second.frames[0].start_sample, 0);
+        assert_eq!(second.frames[1].end_sample, 515);
+        assert_eq!(second.frames[0].speech_probability, 0.0);
+        assert_eq!(second.frames[1].speech_probability, 0.25);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn failed_audio_discards_partial_state_before_reusing_the_predictor() {
+        let path = mock_pcm(&[8192; 515]);
+        let mut calls = 0;
+        let mut predictor = |input: &[f32; 576], state: &[f32; 256]| {
+            calls += 1;
+            if calls == 2 {
+                assert_eq!(state, &[0.25; 256]);
+                return invalid("mock_silero_failure");
+            }
+            if calls == 3 {
+                assert_eq!(state, &[0.0; 256]);
+                assert_eq!(&input[..64], &[0.0; 64]);
+            }
+            Ok((state[0], [state[0] + 0.25; 256]))
+        };
+        let cancel = CtcCancellation::new();
+        let failed = infer_reader(Pcm16kReader::open(&path).unwrap(), &cancel, &mut predictor);
+        assert!(matches!(
+            failed,
+            Err(OnnxCtcError::Invalid("mock_silero_failure"))
+        ));
+        let recovered =
+            infer_reader(Pcm16kReader::open(&path).unwrap(), &cancel, &mut predictor).unwrap();
+        assert_eq!(calls, 4);
+        assert_eq!(recovered.frames.len(), 2);
+        assert_eq!(recovered.frames[0].start_sample, 0);
+        assert_eq!(recovered.frames[0].speech_probability, 0.0);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn cancelled_audio_does_not_bind_the_next_audio_to_its_token_or_state() {
+        let path = mock_pcm(&[8192; 515]);
+        let cancelled = CtcCancellation::new();
+        let mut first = true;
+        let mut predictor = |input: &[f32; 576], state: &[f32; 256]| {
+            assert_eq!(state, &[0.0; 256]);
+            assert_eq!(&input[..64], &[0.0; 64]);
+            if first {
+                first = false;
+                cancelled.cancel()?;
+            }
+            Ok((0.25, [0.25; 256]))
+        };
+        let result = infer_reader(
+            Pcm16kReader::open(&path).unwrap(),
+            &cancelled,
+            &mut predictor,
+        );
+        assert!(matches!(result, Err(OnnxCtcError::Cancelled)));
+        let next_path = mock_pcm(&[8192; 3]);
+        let next = infer_reader(
+            Pcm16kReader::open(&next_path).unwrap(),
+            &CtcCancellation::new(),
+            &mut predictor,
+        )
+        .unwrap();
+        assert_eq!(next.frames.len(), 1);
+        assert_eq!(next.frames[0].start_sample, 0);
+        assert_eq!(next.frames[0].end_sample, 3);
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_file(next_path).unwrap();
+    }
+
+    #[test]
+    fn pre_cancelled_runtime_open_does_not_load_a_model_or_native_library() {
+        let cancel = CtcCancellation::new();
+        cancel.cancel().unwrap();
+        assert!(matches!(
+            SileroRuntime::open(
+                Path::new("missing-runtime"),
+                &SileroConfig {
+                    model_path: "missing-model".into(),
+                    model_sha256: "".into(),
+                    policy: Default::default(),
+                },
+                &cancel,
+            ),
+            Err(OnnxCtcError::Cancelled)
+        ));
+    }
+
     #[test]
     fn explicit_envelopes_share_refinement_without_relaxing_legacy_word_evidence() {
         let config = SileroConfig {
