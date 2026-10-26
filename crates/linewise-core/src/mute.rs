@@ -57,6 +57,313 @@ pub struct MutePlan {
     pub degraded_ops: Vec<usize>,
 }
 
+/// Explicitly persisted only for newly admitted word-target processing.
+/// Absence always selects the frozen complete-word planner.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WordTimingPolicy {
+    SourceMappedPartialV2 {
+        source_text_sha256: String,
+        /// One exact source-byte span per persisted Sentence.words entry.
+        word_source_bytes: Vec<std::ops::Range<usize>>,
+    },
+}
+
+#[cfg(test)]
+mod source_mapped_partial_tests {
+    use super::*;
+    use crate::{EditOp, EditOpKind, EditScript, Reason, Span, WordSpan, WordSpanRange};
+    fn fixture() -> (crate::Sentence, EditScript, WordTimingPolicy) {
+        let sentence = crate::Sentence {
+            id: 0,
+            first_cue_index: 0,
+            last_cue_index: 0,
+            start_ms: 0,
+            end_ms: 2000,
+            raw_text: "Um hello uh world.".into(),
+            fidelity: crate::SplitFidelity::Evidenced,
+            words: vec![
+                WordSpan {
+                    text: "Um".into(),
+                    start_ms: 100,
+                    end_ms: 400,
+                    confidence: None,
+                },
+                WordSpan {
+                    text: "hello".into(),
+                    start_ms: 450,
+                    end_ms: 900,
+                    confidence: None,
+                },
+                WordSpan {
+                    text: "world".into(),
+                    start_ms: 1300,
+                    end_ms: 1800,
+                    confidence: Some(0.9),
+                },
+            ],
+        };
+        let op = |op, start, end, ts, grounded| EditOp {
+            op,
+            src_span: Span { start, end },
+            new_text: None,
+            ts,
+            grounded,
+            reason: (op == EditOpKind::Delete).then_some(Reason::Filler),
+        };
+        let script = EditScript {
+            schema_version: 2,
+            ops: vec![
+                op(
+                    EditOpKind::Delete,
+                    0,
+                    2,
+                    Some(WordSpanRange {
+                        from_word: 0,
+                        to_word: 1,
+                    }),
+                    Some(true),
+                ),
+                op(EditOpKind::Keep, 2, 9, None, None),
+                op(EditOpKind::Delete, 9, 11, None, None),
+                op(EditOpKind::Keep, 11, 18, None, None),
+            ],
+        };
+        let policy = WordTimingPolicy::SourceMappedPartialV2 {
+            source_text_sha256: crate::cachekey::content_hash(sentence.raw_text.as_bytes()),
+            word_source_bytes: vec![0..2, 3..8, 12..17],
+        };
+        (sentence, script, policy)
+    }
+    #[test]
+    fn source_mapped_partial_mutes_only_the_bound_delete_and_preserves_text() {
+        let (sentence, script, policy) = fixture();
+        let old = plan_mute(&sentence, &script, 50).unwrap();
+        assert!(
+            old.mute_spans.spans.is_empty(),
+            "legacy complete-word behavior is unchanged"
+        );
+        assert_eq!(old.degraded_ops, [0, 2]);
+        let plan = plan_mute_with_policy(&sentence, &script, 50, Some(&policy)).unwrap();
+        assert_eq!(plan.degraded_ops, [2]);
+        assert_eq!(
+            plan.mute_spans.spans,
+            [MuteSpan {
+                start_ms: 150,
+                end_ms: 350,
+                reason: MuteReason::Filler
+            }]
+        );
+        assert_eq!(
+            crate::guard::apply_edit_script(&sentence.raw_text, &script),
+            " hello  world."
+        );
+        let json = serde_json::to_vec(&policy).unwrap();
+        let reopened = serde_json::from_slice(&json).unwrap();
+        assert_eq!(
+            plan,
+            plan_mute_with_policy(&sentence, &script, 50, Some(&reopened)).unwrap()
+        );
+    }
+    #[test]
+    fn source_mapped_partial_rejects_wrong_source_ranges_and_time_axes() {
+        let (sentence, script, policy) = fixture();
+        for case in 0..5 {
+            let mut sentence = sentence.clone();
+            let mut policy = policy.clone();
+            match case {
+                0 => sentence.raw_text = "Uh hello uh world.".into(),
+                1 => {
+                    let WordTimingPolicy::SourceMappedPartialV2 {
+                        word_source_bytes, ..
+                    } = &mut policy;
+                    word_source_bytes[0] = 1..2;
+                }
+                2 => {
+                    let WordTimingPolicy::SourceMappedPartialV2 {
+                        word_source_bytes, ..
+                    } = &mut policy;
+                    word_source_bytes[1] = 0..8;
+                }
+                3 => sentence.words[0].end_ms = 2400,
+                _ => sentence.words[1].start_ms = 300,
+            }
+            assert!(
+                plan_mute_with_policy(&sentence, &script, 50, Some(&policy))
+                    .unwrap()
+                    .mute_spans
+                    .spans
+                    .is_empty(),
+                "case {case}"
+            );
+        }
+    }
+    #[test]
+    fn source_mapping_does_not_guess_a_missing_repeated_word() {
+        let words = [
+            WordSpan {
+                text: "Um".into(),
+                start_ms: 0,
+                end_ms: 100,
+                confidence: None,
+            },
+            WordSpan {
+                text: "hello".into(),
+                start_ms: 300,
+                end_ms: 500,
+                confidence: None,
+            },
+        ];
+        let anchors = crate::timing::source_word_anchors("Um Um hello", &words);
+        assert_eq!(anchors, [(1, 6..11)]);
+        let complete = [
+            words[0].clone(),
+            WordSpan {
+                start_ms: 150,
+                end_ms: 250,
+                ..words[0].clone()
+            },
+            words[1].clone(),
+        ];
+        assert_eq!(
+            crate::timing::source_word_anchors("Um Um hello", &complete),
+            [(0, 0..2), (1, 3..5), (2, 6..11)]
+        );
+    }
+    #[test]
+    fn partial_and_complete_arrays_bind_the_same_source_without_index_guessing() {
+        let (mut sentence, mut script, mut policy) = fixture();
+        script.ops[2].grounded = Some(true);
+        script.ops[2].ts = Some(WordSpanRange {
+            from_word: 2,
+            to_word: 3,
+        });
+        assert_eq!(
+            plan_mute_with_policy(&sentence, &script, 50, Some(&policy))
+                .unwrap()
+                .degraded_ops,
+            [2],
+            "world cannot be used as the missing uh"
+        );
+        sentence.words.insert(
+            2,
+            WordSpan {
+                text: "uh".into(),
+                start_ms: 1000,
+                end_ms: 1200,
+                confidence: Some(0.9),
+            },
+        );
+        let WordTimingPolicy::SourceMappedPartialV2 {
+            word_source_bytes, ..
+        } = &mut policy;
+        word_source_bytes.insert(2, 9..11);
+        assert!(
+            plan_mute_with_policy(&sentence, &script, 50, Some(&policy))
+                .unwrap()
+                .degraded_ops
+                .is_empty()
+        );
+    }
+    #[test]
+    fn legacy_analysis_json_keeps_the_absent_policy_absent() {
+        let json = r#"{"translation_source_hash":null,"sentence_id":"fixture","script":null,"target_language":"en","translation":"","fallback_reason":null}"#;
+        let analysis: crate::execution::SentenceAnalysis = serde_json::from_str(json).unwrap();
+        assert!(analysis.word_timing_policy.is_none());
+        let value = serde_json::to_value(analysis).unwrap();
+        assert!(value.get("word_timing_policy").is_none());
+    }
+}
+
+fn mapped_delete_range(
+    sentence: &crate::segmentation::Sentence,
+    op: &crate::edit_script::EditOp,
+    policy: &WordTimingPolicy,
+) -> Option<crate::timing::WordSpanRange> {
+    if op.grounded != Some(true) || op.op != crate::edit_script::EditOpKind::Delete {
+        return None;
+    }
+    let range = op.ts?;
+    let selected = sentence
+        .words
+        .get(range.from_word as usize..range.to_word as usize)?;
+    if selected.is_empty()
+        || sentence.words.iter().enumerate().any(|(index, word)| {
+            word.start_ms >= word.end_ms
+                || word.start_ms < sentence.start_ms
+                || word.end_ms > sentence.end_ms
+                || index > 0 && sentence.words[index - 1].end_ms > word.start_ms
+                || word
+                    .confidence
+                    .is_some_and(|p| !p.is_finite() || !(0.0..=1.0).contains(&p))
+        })
+    {
+        return None;
+    }
+    let WordTimingPolicy::SourceMappedPartialV2 {
+        source_text_sha256,
+        word_source_bytes,
+    } = policy;
+    if *source_text_sha256 != crate::cachekey::content_hash(sentence.raw_text.as_bytes())
+        || word_source_bytes.len() != sentence.words.len()
+    {
+        return None;
+    }
+    use unicode_segmentation::UnicodeSegmentation;
+    for (index, span) in word_source_bytes.iter().enumerate() {
+        let text = sentence.raw_text.get(span.clone())?;
+        if span.start >= span.end
+            || index > 0 && word_source_bytes[index - 1].end > span.start
+            || !text
+                .unicode_words()
+                .eq(sentence.words[index].text.unicode_words())
+            || text.unicode_words().next().is_none()
+        {
+            return None;
+        }
+        // Explicit coordinates must still start/end on whole source words.
+        if sentence.raw_text.unicode_word_indices().any(|(at, word)| {
+            at < span.start && span.start < at + word.len()
+                || at < span.end && span.end < at + word.len()
+        }) {
+            return None;
+        }
+    }
+    let start: usize = sentence
+        .raw_text
+        .chars()
+        .take(op.src_span.start as usize)
+        .map(char::len_utf8)
+        .sum();
+    let end: usize = sentence
+        .raw_text
+        .chars()
+        .take(op.src_span.end as usize)
+        .map(char::len_utf8)
+        .sum();
+    let mut covered = Vec::new();
+    for index in range.from_word as usize..range.to_word as usize {
+        let span = word_source_bytes.get(index)?;
+        if span.start < start || span.end > end {
+            return None;
+        }
+        covered.push(span.clone());
+    }
+    if !sentence
+        .raw_text
+        .get(start..end)?
+        .unicode_word_indices()
+        .all(|(offset, text)| {
+            covered
+                .iter()
+                .any(|span| span.start <= start + offset && start + offset + text.len() <= span.end)
+        })
+    {
+        return None;
+    }
+    Some(range)
+}
+
 /// Locate complete ASR words through the existing Unicode word-token contract.
 /// Punctuation/spacing may be attached differently by a service, but every
 /// spoken token must match once in full order. No substring search, case folding
@@ -141,6 +448,17 @@ pub fn plan_mute(
     script: &crate::edit_script::EditScript,
     protection_ms: u64,
 ) -> Result<MutePlan, String> {
+    plan_mute_with_policy(sentence, script, protection_ms, None)
+}
+
+/// V2 requires an explicitly grounded exact source/word binding for each
+/// operation; an unbound target never borrows neighboring measured clocks.
+pub fn plan_mute_with_policy(
+    sentence: &crate::segmentation::Sentence,
+    script: &crate::edit_script::EditScript,
+    protection_ms: u64,
+    policy: Option<&WordTimingPolicy>,
+) -> Result<MutePlan, String> {
     use crate::edit_script::{EditOpKind, Reason};
     if !(30..=60).contains(&protection_ms) {
         return Err("mute protection must be 30..60 ms".into());
@@ -156,10 +474,13 @@ pub fn plan_mute(
         if op.op != EditOpKind::Delete {
             continue;
         }
-        let Some(range) = source_words
-            .as_deref()
-            .and_then(|words| grounded_delete_range(op, words))
-        else {
+        let range = match policy {
+            None => source_words
+                .as_deref()
+                .and_then(|words| grounded_delete_range(op, words)),
+            Some(policy) => mapped_delete_range(sentence, op, policy),
+        };
+        let Some(range) = range else {
             plan.degraded_ops.push(index);
             continue;
         };

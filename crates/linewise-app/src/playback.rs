@@ -1,7 +1,7 @@
 use crate::{App, AppError};
 use linewise_core::{
     execution::MediaAssets,
-    mute::{plan_mute, MuteSpans},
+    mute::MuteSpans,
     playback::{AudioTrack, PlaybackMode},
 };
 use serde::{Deserialize, Serialize};
@@ -515,7 +515,7 @@ impl App {
             if let Some(analysis) = self.stores.materials.analysis(&view.sentence_id)? {
                 if let Some(script) = analysis.script {
                     spans.extend(
-                        plan_mute(sentence, &script, 50)
+                        linewise_core::mute::plan_mute_with_policy(sentence, &script, 50, analysis.word_timing_policy.as_ref())
                             .map_err(AppError::Invalid)?
                             .mute_spans
                             .spans,

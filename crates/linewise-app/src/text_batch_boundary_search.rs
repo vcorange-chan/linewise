@@ -6,6 +6,7 @@ struct Anchor {
     source: Range<usize>,
     start_ms: u64,
     end_ms: u64,
+    confidence: Option<f32>,
 }
 #[derive(Clone)]
 struct Bracket {
@@ -56,6 +57,7 @@ impl BoundarySearch {
                         source,
                         start_ms: word.start_ms,
                         end_ms: word.end_ms,
+                        confidence: word.confidence,
                     });
                 }
             }
@@ -164,6 +166,7 @@ impl BoundarySearch {
                             .source_offset_ms
                             .checked_add(word.end_ms)
                             .ok_or("局部CTC词时间溢出")?,
+                        confidence: Some(word.confidence as f32),
                     });
                 }
             }
@@ -172,6 +175,26 @@ impl BoundarySearch {
             self.add(anchor);
         }
         Ok(())
+    }
+    /// Source-coordinate anchors only; this is never a claim that every word
+    /// in a semantic sentence has timing. Existing ASR anchors win conflicts.
+    pub(super) fn word_anchors(&self) -> Vec<(Range<usize>, linewise_core::WordSpan)> {
+        let mut anchors = self.anchors.iter().collect::<Vec<_>>();
+        anchors.sort_by_key(|anchor| (anchor.source.start, anchor.source.end));
+        anchors
+            .into_iter()
+            .map(|anchor| {
+                (
+                    anchor.source.clone(),
+                    linewise_core::WordSpan {
+                        start_ms: anchor.start_ms,
+                        end_ms: anchor.end_ms,
+                        text: String::new(), // Filled only from the exact immutable source span.
+                        confidence: anchor.confidence,
+                    },
+                )
+            })
+            .collect()
     }
     pub fn next(
         &mut self,

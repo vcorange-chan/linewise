@@ -172,6 +172,7 @@ fn fixture(
         .sentence_ids()
         .into_iter()
         .map(|sentence_id| SentenceAnalysis {
+            word_timing_policy: None,
             sentence_id,
             translation_source_hash: None,
             script: None,

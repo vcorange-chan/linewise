@@ -111,6 +111,9 @@ pub fn semantic_tail_processing_identity(
 #[serde(rename_all = "snake_case")]
 pub enum SemanticAlignmentFallbackRecipe {
     AnchoredThreeRoundsV1,
+    /// Retain source-mapped word anchors and align missing cleanup targets.
+    /// Existing accepted V1 jobs keep their historical projection unchanged.
+    AnchoredThreeRoundsAndWordTargetsV2,
 }
 
 /// Apply AFTER the original desktop/native and optional tail identities.
@@ -191,7 +194,10 @@ mod tests {
         let got =
             semantic_ctc_provider_identity("models/english.onnx", "private/alignment").unwrap();
         assert_eq!(got, expected);
-        assert_eq!(got, "local-semantic-ctc-v5:6f064a14501ff680266c635ba9c57be7cfe23afc1e78d30b246bb276590adfaf");
+        assert_eq!(
+            got,
+            "local-semantic-ctc-v5:6f064a14501ff680266c635ba9c57be7cfe23afc1e78d30b246bb276590adfaf"
+        );
         assert_eq!(
             semantic_audio_processing_identity("fixture-service", Some(&got)).unwrap(),
             "semantic-audio-v5:e244ec02fa97c5eb9c1f68ea0aac81e0214f134a458304e139adedf5faf67000"
@@ -247,7 +253,10 @@ mod tests {
         let desktop =
             "semantic-audio-v5:e244ec02fa97c5eb9c1f68ea0aac81e0214f134a458304e139adedf5faf67000";
         let wrapped = semantic_tail_processing_identity(desktop, Some(policy)).unwrap();
-        assert_eq!(wrapped, "semantic-audio-tail-v1:2466e15547a6df4aa8c20b3aee55f51d9c4666062aa79a044bf54218ba7cc972");
+        assert_eq!(
+            wrapped,
+            "semantic-audio-tail-v1:2466e15547a6df4aa8c20b3aee55f51d9c4666062aa79a044bf54218ba7cc972"
+        );
         assert_ne!(wrapped, desktop);
         assert_ne!(
             wrapped,
@@ -282,7 +291,11 @@ mod tests {
             "\"anchored_three_rounds_v1\""
         );
         assert!(serde_json::from_str::<SemanticAlignmentFallbackRecipe>("\"unknown\"").is_err());
-        assert_eq!(semantic_alignment_fallback_processing_identity("fixture-tail-identity",Some(policy)).unwrap(),"semantic-audio-fallback-v1:5a750a64d9dcc6851c48cd99c7504a3915fd1f3f0a9413b3669c91ddd05358d8");
+        assert_eq!(
+            semantic_alignment_fallback_processing_identity("fixture-tail-identity", Some(policy))
+                .unwrap(),
+            "semantic-audio-fallback-v1:5a750a64d9dcc6851c48cd99c7504a3915fd1f3f0a9413b3669c91ddd05358d8"
+        );
         let tail =
             semantic_tail_processing_identity("base", Some(SemanticTailRecipe::HoldLastGroupV1))
                 .unwrap();
@@ -318,6 +331,27 @@ mod tests {
                 old.as_bytes()
             );
         }
+    }
+    #[test]
+    fn cleanup_word_targets_v2_has_an_independent_processing_identity() {
+        let legacy = semantic_alignment_fallback_processing_identity(
+            "same-service",
+            Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1),
+        )
+        .unwrap();
+        let current = semantic_alignment_fallback_processing_identity(
+            "same-service",
+            Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsAndWordTargetsV2),
+        )
+        .unwrap();
+        assert_ne!(legacy, current);
+        assert_eq!(
+            serde_json::to_string(
+                &SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsAndWordTargetsV2
+            )
+            .unwrap(),
+            "\"anchored_three_rounds_and_word_targets_v2\""
+        );
     }
     #[test]
     fn business_then_source_budget_is_independent_and_ordered() {

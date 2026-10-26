@@ -1,6 +1,54 @@
 //! 词级时间戳模型。
 
 use serde::{Deserialize, Serialize};
+use std::ops::Range;
+use unicode_segmentation::UnicodeSegmentation;
+
+/// Map retained word candidates to exact source bytes without inventing gaps.
+/// A repeated word is usable only when earliest and latest monotonic mappings
+/// agree. Returned indices always address the original supplied word array.
+pub fn source_word_anchors(text: &str, words: &[WordSpan]) -> Vec<(usize, Range<usize>)> {
+    let source = text.unicode_word_indices().collect::<Vec<_>>();
+    let tokens = words
+        .iter()
+        .map(|word| word.text.unicode_words().collect::<Vec<_>>())
+        .collect::<Vec<_>>();
+    let matches = |start: usize, word: &[&str]| {
+        !word.is_empty()
+            && source
+                .get(start..start + word.len())
+                .is_some_and(|slice| slice.iter().map(|(_, text)| *text).eq(word.iter().copied()))
+    };
+    let mut earliest = vec![None; words.len()];
+    let mut cursor = 0;
+    for (index, word) in tokens.iter().enumerate() {
+        if let Some(start) = (cursor..source.len()).find(|start| matches(*start, word)) {
+            earliest[index] = Some(start);
+            cursor = start + word.len();
+        }
+    }
+    let mut latest = vec![None; words.len()];
+    cursor = source.len();
+    for (index, word) in tokens.iter().enumerate().rev() {
+        if let Some(start) = (0..cursor)
+            .rev()
+            .find(|start| *start + word.len() <= cursor && matches(*start, word))
+        {
+            latest[index] = Some(start);
+            cursor = start;
+        }
+    }
+    earliest
+        .into_iter()
+        .zip(latest)
+        .enumerate()
+        .filter_map(|(index, (first, last))| {
+            let start = first.filter(|first| Some(*first) == last)?;
+            let end = start + tokens[index].len() - 1;
+            Some((index, source[start].0..source[end].0 + source[end].1.len()))
+        })
+        .collect()
+}
 
 /// 词级时间跨度：一个词在时间轴上的位置与识别置信度。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -132,12 +180,14 @@ mod tests {
             }));
         }
         for unreliable in bad {
-            assert!(word_evidence_within_cue(
-                0,
-                1000,
-                [Some(first.clone()), unreliable, Some(last.clone())]
-            )
-            .is_empty());
+            assert!(
+                word_evidence_within_cue(
+                    0,
+                    1000,
+                    [Some(first.clone()), unreliable, Some(last.clone())]
+                )
+                .is_empty()
+            );
         }
         assert!(word_evidence_within_cue(200, 1000, [Some(first)]).is_empty());
     }

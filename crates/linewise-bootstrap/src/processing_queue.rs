@@ -195,7 +195,7 @@ impl ProcessingCommand {
             return previous.semantic_alignment_fallback_recipe;
         }
         self.accepts_semantic_alignment_fallback().then_some(
-            linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1)
+            linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsAndWordTargetsV2)
     }
     fn audio_preparation(&self) -> Option<&linewise_core::course_batches::CoursePreparationSpec> {
         match self {
@@ -2629,7 +2629,7 @@ mod semantic_alignment_fallback_contract_tests {
             let configured = command(tag, true, Some("semantic_text_first_v5"));
             assert_eq!(
                 configured.semantic_alignment_fallback_for_admission(None),
-                Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsV1)
+                Some(SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsAndWordTargetsV2)
             );
             assert!(command(tag, false, Some("semantic_text_first_v5"))
                 .semantic_alignment_fallback_for_admission(None)

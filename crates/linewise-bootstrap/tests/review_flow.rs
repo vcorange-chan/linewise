@@ -40,6 +40,7 @@ fn seed(stores: &StoreBundle, raw_text: &str, script: EditScript) -> String {
     stores
         .materials
         .save_analysis(&SentenceAnalysis {
+            word_timing_policy: None,
             sentence_id: id.clone(),
             script: Some(script),
             target_language: "zh".into(),

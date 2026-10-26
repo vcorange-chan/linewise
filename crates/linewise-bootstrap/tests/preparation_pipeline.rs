@@ -223,6 +223,7 @@ fn raw_batch_placeholder_is_not_mistaken_for_finished_cleanup_and_keeps_coarse_n
         provider
             .materials
             .save_analysis(&linewise_core::execution::SentenceAnalysis {
+                word_timing_policy: None,
                 translation_source_hash: None,
                 sentence_id: provider.first_id.clone(),
                 script: None,

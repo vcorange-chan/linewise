@@ -442,6 +442,7 @@ fn changed_mute_plan_requires_explicit_audio_prepare_and_never_plays_a_mismatche
     };
     f.materials
         .save_analysis(&SentenceAnalysis {
+            word_timing_policy: None,
             sentence_id: f.material.sentence_ids()[0].clone(),
             script: Some(script.clone()),
             target_language: "zh".into(),

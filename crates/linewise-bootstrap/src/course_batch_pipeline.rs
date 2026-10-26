@@ -1753,6 +1753,7 @@ pub(crate) async fn run(
                     .iter()
                     .enumerate()
                     .map(|(offset, id)| SentenceAnalysis {
+                        word_timing_policy: None,
                         translation_source_hash: None,
                         sentence_id: id.clone(),
                         script: None,
@@ -2506,6 +2507,7 @@ async fn run_recorded_inner(
         let next_prefix = append_prefix(prefix, batch, coarse_tail);
         let ids = next_prefix.sentence_ids();
         let mut analyses: Vec<SentenceAnalysis> = ids[old_count..].iter().enumerate().map(|(offset, sentence_id)| SentenceAnalysis {
+            word_timing_policy: None,
             translation_source_hash: None,
             sentence_id: sentence_id.clone(),
             script: None,

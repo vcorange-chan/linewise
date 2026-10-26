@@ -683,6 +683,7 @@ impl App {
         for id in ids {
             self.check_cancelled()?;
             self.stores.materials.save_analysis(&linewise_core::execution::SentenceAnalysis {
+                word_timing_policy: None,
                 sentence_id: id, script: None, target_language: String::new(), translation: String::new(), translation_source_hash: None,
                 fallback_reason: Some("语义划句未完成（服务失败或结果未知）；已保留原文原声和原始范围，可继续学习；句界待核对，未重新发送未知请求。".into()),
             })?;

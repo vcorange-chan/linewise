@@ -249,6 +249,7 @@ fn prepared_batch_snapshot(
         .zip(&ids)
         .map(|(a, id)| {
             a.clone().unwrap_or(SentenceAnalysis {
+                word_timing_policy: None,
                 sentence_id: id.clone(),
                 script: None,
                 target_language: String::new(),

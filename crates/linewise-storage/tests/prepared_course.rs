@@ -71,6 +71,7 @@ fn fixture(
         linear: raw,
     };
     let analysis = SentenceAnalysis {
+        word_timing_policy: None,
         sentence_id: material.sentence_ids()[0].clone(),
         script: None,
         target_language: String::new(),

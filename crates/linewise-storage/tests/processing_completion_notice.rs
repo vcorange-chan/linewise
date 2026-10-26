@@ -71,6 +71,7 @@ fn material(label: &str, degraded: &[bool]) -> Material {
 
 fn analysis(sentence_id: &str, reason: Option<&str>) -> SentenceAnalysis {
     SentenceAnalysis {
+        word_timing_policy: None,
         translation_source_hash: None,
         sentence_id: sentence_id.into(),
         script: None,

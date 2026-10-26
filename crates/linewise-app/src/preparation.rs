@@ -249,9 +249,10 @@ fn candidate_mute_plan(
         if choice.restored {
             continue;
         }
-        if let Some(script) = analysis.as_ref().and_then(|a| a.script.as_ref()) {
+        if let Some(analysis) = analysis {
+            let Some(script) = &analysis.script else { continue; };
             spans.extend(
-                linewise_core::mute::plan_mute(sentence, script, 50)
+                linewise_core::mute::plan_mute_with_policy(sentence, script, 50, analysis.word_timing_policy.as_ref())
                     .map_err(AppError::Invalid)?
                     .mute_spans
                     .spans,
@@ -317,6 +318,7 @@ impl PreparedCourseCandidate {
             .enumerate()
             .map(|(index, analysis)| {
                 let mut analysis = analysis.clone().unwrap_or_else(|| SentenceAnalysis {
+                    word_timing_policy: None,
                     sentence_id: ids[index].clone(),
                     script: None,
                     target_language: String::new(),
@@ -1499,6 +1501,7 @@ impl App {
                 });
             }
             original_analyses.push(SentenceAnalysis {
+                word_timing_policy: None,
                 sentence_id: id,
                 script: None,
                 target_language: spec.target_language.clone(),
@@ -1804,6 +1807,7 @@ impl App {
                 scope.save(
                     self,
                     &SentenceAnalysis {
+                        word_timing_policy: None,
                         sentence_id: id,
                         script: accepted,
                         target_language: String::new(),
@@ -1877,6 +1881,7 @@ impl App {
                         scope.save(
                             self,
                             &SentenceAnalysis {
+                                word_timing_policy: None,
                                 translation_source_hash: Some(content_hash(
                                     sentence.raw_text.as_bytes(),
                                 )),
@@ -1901,6 +1906,7 @@ impl App {
                         scope.save(
                             self,
                             &SentenceAnalysis {
+                                word_timing_policy: None,
                                 translation_source_hash: Some(content_hash(cleaned.as_bytes())),
                                 sentence_id: id.clone(),
                                 script: accepted,
@@ -1928,6 +1934,7 @@ impl App {
                     scope.save(
                         self,
                         &SentenceAnalysis {
+                            word_timing_policy: None,
                             translation_source_hash: None,
                             sentence_id: id,
                             script: None,
@@ -1948,6 +1955,7 @@ impl App {
             scope.save(
                 self,
                 &SentenceAnalysis {
+                    word_timing_policy: None,
                     translation_source_hash: Some(content_hash(cleaned.as_bytes())),
                     sentence_id: id,
                     script: accepted,

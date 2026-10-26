@@ -123,6 +123,7 @@ fn placeholders(m: &Material, start: usize) -> Vec<SentenceAnalysis> {
         .into_iter()
         .skip(start)
         .map(|id| SentenceAnalysis {
+            word_timing_policy: None,
             sentence_id: id,
             translation_source_hash: None,
             script: None,

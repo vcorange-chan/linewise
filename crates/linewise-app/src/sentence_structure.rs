@@ -371,6 +371,7 @@ impl App {
             .as_ref()
             .map_or("zh", |a| a.target_language.as_str());
         let new_analyses=ctx.parts.iter().zip(&request.translations).map(|(raw,text)|Some(SentenceAnalysis {
+            word_timing_policy: None,
             sentence_id:String::new(),script:None,target_language:language.into(),translation:text.clone(),translation_source_hash:(!text.trim().is_empty()).then(||content_hash(raw.as_bytes())),
             fallback_reason:Some(if refs.is_empty() {"人工分合句；声音范围为用户试听确认，词时间证据未新增。".into()} else {format!("人工分合句；声音范围为用户试听确认，词时间证据未新增。\n旧译文参考：{refs}")}),
         })).collect::<Vec<_>>();

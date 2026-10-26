@@ -57,6 +57,7 @@ fn analyses(m: &Material, start: usize) -> Vec<SentenceAnalysis> {
         .into_iter()
         .skip(start)
         .map(|sentence_id| SentenceAnalysis {
+            word_timing_policy: None,
             sentence_id,
             translation_source_hash: None,
             script: None,

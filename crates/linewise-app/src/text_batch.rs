@@ -38,6 +38,7 @@ pub struct PreparedTranscriptBatch {
     pub retained_raw: Subtitle,
 }
 struct Proposal {
+    word_timing_policy: Option<linewise_core::mute::WordTimingPolicy>,
     sentence: Sentence,
     script: Option<EditScript>,
     translation: Option<String>,
@@ -169,6 +170,7 @@ fn baseline(expected: &MaterialReviewSnapshot) -> Result<Vec<SentenceAnalysis>, 
         .zip(&expected.analyses)
         .map(|(id, old)| {
             old.clone().unwrap_or(SentenceAnalysis {
+                word_timing_policy: None,
                 sentence_id: id,
                 script: None,
                 target_language: String::new(),
@@ -279,7 +281,19 @@ fn apply_referenced_joint_with_translation_limit(
         translation,
         target,
         max_translation_bytes,
-        validate_referenced_cleanup,
+        |language, sentence, script| {
+            if let Some(policy) = &base.word_timing_policy {
+                linewise_core::validate::validate_edit_script(&sentence.raw_text, script)
+                    .map_err(|_| "编辑格式未通过，已保留原句".to_owned())?;
+                linewise_core::processed_text_batch::validate_referenced_cleanup_script(language, &sentence.raw_text, script)?;
+                // V2 text permissions stay unchanged. Missing audio is recorded
+                // per operation; it does not veto other grounded deletions/MT.
+                linewise_core::mute::plan_mute_with_policy(sentence, script, 50, Some(policy))?;
+                Ok(())
+            } else {
+                validate_referenced_cleanup(language, sentence, script)
+            }
+        },
     )
 }
 
@@ -293,7 +307,7 @@ fn apply_joint_with_validator(
     translation: Option<String>,
     target: &str,
     max_translation_bytes: usize,
-    validate_script: fn(&str, &Sentence, &EditScript) -> Result<(), String>,
+    validate_script: impl Fn(&str, &Sentence, &EditScript) -> Result<(), String>,
 ) -> Result<SentenceAnalysis, String> {
     if choice.restored || choice.adopted_ungrounded {
         return Err("批文本候选不能覆盖用户已确认版本".into());
@@ -598,6 +612,7 @@ impl App {
             .zip(&suffix.sentences)
             .map(|(id, sentence)| {
                 let mut a = SentenceAnalysis {
+                    word_timing_policy: None,
                     sentence_id: id.clone(),
                     script: None,
                     target_language: spec.target_language.clone(),
@@ -675,10 +690,12 @@ impl App {
                     } else {
                         apply_joint_with_translation_limit
                     };
+                let mut bound_base = work[index].clone();
+                bound_base.word_timing_policy = proposal.word_timing_policy.clone();
                 match adopt(
                     &expected.material.raw.lang,
                     sentence,
-                    &work[index],
+                    &bound_base,
                     &expected.choices[index],
                     proposal.script.clone(),
                     proposal.translation.clone(),
@@ -1011,6 +1028,7 @@ mod referenced_adoption_tests {
     }
     fn base() -> SentenceAnalysis {
         SentenceAnalysis {
+            word_timing_policy: None,
             sentence_id: "sentence".into(),
             script: None,
             target_language: String::new(),

@@ -81,6 +81,8 @@ pub struct SentenceStructureMutation {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SentenceAnalysis {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub word_timing_policy: Option<crate::mute::WordTimingPolicy>,
     #[serde(default)]
     pub translation_source_hash: Option<String>,
     pub sentence_id: String,

@@ -96,6 +96,7 @@ fn hold_original(
     result.grouping.groups.push(range.clone().collect());
     result.grouping.coarse_ranges.push(range);
     result.proposals.push(Proposal {
+        word_timing_policy: None,
         sentence,
         script: None,
         translation: None,
@@ -293,6 +294,7 @@ impl App {
                     result.grouping.coarse_ranges.push(global[0]..end);
                 }
                 let proposal = Proposal {
+                    word_timing_policy: None,
                     sentence,
                     script: if incomplete { None } else { group.script },
                     translation: if incomplete { None } else { group.translation },
@@ -304,6 +306,7 @@ impl App {
                 // before the next model window; provisional tail has no adoption.
                 if proposal.failure.is_none() && proposal.auxiliary_issue.edit_error.is_none() {
                     let blank = SentenceAnalysis {
+                        word_timing_policy: None,
                         sentence_id: String::new(),
                         script: None,
                         target_language: spec.target_language.clone(),

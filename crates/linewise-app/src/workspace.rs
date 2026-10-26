@@ -790,6 +790,7 @@ mod review_projection_tests {
     }
     fn analysis(reason: &str) -> SentenceAnalysis {
         SentenceAnalysis {
+            word_timing_policy: None,
             sentence_id: "fixture".into(),
             script: None,
             target_language: "zh".into(),

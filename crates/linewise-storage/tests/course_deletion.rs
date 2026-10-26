@@ -239,6 +239,7 @@ fn delete_course_learning_and_owned_receipts_but_keep_independent_revision_and_s
     stores
         .materials
         .save_analysis(&SentenceAnalysis {
+            word_timing_policy: None,
             translation_source_hash: None,
             sentence_id: sid.clone(),
             script: None,

@@ -131,6 +131,7 @@ impl Fixture {
         let edited = apply_edit_script("Um hello.", &script);
         materials
             .save_analysis(&SentenceAnalysis {
+                word_timing_policy: None,
                 sentence_id: material.sentence_ids()[0].clone(),
                 script: Some(script),
                 target_language: "zh".into(),
@@ -141,6 +142,7 @@ impl Fixture {
             .unwrap();
         materials
             .save_analysis(&SentenceAnalysis {
+                word_timing_policy: None,
                 sentence_id: material.sentence_ids()[1].clone(),
                 script: None,
                 target_language: "zh".into(),

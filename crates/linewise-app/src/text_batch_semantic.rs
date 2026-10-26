@@ -4,7 +4,7 @@ use crate::text_import::{
     LocalAlignmentRequest, SemanticAlignmentWindow, SemanticAlignmentWindowResponse,
     TextAlignmentStatus,
 };
-use linewise_core::{source_text_batch as source, SplitFidelity, SubtitleCue};
+use linewise_core::{SplitFidelity, SubtitleCue, source_text_batch as source};
 use linewise_providers::transport::RawProvider;
 use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
@@ -82,6 +82,8 @@ impl Drop for AudioStageProgress {
 #[path = "text_batch_boundary_search.rs"]
 mod boundary_search;
 use boundary_search::BoundarySearch;
+#[path = "text_batch_word_timing.rs"]
+mod word_timing;
 
 type SourcePlanReply = (
     source::SourceTextBatchResponse,
@@ -107,6 +109,9 @@ struct Row {
     start: Option<u64>,
     end: Option<u64>,
     words: Vec<linewise_core::WordSpan>,
+    // Explicit source-byte membership for a partial measured word list. None
+    // retains the historical complete-list matching behavior.
+    word_sources: Option<Vec<Range<usize>>>,
     coarse: bool,
     join_previous: bool,
     review_notice: Option<String>,
@@ -213,6 +218,7 @@ fn source_row(
         start: None,
         end: None,
         words: vec![],
+        word_sources: None,
         coarse: false,
         join_previous: false,
         review_notice: None,
@@ -729,7 +735,7 @@ impl App {
                     .iter()
                     .any(|op| op.op == linewise_core::EditOpKind::Delete)
                 {
-                    match bind_text_edits(row, script) {
+                    match word_timing::bind_final_text_edits(row, script) {
                         Ok(script) => row.script = Some(script),
                         Err(reason) => {
                             row.translation = None;
@@ -1114,7 +1120,7 @@ impl App {
         }
         for row in &mut rows {
             if let Some(script) = row.script.take() {
-                match bind_text_edits(row, script) {
+                match word_timing::bind_final_text_edits(row, script) {
                     Ok(script) => row.script = Some(script),
                     Err(reason) => {
                         row.translation = None;
@@ -1303,7 +1309,7 @@ impl App {
                 self.check_cancelled()?;
                 let response = match response {
                     Err(AppError::Provider(linewise_providers::ProviderError::Cancelled)) => {
-                        return Err(AppError::Cancelled)
+                        return Err(AppError::Cancelled);
                     }
                     Err(AppError::ProviderDetailed(failure))
                         if matches!(
@@ -1311,7 +1317,7 @@ impl App {
                             linewise_providers::ProviderError::Cancelled
                         ) =>
                     {
-                        return Err(AppError::Cancelled)
+                        return Err(AppError::Cancelled);
                     }
                     other => other?,
                 };
@@ -1426,8 +1432,17 @@ impl App {
             progress.finish();
         }
         if alignment.acoustic_refinement {
+            if alignment.fallback_recipe == Some(
+                linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsAndWordTargetsV2,
+            ) {
+                self.align_missing_cleanup_words(plan, raw, rows, alignment).await?;
+            }
             self.refine_reliable_semantic_audio(plan, raw, rows, alignment, preceding_end_ms)
                 .await?;
+        } else if alignment.fallback_recipe == Some(
+            linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe::AnchoredThreeRoundsAndWordTargetsV2,
+        ) {
+            self.align_missing_cleanup_words(plan, raw, rows, alignment).await?;
         }
         Ok(())
     }
@@ -1668,6 +1683,17 @@ fn boundary_neighborhood(
     // usable local boundary into an unsupported whole-context alignment.
     let first_cue = left.end - 1;
     let last_cue = right.start;
+    neighborhood_for_cues(plan, raw, rows, first_cue, last_cue, alignment)
+}
+
+fn neighborhood_for_cues(
+    plan: &source::SourceTextPlan,
+    raw: &Subtitle,
+    rows: &[Row],
+    first_cue: usize,
+    last_cue: usize,
+    alignment: &SemanticAudioAlignment,
+) -> Result<Option<BoundaryNeighborhood>, AppError> {
     if last_cue < first_cue {
         return Err(AppError::Invalid(
             "semantic boundary source order changed".into(),
@@ -1743,7 +1769,7 @@ fn frame_ms(frames: u64, rate: u32) -> u64 {
 /// V5 model proposals contain text coordinates only. Acoustic fields are
 /// program evidence derived after timing; the recorded proposal is untouched.
 fn bind_text_edits(row: &Row, mut script: EditScript) -> Result<EditScript, String> {
-    use linewise_core::{edit_script::EditOpKind, WordSpanRange};
+    use linewise_core::{WordSpanRange, edit_script::EditOpKind};
     let cue = SubtitleCue {
         id: 0,
         start_ms: row.start.unwrap_or(0),
@@ -1752,7 +1778,12 @@ fn bind_text_edits(row: &Row, mut script: EditScript) -> Result<EditScript, Stri
         text: row.span.source_text.clone(),
         words: row.words.clone(),
     };
-    let evidence = crate::offline_audio::word_ranges(&cue);
+    let evidence = if let Some(sources) = &row.word_sources {
+        (sources.len() == cue.words.len())
+            .then(|| sources.iter().cloned().zip(&cue.words).collect())
+    } else {
+        crate::offline_audio::word_ranges(&cue)
+    };
     let byte_at = |n: u32| {
         let n = n as usize;
         if n == cue.text.chars().count() {
@@ -1788,6 +1819,18 @@ fn bind_text_edits(row: &Row, mut script: EditScript) -> Result<EditScript, Stri
         };
         if a.start < lo || b.end > hi {
             return Err("清洗字符范围切断原词，未采用候选".into());
+        }
+        if row.word_sources.is_some()
+            && !cue.text[lo..hi]
+                .unicode_word_indices()
+                .all(|(offset, text)| {
+                    let span = lo + offset..lo + offset + text.len();
+                    selected.iter().any(|(_, (source, _))| {
+                        source.start <= span.start && span.end <= source.end
+                    })
+                })
+        {
+            return Err("清洗目标仍有缺失词时间，仅保留该处原声".into());
         }
         op.ts = Some(WordSpanRange {
             from_word: first as u32,
@@ -1967,6 +2010,10 @@ fn materialize(
         });
         let proposal = if end - first == 1 {
             Proposal {
+                word_timing_policy: a.word_sources.as_ref().map(|spans| linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 {
+                    source_text_sha256: content_hash(sentence.raw_text.as_bytes()),
+                    word_source_bytes: spans.clone(),
+                }),
                 sentence: sentence.clone(),
                 script: a.script.clone(),
                 translation: a.translation.clone(),
@@ -1991,7 +2038,7 @@ fn materialize(
                 })
                 .flatten()
                 .map(|s| s.join("\n"));
-            Proposal{sentence:sentence.clone(),script:None,translation,failure:None,auxiliary_issue:AuxiliaryIssue{edit_error:(!unedited).then(||"语义句已保留，但缺少可靠内部声音切点；连为原文粗播放块，清洗候选仅保留为原件".into()),translation_error:None}}
+            Proposal{word_timing_policy:None,sentence:sentence.clone(),script:None,translation,failure:None,auxiliary_issue:AuxiliaryIssue{edit_error:(!unedited).then(||"语义句已保留，但缺少可靠内部声音切点；连为原文粗播放块，清洗候选仅保留为原件".into()),translation_error:None}}
         };
         let mut warnings = Vec::new();
         for row in &rows[first..end] {

@@ -166,6 +166,7 @@ impl Fixture {
         linewise_core::validate::validate_edit_script("Um hello.", &script).unwrap();
         self.materials
             .save_analysis(&SentenceAnalysis {
+                word_timing_policy: None,
                 sentence_id: material.sentence_ids()[0].clone(),
                 script: Some(script),
                 target_language: "zh".into(),

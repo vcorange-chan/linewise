@@ -122,6 +122,7 @@ fn fixture(stores: &StoreBundle) -> NativeSentenceCourseMutation {
         },
     };
     let analysis = SentenceAnalysis {
+        word_timing_policy: None,
         sentence_id: course.sentence_ids()[0].clone(),
         script: None,
         target_language: String::new(),
