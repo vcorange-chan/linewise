@@ -23,8 +23,17 @@ pub struct CommandResult {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Event {
     ImportStarted,
-    TaskStageChanged { stage: Stage, percent: u8 },
-    MaterialReady { material_id: String },
+    TaskStageChanged {
+        stage: Stage,
+        percent: u8,
+    },
+    MaterialReady {
+        material_id: String,
+    },
+    TextTailDeferred {
+        request_fingerprint: String,
+        coverage: linewise_core::processed_text_batch::TailCoverageRecovery,
+    },
 }
 
 impl<'de> Deserialize<'de> for Event {
@@ -49,6 +58,12 @@ impl<'de> Deserialize<'de> for Event {
         struct Ready {
             material_id: String,
         }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct TailDeferred {
+            request_fingerprint: String,
+            coverage: linewise_core::processed_text_batch::TailCoverageRecovery,
+        }
         match kind.as_str() {
             "import_started" if object.is_empty() => Ok(Self::ImportStarted),
             "task_stage_changed" => {
@@ -65,6 +80,19 @@ impl<'de> Deserialize<'de> for Event {
                 let f: Ready = serde_json::from_value(fields).map_err(D::Error::custom)?;
                 Ok(Self::MaterialReady {
                     material_id: f.material_id,
+                })
+            }
+            "text_tail_deferred" => {
+                let f: TailDeferred = serde_json::from_value(fields).map_err(D::Error::custom)?;
+                if f.request_fingerprint.len() != 64
+                    || !f.request_fingerprint.bytes().all(|b| b.is_ascii_hexdigit())
+                    || !f.coverage.valid()
+                {
+                    return Err(D::Error::custom("invalid deferred source coverage"));
+                }
+                Ok(Self::TextTailDeferred {
+                    request_fingerprint: f.request_fingerprint,
+                    coverage: f.coverage,
                 })
             }
             _ => Err(D::Error::custom("unknown event or extra fields")),
@@ -98,6 +126,38 @@ mod tests {
         }
     }
 
+    #[test]
+    fn tail_deferred_event_is_small_typed_and_rejects_unknown_or_invalid_coverage() {
+        use linewise_core::processed_text_batch::{TailCoverageRecovery, TailRecoveryReason};
+        let event = Event::TextTailDeferred {
+            request_fingerprint: "a".repeat(64),
+            coverage: TailCoverageRecovery {
+                source_binding: "b".repeat(64),
+                verified_units: 10,
+                total_units: 12,
+                model_pending_tail: None,
+                source_complete: false,
+                reason: TailRecoveryReason::MissingTail,
+            },
+        };
+        let value = serde_json::to_value(&event).unwrap();
+        assert_eq!(
+            serde_json::from_value::<Event>(value.clone()).unwrap(),
+            event
+        );
+        let mut bad = value.clone();
+        bad["extra"] = serde_json::json!(true);
+        assert!(serde_json::from_value::<Event>(bad).is_err());
+        let mut bad = value.clone();
+        bad["coverage"]["extra"] = serde_json::json!(true);
+        assert!(serde_json::from_value::<Event>(bad).is_err());
+        let mut bad = value.clone();
+        bad["coverage"]["verified_units"] = serde_json::json!(13);
+        assert!(serde_json::from_value::<Event>(bad).is_err());
+        let mut bad = value;
+        bad["request_fingerprint"] = serde_json::json!("not-a-fingerprint");
+        assert!(serde_json::from_value::<Event>(bad).is_err());
+    }
     #[test]
     fn event_wait_subscription_emit_race_never_loses_the_event() {
         use std::sync::{mpsc, Arc};

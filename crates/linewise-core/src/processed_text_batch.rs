@@ -11,6 +11,11 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
+#[path = "processed_text_tail.rs"]
+mod tail;
+pub use tail::{
+    validate_referenced_text_prefix, PrefixTailValidation, TailCoverageRecovery, TailRecoveryReason,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -302,16 +307,15 @@ impl<'de> Deserialize<'de> for ProcessedTextSentence {
             }
         };
         let deleted_ranges = match &raw.deleted_ranges {
-            BatchOptionalField::Present(value) => serde_json::from_str::<Vec<DeletedSourceRange>>(
-                value.get(),
-            )
-            .unwrap_or_else(|_| {
-                enhancement_errors.push(ProcessedTextFieldError::DeletedRanges(
+            BatchOptionalField::Present(value) => {
+                serde_json::from_str::<Vec<DeletedSourceRange>>(value.get()).unwrap_or_else(|_| {
+                    enhancement_errors.push(ProcessedTextFieldError::DeletedRanges(
                     "deleted_ranges must contain valid source ranges and known deletion reasons"
                         .into(),
                 ));
-                Vec::new()
-            }),
+                    Vec::new()
+                })
+            }
             BatchOptionalField::Missing => {
                 enhancement_errors.push(ProcessedTextFieldError::DeletedRanges(
                     "deleted_ranges is missing".into(),
@@ -696,14 +700,13 @@ pub fn validate_referenced_cleanup_script(
 }
 /// Validate ownership globally; adopt optional content locally. No source search,
 /// gap filling, fuzzy source copying or timing interpolation is allowed.
-pub fn validate_referenced_text_response(
+fn validate_referenced_sentence_prefix(
     plan: &ReferencedTextPlan,
     response: &ReferencedTextBatchResponse,
-    source_complete: bool,
     target_language: &str,
     source_binding: &str,
     language: &str,
-) -> Result<ValidatedProcessedText, String> {
+) -> Result<(Vec<AdoptedProcessedSentence>, usize), String> {
     if response.schema_version != 1
         || response.source_binding != source_binding
         || plan.units.is_empty()
@@ -757,6 +760,23 @@ pub fn validate_referenced_text_response(
             diagnostics,
         });
     }
+    Ok((adopted, cursor))
+}
+pub fn validate_referenced_text_response(
+    plan: &ReferencedTextPlan,
+    response: &ReferencedTextBatchResponse,
+    source_complete: bool,
+    target_language: &str,
+    source_binding: &str,
+    language: &str,
+) -> Result<ValidatedProcessedText, String> {
+    let (adopted, mut cursor) = validate_referenced_sentence_prefix(
+        plan,
+        response,
+        target_language,
+        source_binding,
+        language,
+    )?;
     let pending_tail = if let Some(tail) = response.pending_tail {
         if source_complete || tail.start != cursor || tail.end != plan.units.len() {
             return Err("V6 pending tail must be the complete continuous non-EOF suffix".into());

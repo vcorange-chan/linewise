@@ -90,6 +90,8 @@ pub fn semantic_audio_processing_identity(
 #[serde(rename_all = "snake_case")]
 pub enum SemanticTailRecipe {
     HoldLastGroupV1,
+    /// Preserve a proven prefix while holding the complete unclaimed suffix.
+    HoldUnclaimedSuffixV2,
 }
 
 /// Wrap the already-established desktop/native identity, never reinterpret it.

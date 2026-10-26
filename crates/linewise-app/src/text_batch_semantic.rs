@@ -1,5 +1,6 @@
 //! V5: semantic raw text first; acoustic evidence is resolved afterwards.
 use super::*;
+use crate::contract::Event;
 use crate::text_import::{
     LocalAlignmentRequest, SemanticAlignmentWindow, SemanticAlignmentWindowResponse,
     TextAlignmentStatus,
@@ -265,6 +266,23 @@ impl App {
         alignment: Option<SemanticAudioAlignment>,
         budget_recipe: Option<source::SourceTextBudgetRecipe>,
     ) -> Result<SemanticPrimaryTranscript, AppError> {
+        self.prepare_semantic_primary_with_tail_recipe(
+            input,
+            has_more_source,
+            alignment,
+            budget_recipe,
+            None,
+        )
+        .await
+    }
+    pub async fn prepare_semantic_primary_with_tail_recipe(
+        &mut self,
+        input: TranscriptBatchInput<'_>,
+        has_more_source: bool,
+        alignment: Option<SemanticAudioAlignment>,
+        budget_recipe: Option<source::SourceTextBudgetRecipe>,
+        tail_recipe: Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>,
+    ) -> Result<SemanticPrimaryTranscript, AppError> {
         use linewise_core::processed_text_batch as referenced;
         require_recipe(input.spec)?;
         if input.spec.text_batch_recipe != Some(BatchTextRecipe::ReferencedProcessedTextV6) {
@@ -382,22 +400,23 @@ impl App {
                     .recorded::<referenced::ReferencedTextBatchResponse>(logical)
                     .await
                     .and_then(|response| {
-                        referenced::validate_referenced_text_response(
-                            &view,
-                            &response,
-                            complete,
-                            &request.target_language,
-                            &request.source_binding,
-                            &request.language,
-                        )
-                        .map(|validated| (response, validated))
+                        let validation = if tail_recipe == Some(linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldUnclaimedSuffixV2) {
+                            referenced::validate_referenced_text_prefix(
+                                &view,&response,complete,&request.target_language,&request.source_binding,&request.language,
+                            )
+                        } else {
+                            referenced::validate_referenced_text_response(
+                                &view,&response,complete,&request.target_language,&request.source_binding,&request.language,
+                            ).map(|validated| referenced::PrefixTailValidation { validated,recovery:None })
+                        };
+                        validation.map(|validation| (response,validation.validated,validation.recovery))
                         .map_err(AppError::ResponseFormat)
                     }),
                 Err(reason) => Err(AppError::ResponseFormat(reason)),
             };
             self.check_cancelled()?;
-            let (response, validated, failure) = match reply {
-                Ok((response, validated)) => (response, validated, None),
+            let (response, validated, recovery, failure) = match reply {
+                Ok((response, validated, recovery)) => (response, validated, recovery, None),
                 Err(error) => {
                     let reason = optional(error)?;
                     let response = referenced::ReferencedTextBatchResponse {
@@ -424,9 +443,24 @@ impl App {
                         &request.language,
                     )
                     .map_err(AppError::Invalid)?;
-                    (response, validated, Some(reason))
+                    (response, validated, None, Some(reason))
                 }
             };
+            if let Some(coverage) = &recovery {
+                let request_fingerprint = content_hash(&bytes);
+                // One small per-window observation, not a sentence warning or a
+                // rewritten success response; reopening recomputes from raw.
+                if !self.events_since(0).iter().any(|event| {
+                    matches!(&event.event,
+                    Event::TextTailDeferred { request_fingerprint: prior, coverage: old }
+                    if prior == &request_fingerprint && old == coverage)
+                }) {
+                    self.emit(Event::TextTailDeferred {
+                        request_fingerprint,
+                        coverage: coverage.clone(),
+                    })?;
+                }
+            }
             for adopted in validated.sentences {
                 let mut row = source_row(
                     &plan,
@@ -441,6 +475,26 @@ impl App {
                     row.review_notice = Some(adopted.diagnostics.join("\n"));
                 }
                 row.coarse = failure.is_some();
+                raw_start = row.span.raw_span.end;
+                rows.push(row);
+            }
+            if let Some(coverage) = recovery.filter(|coverage| coverage.source_complete) {
+                let tail = view
+                    .span(referenced::SourceUnitRange {
+                        start: coverage.verified_units,
+                        end: coverage.total_units,
+                    })
+                    .map_err(AppError::Invalid)?;
+                let mut row = source_row(
+                    &plan,
+                    start + tail.canonical_span.start..end,
+                    raw_start,
+                    None,
+                )?;
+                row.coarse = true;
+                row.review_notice=Some(format!(
+                    "主处理仅确认连续前缀 {}/{} 个来源单元；末尾未确认范围保留原文原声粗块，未另行请求或冒充完整句。",
+                    coverage.verified_units,coverage.total_units));
                 raw_start = row.span.raw_span.end;
                 rows.push(row);
             }

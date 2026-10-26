@@ -142,6 +142,28 @@ impl ProcessingCommand {
             )
         )
     }
+    fn semantic_tail_for_admission(
+        &self,
+        previous: Option<&Payload>,
+    ) -> Option<linewise_core::semantic_audio_identity::SemanticTailRecipe> {
+        if let Some(previous) = previous {
+            return previous.semantic_tail_recipe;
+        }
+        if !self.accepts_semantic_tail() {
+            return None;
+        }
+        Some(
+            if self
+                .audio_preparation()
+                .and_then(|spec| spec.text_batch_recipe)
+                == Some(linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6)
+            {
+                linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldUnclaimedSuffixV2
+            } else {
+                linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldLastGroupV1
+            },
+        )
+    }
     fn accepts_business_batch_window(&self) -> bool {
         self.accepts_semantic_tail()
     }
@@ -356,6 +378,18 @@ impl ProcessingCommand {
         payload.command.validate_audio_preparation()?;
         if payload.semantic_tail_recipe.is_some() && !payload.command.accepts_semantic_tail() {
             return Err("invalid semantic tail binding".into());
+        }
+        if payload.semantic_tail_recipe
+            == Some(
+                linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldUnclaimedSuffixV2,
+            )
+            && payload
+                .command
+                .audio_preparation()
+                .and_then(|spec| spec.text_batch_recipe)
+                != Some(linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6)
+        {
+            return Err("V2 source tail requires frozen V6 text processing".into());
         }
         if payload.semantic_alignment_fallback_recipe.is_some()
             && !payload.command.accepts_semantic_alignment_fallback()
@@ -711,11 +745,7 @@ impl QueueIngress {
                 business_batch_window_recipe,
             ),
             semantic_alignment_fallback_recipe: command.semantic_alignment_fallback_for_admission(previous_payload.as_ref()),
-            semantic_tail_recipe: if let Some(previous) = &previous_payload {
-                previous.semantic_tail_recipe
-            } else if command.accepts_semantic_tail() {
-                Some(linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldLastGroupV1)
-            } else { None },
+            semantic_tail_recipe: command.semantic_tail_for_admission(previous_payload.as_ref()),
             recorded_text_batch_recipe: if let Some(previous) = &previous_payload {
                 previous.recorded_text_batch_recipe.clone()
             } else if command.audio_sentence_policy().is_some() || command.audio_preparation().is_some_and(|s|s.text_batch_recipe.is_some()) || matches!(&command, ProcessingCommand::AudioSource { config, .. } | ProcessingCommand::AudioPcm { config, .. } if config.audio_text_policy()==crate::speech::AudioTextPolicy::ConfiguredTextServices) {
@@ -2656,6 +2686,51 @@ mod semantic_alignment_fallback_contract_tests {
             cancel_requested: false,
             result: None,
             failure: None,
+        }
+    }
+    #[test]
+    fn prefix_tail_v2_freezes_new_v6_only_and_preserves_previous_none_or_v1() {
+        for tag in ["audio_source", "audio_pcm", "native_audio_source"] {
+            let v6 = command(tag, true, Some("referenced_processed_text_v6"));
+            let v5 = command(tag, true, Some("semantic_text_first_v5"));
+            assert_eq!(
+                v6.semantic_tail_for_admission(None),
+                Some(SemanticTailRecipe::HoldUnclaimedSuffixV2)
+            );
+            assert_eq!(
+                v5.semantic_tail_for_admission(None),
+                Some(SemanticTailRecipe::HoldLastGroupV1)
+            );
+            let old = ProcessingCommand::decode(&job(&v6, None)).unwrap();
+            assert!(v6.semantic_tail_for_admission(Some(&old)).is_none());
+            let mut previous = old;
+            previous.semantic_tail_recipe = Some(SemanticTailRecipe::HoldLastGroupV1);
+            assert_eq!(
+                v6.semantic_tail_for_admission(Some(&previous)),
+                Some(SemanticTailRecipe::HoldLastGroupV1)
+            );
+        }
+    }
+    #[test]
+    fn prefix_tail_v2_typed_gate_rejects_non_v6_or_unknown_and_accepts_three_tags() {
+        for tag in ["audio_source", "audio_pcm", "native_audio_source"] {
+            for (recipe, expected) in [
+                ("referenced_processed_text_v6", true),
+                ("semantic_text_first_v5", false),
+            ] {
+                let mut j = job(&command(tag, true, Some(recipe)), None);
+                let mut payload: serde_json::Value =
+                    serde_json::from_slice(&j.command.payload).unwrap();
+                payload["semantic_tail_recipe"] =
+                    serde_json::json!(SemanticTailRecipe::HoldUnclaimedSuffixV2);
+                j.command.payload = serde_json::to_vec(&payload).unwrap();
+                j.command.payload_hash = content_hash(&j.command.payload);
+                assert_eq!(semantic_tail_recipe_for_job(&j).is_ok(), expected);
+                payload["semantic_tail_recipe"] = serde_json::json!("future_unadmitted_rule");
+                j.command.payload = serde_json::to_vec(&payload).unwrap();
+                j.command.payload_hash = content_hash(&j.command.payload);
+                assert!(semantic_tail_recipe_for_job(&j).is_err());
+            }
         }
     }
     #[test]

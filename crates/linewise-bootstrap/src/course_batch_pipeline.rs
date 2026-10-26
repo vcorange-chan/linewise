@@ -892,6 +892,7 @@ async fn prepare_referenced_primary(
         linewise_core::semantic_audio_identity::SemanticAlignmentFallbackRecipe,
     >,
     source_budget: Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>,
+    tail_recipe: Option<linewise_core::semantic_audio_identity::SemanticTailRecipe>,
     expected_pcm_hash: &str,
 ) -> Result<linewise_app::SemanticPrimaryTranscript, AppError> {
     let spec = plan
@@ -919,7 +920,7 @@ async fn prepare_referenced_primary(
     } else {
         None
     };
-    app.prepare_semantic_primary(
+    app.prepare_semantic_primary_with_tail_recipe(
         linewise_app::TranscriptBatchInput {
             prefix,
             raw,
@@ -931,6 +932,7 @@ async fn prepare_referenced_primary(
         has_more_source,
         semantic_alignment,
         source_budget,
+        tail_recipe,
     )
     .await
 }
@@ -1244,9 +1246,9 @@ pub(crate) async fn run(
         }
     }
     let first_index = cursor.as_ref().map_or(0, |cursor| cursor.next_index);
-    let semantic_windows = crate::processing_queue::semantic_tail_recipe_for_job(job)
-        .map_err(AppError::Invalid)?
-        .is_some();
+    let tail_recipe =
+        crate::processing_queue::semantic_tail_recipe_for_job(job).map_err(AppError::Invalid)?;
+    let semantic_windows = tail_recipe.is_some();
     if business_window.is_some() && !semantic_windows {
         return Err(AppError::Invalid(
             "thirty-minute cloud input requires frozen semantic tail policy".into(),
@@ -1484,6 +1486,7 @@ pub(crate) async fn run(
                                 alignment.as_ref(),
                                 alignment_fallback,
                                 source_budget,
+                                tail_recipe,
                                 &request.source_hash,
                             )
                             .await?
@@ -1610,6 +1613,7 @@ pub(crate) async fn run(
                                     alignment.as_ref(),
                                     alignment_fallback,
                                     source_budget,
+                                    tail_recipe,
                                     &request.source_hash,
                                 )
                                 .await?,
@@ -2122,9 +2126,9 @@ async fn run_recorded_inner(
         }
     }
     let first_index = cursor.as_ref().map_or(0, |value| value.next_index);
-    let semantic_windows = crate::processing_queue::semantic_tail_recipe_for_job(job)
-        .map_err(AppError::Invalid)?
-        .is_some();
+    let tail_recipe =
+        crate::processing_queue::semantic_tail_recipe_for_job(job).map_err(AppError::Invalid)?;
+    let semantic_windows = tail_recipe.is_some();
     let alignment_fallback =
         crate::processing_queue::semantic_alignment_fallback_recipe_for_job(job)
             .map_err(AppError::Invalid)?;
@@ -2273,6 +2277,8 @@ async fn run_recorded_inner(
                             alignment.as_ref(),
                             alignment_fallback,
                             source_budget,
+                            tail_recipe,
+                            tail_recipe,
                             &request.source_hash,
                         )
                         .await?
@@ -2291,6 +2297,8 @@ async fn run_recorded_inner(
                         alignment.as_ref(),
                         alignment_fallback,
                         source_budget,
+                        tail_recipe,
+                        tail_recipe,
                         &request.source_hash,
                     )
                     .await?
@@ -2403,6 +2411,8 @@ async fn run_recorded_inner(
                     alignment.as_ref(),
                     alignment_fallback,
                     source_budget,
+                    tail_recipe,
+                    tail_recipe,
                     &request.source_hash,
                 )
                 .await

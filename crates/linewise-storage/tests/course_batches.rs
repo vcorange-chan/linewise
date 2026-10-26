@@ -2238,6 +2238,8 @@ fn tail_publication(
         "request":{"idempotency_key":uuid(n),"source_path":"source.mp4","language":"en","preparation":spec},
         "config":config,
     }}});
+    let selected_tail = policy.as_ref().and_then(|value| serde_json::from_value::<SemanticTailRecipe>(value.clone()).ok())
+        .unwrap_or(SemanticTailRecipe::HoldLastGroupV1);
     if let Some(policy) = policy {
         payload["semantic_tail_recipe"] = policy;
     }
@@ -2265,7 +2267,7 @@ fn tail_publication(
         semantic_audio_processing_identity(&base, Some(&provider)).unwrap()
     };
     m.plan.processing_identity =
-        semantic_tail_processing_identity(&legacy, Some(SemanticTailRecipe::HoldLastGroupV1))
+        semantic_tail_processing_identity(&legacy, Some(selected_tail))
             .unwrap();
     m.next_material = material(&m.plan, 1);
     m.next_material.raw.cues[0].text = "Retained".into();
@@ -2319,6 +2321,43 @@ fn semantic_tail_authorizes_three_real_audio_tags_and_recorded_variants() {
             );
         }
     }
+}
+#[test]
+fn prefix_tail_v2_publication_accepts_only_v6_for_three_shared_audio_tags() {
+    use linewise_core::semantic_audio_identity::SemanticTailRecipe;
+    for (i, tag) in ["audio_source", "audio_pcm", "native_audio_source"]
+        .iter()
+        .enumerate()
+    {
+        for recorded in [false, true] {
+            let stores = SqliteStores::memory().unwrap();
+            let (m, _) = tail_publication(
+                &stores,
+                11500 + i as u64 * 2 + u64::from(recorded),
+                tag,
+                Some(serde_json::json!(SemanticTailRecipe::HoldUnclaimedSuffixV2)),
+                "referenced_processed_text_v6",
+                recorded,
+            );
+            if recorded {
+                stores
+                    .queue
+                    .bind_text_failure_batch(&m.worker, &m.parent_request_id, m.generation, 0)
+                    .unwrap();
+            }
+            assert!(!stores.materials.append_course_batch(&m).unwrap().replayed);
+        }
+    }
+    let stores = SqliteStores::memory().unwrap();
+    let (m, _) = tail_publication(
+        &stores,
+        11520,
+        "audio_source",
+        Some(serde_json::json!(SemanticTailRecipe::HoldUnclaimedSuffixV2)),
+        "semantic_text_first_v5",
+        false,
+    );
+    assert!(stores.materials.append_course_batch(&m).is_err());
 }
 #[test]
 fn semantic_tail_rejects_bare_old_identities_unknown_missing_policy_and_old_recipe() {

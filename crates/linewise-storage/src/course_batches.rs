@@ -675,6 +675,12 @@ fn semantic_parent_identity(
     ) {
         return Ok(None);
     }
+    if tail
+        == Some(linewise_core::semantic_audio_identity::SemanticTailRecipe::HoldUnclaimedSuffixV2)
+        && spec.text_batch_recipe != Some(BatchTextRecipe::ReferencedProcessedTextV6)
+    {
+        return Ok(None);
+    }
     if !linewise_core::source_text_batch::budget_matches_business_window(budget, business) {
         return Ok(None);
     }
