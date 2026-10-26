@@ -24,6 +24,7 @@ class _Native extends Fake implements NativePlayer {
   final calls = <String>[];
   final propertyWrites = <String>[];
   String? selectedAudioUri;
+  String? openedUri;
   final properties = <String, String>{
     'pause': 'yes',
     'eof-reached': 'no',
@@ -63,6 +64,7 @@ class _Native extends Fake implements NativePlayer {
     bool synchronized = true,
   }) async {
     calls.add('open');
+    openedUri = (playable as Media).uri;
     state = PlayerState();
     properties['eof-reached'] = 'no';
   }
@@ -180,6 +182,115 @@ Map<String, dynamic> _view({
 };
 
 void main() {
+  test(
+    'Windows native references preserve local names and extended prefixes',
+    () {
+      for (final path in [r'C:\audio #1\课 %20.wav', 'C:/audio #1/课 %20.wav']) {
+        expect(
+          mediaKitNativeReference(path, windows: true),
+          r'\\?\C:\audio #1\课 %20.wav',
+        );
+        expect(
+          mediaKitAudioReference(path, windows: true),
+          r'\\?\C:\audio #1\课 %20.wav',
+        );
+      }
+      expect(
+        mediaKitNativeReference(
+          'file:///C:/audio%20%231/%E8%AF%BE%20%2520.wav',
+          windows: true,
+        ),
+        r'\\?\C:\audio #1\课 %20.wav',
+      );
+      expect(
+        mediaKitNativeReference(r'C:\a\..\b.wav', windows: true),
+        r'\\?\C:\b.wav',
+      );
+      expect(
+        mediaKitNativeReference(r'\\?\C:\Long\File.wav', windows: true),
+        r'\\?\C:\Long\File.wav',
+      );
+      expect(
+        mediaKitNativeReference(r'\\server\share\file.wav', windows: true),
+        r'\\?\UNC\server\share\file.wav',
+      );
+      expect(
+        mediaKitNativeReference(
+          r'\\?\UNC\server\share\file.wav',
+          windows: true,
+        ),
+        r'\\?\UNC\server\share\file.wav',
+      );
+    },
+  );
+
+  test('network URIs and non-Windows transport retain their references', () {
+    for (final uri in [
+      'https://example.invalid/a%20b.wav?x=1',
+      'rtsp://example.invalid/live',
+    ]) {
+      expect(mediaKitNativeReference(uri, windows: true), uri);
+      expect(mediaKitAudioReference(uri, windows: true), uri);
+    }
+    for (final path in ['/data/user/0/linewise/audio.wav', r'C:\source.wav']) {
+      expect(mediaKitNativeReference(path, windows: false), path);
+    }
+    expect(
+      mediaKitAudioReference('/data/user/0/linewise/audio.wav', windows: false),
+      Uri.file('/data/user/0/linewise/audio.wav').toString(),
+    );
+    expect(mediaKitNativeReference('course.wav', windows: true), 'course.wav');
+    expect(
+      mediaKitAudioReference('course.wav', windows: true),
+      Uri.file('course.wav').toString(),
+    );
+  });
+
+  test(
+    'long source and external clean references survive Media and AudioTrack',
+    () async {
+      final audio = 'C:\\${List.filled(45, 'folder').join('\\')}\\clean #课.wav';
+      expect(audio.length, greaterThan(260));
+      final source = audio.replaceFirst('clean #课.wav', 'source #课.mp4');
+      final native = _Native();
+      final device = MediaKitDevice.withPlayer(
+        Player(platformPlayer: native),
+        endWriter: _fixtureEnd,
+        onEvent: (_) async {},
+      );
+      addTearDown(device.dispose);
+      await device.apply({
+        ..._view(playing: false),
+        'audio_path': audio,
+        'source_path': source,
+      });
+      expect(native.openedUri, Media(mediaKitNativeReference(source)).uri);
+      expect(
+        native.openedUri!.replaceAll('/', r'\'),
+        mediaKitNativeReference(source),
+      );
+      expect(native.selectedAudioUri, mediaKitAudioReference(audio));
+      expect(
+        native.properties['current-tracks/audio/external-filename'],
+        mediaKitAudioReference(audio),
+      );
+      expect(native.selectedAudioUri, isNot(startsWith('file:')));
+      expect(native.calls, ['pause', 'open', 'audio-track', 'seek:1500']);
+      // Source-less projections (including alignment audition) use the same
+      // transport and confirmed native track reference.
+      await device.apply({
+        ..._view(generation: 8, playing: false),
+        'audio_path': audio,
+        'source_path': null,
+      });
+      expect(
+        native.openedUri!.replaceAll('/', r'\'),
+        mediaKitNativeReference(audio),
+      );
+      expect(native.selectedAudioUri, mediaKitAudioReference(audio));
+    },
+  );
+
   test(
     'a superseded end-write acknowledgment cannot start an obsolete range',
     () async {

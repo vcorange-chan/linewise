@@ -970,6 +970,53 @@ String formatPlaybackTrace(Map<String, dynamic> values) {
   return 'OMP_PLAYBACK ${jsonEncode(clean)}';
 }
 
+/// Keep local Windows references usable by both mpv loadfile and audio-add.
+/// Media's native open restores this prefix after URI normalization; external
+/// AudioTrack.uri IDs go straight to audio-add and must not become file URIs.
+@visibleForTesting
+String mediaKitNativeReference(String resource, {bool? windows}) {
+  if (!(windows ?? Platform.isWindows)) return resource;
+  final slashed = resource.replaceAll(r'\', '/');
+  if (slashed.startsWith('//?/')) return resource.replaceAll('/', r'\');
+  var local = resource;
+  if (!RegExp(r'^[a-zA-Z]:[\\/]').hasMatch(local) &&
+      !slashed.startsWith('//')) {
+    final uri = Uri.tryParse(resource);
+    if (uri?.scheme.toLowerCase() != 'file') return resource;
+    try {
+      local = uri!.toFilePath(windows: true);
+    } on UnsupportedError {
+      return resource;
+    } on ArgumentError {
+      return resource;
+    }
+  }
+  // Resolve dot segments before adding the extended-path prefix, whose Windows
+  // semantics deliberately do not resolve them during file opening.
+  final normalized = Uri.file(
+    local,
+    windows: true,
+  ).normalizePath().toFilePath(windows: true);
+  if (RegExp(r'^[a-zA-Z]:[\\/]').hasMatch(normalized)) {
+    return r'\\?\' + normalized;
+  }
+  if (normalized.startsWith(r'\\')) {
+    return r'\\?\UNC\' + normalized.substring(2);
+  }
+  return resource;
+}
+
+@visibleForTesting
+String mediaKitAudioReference(String resource, {bool? windows}) {
+  final useWindows = windows ?? Platform.isWindows;
+  final reference = mediaKitNativeReference(resource, windows: useWindows);
+  if (useWindows && reference.startsWith(r'\\?\')) return reference;
+  // Leave transport URIs intact; ordinary non-Windows and relative file paths
+  // retain the existing file-URI audio-track contract.
+  if (Uri.tryParse(resource)?.hasScheme ?? false) return resource;
+  return Uri.file(resource).toString();
+}
+
 class MediaKitDevice implements PlaybackDevice {
   MediaKitDevice({
     required this.onEvent,
@@ -1311,7 +1358,10 @@ class MediaKitDevice implements PlaybackDevice {
       if (changed) {
         await _commands.run(epoch, () {
           _trace('open', epoch, view);
-          return player.open(Media(source), play: false);
+          return player.open(
+            Media(mediaKitNativeReference(source)),
+            play: false,
+          );
         });
         if (native is NativePlayer) {
           await _waitForNativePosition(epoch, native);
@@ -1338,18 +1388,13 @@ class MediaKitDevice implements PlaybackDevice {
         _rangeEnd = binding.playUntilMs;
       }
       if (_audio != audio) {
+        final audioReference = mediaKitAudioReference(audio);
         await _commands.run(epoch, () {
           _trace('track', epoch, view);
-          return player.setAudioTrack(
-            AudioTrack.uri(Uri.file(audio).toString()),
-          );
+          return player.setAudioTrack(AudioTrack.uri(audioReference));
         });
         if (native is NativePlayer) {
-          await _waitForNativePosition(
-            epoch,
-            native,
-            audioUri: Uri.file(audio).toString(),
-          );
+          await _waitForNativePosition(epoch, native, audioUri: audioReference);
         }
         _audio = audio;
       }
