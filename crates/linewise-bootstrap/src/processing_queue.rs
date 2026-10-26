@@ -550,6 +550,41 @@ impl QueueIngress {
             })
         };
         command.set_text_batch_recipe(selected);
+        // New automatic V6 admissions opt in; old UUIDs replay their exact recipe.
+        let previous_recipe = previous
+            .and_then(|old| old.audio_preparation())
+            .map(|s| s.translation_recipe);
+        if let (Some(frozen), Some(current)) = (previous_recipe, command.audio_preparation()) {
+            if current.translation_recipe != frozen
+                && !(requested.is_none()
+                    && current.translation_recipe
+                        == PreparationTranslationRecipe::NeighborContextV1
+                    && frozen == PreparationTranslationRecipe::FinalTextBoundedV1)
+            {
+                return Err(
+                    "queue request UUID conflicts with its original translation recipe".into(),
+                );
+            }
+        }
+        let translation_recipe = previous_recipe.or_else(|| {
+            (previous.is_none()
+                && requested.is_none()
+                && selected
+                    == Some(linewise_core::text_batch::BatchTextRecipe::ReferencedProcessedTextV6))
+            .then_some(PreparationTranslationRecipe::FinalTextBoundedV1)
+        });
+        if let Some(recipe) = translation_recipe {
+            match command {
+                ProcessingCommand::AudioSource { request, .. }
+                | ProcessingCommand::AudioPcm { request, .. }
+                | ProcessingCommand::NativeAudioSource { request, .. } => {
+                    if let Some(spec) = request.preparation.as_mut() {
+                        spec.translation_recipe = recipe;
+                    }
+                }
+                _ => {}
+            }
+        }
         Ok(())
     }
     pub fn with_native_platform(
@@ -2940,5 +2975,117 @@ mod semantic_alignment_fallback_contract_tests {
             Some("thirty_minute_joint_v1")
         ))
         .is_err());
+    }
+}
+
+#[cfg(test)]
+mod final_translation_admission_tests {
+    use super::*;
+    use linewise_core::text_batch::BatchTextRecipe;
+    fn ingress() -> QueueIngress {
+        let app = App::new(
+            linewise_storage::SqliteStores::memory().unwrap(),
+            Arc::new(linewise_providers::transport::UnconfiguredProvider),
+        );
+        let mut ingress = QueueIngress::from_app(&app);
+        ingress.text_batch_with_translation = true;
+        ingress.text_batch_without_translation = true;
+        ingress.source_text_with_translation = true;
+        ingress.source_text_without_translation = true;
+        ingress
+    }
+    fn command(tag: &str, recipe: Option<&str>, translation: &str) -> ProcessingCommand {
+        let mut prep = serde_json::json!({"target_language":"zh","translation_recipe":translation,"batch_review":{"mode":"disabled"}});
+        if let Some(recipe) = recipe {
+            prep["text_batch_recipe"] = serde_json::json!(recipe);
+        }
+        let config = if tag == "native_audio_source" {
+            serde_json::json!({"model_path":"whisper.bin","job_root":"native-jobs"})
+        } else {
+            serde_json::json!({"executable":"worker.exe","ffmpeg":"ffmpeg.exe","model_dir":"models","model":"whisper.bin","job_root":"jobs","runtime":"whisper_cpp_cuda_v1"})
+        };
+        serde_json::from_value(serde_json::json!({tag:{"request":{"idempotency_key":"019a0000-0000-7000-8000-000000001701","pcm_path":"fixture.mp4","language":"en","preparation":prep},"config":config}})).unwrap()
+    }
+    #[test]
+    fn final_translation_admission_new_auto_v6_is_reachable_for_all_audio_roots() {
+        let ingress = ingress();
+        for tag in ["audio_source", "audio_pcm", "native_audio_source"] {
+            let mut command = command(tag, None, "neighbor_context_v1");
+            ingress
+                .freeze_text_batch_recipe(&mut command, None)
+                .unwrap();
+            let prep = command.audio_preparation().unwrap();
+            assert_eq!(
+                prep.text_batch_recipe,
+                Some(BatchTextRecipe::ReferencedProcessedTextV6)
+            );
+            assert_eq!(
+                prep.translation_recipe,
+                PreparationTranslationRecipe::FinalTextBoundedV1
+            );
+        }
+    }
+    #[test]
+    fn final_translation_admission_old_none_and_frozen_neighbor_never_upgrade() {
+        let ingress = ingress();
+        for old_recipe in [None, Some("referenced_processed_text_v6")] {
+            let previous = command("native_audio_source", old_recipe, "neighbor_context_v1");
+            let mut retry = command("native_audio_source", None, "neighbor_context_v1");
+            ingress
+                .freeze_text_batch_recipe(&mut retry, Some(&previous))
+                .unwrap();
+            assert_eq!(
+                serde_json::to_value(&retry).unwrap(),
+                serde_json::to_value(&previous).unwrap()
+            );
+        }
+    }
+    #[test]
+    fn final_translation_admission_explicit_v6_neighbor_remains_legacy_opt_out() {
+        let ingress = ingress();
+        for recipe in ["referenced_processed_text_v6", "cue_groups_and_text_v4"] {
+            let mut command = command("native_audio_source", Some(recipe), "neighbor_context_v1");
+            let original = serde_json::to_value(&command).unwrap();
+            ingress
+                .freeze_text_batch_recipe(&mut command, None)
+                .unwrap();
+            assert_eq!(serde_json::to_value(&command).unwrap(), original);
+        }
+    }
+    #[test]
+    fn final_translation_admission_retry_refills_only_frozen_final_and_rejects_changes() {
+        let ingress = ingress();
+        let previous = command(
+            "native_audio_source",
+            Some("referenced_processed_text_v6"),
+            "final_text_bounded_v1",
+        );
+        let mut old_client_retry = command("native_audio_source", None, "neighbor_context_v1");
+        ingress
+            .freeze_text_batch_recipe(&mut old_client_retry, Some(&previous))
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(&old_client_retry).unwrap(),
+            serde_json::to_value(&previous).unwrap()
+        );
+        let mut explicit_downgrade = command(
+            "native_audio_source",
+            Some("referenced_processed_text_v6"),
+            "neighbor_context_v1",
+        );
+        assert!(ingress
+            .freeze_text_batch_recipe(&mut explicit_downgrade, Some(&previous))
+            .unwrap_err()
+            .contains("translation recipe"));
+        let old = command(
+            "native_audio_source",
+            Some("referenced_processed_text_v6"),
+            "neighbor_context_v1",
+        );
+        let mut upgrade = previous;
+        assert!(ingress
+            .freeze_text_batch_recipe(&mut upgrade, Some(&old))
+            .unwrap_err()
+            .contains("translation recipe"));
     }
 }
