@@ -232,6 +232,9 @@ fn prepared_batch_snapshot(
         .as_ref()
         .map(|s| s.choices.clone())
         .unwrap_or_default();
+    if let Some(current) = &current {
+        linewise_core::batch_audio_seam::rebind_choices(&current.material, &m.next_material, &mut choices);
+    }
     analyses.extend(m.new_analyses.iter().cloned().map(Some));
     choices.extend(ids.iter().skip(old_count).map(|id| SentenceChoice {
         sentence_id: id.clone(),
@@ -426,6 +429,18 @@ pub(super) fn append(
                 if changed != 1 {
                     return Err(conflict("course_batch.seam_snapshot_changed"));
                 }
+                // Rebind the manual range atomically with the derived seam. A
+                // stale source/text binding is deliberately left untrusted.
+                let json: Option<String> = tx.query_row(
+                    "SELECT json FROM sentence_choices WHERE sentence_id=?1", [id], |r| r.get(0)
+                ).optional().map_err(io)?;
+                if let Some(json) = json {
+                    let mut choices: [linewise_core::execution::SentenceChoice; 1] = [serde_json::from_str(&json).map_err(corrupt)?];
+                    linewise_core::batch_audio_seam::rebind_choices(previous, next, &mut choices);
+                    tx.execute("UPDATE sentence_choices SET json=?2 WHERE sentence_id=?1",
+                        params![id, serde_json::to_string(&choices[0]).map_err(corrupt)?]).map_err(io)?;
+                }
+
             }
         }
     }

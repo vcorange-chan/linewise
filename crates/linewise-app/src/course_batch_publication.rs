@@ -64,6 +64,22 @@ impl App {
                 .as_ref()
                 .map(|s| s.choices.clone())
                 .unwrap_or_default();
+            let seam_previous = prepared.expected_prefix.as_ref().filter(|previous| {
+                linewise_core::batch_audio_seam::preserves_prefix(
+                    &previous.material,
+                    &mutation.next_material,
+                )
+            });
+            let previous_course = seam_previous
+                .map(crate::workspace::course_from_snapshot)
+                .transpose()?;
+            if let Some(previous) = seam_previous {
+                linewise_core::batch_audio_seam::rebind_choices(
+                    &previous.material,
+                    &mutation.next_material,
+                    &mut choices,
+                );
+            }
             let old = analyses.len();
             analyses.extend(mutation.new_analyses.iter().cloned().map(Some));
             choices.extend(
@@ -86,6 +102,7 @@ impl App {
             return self.playback_reader().commit_prepared_batch(
                 course,
                 prepared.next_media.clone(),
+                previous_course.as_ref(),
                 || {
                     self.stores
                         .materials
@@ -99,25 +116,28 @@ impl App {
         let previous = self
             .stores
             .materials
-            .get(&mutation.next_material.material_id)
+            .review_snapshot(&mutation.next_material.material_id)
             .ok()
             .flatten();
         let outcome = self.stores.materials.append_course_batch(mutation)?;
         if !outcome.replayed {
             if let Some(previous) = previous {
                 let next = &mutation.next_material;
-                if previous.material_id == next.material_id
-                    && previous.source_hash == next.source_hash
-                    && previous.processing_fingerprint == next.processing_fingerprint
-                    && next.sentences.starts_with(&previous.sentences)
-                    && next.raw.cues.starts_with(&previous.raw.cues)
-                    && next.linear.cues.starts_with(&previous.linear.cues)
+                if previous.material.material_id == next.material_id
+                    && previous.material.source_hash == next.source_hash
+                    && previous.material.processing_fingerprint == next.processing_fingerprint
+                    && linewise_core::batch_audio_seam::preserves_prefix(&previous.material, next)
                 {
-                    if let (Ok(course), Ok(assets)) = (
+                    if let (Ok(course), Ok(assets), Ok(old_course)) = (
                         self.course(&next.material_id),
                         self.stores.materials.media_assets(&next.material_id),
+                        crate::workspace::course_from_snapshot(&previous),
                     ) {
-                        self.playback_reader().extend_course_prefix(course, assets);
+                        self.playback_reader().extend_course_prefix_from(
+                            course,
+                            assets,
+                            Some(&old_course),
+                        );
                     }
                 }
             }

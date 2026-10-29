@@ -40,6 +40,42 @@ fn prepared_course_compatible(
                     && next.end_ms == old.end_ms
             })
 }
+// The caller supplies this snapshot only after the shared core proves that
+// publication changed no source/text/word evidence, just optional seam padding.
+fn seam_snapshot_matches(
+    session: &PlaybackSession,
+    previous: Option<&crate::workspace::CourseView>,
+) -> bool {
+    previous.is_some_and(|previous| {
+        !session.invalidated
+            && previous.material_id == session.course.material_id
+            && previous.sentences.len() == session.course.sentences.len()
+            && course_bounds(previous, &session.assets)
+                .is_ok_and(|bounds| prepared_course_compatible(session, previous, &bounds))
+    })
+}
+fn refresh_active_range(session: &mut PlaybackSession, bounds: &[(u64, u64)]) -> bool {
+    let index = session.state.sentence_index;
+    let changed = session.bounds.get(index) != bounds.get(index);
+    if changed {
+        let (start, end) = bounds[index];
+        if session
+            .state
+            .loop_ab
+            .is_some_and(|(a, b)| a < start || b > end)
+        {
+            session.state.loop_ab = None;
+        }
+        if session.state.mode == PlaybackMode::Intensive
+            && session.state.playing
+            && session.state.position_ms >= end
+        {
+            session.state.position_ms = end;
+            session.state.playing = false;
+        }
+    }
+    changed
+}
 fn replace_prepared_session(
     session: &mut PlaybackSession,
     mut course: crate::workspace::CourseView,
@@ -57,6 +93,7 @@ fn replace_prepared_session(
                 || old.rendered_sha256 != assets.rendered_sha256
                 || old.source_media_path != assets.source_media_path
         });
+    let range_changed = refresh_active_range(session, &bounds);
     course.display_name = session.course.display_name.clone();
     course.source_coverage = session.course.source_coverage.clone();
     session.state.extend_sentence_evidence(&bounds);
@@ -65,7 +102,7 @@ fn replace_prepared_session(
     session.bounds = bounds;
     session.clean_ready = true;
     session.invalidated = false;
-    if source_changed || text_changed {
+    if source_changed || text_changed || range_changed {
         session.generation = next_generation();
         session.pending_seek_ms = Some(session.state.position_ms);
     }
@@ -195,6 +232,7 @@ impl PlaybackReader {
         &self,
         course: crate::workspace::CourseView,
         assets: MediaAssets,
+        previous: Option<&crate::workspace::CourseView>,
         commit: impl FnOnce() -> Result<
             linewise_core::course_batch_publication::CourseBatchAppendOutcome,
             AppError,
@@ -208,7 +246,9 @@ impl PlaybackReader {
         let outcome = commit()?;
         if !outcome.replayed {
             if let Some(session) = sessions.get_mut(&course.material_id) {
-                if prepared_course_compatible(session, &course, &bounds) {
+                if prepared_course_compatible(session, &course, &bounds)
+                    || seam_snapshot_matches(session, previous)
+                {
                     replace_prepared_session(session, course, assets, bounds);
                 }
             }
@@ -217,10 +257,19 @@ impl PlaybackReader {
     }
     /// Extend a live course after an authoritative append. A projection miss is
     /// harmless: it must never roll back publication or restart native media.
+    #[cfg(test)]
     pub(crate) fn extend_course_prefix(
         &self,
         course: crate::workspace::CourseView,
         assets: Option<MediaAssets>,
+    ) {
+        self.extend_course_prefix_from(course, assets, None)
+    }
+    pub(crate) fn extend_course_prefix_from(
+        &self,
+        course: crate::workspace::CourseView,
+        assets: Option<MediaAssets>,
+        previous: Option<&crate::workspace::CourseView>,
     ) {
         let Ok(mut sessions) = self.sessions.lock() else {
             return;
@@ -235,31 +284,37 @@ impl PlaybackReader {
             || course.language != old.language
             || assets != session.assets
             || course.sentences.len() <= old.sentences.len()
-            || !course.sentences[..old.sentences.len()]
-                .iter()
-                .zip(&old.sentences)
-                .all(|(next, old)| {
-                    next.sentence_id == old.sentence_id
-                        && next.start_ms == old.start_ms
-                        && next.end_ms == old.end_ms
-                        && next.raw_text == old.raw_text
-                        && next.clean_text == old.clean_text
-                        && next.raw_text_spans == old.raw_text_spans
-                        && next.clean_text_spans == old.clean_text_spans
-                        && next.restored == old.restored
-                        && next.adopted_ungrounded == old.adopted_ungrounded
-                        && next.has_ungrounded == old.has_ungrounded
-                        && next.diff == old.diff
-                })
+            || (!seam_snapshot_matches(session, previous)
+                && !course.sentences[..old.sentences.len()]
+                    .iter()
+                    .zip(&old.sentences)
+                    .all(|(next, old)| {
+                        next.sentence_id == old.sentence_id
+                            && next.start_ms == old.start_ms
+                            && next.end_ms == old.end_ms
+                            && next.raw_text == old.raw_text
+                            && next.clean_text == old.clean_text
+                            && next.raw_text_spans == old.raw_text_spans
+                            && next.clean_text_spans == old.clean_text_spans
+                            && next.restored == old.restored
+                            && next.adopted_ungrounded == old.adopted_ungrounded
+                            && next.has_ungrounded == old.has_ungrounded
+                            && next.diff == old.diff
+                    }))
         {
             return;
         }
         let bounds = course_bounds(&course, &assets).ok();
         let Some(bounds) = bounds else { return };
-        if !bounds.starts_with(&session.bounds) {
+        if !bounds.starts_with(&session.bounds) && !seam_snapshot_matches(session, previous) {
             return;
         }
-        // No intent, seek, generation update or native-file change is emitted.
+        // An active seam change fences old native EOF; an unchanged prefix
+        // still emits no seek or playback intent.
+        if refresh_active_range(session, &bounds) {
+            session.generation = next_generation();
+            session.pending_seek_ms = Some(session.state.position_ms);
+        }
         session.course = course;
         session.state.extend_sentence_evidence(&bounds);
         session.bounds = bounds;
@@ -515,10 +570,15 @@ impl App {
             if let Some(analysis) = self.stores.materials.analysis(&view.sentence_id)? {
                 if let Some(script) = analysis.script {
                     spans.extend(
-                        linewise_core::mute::plan_mute_with_policy(sentence, &script, 50, analysis.word_timing_policy.as_ref())
-                            .map_err(AppError::Invalid)?
-                            .mute_spans
-                            .spans,
+                        linewise_core::mute::plan_mute_with_policy(
+                            sentence,
+                            &script,
+                            50,
+                            analysis.word_timing_policy.as_ref(),
+                        )
+                        .map_err(AppError::Invalid)?
+                        .mute_spans
+                        .spans,
                     );
                 }
             }
@@ -1743,7 +1803,9 @@ mod mode_contract_tests {
         media.clean_audio_path = "prepared-batch-next.wav".into();
         media.rendered_sha256 = "c".repeat(64);
         reader
-            .commit_prepared_batch(next, media.clone(), || Ok(prepared_batch_outcome(false)))
+            .commit_prepared_batch(next, media.clone(), None, || {
+                Ok(prepared_batch_outcome(false))
+            })
             .unwrap();
         let sessions = reader.sessions.lock().unwrap();
         let s = &sessions["c"];
@@ -1779,12 +1841,12 @@ mod mode_contract_tests {
             )
         };
         reader
-            .commit_prepared_batch(next.clone(), media.clone(), || {
+            .commit_prepared_batch(next.clone(), media.clone(), None, || {
                 Ok(prepared_batch_outcome(true))
             })
             .unwrap();
         assert!(reader
-            .commit_prepared_batch(next, media, || Err(AppError::Invalid(
+            .commit_prepared_batch(next, media, None, || Err(AppError::Invalid(
                 "fixture append rejected".into()
             )))
             .is_err());

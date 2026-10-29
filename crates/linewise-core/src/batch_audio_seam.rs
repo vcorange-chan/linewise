@@ -96,6 +96,46 @@ pub fn preserves_prefix(previous: &Material, next: &Material) -> bool {
         && next.sentences.starts_with(&expected.sentences)
 }
 
+/// Preserve an explicit user range across a proven optional-margin reclaim.
+/// Only its evidence binding changes; the user's chosen sound range is intact.
+pub fn rebind_choices(
+    previous: &Material,
+    next: &Material,
+    choices: &mut [crate::execution::SentenceChoice],
+) {
+    if previous.material_id != next.material_id
+        || previous.source_hash != next.source_hash
+        || previous.processing_fingerprint != next.processing_fingerprint
+        || !preserves_prefix(previous, next)
+    {
+        return;
+    }
+    let Some(old) = previous.sentences.last() else {
+        return;
+    };
+    let Some(new) = next.sentences.get(previous.sentences.len() - 1) else {
+        return;
+    };
+    if old == new {
+        return;
+    }
+    let ids = previous.sentence_ids();
+    let Some(choice) = choices
+        .iter_mut()
+        .find(|c| Some(&c.sentence_id) == ids.last())
+    else {
+        return;
+    };
+    if let Some(bounds) = &mut choice.playback_bounds {
+        if bounds.matches(&previous.source_hash, old) {
+            bounds.evidence = crate::acoustic_boundary::TimeRange {
+                start_ms: new.start_ms,
+                end_ms: new.end_ms,
+            };
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
