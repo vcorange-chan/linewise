@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "checks": {
+    "core_course_progress": 36,
+    "sqlite_progress": 12,
+    "empty_asr_business_windows": 6,
+    "committed_progress_and_optional_stages": 4,
+    "flutter_progress_widgets_and_jobs": 39
+  },
+  "total": 97,
+  "strict_clippy": "core/storage/bootstrap --lib with native/http/sqlite features -D warnings",
+  "dart_analyze": "modified display and new test: no issues",
+  "no_real_model_calls": true,
+  "no_course_production_restarted": true,
+  "old_stored_progress_not_rewritten": true,
+  "known_failure_and_resolution": "Initial empty-cloud test failed for legacy append path; fixed that path and all six tests passed on final source. Initial log retained."
+}

@@ -246,11 +246,43 @@ fn fixture(empty: Vec<bool>, text_calls: usize) {
     if empty.iter().any(|value| !*value) && empty[empty.len() - 2..].iter().all(|value| *value) {
         // EOF with no new tail closes the existing course at the durable
         // business position; it does not create more text or another lesson.
+        assert!(
+            progress
+                .iter()
+                .any(|row| row.measurement.stage == CourseBatchStage::Translation),
+            "fixture must exercise a real observed enhancement stage before EOF"
+        );
+        for stage in [
+            CourseBatchStage::Verification,
+            CourseBatchStage::Alignment,
+            CourseBatchStage::Acoustic,
+            CourseBatchStage::Cleanup,
+            CourseBatchStage::Translation,
+        ] {
+            if let Some(row) = progress.iter().find(|row| row.measurement.stage == stage) {
+                assert_eq!(row.measurement.status, StageActivity::Skipped);
+                assert_eq!(
+                    row.measurement.batch.as_ref().unwrap().index,
+                    cursor.total_batches - 1
+                );
+                assert_eq!(
+                    (row.measurement.completed, row.measurement.total),
+                    (0, Some(0))
+                );
+                assert!(row.percent.is_none());
+                assert!(row.text_stream.is_none());
+            }
+        }
         for stage in [CourseBatchStage::Publish, CourseBatchStage::Media] {
-            let row = progress.iter().find(|row| row.measurement.stage == stage).unwrap();
+            let row = progress
+                .iter()
+                .find(|row| row.measurement.stage == stage)
+                .unwrap();
             assert_eq!(row.measurement.status, StageActivity::Completed);
-            assert_eq!((row.measurement.completed,row.measurement.total),
-                (cursor.total_batches,Some(cursor.total_batches)));
+            assert_eq!(
+                (row.measurement.completed, row.measurement.total),
+                (cursor.total_batches, Some(cursor.total_batches))
+            );
         }
     }
     std::fs::remove_dir_all(&root).unwrap();

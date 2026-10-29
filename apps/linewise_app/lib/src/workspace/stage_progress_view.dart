@@ -32,6 +32,7 @@ class StageProgressView extends StatelessWidget {
     'running': '处理中',
     'waiting_for_provider': '等待服务返回',
     'completed': '已完成',
+    'skipped': '无需处理',
     'stopped': '已停止',
     'failed': '未完成',
   };
@@ -47,6 +48,10 @@ class StageProgressView extends StatelessWidget {
     final title = _names[stage] ?? '处理阶段';
     final status = value['status'];
     final nativeStage = stage == 'alignment' || stage == 'acoustic';
+    final skipped = status == 'skipped';
+    final lastObservation = value['observation_scope'] == 'last_measured_work';
+    final taskFinished =
+        lastObservation || value['observation_scope'] == 'finished_task';
     final percent = switch (value['percent']) {
       final num n when n.isFinite && n >= 0 && n <= 100 => n,
       _ => null,
@@ -92,7 +97,11 @@ class StageProgressView extends StatelessWidget {
         ? '第 ${batchIndex + 1}${batchTotal is int && batchTotal > 0 ? ' / $batchTotal' : ''} 批'
         : null;
     final running = status == 'running' || status == 'waiting_for_provider';
-    final progressLabel = nativeStage && total == null
+    final progressLabel = skipped
+        ? '无需处理'
+        : lastObservation
+        ? '最近一次处理记录'
+        : nativeStage && total == null
         ? (_statuses[status] ?? '状态待确认')
         : percent == null
         ? '进度待确认'
@@ -109,7 +118,7 @@ class StageProgressView extends StatelessWidget {
             key: ValueKey('stage-progress-label-$identity'),
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-          if (running || percent != null) ...[
+          if (!skipped && !lastObservation && (running || percent != null)) ...[
             const SizedBox(height: 6),
             LinearProgressIndicator(
               key: ValueKey('stage-progress-bar-$identity'),
@@ -119,12 +128,19 @@ class StageProgressView extends StatelessWidget {
             ),
             const SizedBox(height: 6),
           ],
-          Text(counts),
+          if (skipped)
+            const Text('本批没有新增处理项，无需重复执行。')
+          else
+            Text(lastObservation ? '最近一次实际处理：$counts' : counts),
           Text([_statuses[status] ?? '状态待确认', ?batchLabel].join(' · ')),
           if (value['text_stream'] case final Map stream
-              when status != 'completed')
+              when status != 'completed' && !skipped && !taskFinished)
             _TextStreamStatus(value: stream),
-          if (basis == 'received_input' && !nativeStage)
+          if (lastObservation) const Text('课程已完成；未产生处理项的批次无需重复执行。'),
+          if (basis == 'received_input' &&
+              !nativeStage &&
+              !skipped &&
+              !taskFinished)
             const Text('按当前已收到的内容计算；收到下一批后比例可能变化。'),
         ],
       ),

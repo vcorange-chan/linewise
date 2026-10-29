@@ -58,7 +58,9 @@ pub(super) fn project(
                 .streams
                 .iter()
                 .find(|s| {
-                    s.stage == p.stage
+                    state != TaskLifecycle::Completed
+                        && p.status != StageActivity::Skipped
+                        && s.stage == p.stage
                         && p.batch
                             .as_ref()
                             .zip(s.batch.as_ref())
@@ -107,7 +109,10 @@ fn record_with_policy(
         )
         || matches!(
             measurement.status,
-            StageActivity::Completed | StageActivity::Failed | StageActivity::Stopped
+            StageActivity::Completed
+                | StageActivity::Skipped
+                | StageActivity::Failed
+                | StageActivity::Stopped
         ) {
         stores.lock()?
     } else {
@@ -144,6 +149,22 @@ fn record_with_policy(
         .iter_mut()
         .find(|p| p.stage == measurement.stage)
     {
+        // Every received-input stage can skip a later empty batch. A late
+        // callback from the earlier batch must not resurrect its old activity.
+        if measurement.basis == linewise_core::course_batches::ProgressBasis::ReceivedInput
+            && existing.basis == measurement.basis
+        {
+            let older_batch = measurement
+                .batch
+                .as_ref()
+                .zip(existing.batch.as_ref())
+                .is_some_and(|(new, old)| new.index < old.index);
+            let skipped_same_batch =
+                existing.status == StageActivity::Skipped && measurement.batch == existing.batch;
+            if older_batch || skipped_same_batch {
+                return Ok(());
+            }
+        }
         // Native stages describe a whole batch region, not each retry/window.
         // Once settled, a late attempt cannot turn that same batch back into
         // a running 0/N row. A genuinely later batch gets a new indeterminate
@@ -676,5 +697,84 @@ mod tests {
         assert!(record_stream(&stores, &owner(), "job", 2, &update).is_err());
         record_stream(&stores, &owner(), "job", 1, &update).unwrap();
         record_stream(&stores, &owner(), "job", 1, &update).unwrap();
+    }
+    #[test]
+    fn late_enhancement_callbacks_cannot_resurrect_an_empty_batch() {
+        use linewise_core::course_batches::BatchPosition;
+        for stage in [
+            CourseBatchStage::Verification,
+            CourseBatchStage::Cleanup,
+            CourseBatchStage::Translation,
+            CourseBatchStage::Alignment,
+            CourseBatchStage::Acoustic,
+        ] {
+            let stores = stores();
+            let mut old = measurement(StageActivity::Running);
+            old.stage = stage;
+            old.batch = Some(BatchPosition { index: 2, total: 4 });
+            record_committed(&stores, &owner(), "job", 1, &old).unwrap();
+            let mut skip = old.clone();
+            skip.status = StageActivity::Skipped;
+            skip.completed = 0;
+            skip.total = Some(0);
+            skip.batch = Some(BatchPosition { index: 3, total: 4 });
+            record_committed(&stores, &owner(), "job", 1, &skip).unwrap();
+            record(&stores, &owner(), "job", 1, &old).unwrap();
+            old.status = StageActivity::Completed;
+            old.completed = 1;
+            record_committed(&stores, &owner(), "job", 1, &old).unwrap();
+            let mut late = old.clone();
+            late.batch = skip.batch.clone();
+            record_committed(&stores, &owner(), "job", 1, &late).unwrap();
+            assert_eq!(
+                get(&stores.connection.lock().unwrap(), "job").unwrap()[0].measurement,
+                skip
+            );
+            let mut later = old.clone();
+            later.batch = Some(BatchPosition { index: 4, total: 5 });
+            record_committed(&stores, &owner(), "job", 1, &later).unwrap();
+            assert_eq!(
+                get(&stores.connection.lock().unwrap(), "job").unwrap()[0].measurement,
+                later
+            );
+        }
+    }
+    #[test]
+    fn completed_legacy_rows_hide_old_streams_without_rewriting_saved_json() {
+        let stores = stores();
+        let mut p = measurement(StageActivity::Completed);
+        p.stage = CourseBatchStage::Verification;
+        p.batch = Some(linewise_core::course_batches::BatchPosition { index: 2, total: 4 });
+        record_committed(&stores, &owner(), "job", 1, &p).unwrap();
+        let json = serde_json::json!({"generation":1,"stages":[p],"text_streams":[{
+            "call_id":"old-review","sequence":1,"started_at_ms":1,"model":"old-model",
+            "stage":"verification","batch":{"index":2,"total":4},"phase":"waiting",
+            "elapsed_ms":1,"received_bytes":0,"received_sentences":0,"error":null}]})
+        .to_string();
+        {
+            let c = stores.connection.lock().unwrap();
+            c.execute(
+                "update processing_job_metadata set progress_json=?1",
+                [&json],
+            )
+            .unwrap();
+            c.execute("update processing_jobs set state='completed'", [])
+                .unwrap();
+        }
+        let c = stores.connection.lock().unwrap();
+        let view = get(&c, "job").unwrap();
+        assert!(view[0].text_stream.is_none());
+        assert!(view[0].measurement.batch.is_none());
+        assert!(view[0].observation_scope.is_some());
+        assert_eq!(view[0].measurement.completed, 1);
+        assert_eq!(
+            c.query_row(
+                "select progress_json from processing_job_metadata",
+                [],
+                |r| r.get::<_, String>(0)
+            )
+            .unwrap(),
+            json
+        );
     }
 }

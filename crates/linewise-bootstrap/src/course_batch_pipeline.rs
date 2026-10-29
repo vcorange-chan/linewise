@@ -774,11 +774,14 @@ fn semantic_processing_identity(job: &ProcessingJob, base: String) -> Result<Str
         .map_err(|e| AppError::Invalid(e.into()))?;
     let with_budget = semantic_source_budget_processing_identity(&with_business, budget)
         .map_err(|e| AppError::Invalid(e.into()))?;
-    let instance = crate::processing_queue::course_instance_recipe_for_job(job)
-        .map_err(AppError::Invalid)?;
+    let instance =
+        crate::processing_queue::course_instance_recipe_for_job(job).map_err(AppError::Invalid)?;
     linewise_core::semantic_audio_identity::course_instance_processing_identity(
-        &with_budget, instance, &job.command.request_id,
-    ).map_err(|e| AppError::Invalid(e.into()))
+        &with_budget,
+        instance,
+        &job.command.request_id,
+    )
+    .map_err(|e| AppError::Invalid(e.into()))
 }
 /// New cloud clip keys use only sealed PCM and the frozen ASR adapter.
 /// Historical None still selects its old plan/index path separately. Reuse is
@@ -1072,6 +1075,35 @@ async fn prepare_primary_text_batch(
         },
     })
 }
+/// No new learning suffix means no new enhancement work. Only settle stages
+/// already observed: absent optional services/models must not appear enabled.
+fn report_no_new_stage_work(progress: &Option<Arc<dyn StageProgressSink>>, index: u64, count: u64) {
+    let Some(sink) = progress else {
+        return;
+    };
+    for stage in [
+        CourseBatchStage::Verification,
+        CourseBatchStage::Alignment,
+        CourseBatchStage::Acoustic,
+        CourseBatchStage::Cleanup,
+        CourseBatchStage::Translation,
+    ] {
+        if sink.current_batch(stage).is_some() {
+            report_committed(
+                progress,
+                stage,
+                StageActivity::Skipped,
+                0,
+                0,
+                ProgressBasis::ReceivedInput,
+                ProgressUnit::Items,
+                index,
+                count,
+            );
+        }
+    }
+}
+
 fn publish_recorded_batch(
     app: &App,
     mutation: &CourseBatchAppendMutation,
@@ -1102,6 +1134,9 @@ fn publish_recorded_batch(
         index,
         count,
     );
+    if mutation.new_analyses.is_empty() {
+        report_no_new_stage_work(progress, index, count);
+    }
     if referenced_batches(&mutation.plan) && mutation.new_analyses.is_empty() {
         // A held source window advances its durable cursor only; no learnable
         // material or prepared audio batch has been delivered yet.
@@ -1313,9 +1348,13 @@ pub(crate) async fn run(
     };
     let base_transcriber = app.audio_batch_transcriber(asr, None);
     let base_transcriber = if plan.preparation.as_ref().is_some_and(|spec| {
-        matches!(spec.text_batch_recipe,
-            Some(linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
-                | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV8))
+        matches!(
+            spec.text_batch_recipe,
+            Some(
+                linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV7
+                    | linewise_core::text_batch::BatchTextRecipe::EndpointProcessedTextV8
+            )
+        )
     }) {
         base_transcriber.with_recorded_duration_projection()
     } else {
@@ -1821,6 +1860,9 @@ pub(crate) async fn run(
                 };
                 prepare_batch_append(app, &mut mutation, false).await?;
                 app.append_course_batch(&mutation)?;
+                if mutation.new_analyses.is_empty() {
+                    report_no_new_stage_work(&progress, index, count);
+                }
                 if mutation.prepared_media.is_some() {
                     report_committed(
                         &progress,
@@ -2769,6 +2811,39 @@ mod committed_progress_tests {
         }
     }
     #[test]
+    fn empty_suffix_skips_only_stages_that_have_actually_run() {
+        struct Observed(std::sync::Mutex<Vec<MeasuredStageProgress>>);
+        impl StageProgressSink for Observed {
+            fn current_batch(&self, stage: CourseBatchStage) -> Option<BatchPosition> {
+                matches!(
+                    stage,
+                    CourseBatchStage::Cleanup | CourseBatchStage::Translation
+                )
+                .then_some(BatchPosition { index: 2, total: 4 })
+            }
+            fn report(&self, _: MeasuredStageProgress) {
+                panic!("skip must be committed");
+            }
+            fn report_committed(&self, m: MeasuredStageProgress) {
+                self.0.lock().unwrap().push(m);
+            }
+        }
+        let target = Arc::new(Observed(std::sync::Mutex::new(vec![])));
+        report_no_new_stage_work(&Some(target.clone() as Arc<dyn StageProgressSink>), 3, 4);
+        let rows = target.0.lock().unwrap();
+        assert_eq!(rows.len(), 2);
+        for row in rows.iter() {
+            assert!(matches!(
+                row.stage,
+                CourseBatchStage::Cleanup | CourseBatchStage::Translation
+            ));
+            assert_eq!(row.status, StageActivity::Skipped);
+            assert_eq!(row.batch, Some(BatchPosition { index: 3, total: 4 }));
+            assert_eq!((row.completed, row.total), (0, Some(0)));
+            assert!(row.view().percent.is_none());
+        }
+    }
+    #[test]
     fn complete_source_asr_has_no_text_resume_batch() {
         let target = Arc::new(Target {
             normal: AtomicU64::new(0),
@@ -2894,14 +2969,18 @@ mod semantic_wiring_identity_tests {
     fn new_course_instance_does_not_share_an_old_parent_plan_or_change_asr_identity() {
         let old = job(BatchTextRecipe::EndpointProcessedTextV8, None);
         let mut fresh = old.clone();
-        let mut payload: serde_json::Value = serde_json::from_slice(&fresh.command.payload).unwrap();
+        let mut payload: serde_json::Value =
+            serde_json::from_slice(&fresh.command.payload).unwrap();
         payload["course_instance_recipe"] = serde_json::json!("request_scoped_v1");
         fresh.command.payload = serde_json::to_vec(&payload).unwrap();
         fresh.command.payload_hash = content_hash(&fresh.command.payload);
         let previous = semantic_processing_identity(&old, "base".into()).unwrap();
         let next = semantic_processing_identity(&fresh, "base".into()).unwrap();
         assert_ne!(previous, next);
-        assert_eq!(next, semantic_processing_identity(&fresh, "base".into()).unwrap());
+        assert_eq!(
+            next,
+            semantic_processing_identity(&fresh, "base".into()).unwrap()
+        );
         assert_eq!(old.command.service_identity, fresh.command.service_identity);
         let selected: serde_json::Value = serde_json::from_slice(&fresh.command.payload).unwrap();
         assert_eq!(selected["file_speech"]["identity"], "asr");

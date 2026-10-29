@@ -320,6 +320,8 @@ pub enum StageActivity {
     Running,
     WaitingForProvider,
     Completed,
+    /// This batch added no work for an already observed optional stage.
+    Skipped,
     Stopped,
     Failed,
 }
@@ -365,12 +367,22 @@ pub enum ProgressMeasurementIssue {
     InvalidBatchPosition,
     CompletionCountsIncomplete,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProgressObservationScope {
+    FinishedTask,
+    LastMeasuredWork,
+}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StageProgressView {
     #[serde(flatten)]
     pub measurement: MeasuredStageProgress,
     pub percent: Option<u8>,
     pub measurement_issue: Option<ProgressMeasurementIssue>,
+    /// A completed job retains observations, not a claim that every source
+    /// batch executed this stage. Old stored records need no rewrite.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observation_scope: Option<ProgressObservationScope>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_stream: Option<crate::text_stream::TextStreamSnapshot>,
 }
@@ -381,15 +393,31 @@ impl MeasuredStageProgress {
     /// that an old stage is still running or that the full input completed.
     pub fn view_for_task(&self, state: crate::TaskLifecycle) -> StageProgressView {
         let mut view = self.view();
+        if state == crate::TaskLifecycle::Completed {
+            view.observation_scope = Some(ProgressObservationScope::FinishedTask);
+            // Counts still describe their actual observation. Never promote
+            // the last nonempty batch to an invented whole-course total.
+            if self.basis == ProgressBasis::ReceivedInput
+                && self.unit == ProgressUnit::Items
+                && self.stage != CourseBatchStage::Text
+                && self.batch.is_some()
+                && self.status != StageActivity::Skipped
+            {
+                view.observation_scope = Some(ProgressObservationScope::LastMeasuredWork);
+                view.percent = None;
+            }
+            view.measurement.batch = None;
+        }
         if matches!(
             state,
-            crate::TaskLifecycle::Cancelled
+            crate::TaskLifecycle::Completed
+                | crate::TaskLifecycle::Cancelled
                 | crate::TaskLifecycle::NeedsManual
                 | crate::TaskLifecycle::AwaitingRetry
                 | crate::TaskLifecycle::Interrupted
         ) && matches!(
             view.measurement.status,
-            StageActivity::Running | StageActivity::WaitingForProvider
+            StageActivity::Waiting | StageActivity::Running | StageActivity::WaitingForProvider
         ) {
             // Only the view of unfinished activity changes. Completed work,
             // failures and measured prefix counts remain durable observations.
@@ -414,7 +442,7 @@ impl MeasuredStageProgress {
         } else {
             None
         };
-        let percent = if issue.is_some() {
+        let percent = if issue.is_some() || self.status == StageActivity::Skipped {
             None
         } else {
             self.total
@@ -425,6 +453,7 @@ impl MeasuredStageProgress {
             measurement: self.clone(),
             percent,
             measurement_issue: issue,
+            observation_scope: None,
             text_stream: None,
         }
     }
@@ -826,7 +855,11 @@ mod inactive_stage_projection_tests {
             crate::TaskLifecycle::Interrupted,
             crate::TaskLifecycle::Cancelled,
         ] {
-            for status in [StageActivity::Running, StageActivity::WaitingForProvider] {
+            for status in [
+                StageActivity::Waiting,
+                StageActivity::Running,
+                StageActivity::WaitingForProvider,
+            ] {
                 let p = progress(status);
                 let mut expected = p.view();
                 expected.measurement.status = StageActivity::Stopped;
@@ -851,7 +884,7 @@ mod inactive_stage_projection_tests {
         }
     }
     #[test]
-    fn completed_failed_and_not_started_observations_are_not_rewritten() {
+    fn completed_failed_skipped_and_stopped_observations_are_not_rewritten() {
         for state in [
             crate::TaskLifecycle::NeedsManual,
             crate::TaskLifecycle::AwaitingRetry,
@@ -861,7 +894,7 @@ mod inactive_stage_projection_tests {
             for status in [
                 StageActivity::Completed,
                 StageActivity::Failed,
-                StageActivity::Waiting,
+                StageActivity::Skipped,
                 StageActivity::Stopped,
             ] {
                 let mut p = progress(status);
@@ -1069,5 +1102,123 @@ mod final_text_translation_recipe_tests {
         assert!(new.validate().is_ok());
         new.text_batch_recipe = Some(crate::text_batch::BatchTextRecipe::SemanticTextFirstV5);
         assert!(new.validate().is_err());
+    }
+}
+
+#[cfg(test)]
+mod completed_stage_observation_tests {
+    use super::*;
+    #[test]
+    fn completed_job_clears_old_batch_labels_without_inventing_counts_or_success() {
+        for stage in [
+            CourseBatchStage::Prepare,
+            CourseBatchStage::Verification,
+            CourseBatchStage::Alignment,
+            CourseBatchStage::Acoustic,
+            CourseBatchStage::Cleanup,
+            CourseBatchStage::Translation,
+        ] {
+            for status in [
+                StageActivity::Waiting,
+                StageActivity::Running,
+                StageActivity::WaitingForProvider,
+                StageActivity::Completed,
+                StageActivity::Failed,
+                StageActivity::Stopped,
+            ] {
+                let measurement = MeasuredStageProgress {
+                    stage,
+                    status,
+                    basis: ProgressBasis::ReceivedInput,
+                    unit: ProgressUnit::Items,
+                    completed: 149,
+                    total: Some(149),
+                    batch: Some(BatchPosition { index: 2, total: 4 }),
+                };
+                let before = serde_json::to_vec(&measurement).unwrap();
+                let view = measurement.view_for_task(crate::TaskLifecycle::Completed);
+                assert!(view.measurement.batch.is_none());
+                assert_eq!(
+                    view.observation_scope,
+                    Some(ProgressObservationScope::LastMeasuredWork)
+                );
+                assert_eq!(
+                    (view.measurement.completed, view.measurement.total),
+                    (149, Some(149))
+                );
+                assert!(view.percent.is_none());
+                assert_eq!(
+                    view.measurement.status,
+                    if matches!(
+                        status,
+                        StageActivity::Waiting
+                            | StageActivity::Running
+                            | StageActivity::WaitingForProvider
+                    ) {
+                        StageActivity::Stopped
+                    } else {
+                        status
+                    }
+                );
+                assert_eq!(serde_json::to_vec(&measurement).unwrap(), before);
+            }
+        }
+    }
+    #[test]
+    fn skipped_is_not_a_fabricated_one_hundred_percent_completion() {
+        let p = MeasuredStageProgress {
+            stage: CourseBatchStage::Translation,
+            status: StageActivity::Skipped,
+            basis: ProgressBasis::ReceivedInput,
+            unit: ProgressUnit::Items,
+            completed: 0,
+            total: Some(0),
+            batch: Some(BatchPosition { index: 3, total: 4 }),
+        };
+        let active = p.view_for_task(crate::TaskLifecycle::Active);
+        assert_eq!(active.measurement.batch, p.batch);
+        assert!(active.percent.is_none());
+        assert!(active.measurement_issue.is_none());
+        assert!(active.observation_scope.is_none());
+        let completed = p.view_for_task(crate::TaskLifecycle::Completed);
+        assert!(completed.measurement.batch.is_none());
+        assert_eq!(completed.measurement.status, StageActivity::Skipped);
+        assert_eq!(
+            serde_json::from_slice::<MeasuredStageProgress>(&serde_json::to_vec(&p).unwrap())
+                .unwrap(),
+            p
+        );
+    }
+    #[test]
+    fn whole_source_and_accumulated_text_counts_keep_their_true_completion() {
+        for stage in [
+            CourseBatchStage::Text,
+            CourseBatchStage::Asr,
+            CourseBatchStage::Upload,
+            CourseBatchStage::Publish,
+            CourseBatchStage::Media,
+        ] {
+            let p = MeasuredStageProgress {
+                stage,
+                status: StageActivity::Completed,
+                basis: if stage == CourseBatchStage::Text {
+                    ProgressBasis::ReceivedInput
+                } else {
+                    ProgressBasis::WholeSource
+                },
+                unit: ProgressUnit::Items,
+                completed: 4,
+                total: Some(4),
+                batch: Some(BatchPosition { index: 3, total: 4 }),
+            };
+            let v = p.view_for_task(crate::TaskLifecycle::Completed);
+            assert_eq!(v.percent, Some(100));
+            assert_eq!(
+                v.observation_scope,
+                Some(ProgressObservationScope::FinishedTask)
+            );
+            assert!(v.measurement.batch.is_none());
+            assert_eq!(p.view_for_task(crate::TaskLifecycle::Active), p.view());
+        }
     }
 }
