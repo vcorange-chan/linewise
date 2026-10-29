@@ -1,6 +1,5 @@
 //! Private SQLite publication fixtures. No API, model or user database.
 use linewise_core::{
-    DispatchStep, Subtitle, SubtitleCue,
     cachekey::content_hash,
     course_batch_publication::*,
     course_batches::CourseBatchPlan,
@@ -9,9 +8,10 @@ use linewise_core::{
     mute::{MuteSpans, ProcessedAudioContract},
     ports::{StorageError, StoreBundle},
     processing_queue::{ExclusiveWorkerProof, NewProcessingJob, ProcessingOperation},
+    DispatchStep, Subtitle, SubtitleCue,
 };
 use linewise_storage::SqliteStores;
-use rusqlite::{Connection, types::Value};
+use rusqlite::{types::Value, Connection};
 fn uuid(n: u64) -> String {
     format!("019a0000-0000-7000-8000-{n:012x}")
 }
@@ -73,7 +73,11 @@ fn evidence(stores: &StoreBundle) -> CourseBatchRawEvidence {
     let response_hash = content_hash(b"original-wire");
     if let Some(raw) = stores.checkpoints.raw_response(&task_id).unwrap() {
         assert_eq!(raw, b"original-wire");
-        return CourseBatchRawEvidence { task_id, request_hash, response_hash };
+        return CourseBatchRawEvidence {
+            task_id,
+            request_hash,
+            response_hash,
+        };
     }
     for step in [DispatchStep::Dispatched, DispatchStep::Sent] {
         stores
@@ -1304,9 +1308,9 @@ fn prepared_publish_rejects_mismatched_text_audio_or_changed_timeline_without_wr
 #[test]
 fn recorded_plan_requires_frozen_recipe_or_exact_explicit_decision_and_keeps_owner_fences() {
     use linewise_core::{
-        Stage,
         processing_queue::{FailureKind, JobFailure},
         text_failure_resolution::*,
+        Stage,
     };
     let p = path();
     let s = SqliteStores::open(&p).unwrap();
@@ -1688,42 +1692,90 @@ fn partial_word_prepared_second(
     let mut second = next_prepared_batch(stores, first);
     let text = "Um hello uh world.";
     let words = vec![
-        WordSpan { text:"Um".into(), start_ms:600100, end_ms:600400, confidence:None },
-        WordSpan { text:"hello".into(), start_ms:600450, end_ms:600900, confidence:None },
-        WordSpan { text:"world".into(), start_ms:601300, end_ms:601800, confidence:None },
+        WordSpan {
+            text: "Um".into(),
+            start_ms: 600100,
+            end_ms: 600400,
+            confidence: None,
+        },
+        WordSpan {
+            text: "hello".into(),
+            start_ms: 600450,
+            end_ms: 600900,
+            confidence: None,
+        },
+        WordSpan {
+            text: "world".into(),
+            start_ms: 601300,
+            end_ms: 601800,
+            confidence: None,
+        },
     ];
     let cue = &mut second.next_material.raw.cues[1];
     cue.text = text.into();
     cue.end_ms = 602000;
     cue.words = words;
     second.next_material.linear = second.next_material.raw.clone();
-    second.next_material.sentences = linewise_core::segment_cues(
-        &second.next_material.raw.cues, &[vec![0],vec![1]],
-    ).unwrap();
+    second.next_material.sentences =
+        linewise_core::segment_cues(&second.next_material.raw.cues, &[vec![0], vec![1]]).unwrap();
     // Production materialization retains independently source-mapped words;
     // the legacy cue segmenter deliberately drops incomplete word coverage.
     second.next_material.sentences[1].words = second.next_material.raw.cues[1].words.clone();
     second.new_analyses = analyses(&second.next_material, 1);
     let analysis = &mut second.new_analyses[0];
-    analysis.script = Some(EditScript { schema_version:2, ops:vec![
-        EditOp { op:EditOpKind::Delete, src_span:Span{start:0,end:2}, new_text:None,
-            ts:Some(WordSpanRange{from_word:0,to_word:1}), grounded:Some(true), reason:Some(Reason::Filler) },
-        EditOp { op:EditOpKind::Keep, src_span:Span{start:2,end:18}, new_text:None,
-            ts:None, grounded:None, reason:None },
-    ]});
-    analysis.word_timing_policy = Some(linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 {
-        source_text_sha256:content_hash(text.as_bytes()),
-        word_source_bytes:vec![0..2,3..8,12..17],
+    analysis.script = Some(EditScript {
+        schema_version: 2,
+        ops: vec![
+            EditOp {
+                op: EditOpKind::Delete,
+                src_span: Span { start: 0, end: 2 },
+                new_text: None,
+                ts: Some(WordSpanRange {
+                    from_word: 0,
+                    to_word: 1,
+                }),
+                grounded: Some(true),
+                reason: Some(Reason::Filler),
+            },
+            EditOp {
+                op: EditOpKind::Keep,
+                src_span: Span { start: 2, end: 18 },
+                new_text: None,
+                ts: None,
+                grounded: None,
+                reason: None,
+            },
+        ],
     });
+    analysis.word_timing_policy = Some(
+        linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 {
+            source_text_sha256: content_hash(text.as_bytes()),
+            word_source_bytes: vec![0..2, 3..8, 12..17],
+        },
+    );
     analysis.translation_source_hash = Some(content_hash(b" hello uh world."));
     let sentence = &second.next_material.sentences[1];
     let script = analysis.script.as_ref().unwrap();
-    assert!(linewise_core::mute::plan_mute(sentence, script, 50).unwrap().mute_spans.spans.is_empty());
+    assert!(linewise_core::mute::plan_mute(sentence, script, 50)
+        .unwrap()
+        .mute_spans
+        .spans
+        .is_empty());
     let plan = linewise_core::mute::plan_mute_with_policy(
-        sentence, script, 50, analysis.word_timing_policy.as_ref(),
-    ).unwrap();
+        sentence,
+        script,
+        50,
+        analysis.word_timing_policy.as_ref(),
+    )
+    .unwrap();
     assert_eq!(plan.mute_spans.spans.len(), 1);
-    second.prepared_media.as_mut().unwrap().next_media.contract.mute_spans = plan.mute_spans;
+    second
+        .prepared_media
+        .as_mut()
+        .unwrap()
+        .next_media
+        .contract
+        .mute_spans = plan.mute_spans;
     second
 }
 #[test]
@@ -1739,9 +1791,26 @@ fn prepared_second_batch_uses_its_persisted_partial_word_policy_without_replacin
     let after = stores.materials.review_snapshot(id).unwrap().unwrap();
     assert_eq!(after.analyses[0], before.analyses[0]);
     assert_eq!(after.choices[0], before.choices[0]);
-    assert!(after.material.sentences.starts_with(&before.material.sentences));
-    assert_eq!(stores.materials.course_batch_cursor(id).unwrap().unwrap().next_index, 2);
-    assert!(stores.materials.append_course_batch(&second).unwrap().replayed);
+    assert!(after
+        .material
+        .sentences
+        .starts_with(&before.material.sentences));
+    assert_eq!(
+        stores
+            .materials
+            .course_batch_cursor(id)
+            .unwrap()
+            .unwrap()
+            .next_index,
+        2
+    );
+    assert!(
+        stores
+            .materials
+            .append_course_batch(&second)
+            .unwrap()
+            .replayed
+    );
 }
 #[test]
 fn prepared_second_batch_partial_policy_does_not_relax_media_or_prefix_guards() {
@@ -1756,18 +1825,52 @@ fn prepared_second_batch_partial_policy_does_not_relax_media_or_prefix_guards() 
         match variant {
             0 => second.new_analyses[0].word_timing_policy = None,
             1 => {
-                let Some(linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 { source_text_sha256, .. }) =
-                    &mut second.new_analyses[0].word_timing_policy else { panic!("fixture policy") };
+                let Some(linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 {
+                    source_text_sha256,
+                    ..
+                }) = &mut second.new_analyses[0].word_timing_policy
+                else {
+                    panic!("fixture policy")
+                };
                 *source_text_sha256 = content_hash(b"different source");
             }
-            2 => second.prepared_media.as_mut().unwrap().next_media.contract.mute_spans.spans.clear(),
-            3 => second.prepared_media.as_mut().unwrap().next_media.contract.rendered_pcm_samples -= 1,
-            _ => second.next_material.sentences[0].raw_text.push_str("changed"),
+            2 => second
+                .prepared_media
+                .as_mut()
+                .unwrap()
+                .next_media
+                .contract
+                .mute_spans
+                .spans
+                .clear(),
+            3 => {
+                second
+                    .prepared_media
+                    .as_mut()
+                    .unwrap()
+                    .next_media
+                    .contract
+                    .rendered_pcm_samples -= 1
+            }
+            _ => second.next_material.sentences[0]
+                .raw_text
+                .push_str("changed"),
         }
-        assert!(stores.materials.append_course_batch(&second).is_err(), "variant {variant}");
+        assert!(
+            stores.materials.append_course_batch(&second).is_err(),
+            "variant {variant}"
+        );
         assert_eq!(stores.materials.review_snapshot(id).unwrap(), before);
         assert_eq!(stores.materials.media_assets(id).unwrap(), media);
-        assert_eq!(stores.materials.course_batch_cursor(id).unwrap().unwrap().next_index, 1);
+        assert_eq!(
+            stores
+                .materials
+                .course_batch_cursor(id)
+                .unwrap()
+                .unwrap()
+                .next_index,
+            1
+        );
     }
 }
 #[test]
@@ -1777,20 +1880,54 @@ fn prepared_second_batch_policy_keeps_unbound_deletions_text_only() {
     stores.materials.append_course_batch(&first).unwrap();
     let mut second = partial_word_prepared_second(&stores, &first);
     let sentence = &mut second.next_material.sentences[1];
-    sentence.words.insert(2, linewise_core::WordSpan {
-        text:"uh".into(), start_ms:601000, end_ms:601100, confidence:None,
-    });
+    sentence.words.insert(
+        2,
+        linewise_core::WordSpan {
+            text: "uh".into(),
+            start_ms: 601000,
+            end_ms: 601100,
+            confidence: None,
+        },
+    );
     let analysis = &mut second.new_analyses[0];
-    let Some(linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 { word_source_bytes, .. }) =
-        &mut analysis.word_timing_policy else { panic!("fixture policy") };
-    word_source_bytes.insert(2,9..11);
+    let Some(linewise_core::mute::WordTimingPolicy::SourceMappedPartialV2 {
+        word_source_bytes,
+        ..
+    }) = &mut analysis.word_timing_policy
+    else {
+        panic!("fixture policy")
+    };
+    word_source_bytes.insert(2, 9..11);
     let script = analysis.script.as_mut().unwrap();
     script.ops[0].ts = None;
     script.ops[0].grounded = None;
-    assert_eq!(linewise_core::mute::plan_mute(sentence, script, 50).unwrap().mute_spans.spans.len(), 1);
-    assert!(linewise_core::mute::plan_mute_with_policy(sentence, script, 50, analysis.word_timing_policy.as_ref())
-        .unwrap().mute_spans.spans.is_empty());
-    second.prepared_media.as_mut().unwrap().next_media.contract.mute_spans.spans.clear();
+    assert_eq!(
+        linewise_core::mute::plan_mute(sentence, script, 50)
+            .unwrap()
+            .mute_spans
+            .spans
+            .len(),
+        1
+    );
+    assert!(linewise_core::mute::plan_mute_with_policy(
+        sentence,
+        script,
+        50,
+        analysis.word_timing_policy.as_ref()
+    )
+    .unwrap()
+    .mute_spans
+    .spans
+    .is_empty());
+    second
+        .prepared_media
+        .as_mut()
+        .unwrap()
+        .next_media
+        .contract
+        .mute_spans
+        .spans
+        .clear();
     stores.materials.append_course_batch(&second).unwrap();
 }
 #[test]
@@ -2026,7 +2163,10 @@ fn v5_publication_with_policy_options(
             "model_path":"models/english.onnx", "job_root":"private/alignment",
         });
     }
-    if let Some(acoustic) = policies.as_ref().and_then(|policy| policy.acoustic.as_ref()) {
+    if let Some(acoustic) = policies
+        .as_ref()
+        .and_then(|policy| policy.acoustic.as_ref())
+    {
         config["offline_alignment"]["acoustic"] = acoustic.clone();
     }
     let mut payload = serde_json::json!({
@@ -2075,11 +2215,20 @@ fn v5_publication_with_policy_options(
         m.plan.processing_identity.clone()
     };
     let provider = alignment.then(|| {
-        if let Some(acoustic) = policies.as_ref().and_then(|policy| policy.acoustic.as_ref()) {
+        if let Some(acoustic) = policies
+            .as_ref()
+            .and_then(|policy| policy.acoustic.as_ref())
+        {
             return linewise_core::semantic_audio_identity::semantic_ctc_silero_provider_identity(
-                "models/english.onnx", "private/alignment", acoustic["model_path"].as_str().unwrap(),
-                acoustic.get("policy").map(|policy| serde_json::from_value(policy.clone()).unwrap()).unwrap_or_default(),
-            ).unwrap();
+                "models/english.onnx",
+                "private/alignment",
+                acoustic["model_path"].as_str().unwrap(),
+                acoustic
+                    .get("policy")
+                    .map(|policy| serde_json::from_value(policy.clone()).unwrap())
+                    .unwrap_or_default(),
+            )
+            .unwrap();
         }
         semantic_ctc_provider_identity("models/english.onnx", "private/alignment").unwrap()
     });
@@ -2126,9 +2275,12 @@ fn v5_publication_with_policy_options(
         .unwrap();
         m.plan.processing_identity = course_instance_processing_identity(
             &m.plan.processing_identity,
-            p.instance.as_ref().map(|_| CourseInstanceRecipe::RequestScopedV1),
+            p.instance
+                .as_ref()
+                .map(|_| CourseInstanceRecipe::RequestScopedV1),
             &m.parent_request_id,
-        ).unwrap();
+        )
+        .unwrap();
         if p.business.is_some() {
             m.plan.target_window_ms = linewise_core::course_batches::business_batch_window_ms(
                 p.business.as_ref().map(|v| {
@@ -2343,8 +2495,8 @@ fn tail_publication(
     recorded: bool,
 ) -> (CourseBatchAppendMutation, String) {
     use linewise_core::semantic_audio_identity::{
-        SemanticTailRecipe, semantic_audio_processing_identity, semantic_ctc_provider_identity,
-        semantic_tail_processing_identity,
+        semantic_audio_processing_identity, semantic_ctc_provider_identity,
+        semantic_tail_processing_identity, SemanticTailRecipe,
     };
     let native = tag.starts_with("native_");
     let operation = if tag.ends_with("audio_pcm") {
@@ -2369,7 +2521,9 @@ fn tail_publication(
         "request":{"idempotency_key":uuid(n),"source_path":"source.mp4","language":"en","preparation":spec},
         "config":config,
     }}});
-    let selected_tail = policy.as_ref().and_then(|value| serde_json::from_value::<SemanticTailRecipe>(value.clone()).ok())
+    let selected_tail = policy
+        .as_ref()
+        .and_then(|value| serde_json::from_value::<SemanticTailRecipe>(value.clone()).ok())
         .unwrap_or(SemanticTailRecipe::HoldLastGroupV1);
     if let Some(policy) = policy {
         payload["semantic_tail_recipe"] = policy;
@@ -2398,8 +2552,7 @@ fn tail_publication(
         semantic_audio_processing_identity(&base, Some(&provider)).unwrap()
     };
     m.plan.processing_identity =
-        semantic_tail_processing_identity(&legacy, Some(selected_tail))
-            .unwrap();
+        semantic_tail_processing_identity(&legacy, Some(selected_tail)).unwrap();
     m.next_material = material(&m.plan, 1);
     m.next_material.raw.cues[0].text = "Retained".into();
     m.next_material.raw.cues[0].end_ms = 400;
@@ -2632,8 +2785,8 @@ fn semantic_tail_rejects_bare_old_identities_unknown_missing_policy_and_old_reci
 #[test]
 fn semantic_tail_rejects_changed_desktop_ctc_configuration() {
     use linewise_core::semantic_audio_identity::{
-        SemanticTailRecipe, semantic_audio_processing_identity, semantic_ctc_provider_identity,
-        semantic_tail_processing_identity,
+        semantic_audio_processing_identity, semantic_ctc_provider_identity,
+        semantic_tail_processing_identity, SemanticTailRecipe,
     };
     let s = SqliteStores::memory().unwrap();
     let (mut m, _) = tail_publication(
@@ -2807,8 +2960,8 @@ fn alignment_fallback_publication_authorizes_ctc_with_and_without_tail() {
 #[test]
 fn alignment_fallback_publication_rejects_old_ids_unknown_policy_missing_ctc_and_wrong_order() {
     use linewise_core::semantic_audio_identity::{
-        SemanticAlignmentFallbackRecipe, SemanticTailRecipe,
         semantic_alignment_fallback_processing_identity, semantic_tail_processing_identity,
+        SemanticAlignmentFallbackRecipe, SemanticTailRecipe,
     };
     for mode in 0..6 {
         let s = SqliteStores::memory().unwrap();
@@ -2912,7 +3065,7 @@ fn alignment_fallback_internal_actor_keeps_cancel_generation_and_deleted_fences(
 #[test]
 fn alignment_fallback_native_without_ctc_is_rejected() {
     use linewise_core::semantic_audio_identity::{
-        SemanticAlignmentFallbackRecipe, semantic_alignment_fallback_processing_identity,
+        semantic_alignment_fallback_processing_identity, SemanticAlignmentFallbackRecipe,
     };
     let s = SqliteStores::memory().unwrap();
     let payload = serde_json::json!({"version":1,"semantic_alignment_fallback_recipe":"anchored_three_rounds_v1","command":{"native_audio_source":{
@@ -3340,9 +3493,11 @@ fn native_unused_ctc_preserves_non_v5_base_without_granting_v5_identity() {
 
 #[test]
 fn v6_prepared_publication_and_replay_keep_exact_frozen_identity_for_desktop_and_native_ctc() {
-    for (i,recipe,native) in [
-        (1,"semantic_text_first_v5",false),(2,"semantic_text_first_v5",true),
-        (3,"referenced_processed_text_v6",false),(4,"referenced_processed_text_v6",true),
+    for (i, recipe, native) in [
+        (1, "semantic_text_first_v5", false),
+        (2, "semantic_text_first_v5", true),
+        (3, "referenced_processed_text_v6", false),
+        (4, "referenced_processed_text_v6", true),
     ] {
         let stores = SqliteStores::memory().unwrap();
         let (m, _) = v5_publication_with_policy_options(
@@ -3361,10 +3516,15 @@ fn v6_prepared_publication_and_replay_keep_exact_frozen_identity_for_desktop_and
         let identity = m.plan.processing_identity.clone();
         assert!(!stores.materials.append_course_batch(&m).unwrap().replayed);
         assert!(stores.materials.append_course_batch(&m).unwrap().replayed);
-        let cursor=stores.materials.course_batch_cursor(&m.next_material.material_id).unwrap().unwrap();
-        assert_eq!(cursor.plan_id,m.plan.id().unwrap());
-        assert_eq!(m.plan.processing_identity,identity);
-        let mut changed=m.clone();changed.plan.processing_identity.push_str("-changed");
+        let cursor = stores
+            .materials
+            .course_batch_cursor(&m.next_material.material_id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(cursor.plan_id, m.plan.id().unwrap());
+        assert_eq!(m.plan.processing_identity, identity);
+        let mut changed = m.clone();
+        changed.plan.processing_identity.push_str("-changed");
         assert!(stores.materials.append_course_batch(&changed).is_err());
     }
 }
@@ -3411,9 +3571,11 @@ fn v6_ctc_silero_parent_scope_still_rejects_wrong_acoustic_identity_and_owner_ge
     for mode in 0..6 {
         let stores = SqliteStores::memory().unwrap();
         let policies = FrozenPublicationPolicies {
-            acoustic: Some(serde_json::json!({"model_path":"models/silero.onnx"})), tail: true,
+            acoustic: Some(serde_json::json!({"model_path":"models/silero.onnx"})),
+            tail: true,
             fallback: Some(serde_json::json!("anchored_three_rounds_v1")),
-            business: Some(serde_json::json!("twenty_minutes_v1")), budget: Some(serde_json::json!("twenty_minute_joint_stream_v1")),
+            business: Some(serde_json::json!("twenty_minutes_v1")),
+            budget: Some(serde_json::json!("twenty_minute_joint_stream_v1")),
             ..Default::default()
         };
         let (mut m, _) = v5_publication_with_policy_options(
@@ -3461,7 +3623,10 @@ fn v6_ctc_silero_parent_scope_still_rejects_wrong_acoustic_identity_and_owner_ge
             }
             _ => unreachable!(),
         }
-        assert!(stores.materials.append_course_batch(&m).is_err(), "mode {mode}");
+        assert!(
+            stores.materials.append_course_batch(&m).is_err(),
+            "mode {mode}"
+        );
         assert!(stores.materials.list().unwrap().is_empty());
     }
 }
@@ -3551,33 +3716,235 @@ fn bounded_tail_publication_keeps_original_overshooting_asr_bytes_and_hash() {
 #[test]
 fn new_course_instance_can_publish_beside_retained_course_after_old_task_is_purged() {
     let stores = SqliteStores::memory().unwrap();
-    let policies = FrozenPublicationPolicies { tail: true, ..Default::default() };
+    let policies = FrozenPublicationPolicies {
+        tail: true,
+        ..Default::default()
+    };
     let (old, _) = v5_publication_with_policy_options(
-        &stores, 19001, false, false, ProcessingOperation::AudioSource,
-        "endpoint_processed_text_v8", Some(policies.clone()),
+        &stores,
+        19001,
+        false,
+        false,
+        ProcessingOperation::AudioSource,
+        "endpoint_processed_text_v8",
+        Some(policies.clone()),
     );
     stores.materials.append_course_batch(&old).unwrap();
     let old_id = old.next_material.material_id.clone();
     let original = stores.materials.get(&old_id).unwrap().unwrap();
     let job = stores.queue.get(&old.parent_request_id).unwrap().unwrap();
-    let cancelling = stores.queue.cancel(&old.parent_request_id, job.revision).unwrap();
-    let stopped = stores.queue.settle_cancel(
-        &old.worker, &old.parent_request_id, old.generation, cancelling.revision,
-    ).unwrap();
-    stores.queue.purge(&old.parent_request_id, stopped.revision).unwrap();
+    let cancelling = stores
+        .queue
+        .cancel(&old.parent_request_id, job.revision)
+        .unwrap();
+    let stopped = stores
+        .queue
+        .settle_cancel(
+            &old.worker,
+            &old.parent_request_id,
+            old.generation,
+            cancelling.revision,
+        )
+        .unwrap();
+    stores
+        .queue
+        .purge(&old.parent_request_id, stopped.revision)
+        .unwrap();
     assert!(stores.queue.get(&old.parent_request_id).unwrap().is_none());
     assert!(stores.materials.get(&old_id).unwrap().is_some());
-    let cursor = stores.materials.course_batch_cursor(&old_id).unwrap().unwrap();
+    let cursor = stores
+        .materials
+        .course_batch_cursor(&old_id)
+        .unwrap()
+        .unwrap();
     assert_eq!((cursor.next_index, cursor.total_batches), (1, 2));
     let mut policies = policies;
     policies.instance = Some(serde_json::json!("request_scoped_v1"));
     let (fresh, _) = v5_publication_with_policy_options(
-        &stores, 19002, false, false, ProcessingOperation::AudioSource,
-        "endpoint_processed_text_v8", Some(policies),
+        &stores,
+        19002,
+        false,
+        false,
+        ProcessingOperation::AudioSource,
+        "endpoint_processed_text_v8",
+        Some(policies),
     );
     assert_ne!(fresh.next_material.material_id, old_id);
-    assert!(!stores.materials.append_course_batch(&fresh).unwrap().replayed);
-    assert!(stores.materials.append_course_batch(&fresh).unwrap().replayed);
+    assert!(
+        !stores
+            .materials
+            .append_course_batch(&fresh)
+            .unwrap()
+            .replayed
+    );
+    assert!(
+        stores
+            .materials
+            .append_course_batch(&fresh)
+            .unwrap()
+            .replayed
+    );
     assert_eq!(stores.materials.get(&old_id).unwrap().unwrap(), original);
     assert_eq!(stores.materials.list().unwrap().len(), 2);
+}
+
+// Reproduce 0922: the preceding acoustic tail crosses the next source onset.
+fn seam_batches(
+    stores: &StoreBundle,
+    n: u64,
+) -> (CourseBatchAppendMutation, CourseBatchAppendMutation) {
+    let mut first = seed(stores, n);
+    first.next_material.linear.cues[0].end_ms = 1000;
+    first.next_material.sentences[0].end_ms = 1000;
+    stores.materials.append_course_batch(&first).unwrap();
+    let mut suffix = material(&first.plan, 1);
+    suffix.raw.cues[0].start_ms = 900;
+    suffix.raw.cues[0].end_ms = 1700;
+    suffix.linear = suffix.raw.clone();
+    suffix.sentences = linewise_core::segment_cues(&suffix.linear.cues, &[vec![0]]).unwrap();
+    suffix.linear.cues[0].start_ms = 800;
+    suffix.sentences[0].start_ms = 800;
+    let mut second = next(&first);
+    second.next_material =
+        linewise_core::text_batch::compose_prefix(first.next_material.clone(), suffix, false);
+    second.new_analyses = analyses(&second.next_material, 1);
+    (first, second)
+}
+#[test]
+fn seam_margin_is_committed_with_suffix_and_historical_replay_never_restores_overlap() {
+    let p = path();
+    let stores = SqliteStores::open(&p).unwrap();
+    let (first, second) = seam_batches(&stores, 9291);
+    let sql = Connection::open(&p).unwrap();
+    let id = &first.next_material.sentence_ids()[0];
+    sql.execute(
+        "INSERT INTO srs_records VALUES(?1,1,1,0,1,100,1000,100)",
+        [id],
+    )
+    .unwrap();
+    let learning = rows(&sql, "srs_records");
+    let analysis = rows(&sql, "sentence_analysis");
+    stores.materials.append_course_batch(&second).unwrap();
+    let saved = stores
+        .materials
+        .get(&first.next_material.material_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(saved.sentences[0].end_ms, 900);
+    assert_eq!(saved.sentences[1].start_ms, 900);
+    assert_eq!(saved.raw.cues[0], first.next_material.raw.cues[0]);
+    let sentence: String = sql
+        .query_row(
+            "SELECT json FROM sentences WHERE sentence_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<linewise_core::segmentation::Sentence>(&sentence).unwrap(),
+        saved.sentences[0]
+    );
+    assert_eq!(rows(&sql, "srs_records"), learning);
+    assert!(rows(&sql, "sentence_analysis").contains(&analysis[0]));
+    assert!(
+        stores
+            .materials
+            .append_course_batch(&first)
+            .unwrap()
+            .replayed
+    );
+    assert_eq!(
+        stores.materials.get(&saved.material_id).unwrap().unwrap(),
+        saved
+    );
+    assert_eq!(
+        stores
+            .materials
+            .course_batch_cursor(&saved.material_id)
+            .unwrap()
+            .unwrap()
+            .next_index,
+        2
+    );
+}
+#[test]
+fn seam_margin_and_new_suffix_roll_back_together_on_publication_failure() {
+    let p = path();
+    let stores = SqliteStores::open(&p).unwrap();
+    let (first, second) = seam_batches(&stores, 9292);
+    let sql = Connection::open(&p).unwrap();
+    let tables = [
+        "materials",
+        "sentences",
+        "sentence_analysis",
+        "course_batch_production",
+        "course_batch_publications",
+    ];
+    let before: Vec<_> = tables.iter().map(|t| rows(&sql, t)).collect();
+    sql.execute_batch("CREATE TRIGGER reject_seam_suffix BEFORE INSERT ON course_batch_publications BEGIN SELECT RAISE(ABORT,'fixture seam failure'); END;").unwrap();
+    assert!(stores.materials.append_course_batch(&second).is_err());
+    for (table, prior) in tables.iter().zip(before) {
+        assert_eq!(rows(&sql, table), prior, "{table}");
+    }
+    assert_eq!(
+        stores
+            .materials
+            .get(&first.next_material.material_id)
+            .unwrap()
+            .unwrap(),
+        first.next_material
+    );
+    sql.execute_batch("DROP TRIGGER reject_seam_suffix;")
+        .unwrap();
+    assert!(
+        !stores
+            .materials
+            .append_course_batch(&second)
+            .unwrap()
+            .replayed
+    );
+}
+#[test]
+fn seam_exception_cannot_hide_a_clipped_source_tail() {
+    let stores = SqliteStores::memory().unwrap();
+    let (first, mut second) = seam_batches(&stores, 9293);
+    second.next_material.sentences[0].end_ms = 850;
+    second.next_material.linear.cues[0].end_ms = 850;
+    assert!(stores.materials.append_course_batch(&second).is_err());
+    assert_eq!(
+        stores
+            .materials
+            .get(&first.next_material.material_id)
+            .unwrap()
+            .unwrap(),
+        first.next_material
+    );
+}
+
+#[test]
+fn prepared_media_append_accepts_evidence_bound_seam_and_keeps_translation_bindings() {
+    let stores=SqliteStores::memory().unwrap();
+    let mut first=prepared_batch(&stores,9294);
+    first.next_material.linear.cues[0].end_ms=1000;
+    first.next_material.sentences[0].end_ms=1000;
+    stores.materials.append_course_batch(&first).unwrap();
+    let old_snapshot=stores.materials.review_snapshot(&first.next_material.material_id).unwrap().unwrap();
+    let mut second=next_prepared_batch(&stores,&first);
+    let mut suffix=material(&first.plan,1);
+    suffix.raw.cues[0].start_ms=900;
+    suffix.raw.cues[0].end_ms=1700;
+    suffix.linear=suffix.raw.clone();
+    suffix.sentences=linewise_core::segment_cues(&suffix.linear.cues,&[vec![0]]).unwrap();
+    suffix.linear.cues[0].start_ms=800;
+    suffix.sentences[0].start_ms=800;
+    second.next_material=linewise_core::text_batch::compose_prefix(first.next_material.clone(),suffix,false);
+    second.new_analyses=analyses(&second.next_material,1);
+    bind_prepared_suffix(&mut second);
+    stores.materials.append_course_batch(&second).unwrap();
+    let saved=stores.materials.review_snapshot(&first.next_material.material_id).unwrap().unwrap();
+    assert_eq!(saved.material.sentences[0].end_ms,900);
+    assert_eq!(saved.analyses[0],old_snapshot.analyses[0]);
+    assert_eq!(saved.choices[0],old_snapshot.choices[0]);
+    assert_eq!(saved.analyses[1],Some(second.new_analyses[0].clone()));
+    assert_eq!(stores.materials.media_assets(&first.next_material.material_id).unwrap().unwrap().clean_audio_path,"prepared-second.wav");
 }

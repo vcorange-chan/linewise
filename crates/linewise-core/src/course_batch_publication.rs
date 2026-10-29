@@ -28,7 +28,8 @@ pub struct CourseBatchLocalChunkEvidence {
     pub chain_hash: String,
 }
 /// A reviewed suffix and its full-source audio become visible together. The
-/// prior published prefix is compared, never rewritten by this append.
+/// prior published prefix is compared; only evidence-bound seam padding may
+/// be reclaimed atomically with the new suffix, without editing source/words.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CourseBatchPreparedMedia {

@@ -2,25 +2,25 @@
 //! roots decide how to schedule this worker; provider retries remain in App.
 use crate::{
     alignment::{CtcAlignmentConfig, TextFileRequest},
-    file_commands::{AcceptedFiles, accept_with_reader},
+    file_commands::{accept_with_reader, AcceptedFiles},
     local_transcript::LocalTranscriptRequest,
     speech::{AudioFileRequest, WhisperConfig},
 };
 use linewise_app::{
-    App, AppError,
     contract::ProcessSubtitleRequest,
     file_commands::{FileCommandReader, ProcessingServiceScope},
     offline_audio::{OfflineAudioExecution, OfflineAudioMode},
     preparation::{PreparationTranslationRecipe, PrepareCourseRequest},
+    App, AppError,
 };
 use linewise_core::{
-    TaskLifecycle,
     cachekey::content_hash,
     ports::ProcessingQueueRepo,
     processing_queue::{
         ExclusiveWorkerProof, FailureKind, JobFailure, NewProcessingJob, ProcessingJob,
         ProcessingOperation, QueueSnapshot, WorkerLease,
     },
+    TaskLifecycle,
 };
 use linewise_media::process::ProcessControl;
 use serde::{Deserialize, Serialize};
@@ -1418,7 +1418,8 @@ impl ProcessingWorker {
             Ok(guard) => guard,
             Err(_) => return self.manual(&job, "progress_scope_unavailable"),
         };
-        let models = crate::native_audio::NativeModelJobScope::new(self.native_platform.clone(), &job);
+        let models =
+            crate::native_audio::NativeModelJobScope::new(self.native_platform.clone(), &job);
         let watcher = match CancelWatcher::start(
             self.repo.clone(),
             key.clone(),
@@ -1583,6 +1584,7 @@ fn batch_publication_diagnostic(error: &AppError) -> Option<(&'static str, &'sta
     use linewise_core::ports::StorageError;
     match error {
         AppError::Storage(StorageError::Corrupt(marker)) => match marker.as_str() {
+            "invalid course batch sentence timeline" | "invalid course batch linear timeline" | "invalid course batch cue identity or bounds" => Some(("course_batch.audio_boundary_conflict", "批次声音衔接与保存范围存在冲突；原文、译文和已发布课程保留。")),
             "prepared_course.audio_text_mismatch" => Some(("course_batch.audio_text_mismatch", "处理音轨与当前正文的静音证据不一致；已发布课程保留，本批未发布。")),
             "prepared_course.text_version_mismatch" => Some(("course_batch.text_version_mismatch", "本批译文与当前正文版本不一致；已发布课程保留，本批未发布。")),
             "prepared_course.incompatible_timeline" => Some(("course_batch.incompatible_timeline", "本批处理音轨与保留原声的时间轴不一致；已发布课程保留，本批未发布。")),
@@ -2254,7 +2256,7 @@ mod cancellation_races {
 #[cfg(test)]
 mod cuda_failure_projection_tests {
     use super::*;
-    use linewise_providers::{NotSentCause, ProviderError, transport::ProviderFailure};
+    use linewise_providers::{transport::ProviderFailure, NotSentCause, ProviderError};
 
     fn invalid(detail: &str) -> AppError {
         AppError::Provider(ProviderError::NotSent {
@@ -2334,19 +2336,78 @@ mod storage_failure_projection_tests {
     #[test]
     fn exact_publication_guards_have_stable_codes_and_safe_chinese_details() {
         for (error, code) in [
-            (AppError::Storage(StorageError::Corrupt("prepared_course.audio_text_mismatch".into())), "course_batch.audio_text_mismatch"),
-            (AppError::Storage(StorageError::Corrupt("prepared_course.text_version_mismatch".into())), "course_batch.text_version_mismatch"),
-            (AppError::Storage(StorageError::Corrupt("prepared_course.incompatible_timeline".into())), "course_batch.incompatible_timeline"),
-            (AppError::Storage(StorageError::Corrupt("prepared_course.invalid_candidate".into())), "course_batch.invalid_candidate"),
-            (AppError::Storage(StorageError::Corrupt("prepared_course.invalid_script".into())), "course_batch.invalid_script"),
-            (AppError::Storage(StorageError::Corrupt("invalid prepared batch media binding".into())), "course_batch.media_binding_changed"),
-            (AppError::Storage(StorageError::Conflict("course_batch.prepared_snapshot_changed".into())), "course_batch.prepared_snapshot_changed"),
-            (AppError::Storage(StorageError::Conflict("course_batch.prepared_media_changed".into())), "course_batch.prepared_media_changed"),
-            (AppError::Storage(StorageError::Conflict("course batch cannot replace its published prefix".into())), "course_batch.published_prefix_changed"),
-            (AppError::Storage(StorageError::Conflict("course batch publication cursor changed".into())), "course_batch.publication_cursor_changed"),
-            (AppError::Invalid("appended mute ranges overlap retained prefix".into()), "course_batch.mute_prefix_overlap"),
-            (AppError::Invalid("retained processed prefix media is invalid".into()), "course_batch.retained_media_invalid"),
-            (AppError::Invalid("semantic final playback range invalid".into()), "course_batch.playback_range_invalid"),
+            (
+                AppError::Storage(StorageError::Corrupt(
+                    "prepared_course.audio_text_mismatch".into(),
+                )),
+                "course_batch.audio_text_mismatch",
+            ),
+            (
+                AppError::Storage(StorageError::Corrupt(
+                    "prepared_course.text_version_mismatch".into(),
+                )),
+                "course_batch.text_version_mismatch",
+            ),
+            (
+                AppError::Storage(StorageError::Corrupt(
+                    "prepared_course.incompatible_timeline".into(),
+                )),
+                "course_batch.incompatible_timeline",
+            ),
+            (
+                AppError::Storage(StorageError::Corrupt(
+                    "prepared_course.invalid_candidate".into(),
+                )),
+                "course_batch.invalid_candidate",
+            ),
+            (
+                AppError::Storage(StorageError::Corrupt(
+                    "prepared_course.invalid_script".into(),
+                )),
+                "course_batch.invalid_script",
+            ),
+            (
+                AppError::Storage(StorageError::Corrupt(
+                    "invalid prepared batch media binding".into(),
+                )),
+                "course_batch.media_binding_changed",
+            ),
+            (
+                AppError::Storage(StorageError::Conflict(
+                    "course_batch.prepared_snapshot_changed".into(),
+                )),
+                "course_batch.prepared_snapshot_changed",
+            ),
+            (
+                AppError::Storage(StorageError::Conflict(
+                    "course_batch.prepared_media_changed".into(),
+                )),
+                "course_batch.prepared_media_changed",
+            ),
+            (
+                AppError::Storage(StorageError::Conflict(
+                    "course batch cannot replace its published prefix".into(),
+                )),
+                "course_batch.published_prefix_changed",
+            ),
+            (
+                AppError::Storage(StorageError::Conflict(
+                    "course batch publication cursor changed".into(),
+                )),
+                "course_batch.publication_cursor_changed",
+            ),
+            (
+                AppError::Invalid("appended mute ranges overlap retained prefix".into()),
+                "course_batch.mute_prefix_overlap",
+            ),
+            (
+                AppError::Invalid("retained processed prefix media is invalid".into()),
+                "course_batch.retained_media_invalid",
+            ),
+            (
+                AppError::Invalid("semantic final playback range invalid".into()),
+                "course_batch.playback_range_invalid",
+            ),
         ] {
             let failure = app_failure(error);
             assert_eq!(failure.kind, FailureKind::Manual);
@@ -2355,7 +2416,11 @@ mod storage_failure_projection_tests {
             let details = failure.details.as_ref().unwrap();
             assert_eq!(details.vendor_code.as_deref(), Some(code));
             assert!(!details.message.is_ascii());
-            assert!(details.http_status.is_none() && details.ws_message_type.is_none() && details.request_id.is_none());
+            assert!(
+                details.http_status.is_none()
+                    && details.ws_message_type.is_none()
+                    && details.request_id.is_none()
+            );
             assert!(failure.validate());
         }
     }
@@ -2364,12 +2429,16 @@ mod storage_failure_projection_tests {
     fn publication_guard_near_matches_and_wrong_error_types_never_leak() {
         let marker = "prepared_course.audio_text_mismatch";
         for error in [
-            AppError::Storage(StorageError::Corrupt(format!("{marker}: private transcript C:/private/file.wav"))),
+            AppError::Storage(StorageError::Corrupt(format!(
+                "{marker}: private transcript C:/private/file.wav"
+            ))),
             AppError::Storage(StorageError::Corrupt(format!("{marker} "))),
             AppError::Storage(StorageError::Conflict(marker.into())),
             AppError::Storage(StorageError::Io(marker.into())),
             AppError::Invalid(marker.into()),
-            AppError::Storage(StorageError::Conflict("course_batch.prepared_media_changed: private path".into())),
+            AppError::Storage(StorageError::Conflict(
+                "course_batch.prepared_media_changed: private path".into(),
+            )),
         ] {
             let failure = app_failure(error);
             assert_eq!(failure.code, "processing_requires_review");
@@ -2694,7 +2763,7 @@ mod response_format_projection_tests {
 mod reviewed_batch_completion_tests {
     use super::*;
     use linewise_core::{
-        Subtitle, SubtitleCue, course_batch_publication::CourseBatchCursor, execution::Material,
+        course_batch_publication::CourseBatchCursor, execution::Material, Subtitle, SubtitleCue,
     };
     fn fixture() -> (
         linewise_app::contract::CommandResult,
@@ -3081,17 +3150,28 @@ mod semantic_alignment_fallback_contract_tests {
     fn new_course_instance_is_frozen_and_old_payloads_do_not_upgrade() {
         use linewise_core::semantic_audio_identity::CourseInstanceRecipe;
         for tag in ["audio_source", "audio_pcm", "native_audio_source"] {
-            let cmd = command(tag, tag != "native_audio_source", Some("endpoint_processed_text_v8"));
-            assert_eq!(cmd.course_instance_for_admission(None), Some(CourseInstanceRecipe::RequestScopedV1));
+            let cmd = command(
+                tag,
+                tag != "native_audio_source",
+                Some("endpoint_processed_text_v8"),
+            );
+            assert_eq!(
+                cmd.course_instance_for_admission(None),
+                Some(CourseInstanceRecipe::RequestScopedV1)
+            );
             let old = job(&cmd, None);
             let previous = ProcessingCommand::decode(&old).unwrap();
             assert!(cmd.course_instance_for_admission(Some(&previous)).is_none());
-            let mut value: serde_json::Value = serde_json::from_slice(&old.command.payload).unwrap();
+            let mut value: serde_json::Value =
+                serde_json::from_slice(&old.command.payload).unwrap();
             value["course_instance_recipe"] = serde_json::json!("request_scoped_v1");
             let mut selected = old;
             selected.command.payload = serde_json::to_vec(&value).unwrap();
             selected.command.payload_hash = content_hash(&selected.command.payload);
-            assert_eq!(course_instance_recipe_for_job(&selected).unwrap(), Some(CourseInstanceRecipe::RequestScopedV1));
+            assert_eq!(
+                course_instance_recipe_for_job(&selected).unwrap(),
+                Some(CourseInstanceRecipe::RequestScopedV1)
+            );
             value["course_instance_recipe"] = serde_json::json!("future_recipe");
             selected.command.payload = serde_json::to_vec(&value).unwrap();
             selected.command.payload_hash = content_hash(&selected.command.payload);
@@ -3264,7 +3344,11 @@ mod final_translation_admission_tests {
     #[test]
     fn final_translation_admission_old_none_and_frozen_neighbor_never_upgrade() {
         let ingress = ingress();
-        for old_recipe in [None, Some("referenced_processed_text_v6"), Some("endpoint_processed_text_v7")] {
+        for old_recipe in [
+            None,
+            Some("referenced_processed_text_v6"),
+            Some("endpoint_processed_text_v7"),
+        ] {
             let previous = command("native_audio_source", old_recipe, "neighbor_context_v1");
             let mut retry = command("native_audio_source", None, "neighbor_context_v1");
             ingress
@@ -3278,15 +3362,29 @@ mod final_translation_admission_tests {
     }
     #[test]
     fn final_translation_admission_v8_cannot_replace_a_frozen_v7_request_uuid() {
-        let previous = command("native_audio_source", Some("endpoint_processed_text_v7"), "final_text_bounded_v1");
-        let mut changed = command("native_audio_source", Some("endpoint_processed_text_v8"), "final_text_bounded_v1");
-        assert!(ingress().freeze_text_batch_recipe(&mut changed, Some(&previous))
-            .unwrap_err().contains("original text batch recipe"));
+        let previous = command(
+            "native_audio_source",
+            Some("endpoint_processed_text_v7"),
+            "final_text_bounded_v1",
+        );
+        let mut changed = command(
+            "native_audio_source",
+            Some("endpoint_processed_text_v8"),
+            "final_text_bounded_v1",
+        );
+        assert!(ingress()
+            .freeze_text_batch_recipe(&mut changed, Some(&previous))
+            .unwrap_err()
+            .contains("original text batch recipe"));
     }
     #[test]
     fn final_translation_admission_explicit_v6_neighbor_remains_legacy_opt_out() {
         let ingress = ingress();
-        for recipe in ["referenced_processed_text_v6", "endpoint_processed_text_v7", "cue_groups_and_text_v4"] {
+        for recipe in [
+            "referenced_processed_text_v6",
+            "endpoint_processed_text_v7",
+            "cue_groups_and_text_v4",
+        ] {
             let mut command = command("native_audio_source", Some(recipe), "neighbor_context_v1");
             let original = serde_json::to_value(&command).unwrap();
             ingress
@@ -3330,5 +3428,34 @@ mod final_translation_admission_tests {
             .freeze_text_batch_recipe(&mut upgrade, Some(&old))
             .unwrap_err()
             .contains("translation recipe"));
+    }
+}
+
+#[cfg(test)]
+mod batch_seam_failure_tests {
+    use super::*;
+    #[test]
+    fn timeline_and_save_conflicts_are_not_reported_as_asr_failures() {
+        for marker in [
+            "invalid course batch sentence timeline",
+            "invalid course batch linear timeline",
+            "invalid course batch cue identity or bounds",
+        ] {
+            let f = app_failure(AppError::Storage(
+                linewise_core::ports::StorageError::Corrupt(marker.into()),
+            ));
+            assert_eq!(f.code, "course_batch.audio_boundary_conflict");
+        }
+        let f = app_failure(AppError::Storage(
+            linewise_core::ports::StorageError::Conflict(
+                "course_batch.prepared_snapshot_changed".into(),
+            ),
+        ));
+        assert_eq!(f.code, "course_batch.prepared_snapshot_changed");
+        let f = app_failure(AppError::Storage(linewise_core::ports::StorageError::Io(
+            "private-path-and-key".into(),
+        )));
+        assert_eq!(f.code, "processing_requires_review");
+        assert!(f.details.is_none());
     }
 }

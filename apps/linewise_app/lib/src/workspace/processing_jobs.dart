@@ -42,6 +42,11 @@ const _states = {
   'cancelled': '已停止',
 };
 
+const _batchFailureMessages = {
+  'course_batch.audio_boundary_conflict': '批次声音衔接未完成，前后句范围存在冲突。原文、译文和已保存课程保留。',
+  'course_batch.save_conflict': '保存课程时检测到资料版本冲突，已有结果保留；请继续原任务核对。',
+};
+
 String? _displayName(Map<String, dynamic> job) => switch (job['display_name']) {
   final String name when name.isNotEmpty => name,
   _ => null,
@@ -208,7 +213,9 @@ class ProcessingJobsPanel extends StatelessWidget {
                     key: ValueKey('job-completion-notice-${job['request_id']}'),
                   ),
                 Text(
-                  job['stage'] == null
+                  _batchFailureMessages.containsKey(job['failure']?['code'])
+                      ? '失败环节：批次声音衔接／保存课程'
+                      : job['stage'] == null
                       ? '尚无工序记录'
                       : '工序：${processingStageNames[job['stage']] ?? '其他处理工序'}',
                   key: ValueKey('job-stage-${job['request_id']}'),
@@ -225,16 +232,17 @@ class ProcessingJobsPanel extends StatelessWidget {
                 if (job['failure'] is Map &&
                     job['text_failure_decision'] is! Map)
                   Text(
-                    job['failure']['code'] == 'storage.database_corrupt'
-                        ? '本地任务资料无法读取，素材仍保留。请先恢复本地资料，再查看原任务。'
-                        : MediaConfigurationFailure.fromNativeMessage(
-                                job['failure']['code'] as String? ?? '',
-                              )?.message ??
-                              (job['failure']['kind'] == 'ambiguous'
-                                  ? '结果未知，需核对原任务。原记录保留，继续原任务只核对已有结果。'
-                                  : job['stage'] == 'asr'
-                                  ? '语音识别未完成。原任务与已保存的结果保留，请检查音频、识别服务或本地引擎配置。'
-                                  : '原任务记录保留，请核对服务设置或继续原任务查看结果。'),
+                    _batchFailureMessages[job['failure']['code']] ??
+                        (job['failure']['code'] == 'storage.database_corrupt'
+                            ? '本地任务资料无法读取，素材仍保留。请先恢复本地资料，再查看原任务。'
+                            : MediaConfigurationFailure.fromNativeMessage(
+                                    job['failure']['code'] as String? ?? '',
+                                  )?.message ??
+                                  (job['failure']['kind'] == 'ambiguous'
+                                      ? '结果未知，需核对原任务。原记录保留，继续原任务只核对已有结果。'
+                                      : job['stage'] == 'asr'
+                                      ? '制课未完成。原任务与已保存结果保留，请查看具体阶段和原因。'
+                                      : '原任务记录保留，请核对服务设置或继续原任务查看结果。')),
                   ),
                 if (workspace.technicalDetails)
                   if (job['failure'] case {'details': final Map details}

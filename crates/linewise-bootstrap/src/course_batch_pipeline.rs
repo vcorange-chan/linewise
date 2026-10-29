@@ -1112,7 +1112,22 @@ fn publish_recorded_batch(
     received_cues: u64,
 ) -> Result<(), AppError> {
     app.check_cancelled()?;
-    let publication = app.append_course_batch(mutation)?;
+    let publication = app.append_course_batch(mutation).inspect_err(|_| {
+        let count = mutation.plan.batch_count().unwrap_or(0);
+        if count > 0 {
+            report_committed(
+                progress,
+                CourseBatchStage::Publish,
+                StageActivity::Failed,
+                mutation.batch_index,
+                count,
+                ProgressBasis::WholeSource,
+                ProgressUnit::Batches,
+                mutation.batch_index,
+                count,
+            );
+        }
+    })?;
     let index = mutation.batch_index;
     let count = mutation
         .plan

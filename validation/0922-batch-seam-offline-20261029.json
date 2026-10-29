@@ -1,0 +1,47 @@
+{
+  "state": "completed",
+  "cursor": [
+    6,
+    7198733,
+    473
+  ],
+  "old_sentence_count": 439,
+  "new_sentence_count": 473,
+  "old_last_end_ms": 5980420,
+  "new_previous_end_ms": 5980320,
+  "new_first_start_ms": 5980320,
+  "raw_prefix_unchanged": true,
+  "unchanged_earlier_sentences": true,
+  "tasks": {
+    "before": 108,
+    "after": 108,
+    "identical": true
+  },
+  "raw_responses": {
+    "before": 108,
+    "after": 108,
+    "identical": true
+  },
+  "asr_chunks": {
+    "before": 240,
+    "after": 240,
+    "identical": true
+  },
+  "native_stages": {
+    "before": 55,
+    "after": 55,
+    "identical": true
+  },
+  "sentences_nonoverlapping": true,
+  "checks": {
+    "core_seam": 6,
+    "storage_publication": 73,
+    "failure_classification": 1,
+    "publication_progress": 6,
+    "no_network_guard": 1,
+    "flutter_progress": 33
+  },
+  "total_targeted_tests": 120,
+  "user_database_resumed": false,
+  "windows_candidate_version": "1.0.2+16"
+}

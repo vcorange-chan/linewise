@@ -1,14 +1,15 @@
 //! Append-only publication. Old sentence/analysis/learning/media rows are never
-//! replaced; the parent's existing lifecycle and deletion registry fence IO.
+//! replaced, apart from evidence-bound seam padding reclaimed atomically;
+//! the parent's existing lifecycle and deletion registry fence IO.
 use super::*;
 use linewise_core::{
-    DispatchStep, TaskLifecycle,
     course_batch_publication::{
         CourseBatchAppendMutation, CourseBatchAppendOutcome, CourseBatchAppendReceipt,
         CourseBatchCursor,
     },
     course_batches::CourseBatchPlan,
     execution::{Checkpoint, MediaAssets},
+    DispatchStep, TaskLifecycle,
 };
 type ProductionRow = (String, String, String, u64, u64, u64, String);
 type OwnerRow = (u64, Option<String>, Option<u64>, String, bool, Vec<u8>);
@@ -351,8 +352,7 @@ pub(super) fn append(
                 || previous.raw.lang != next.raw.lang
                 || previous.linear.lang != next.linear.lang
                 || !next.raw.cues.starts_with(&previous.raw.cues)
-                || !next.linear.cues.starts_with(&previous.linear.cues)
-                || !next.sentences.starts_with(&previous.sentences)
+                || !linewise_core::batch_audio_seam::preserves_prefix(previous, next)
             {
                 return Err(conflict("course batch cannot replace its published prefix"));
             }
@@ -405,6 +405,29 @@ pub(super) fn append(
             params![next.material_id, next_json],
         )
         .map_err(io)?;
+    }
+    // Same transaction as the suffix: reclaim only proven optional padding.
+    // IDs/text/analyses/learning rows remain unchanged; historical receipts
+    // still replay their original snapshot without rewriting this material.
+    if let Some(previous) = &previous {
+        if let Some((old, new)) = previous
+            .sentences
+            .last()
+            .zip(next.sentences.get(old_count.saturating_sub(1)))
+        {
+            if old != new {
+                let id = &next.sentence_ids()[old_count - 1];
+                let changed = tx
+                    .execute(
+                        "UPDATE sentences SET json=?2 WHERE sentence_id=?1",
+                        params![id, serde_json::to_string(new).map_err(corrupt)?],
+                    )
+                    .map_err(io)?;
+                if changed != 1 {
+                    return Err(conflict("course_batch.seam_snapshot_changed"));
+                }
+            }
+        }
     }
     for ((sentence, id), analysis) in next.sentences[old_count..]
         .iter()
@@ -794,14 +817,25 @@ fn semantic_parent_identity(
             .map_err(corrupt)?;
     let selected_business =
         business_batch_window_processing_identity(&selected_fallback, business).map_err(corrupt)?;
-    let selected_budget = semantic_source_budget_processing_identity(&selected_business, budget)
+    let selected_budget =
+        semantic_source_budget_processing_identity(&selected_business, budget).map_err(corrupt)?;
+    let instance = payload
+        .get("course_instance_recipe")
+        .filter(|v| !v.is_null())
+        .map(|v| {
+            serde_json::from_value::<linewise_core::semantic_audio_identity::CourseInstanceRecipe>(
+                v.clone(),
+            )
+        })
+        .transpose()
         .map_err(corrupt)?;
-    let instance = payload.get("course_instance_recipe").filter(|v| !v.is_null())
-        .map(|v| serde_json::from_value::<linewise_core::semantic_audio_identity::CourseInstanceRecipe>(v.clone()))
-        .transpose().map_err(corrupt)?;
     linewise_core::semantic_audio_identity::course_instance_processing_identity(
-        &selected_budget, instance, &command.request_id,
-    ).map(Some).map_err(corrupt)
+        &selected_budget,
+        instance,
+        &command.request_id,
+    )
+    .map(Some)
+    .map_err(corrupt)
 }
 
 /// A new native CTC selection must never use historical bare authorization.

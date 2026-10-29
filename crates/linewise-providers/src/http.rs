@@ -273,6 +273,11 @@ impl RawProvider for HttpRegistry {
         request: &[u8],
         context: crate::transport::ProviderExecutionContext,
     ) -> Result<Vec<u8>, ProviderFailure> {
+        // Explicit process-local recovery mode. Identities/decoders remain
+        // unchanged; saved checkpoint responses bypass this fresh-send method.
+        if std::env::var_os("LINEWISE_TEXT_REPLAY_ONLY").is_some_and(|v| v == "1") {
+            return Err(invalid("provider.saved_result_required_no_network").into());
+        }
         let cancelled = context.cancelled;
         let progress = context.progress;
         if request.len() > MAX_REQUEST_BYTES {

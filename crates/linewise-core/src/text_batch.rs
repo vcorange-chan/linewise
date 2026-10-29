@@ -345,6 +345,7 @@ pub fn compose_prefix(
     mut next: crate::execution::Material,
     coarse_tail: bool,
 ) -> crate::execution::Material {
+    crate::batch_audio_seam::reconcile(&mut prefix, &mut next);
     let raw_id = prefix.raw.cues.last().map_or(0, |cue| cue.id + 1);
     let linear_id = prefix.linear.cues.last().map_or(0, |cue| cue.id + 1);
     let cue_offset = prefix.linear.cues.len() as u32;

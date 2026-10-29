@@ -383,3 +383,16 @@ fn publication_held_only_window_does_not_report_a_learnable_publication() {
     let cursor = app.course_batch_cursor(&held.next_material.material_id).unwrap().unwrap();
     assert_eq!((cursor.next_index,cursor.sentence_count), (1,0));
 }
+
+#[test]
+fn failed_publication_reports_save_stage_without_replacing_completed_asr() {
+    let (app, job, mut first) = publication_fixture(true);
+    let _guard=app.enter_processing_progress(&job).unwrap();
+    let sink=app.processing_progress_sink();
+    report_committed(&sink,CourseBatchStage::Asr,StageActivity::Completed,1_200_000,1_200_000,ProgressBasis::WholeSource,ProgressUnit::AudioMs,1,2);
+    first.next_material.sentences[0].end_ms=first.next_material.sentences[0].start_ms;
+    assert!(publish_recorded_batch(&app,&first,&sink,1,2).is_err());
+    let stages=app.processing_queue_repo().stage_progress(&first.parent_request_id).unwrap();
+    assert!(stages.iter().any(|p|p.measurement.stage==CourseBatchStage::Publish && p.measurement.status==StageActivity::Failed));
+    assert!(stages.iter().any(|p|p.measurement.stage==CourseBatchStage::Asr && p.measurement.status==StageActivity::Completed));
+}

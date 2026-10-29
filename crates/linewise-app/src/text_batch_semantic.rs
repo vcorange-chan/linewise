@@ -2069,6 +2069,9 @@ impl App {
                     .get(i + 1)
                     .and_then(|r| r.start)
                     .unwrap_or(frame_ms(alignment.source_frames, alignment.sample_rate_hz));
+                // If a published neighbour already occupies optional margin,
+                // do not cut source sound here. Shared composition reclaims
+                // that margin atomically when the next batch is published.
                 rows[i].start = Some(
                     (offset + range.playback.start_ms)
                         .max(left)

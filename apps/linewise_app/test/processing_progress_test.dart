@@ -306,6 +306,37 @@ void main() {
     expect(find.text('已上传 23:10 / 全课 76:47'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('batch save failure does not blame completed recognition', (
+    tester,
+  ) async {
+    workspace.processingJobs = [
+      {
+        ..._job(
+          state: 'needs_manual',
+          failure: {
+            'kind': 'manual',
+            'code': 'course_batch.audio_boundary_conflict',
+          },
+        ),
+        'stage_progress': [
+          measured(
+            'asr',
+            completed: 7198733,
+            total: 7198733,
+            percent: 100,
+            status: 'completed',
+            unit: 'audio_ms',
+            basis: 'whole_source',
+          ),
+        ],
+      },
+    ];
+    await show(tester);
+    expect(find.textContaining('批次声音衔接'), findsWidgets);
+    expect(find.textContaining('语音识别未完成'), findsNothing);
+    expect(find.text('语音识别 · 100%'), findsOneWidget);
+  });
+
   const activeStages = {
     'asr': '正在语音识别',
     'segment': '正在整理句子',
