@@ -1,0 +1,71 @@
+{
+  "checked_utc": "2026-10-29T17:55:11.484454+00:00",
+  "status": "built_installed_verified_uploaded",
+  "version": "1.0.2+17",
+  "functional_source_commit": "01575e48596e612f280a9ffecf041622392bd875",
+  "build_commit": "4b053644288f4f03dfc8bafe97cdac5dec0f7d08",
+  "functional_sources_identical_to_windows17": true,
+  "build_seconds": 919.3,
+  "full_workspace_tests_rerun": false,
+  "scope": "standard package gates and real SM-X520 basic flow; no new ASR, API or model execution",
+  "apk": {
+    "name": "Linewise-1.0.2-rc.13-android-universal.apk",
+    "bytes": 146532062,
+    "digest": "sha256:cbeb033cc2db817201e01c197f44ae8451ddb95c24f308b929b8f9a55533240a"
+  },
+  "abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "native_16_kib_load_alignment_verified": true,
+  "signature_matches_existing_tablet_install": true,
+  "device": {
+    "model": "SM-X520",
+    "previous_version_code": 12,
+    "installed_version_code": 17,
+    "first_install_time_preserved": true,
+    "installed_apk_matches_uploaded_apk": true,
+    "cold_start_ms": [
+      570,
+      646
+    ],
+    "course_library_count": 9,
+    "video_course_open": "1022.mp4",
+    "translation_display": true,
+    "continuous_position_advanced": "0:23 -> 0:43",
+    "pause_passed": true,
+    "next_sentence": "3 -> 4",
+    "mode_switch_retains_sentence4_and_position": true,
+    "bounded_range_ended": "sentence 4, 1:13, paused",
+    "cold_reopen_position": "1:13",
+    "cold_reopen_sentence": 5,
+    "cold_reopen_paused": true,
+    "settings_unchanged": true
+  },
+  "usb_course_sync": {
+    "courses": 9,
+    "learning_units": 4997,
+    "translations": 4357,
+    "courses_without_original_translation": [
+      "1006.mp4"
+    ],
+    "media_files": 22,
+    "media_bytes": 2789074542,
+    "windows_originals_unchanged": true,
+    "tablet_existing_courses_before": 0,
+    "credentials_or_service_settings_copied": false,
+    "processing_jobs_copied": false,
+    "asr_or_api_requests": 0,
+    "method": "one-time same-signed instrumentation maintenance, per-course SQLite transaction and content-hash-checked USB media copy; not a shipped archive-import feature",
+    "maintenance_component_removed": true,
+    "temporary_usb_media_removed": true
+  },
+  "github": {
+    "release": "v1.0.2-rc.13",
+    "repository_private": true,
+    "new_asset_digests_verified": true,
+    "windows_assets_unchanged": true,
+    "course_content_uploaded": false
+  },
+  "proof_directory": "D:\\Projects\\Linewise-artifacts\\working\\linewise-android17-20261030"
+}

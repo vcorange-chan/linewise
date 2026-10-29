@@ -4,19 +4,19 @@
 
 Linewise 是一个帮助外语学习者逐句精听、听写和复习的 Windows / Android 应用。极客版由用户自行配置语音、文字服务，客户端直接连接所选供应商，无需 Linewise 服务端或账号。
 
-## 下载 v1.0.2-rc.2
+## 下载 v1.0.2-rc.13
 
-当前候选预发布包含20分钟批次和文本流式反馈，程序内部版本1.0.2+4。仓库保持私有，下载需要相应仓库权限。新20分钟整课与人工试听尚未验收，具体边界见版本说明。
+当前修复预发布的 Windows 与 Android 内部版本均为1.0.2+17，包含文字处理局部回退、跨批播放范围及可选声音校正修复。Android 已在 SM-X520 验证启动、已有课程与译文读取、视频播放和冷重开；具体范围见版本说明。仓库保持私有，下载需要相应仓库权限。
 
 | 平台 | 安装包 |
 | --- | --- |
-| Windows 64 位安装版 | [Linewise-v1.0.2-rc.2-windows-x64-setup.exe](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.2/Linewise-v1.0.2-rc.2-windows-x64-setup.exe) |
-| Windows 64 位便携版 | [Linewise-v1.0.2-rc.2-windows-x64-portable.zip](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.2/Linewise-v1.0.2-rc.2-windows-x64-portable.zip) |
-| Android通用包 | [Linewise-v1.0.2-rc.2-android-universal.apk](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.2/Linewise-v1.0.2-rc.2-android-universal.apk) |
+| Windows 64 位安装版 | [Linewise-1.0.2-rc.13-windows-x64-setup.exe](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.13/Linewise-1.0.2-rc.13-windows-x64-setup.exe) |
+| Windows 64 位便携版 | [Linewise-1.0.2-rc.13-windows-x64.zip](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.13/Linewise-1.0.2-rc.13-windows-x64.zip) |
+| Android通用包 | [Linewise-1.0.2-rc.13-android-universal.apk](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.13/Linewise-1.0.2-rc.13-android-universal.apk) |
 
-[版本说明](https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.2) · [SHA-256校验文件](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.2/SHA256SUMS.txt) · [配置教程](docs/geek-configuration-guide.md)
+[版本说明](https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.13) · [SHA-256校验文件](https://github.com/vcorange-chan/linewise/releases/download/v1.0.2-rc.13/SHA256SUMS.txt) · [配置教程](docs/geek-configuration-guide.md)
 
-Windows可自选安装位置，安装器准备或复用FFmpeg/FFprobe；便携版需完整解压。Android支持arm64-v8a、x86_64，最低Android 7.0，沿用现有测试签名。更新不需要清除应用数据；新库结构为26，退回旧客户端前请保留更新前资料备份。
+Windows可自选安装位置，安装器准备或复用FFmpeg/FFprobe；便携版需完整解压。Android支持arm64-v8a、x86_64，最低Android 7.0，沿用现有测试签名。更新不需要清除应用数据；当前库结构为27，退回旧客户端前请保留更新前资料备份。
 
 ## 可以做什么
 
