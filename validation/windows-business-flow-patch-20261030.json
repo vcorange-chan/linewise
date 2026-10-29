@@ -1,0 +1,50 @@
+{
+  "checked_utc": "2026-10-29T14:33:27.140995+00:00",
+  "status": "installed_and_basic_flow_verified",
+  "version": "1.0.2+17",
+  "source_commit": "01575e48596e612f280a9ffecf041622392bd875",
+  "branch": "codex/local-source-recovery-20261026",
+  "build_seconds": 900.1288595,
+  "gpu_worker_recompiled": false,
+  "installed_path": "C:/Users/1/AppData/Local/Programs/linewise",
+  "components_match_zip": true,
+  "c_user_files": 8,
+  "c_user_files_identical_during_install": true,
+  "d_database_and_settings_identical_during_install": true,
+  "normal_close_ms": 2321,
+  "forced_stop": false,
+  "gui": {
+    "startup": "passed",
+    "library_courses": 4,
+    "0922_reopen_units": 473,
+    "video_frames_advanced": true,
+    "play_pause": "passed",
+    "cold_reopen_sentence": 440,
+    "cold_reopen_position_display": "1:39:59",
+    "cold_reopen_paused": true,
+    "pause_unconfirmed_events_in_two_new_sessions": 0
+  },
+  "no_real_asr_api_ctc_execution": true,
+  "persistent_counts_before_and_after": {
+    "processing_jobs": 4,
+    "raw_responses": 145,
+    "native_stages": 81,
+    "course_batch_publications": 19,
+    "materials": 4
+  },
+  "all_material_json_identical_after_basic_checks": true,
+  "historical_20_minute_unit_rewritten": false,
+  "offline_fixture": {
+    "app_units": 140,
+    "first_start_ms": 0,
+    "first_end_ms": 14680,
+    "source_cues": 220,
+    "user_database_modified": false
+  },
+  "pause_root_cause": "old logs insufficient; not reproduced on this installed cold-open; phase and elapsed logging added",
+  "published_release_changed": false,
+  "android_built": false,
+  "proof_directory": "D:\\Projects\\Linewise-artifacts\\validation\\business-fixes-20261029",
+  "build_directory": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-rc.13-20261030-17",
+  "installer_sha256": "39e9f5e3f142ec1cd8841a6af83d7af5e77c47dacf6fc0c628f4a17b885bbf2d"
+}

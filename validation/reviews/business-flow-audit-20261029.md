@@ -63,3 +63,8 @@
 运行日志现在保留固定分类的pause_phase（command/confirmation/unknown）、pause_elapsed_ms及pause_failure_kind（timeout/io/unconfirmed），不记录原生异常原文、路径或课程文字。旧日志只剩统一错误码，不能据此断言先前首次开课是模型、声卡或冷启动问题；本轮不靠增加等待门槛或伪装pause=yes消除提示。相关broker/日志/客户端接线检查通过；真实首次开课根因仍需携带新诊断才可进一步确认。
 
 回归补检：跨批存储4项通过、语义App整组22项通过；7份Flutter相关文件通过，另外两份测试适配后20项通过（首次失败日志保留：两个文件名填错、测试日志record缺少新字段、一个旧文案断言；没有更改业务行为去适应测试）。修改文件Dart静态检查通过，core/storage/app及所有相关targets严格Clippy通过。没有运行整课、ASR、真实API或CTC模型。
+
+
+## Windows交付
+
+01575e48的1.0.2+17标准包900秒完成并安装到现有C盘位置。组件同ZIP，安装时8份既有用户配置/凭据及D盘课程库/设置不变。正常启动、4课列表、0922重开/实际视频推进/播放暂停、正常关闭2321ms及冷重开第440句1:39:59暂停通过；两次新会话未出现pause-unconfirmed。不把本次未复现扩大为旧故障根因已修。基本检查前后全部4份课程材料JSON与任务/原件/本地处理计数不变，用户库中旧20分钟粗块没有自动重排；没有重跑制课或重复API调用。GitHub仅同步源码和记录，已发布Release与Android未修改。安装收条见validation/windows-business-flow-patch-20261030.json。
