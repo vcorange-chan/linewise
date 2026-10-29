@@ -1,5 +1,7 @@
 # OMP 开发交接记录
 
+- **2026-10-30 Windows +17源码冻结待构建。** 本轮只修复已复现问题：可选声音范围异常不阻断整批；跨批可选余量回收同步播放缓存并原子保留用户手动首尾；0922首批Claude额外translation_target字段与DeepSeek局部回退的组合导致整窗粗块，现已针对修复。真实保存原件在内存App离线重放为140单元、首段0–14.68秒；不改用户库、不重跑ASR/API/模型、不冒充整课重做或试听通过。暂停失败新增阶段/耗时/固定分类日志，旧首次开课根因仍未证实。本轮各相关回归/严格Clippy/Dart检查通过，现统一构建Windows正式入口补丁；旧发布版及Android不动。安装及启动结果后续补记。见[定向记录](validation/reviews/business-flow-audit-20261029.md)。
+
 - **2026-10-26 V8正文协议与有限来源重同步已接通，真实R3仍运行，未确认发布。** 新任务使用endpoint_processed_text_v8/schema2，模型只返回整句正文/对应译文及布尔尾部；程序单调证明来源与允许删除，坏候选至多向后8项寻找唯一exact原文锚点，未证明间隙保原文原声粗块，复核坏段保主处理完整句及同版译文。V7提示/严格终点解码/旧UUID冻结，ASR身份和原件不变；译文须绑定最终正文hash及来源。e2a3083/a74dc39/66760a0各阶段定向回归与相关strict通过，详情见[协议设计](docs/endpoint-text-and-local-recovery.md)。固定66760a0的真实R3复用17份ASR原件，已收到Kimi两批159/265候选及DeepSeek首批159核对；本次快照仅到首批对齐/清洗157句、既有FinalTextBounded补齐2处译文后157/157，尚未确认publication，不记整课、两端包或人工试听通过。后续实测由主代理补记，接手先读[本轮短卡](validation/tasks/HANDOFF-V8-R3-20261026.md)，不要另启一轮模型请求。
 
 - **2026-10-26 新第三课实测暴露两处故障，已修补待+9包复测。** ElevenLabs第6块尾词599968..599968触发旧整段拒绝，原件已存但独立生产者提前退出，进度仍显示50分钟；Kimi Prompt低档默认思考不受控，首批550.651秒、32769个SSE事件、finish_reason=length、正文0字符。共享provider可信块长投影及V7 App接线保1871好词/全文和3处粗范围，不改ASR任务身份或重发已存6块；旧直接decoder/V6不升级。新增显式kimi_k26低档通过原生thinking.disabled，中档enabled，旧Prompt合同不变；ASR失败即时反馈而不取消正在处理的可用文字。13个provider/原件、19个App、11个生产者、12个推理协议、20个Flutter设置检查及相关strict/analyze通过；原实验正常关闭、已保存1批粗原稿，绝不记为整课成功。候选1.0.2+9将继续同源制课并核对全流程。见validation/course3-edge-asr-and-kimi-fixes-20261026.json。
