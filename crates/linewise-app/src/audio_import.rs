@@ -110,7 +110,7 @@ impl LocalAsrProjection {
         self.timing_degradations
             .iter()
             .map(|item| {
-                if item.code != "asr.zero_width_segment_retained" {
+                if !matches!(item.code.as_str(), "asr.zero_width_segment_retained" | "asr.segment_timing_coarse_window") {
                     return Err(AppError::Invalid(
                         "unrecognized local timing degradation".into(),
                     ));

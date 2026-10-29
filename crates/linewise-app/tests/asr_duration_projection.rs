@@ -113,14 +113,19 @@ fn crossing_tail_is_bounded_once_for_multiple_normalized_providers_and_saved_rep
         "doubao-file-fixture",
         "compatible-cloud-fixture",
         "native-whisper-fixture",
+        "native-whisper-coarse-window-fixture",
     ] {
         let stores = SqliteStores::memory().unwrap();
         let journal = stores.checkpoints.clone();
         let original = subtitle();
         let mut wire = serde_json::to_value(&original).unwrap();
-        if identity == "native-whisper-fixture" {
-            wire["timing_degradations"] =
-                serde_json::json!([{"cue_id":1,"code":"asr.zero_width_segment_retained"}]);
+        if identity.starts_with("native-whisper") {
+            let code = if identity == "native-whisper-fixture" {
+                "asr.zero_width_segment_retained"
+            } else {
+                "asr.segment_timing_coarse_window"
+            };
+            wire["timing_degradations"] = serde_json::json!([{"cue_id":1,"code":code}]);
         }
         let asr = provider(&stores, identity, wire);
         let app = App::new(stores, Arc::new(Grouping));

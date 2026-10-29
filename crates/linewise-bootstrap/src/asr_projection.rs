@@ -1,11 +1,12 @@
 //! Projection of complete native segment evidence; never a new inference or
-//! replacement raw response. Only an otherwise valid zero-width text segment
-//! may join its nearest independently reliable positive-range neighbours.
+//! replacement raw response. Zero-width text may join reliable neighbours;
+//! completed text with an overrun retains the trusted PCM window as a coarse block.
 use super::{ChunkError, ChunkProjection, TimingDegradation};
 use linewise_core::{asr_chunks::AsrChunkWindow, Subtitle, SubtitleCue};
 use serde::Deserialize;
 
 pub(super) const ZERO_WIDTH_RETAINED: &str = "asr.zero_width_segment_retained";
+pub(super) const COARSE_WINDOW_RETAINED: &str = "asr.segment_timing_coarse_window";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -78,7 +79,9 @@ pub(super) fn project(
         .end_frame
         .checked_sub(window.start_frame)
         .ok_or_else(invalid)?;
+    if frames == 0 || sample_rate == 0 { return Err(invalid()); }
     let mut previous = 0;
+    let mut beyond_window = false;
     let mut segments = Vec::new();
     for (index, original) in response
         .failed_projection
@@ -97,10 +100,10 @@ pub(super) fn project(
         if original.index != index as u64
             || start > end
             || start < previous
-            || u128::from(end) * u128::from(sample_rate) > u128::from(frames) * 1000
         {
             return Err(invalid());
         }
+        beyond_window |= u128::from(end) * u128::from(sample_rate) > u128::from(frames) * 1000;
         let text = text(&original.text_bytes_hex)?;
         previous = end;
         segments.push(Segment {
@@ -108,6 +111,22 @@ pub(super) fn project(
             start,
             end,
             text,
+        });
+    }
+    if beyond_window {
+        // The worker completed and preserved all original UTF-8 text, while its
+        // segment clocks do not fit the verified PCM slice. Keep the slice as a
+        // coarse unit, not a clamped claim of exact segment/word alignment.
+        let text: String = segments.iter().map(|s| s.text.as_str()).collect();
+        if text.trim().is_empty() { return Err(invalid()); }
+        let duration = ((u128::from(frames) * 1000 + u128::from(sample_rate / 2))
+            / u128::from(sample_rate)) as u64;
+        if duration == 0 { return Err(invalid()); }
+        return Ok(ChunkProjection {
+            subtitle: Subtitle { lang: response.language, cues: vec![SubtitleCue {
+                id: 0, start_ms: 0, end_ms: duration, end_estimated: true, text, words: vec![],
+            }]},
+            timing_degradations: vec![TimingDegradation { cue_id: 0, code: COARSE_WINDOW_RETAINED.into() }],
         });
     }
     let positive = |s: &Segment| s.start < s.end && !s.text.is_empty();

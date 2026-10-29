@@ -1,0 +1,126 @@
+{
+  "status": "source_fixes_and_automatic_checks_passed_not_packaged",
+  "date": "2026-10-29",
+  "source_base": "f742b05d18a646140e7fdaed31d9125943c9f6f1",
+  "cloud_fix_commit": "f742b05",
+  "installed_version": "1.0.2+12",
+  "installed_exe_and_rust_dll_match_published_plus12": true,
+  "whisper_observation": {
+    "chunk_index": 29,
+    "window_start_ms": 870000,
+    "window_end_ms": 900000,
+    "raw_sha256": "b41aef47005b9b33cc49a8542cdbbafb15a1c45a97a7723e77dab4dfb54c21ea",
+    "raw_bytes": 1647,
+    "engine_zero_width_segment_10ms": [
+      700,
+      700
+    ],
+    "engine_overrun_segment_10ms": [
+      2000,
+      3200
+    ],
+    "source_of_values": "Native whisper_full_get_segment_t0/t1; before milliseconds/course offset",
+    "raw_unchanged": true,
+    "original_text_exactly_preserved": true,
+    "projected_coarse_cues": 1,
+    "projected_words": 0,
+    "end_estimated": true,
+    "degradation": "asr.segment_timing_coarse_window",
+    "user_task_resume_run": false
+  },
+  "checks": [
+    {
+      "log": "providers-recovery-tests.log",
+      "passed": 11
+    },
+    {
+      "log": "app-recovery-final.log",
+      "passed": 6
+    },
+    {
+      "log": "guarded-recovery.log",
+      "passed": 1
+    },
+    {
+      "log": "bootstrap-empty-tests.log",
+      "passed": 6
+    },
+    {
+      "log": "native-chunk-contracts.log",
+      "passed": 20
+    },
+    {
+      "log": "observed-native-chunk-replay.log",
+      "passed": 1
+    },
+    {
+      "log": "cloud-adapter-contracts.log",
+      "passed": 28
+    },
+    {
+      "log": "shared-asr-projection-tests.log",
+      "passed": 4
+    }
+  ],
+  "targeted_tests_passed": 77,
+  "additional_ignored_tests": {
+    "cloud_adapter_private_wire_fixture": 1,
+    "reason": "private spacing fixture not provided; unrelated to current cases"
+  },
+  "strict_clippy": {
+    "result": "passed",
+    "libraries": [
+      "linewise-providers",
+      "linewise-app",
+      "linewise-bootstrap"
+    ],
+    "features": "http, factory-media, factory-sqlite, factory-http, factory-native-ctc",
+    "warnings_denied": true
+  },
+  "documentation_drift": {
+    "result": "passed",
+    "md_html_pairs": 24,
+    "scope": "headings and ADR markers, not full prose equivalence"
+  },
+  "agent_user_database_write_operations": 0,
+  "real_api_calls": 0,
+  "model_inferences": 0,
+  "package_updated": false,
+  "active_user_tasks_automatically_restarted": false,
+  "logs": "D:\\Projects\\Linewise-artifacts\\validation\\doubao-silence-20261029",
+  "input_hashes": [
+    {
+      "path": "crates/linewise-app/src/audio_import.rs",
+      "sha256": "0035b77131de45001d15b1ece3ff1339a42347a7eb52b77ebe43b385b9742879"
+    },
+    {
+      "path": "crates/linewise-app/tests/asr_duration_projection.rs",
+      "sha256": "9240a26c6abfeea3a61915844b00fc6094e4950e3d841164c3d0cc4da2c9d8bb"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/asr_chunks.rs",
+      "sha256": "86808c129ac0dcfa0401ba1b374dd379d9ef9dd22ce087ec8554c3f8e7cfa4cf"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/asr_projection.rs",
+      "sha256": "28c69ff76635621f0995fbeb9524b92617249ec6793b99d59a97f73017e6bfc2"
+    },
+    {
+      "path": "crates/linewise-bootstrap/src/cloud_empty_transcript_tests.rs",
+      "sha256": "85b29f4e3ea6a5c435c8d84b3a414f71d25353c3ac3b5b58966b9521630270c3"
+    },
+    {
+      "path": "crates/linewise-bootstrap/tests/asr_chunks.rs",
+      "sha256": "53edbedd9c17395de8cbe9ae5e72be53738bdb5fd13274ecf1fd5f371f63f0a7"
+    },
+    {
+      "path": "docs/asr-silence-and-coarse-window-recovery.md",
+      "sha256": "0fc607494b80006b9736a824d718e6570dc5c96b32d97c55e748260b567b384b"
+    }
+  ],
+  "notes": [
+    "Initial app negative-case fixture used the wrong model id; fixed fixture and preserved failing log. Production validator unchanged.",
+    "Whole repository cargo fmt check reported historical formatting differences; no unrelated files reformatted.",
+    "This proves saved-result projection and isolated coordinator recovery, not that the currently running plus12 app resumed the real course."
+  ]
+}

@@ -275,3 +275,8 @@ fn all_empty_deliveries_finish_with_no_transcript_and_replay_without_dispatch() 
 fn empty_eof_business_window_finishes_existing_publication_and_media_progress() {
     fixture(vec![false, false, true, true], 1);
 }
+
+#[test]
+fn final_empty_delivery_after_speech_closes_the_last_business_window() {
+    fixture(vec![false, true], 1);
+}

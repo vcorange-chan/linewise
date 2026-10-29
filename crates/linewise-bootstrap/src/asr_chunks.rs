@@ -669,3 +669,29 @@ fn project_wire(
         timing_degradations,
     })
 }
+
+
+#[cfg(test)]
+mod captured_chunk_replay {
+    use super::*;
+    #[test]
+    #[ignore = "requires an explicitly supplied saved native chunk and its immutable plan; no model IO"]
+    fn project_saved_native_chunk_without_inference() {
+        let root=std::env::var("LINEWISE_CAPTURED_CHUNK_DIR").expect("explicit fixture directory");
+        let root=Path::new(&root);
+        let raw=std::fs::read(root.join("chunk.json")).unwrap();
+        let before=content_hash(&raw);
+        let plan:AsrChunkPlan=serde_json::from_slice(&std::fs::read(root.join("plan.json")).unwrap()).unwrap();
+        let wire:ChunkEnvelope=serde_json::from_slice(&raw).unwrap();
+        assert_eq!(plan.window(wire.window.index).unwrap(),wire.window);
+        let result=project_wire(&plan,&wire.execution,&wire.window,&raw).unwrap();
+        assert_eq!(result.subtitle.cues.len(),1);
+        let cue=&result.subtitle.cues[0];
+        assert!(cue.words.is_empty() && cue.end_estimated);
+        assert_eq!((cue.start_ms,cue.end_ms),(870000,900000));
+        assert!(cue.text.contains("Okay?"));
+        assert_eq!(result.timing_degradations[0].code,projection::COARSE_WINDOW_RETAINED);
+        assert_eq!(before,content_hash(&std::fs::read(root.join("chunk.json")).unwrap()));
+        println!("observed_chunk_replay: {}",serde_json::to_string(&result).unwrap());
+    }
+}

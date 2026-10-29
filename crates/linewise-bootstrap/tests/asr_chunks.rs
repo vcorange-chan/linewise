@@ -688,7 +688,6 @@ fn actual_saved_zero_width_segment_pending_reopens_and_preserves_all_raw_receipt
 fn failed_projection_only_repairs_zero_text_intervals_with_reliable_original_neighbours() {
     for bad in [
         "negative",
-        "overrun",
         "overlap",
         "reversed",
         "wrong_index",
@@ -910,4 +909,33 @@ fn zero_width_punctuation_and_whitespace_keep_their_exact_bytes_in_the_same_reli
             raw
         );
     }
+}
+
+
+#[test]
+fn complete_whisper_overrun_retains_text_in_a_coarse_pcm_window_and_resumes() {
+    let fixture = Fixture::new();
+    let coordinator = fixture.coordinator();
+    let plan_id = fixture.plan.id().unwrap();
+    let mut state = coordinator.restore(&plan_id).unwrap();
+    let mut wire=fixture.wire(0);
+    wire["response"] = json!({"language":"en","runtime":{"complete":true,"cancelled_after_completion":false},
+        "failed_projection":{"version":1,"code":"invalid_segment_evidence","engine_segments":[
+            {"index":0,"t0_10ms":0,"t1_10ms":700,"text_bytes_hex":"536f2e"},
+            {"index":1,"t0_10ms":700,"t1_10ms":700,"text_bytes_hex":"204f6b61793f"},
+            {"index":2,"t0_10ms":700,"t1_10ms":2000,"text_bytes_hex":"20506f696e74732e"},
+            {"index":3,"t0_10ms":2000,"t1_10ms":3200,"text_bytes_hex":"2052696768743f"}]}});
+    let raw=encode(wire);
+    let before=state.cursor().clone();
+    let subtitle=coordinator.preserve_and_accept(&fixture.key,&mut state,&fixture.plan.window(0).unwrap(),&raw).unwrap();
+    assert_eq!(subtitle.cues.len(),1);
+    let cue=&subtitle.cues[0];
+    assert_eq!(cue.text,"So. Okay? Points. Right?");
+    assert_eq!((cue.start_ms,cue.end_ms),(0,30000));
+    assert!(cue.end_estimated && cue.words.is_empty());
+    assert_eq!(state.cursor().next_index,before.next_index+1);
+    assert_eq!(fixture.stores.asr_chunks.raw_chunk(&plan_id,0).unwrap().unwrap().1,raw);
+    let restored=coordinator.restore(&plan_id).unwrap();
+    assert_eq!(restored.cursor(),state.cursor(),"accepted coarse prefix survives reopening without re-inference");
+    assert_eq!(restored.next_window().unwrap().unwrap().index,1);
 }
