@@ -32,6 +32,9 @@ class _Log implements ClientRuntimeLog {
     String? vendorCode,
     int? wsCloseCode,
     String? wsMessageType,
+    String? pausePhase,
+    int? pauseElapsedMs,
+    String? pauseFailureKind,
   }) {}
   @override
   Future<String> read() async {
@@ -319,7 +322,7 @@ void main() {
           ),
         ),
       );
-      expect(find.textContaining('语音识别未完成。原任务与已保存的结果保留'), findsOneWidget);
+      expect(find.textContaining('制课未完成。原任务与已保存结果保留'), findsOneWidget);
       expect(find.textContaining(_private), findsNothing);
       expect(find.textContaining('45000081'), findsNothing);
       expect(

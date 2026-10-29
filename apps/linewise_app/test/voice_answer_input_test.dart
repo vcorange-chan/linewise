@@ -19,6 +19,9 @@ class _Log implements ClientRuntimeLog {
           String? vendorCode,
           int? wsCloseCode,
           String? wsMessageType,
+          String? pausePhase,
+          int? pauseElapsedMs,
+          String? pauseFailureKind,
         })
       >[];
 
@@ -34,6 +37,9 @@ class _Log implements ClientRuntimeLog {
     String? vendorCode,
     int? wsCloseCode,
     String? wsMessageType,
+    String? pausePhase,
+    int? pauseElapsedMs,
+    String? pauseFailureKind,
   }) {
     events.add((
       event: event,
@@ -44,6 +50,9 @@ class _Log implements ClientRuntimeLog {
       vendorCode: vendorCode,
       wsCloseCode: wsCloseCode,
       wsMessageType: wsMessageType,
+      pausePhase: pausePhase,
+      pauseElapsedMs: pauseElapsedMs,
+      pauseFailureKind: pauseFailureKind,
     ));
   }
 
@@ -62,6 +71,9 @@ class _ThrowingLog extends _Log {
     String? vendorCode,
     int? wsCloseCode,
     String? wsMessageType,
+    String? pausePhase,
+    int? pauseElapsedMs,
+    String? pauseFailureKind,
   }) {
     super.record(
       event,
@@ -72,6 +84,9 @@ class _ThrowingLog extends _Log {
       vendorCode: vendorCode,
       wsCloseCode: wsCloseCode,
       wsMessageType: wsMessageType,
+      pausePhase: pausePhase,
+      pauseElapsedMs: pauseElapsedMs,
+      pauseFailureKind: pauseFailureKind,
     );
     throw StateError('private log sink failure');
   }

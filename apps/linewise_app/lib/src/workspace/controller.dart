@@ -245,6 +245,9 @@ class WorkspaceController extends ChangeNotifier {
     String? vendorCode,
     int? wsCloseCode,
     String? wsMessageType,
+    String? pausePhase,
+    int? pauseElapsedMs,
+    String? pauseFailureKind,
   }) {
     try {
       runtimeLog.record(
@@ -256,6 +259,9 @@ class WorkspaceController extends ChangeNotifier {
         vendorCode: vendorCode,
         wsCloseCode: wsCloseCode,
         wsMessageType: wsMessageType,
+        pausePhase: pausePhase,
+        pauseElapsedMs: pauseElapsedMs,
+        pauseFailureKind: pauseFailureKind,
       );
     } catch (_) {
       // A substituted diagnostic sink must not change a command's outcome.
@@ -2448,6 +2454,11 @@ class WorkspaceController extends ChangeNotifier {
       ClientLogEvent.playbackFailed,
       code: error is NativePauseUnconfirmed
           ? 'client.playback_pause_unconfirmed'
+          : null,
+      pausePhase: error is NativePauseUnconfirmed ? error.phase : null,
+      pauseElapsedMs: error is NativePauseUnconfirmed ? error.elapsedMs : null,
+      pauseFailureKind: error is NativePauseUnconfirmed
+          ? error.failureKind
           : null,
     );
     notice = error is NativePauseUnconfirmed

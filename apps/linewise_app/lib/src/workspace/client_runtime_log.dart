@@ -37,6 +37,9 @@ abstract interface class ClientRuntimeLog {
     String? vendorCode,
     int? wsCloseCode,
     String? wsMessageType,
+    String? pausePhase,
+    int? pauseElapsedMs,
+    String? pauseFailureKind,
   });
   Future<String> read();
 }
@@ -61,6 +64,9 @@ class NoopClientRuntimeLog
     String? vendorCode,
     int? wsCloseCode,
     String? wsMessageType,
+    String? pausePhase,
+    int? pauseElapsedMs,
+    String? pauseFailureKind,
   }) {}
   @override
   Future<String> read() async => '';
@@ -203,6 +209,9 @@ class FileClientRuntimeLog
     String? vendorCode,
     int? wsCloseCode,
     String? wsMessageType,
+    String? pausePhase,
+    int? pauseElapsedMs,
+    String? pauseFailureKind,
   }) {
     if (requestId != null &&
         _entire(_uuid, requestId) &&
@@ -221,7 +230,23 @@ class FileClientRuntimeLog
         : event._defaultCode;
     // Deliberately no free-form message, map, source, credential or path input.
     final bytes = utf8.encode(
-      '${jsonEncode({'schema': 1, 'utc': DateTime.now().toUtc().toIso8601String(), 'session_id': _sessionId, 'level': event._level, 'event': event._wireName, 'code': semanticCode, if (requestId != null && _entire(_uuid, requestId)) 'request_id': requestId, if (httpStatus != null && httpStatus >= 100 && httpStatus <= 599) 'http_status': httpStatus, if (vendorRequestId != null && (_entire(_uuid, vendorRequestId) || _entire(_vendorRequest, vendorRequestId))) 'vendor_request_id': vendorRequestId, if (vendorCode != null && vendorCode.length <= 64 && (_entire(_vendorNumber, vendorCode) || _vendorTokens.contains(vendorCode.toLowerCase()))) 'vendor_code': vendorCode, if (wsCloseCode != null && wsCloseCode >= 1000 && wsCloseCode <= 4999) 'ws_close_code': wsCloseCode, if (wsMessageType != null && (_entire(_wsNumber, wsMessageType) || _wsTokens.contains(wsMessageType))) 'ws_message_type': wsMessageType})}\n',
+      '${jsonEncode({
+        'schema': 1,
+        'utc': DateTime.now().toUtc().toIso8601String(),
+        'session_id': _sessionId,
+        'level': event._level,
+        'event': event._wireName,
+        'code': semanticCode,
+        if (requestId != null && _entire(_uuid, requestId)) 'request_id': requestId,
+        if (httpStatus != null && httpStatus >= 100 && httpStatus <= 599) 'http_status': httpStatus,
+        if (vendorRequestId != null && (_entire(_uuid, vendorRequestId) || _entire(_vendorRequest, vendorRequestId))) 'vendor_request_id': vendorRequestId,
+        if (vendorCode != null && vendorCode.length <= 64 && (_entire(_vendorNumber, vendorCode) || _vendorTokens.contains(vendorCode.toLowerCase()))) 'vendor_code': vendorCode,
+        if (wsCloseCode != null && wsCloseCode >= 1000 && wsCloseCode <= 4999) 'ws_close_code': wsCloseCode,
+        if (wsMessageType != null && (_entire(_wsNumber, wsMessageType) || _wsTokens.contains(wsMessageType))) 'ws_message_type': wsMessageType,
+        if (event == ClientLogEvent.playbackFailed && const {'command', 'confirmation', 'unknown'}.contains(pausePhase)) 'pause_phase': pausePhase,
+        if (event == ClientLogEvent.playbackFailed && pauseElapsedMs != null && pauseElapsedMs >= 0 && pauseElapsedMs <= 600000) 'pause_elapsed_ms': pauseElapsedMs,
+        if (event == ClientLogEvent.playbackFailed && const {'timeout', 'io', 'unconfirmed'}.contains(pauseFailureKind)) 'pause_failure_kind': pauseFailureKind,
+      })}\n',
     );
     if (bytes.length > maxBytes) {
       _droppedEntries++;

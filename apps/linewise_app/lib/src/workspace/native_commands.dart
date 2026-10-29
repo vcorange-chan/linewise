@@ -12,9 +12,14 @@ class NativeCommandSuperseded implements Exception {
 }
 
 class NativePauseUnconfirmed implements Exception {
-  const NativePauseUnconfirmed({this.phase = 'unknown', this.elapsedMs = 0});
+  const NativePauseUnconfirmed({
+    this.phase = 'unknown',
+    this.elapsedMs = 0,
+    this.failureKind = 'unconfirmed',
+  });
   final String phase;
   final int elapsedMs;
+  final String failureKind;
   @override
   String toString() =>
       'Native pause could not be confirmed ($phase, ${elapsedMs}ms)';
@@ -146,11 +151,12 @@ class NativePlaybackCommandBroker {
               : const Duration(milliseconds: 5),
         );
       }
-    } catch (_) {
+    } catch (error) {
       _pauseFailureEpoch = epoch;
       _pauseFailure ??= NativePauseUnconfirmed(
         phase: phase,
         elapsedMs: elapsed.elapsedMilliseconds,
+        failureKind: error is TimeoutException ? 'timeout' : 'io',
       );
       throw _pauseFailure!;
     }

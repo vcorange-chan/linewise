@@ -77,6 +77,7 @@ void main() {
       original = error;
     }
     expect(original?.phase, 'command');
+    expect(original?.failureKind, 'timeout');
     await expectLater(
       broker.run(broker.invalidate(), () async {
         port.calls.add('unsafe-play');

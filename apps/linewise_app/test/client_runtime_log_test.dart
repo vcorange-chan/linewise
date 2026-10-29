@@ -47,6 +47,33 @@ void main() {
   }
 
   test(
+    'pause diagnostics keep fixed fields and reject arbitrary strings',
+    () async {
+      final log = writer();
+      log.record(
+        ClientLogEvent.playbackFailed,
+        pausePhase: 'confirmation',
+        pauseElapsedMs: 401,
+        pauseFailureKind: 'timeout',
+      );
+      log.record(
+        ClientLogEvent.playbackFailed,
+        pausePhase: 'private_path_or_key',
+        pauseElapsedMs: -1,
+        pauseFailureKind: 'secret_provider_text',
+      );
+      final output = rows(await log.read());
+      expect(output[0]['pause_phase'], 'confirmation');
+      expect(output[0]['pause_elapsed_ms'], 401);
+      expect(output[0]['pause_failure_kind'], 'timeout');
+      expect(output[1].keys, isNot(contains('pause_phase')));
+      expect(output[1].keys, isNot(contains('pause_elapsed_ms')));
+      expect(output[1].keys, isNot(contains('pause_failure_kind')));
+      expect(jsonEncode(output), isNot(contains('private_path_or_key')));
+    },
+  );
+
+  test(
     'disabled default is inert and does not require filesystem IO',
     () async {
       const ClientRuntimeLog log = NoopClientRuntimeLog();

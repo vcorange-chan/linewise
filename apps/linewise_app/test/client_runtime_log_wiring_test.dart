@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linewise_app/src/workspace/client_runtime_log.dart';
 import 'package:linewise_app/src/workspace/controller.dart';
+import 'package:linewise_app/src/workspace/native_commands.dart';
 import 'package:linewise_app/src/workspace/outbox.dart';
 import 'package:linewise_app/src/workspace/session_lifetime.dart';
 
@@ -27,6 +28,9 @@ class _Log implements ClientRuntimeLog {
     String? vendorCode,
     int? wsCloseCode,
     String? wsMessageType,
+    String? pausePhase,
+    int? pauseElapsedMs,
+    String? pauseFailureKind,
   }) {
     if (throwRecords) throw StateError(_private);
     records.add({
@@ -38,6 +42,9 @@ class _Log implements ClientRuntimeLog {
       'vendor_code': ?vendorCode,
       'ws_close_code': ?wsCloseCode,
       'ws_message_type': ?wsMessageType,
+      'pause_phase': ?pausePhase,
+      'pause_elapsed_ms': ?pauseElapsedMs,
+      'pause_failure_kind': ?pauseFailureKind,
     });
   }
 
@@ -129,6 +136,23 @@ void main() {
     }
     await directory.delete(recursive: true);
   });
+
+  test(
+    'native pause diagnostics retain phase duration and fixed failure category',
+    () {
+      controller.playbackFailure(
+        const NativePauseUnconfirmed(
+          phase: 'confirmation',
+          elapsedMs: 401,
+          failureKind: 'timeout',
+        ),
+      );
+      final row = log.events(ClientLogEvent.playbackFailed).single;
+      expect(row['pause_phase'], 'confirmation');
+      expect(row['pause_elapsed_ms'], 401);
+      expect(row['pause_failure_kind'], 'timeout');
+    },
+  );
 
   test('business actions record fixed metadata without reading or awaiting diagnostic IO', () async {
     await controller.start();
