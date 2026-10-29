@@ -1,0 +1,624 @@
+{
+  "full_course": {
+    "source_commit": "e76b13ce5cc7b8be09f231187e8124c688b27783",
+    "request_id": "01a185fb-7bf9-7266-bde1-02ed8bda0956",
+    "material_id": "9125b9a18885b462159ac29a8c5e132ad4c37ac376ec74d954838e7502517d29",
+    "source_duration_ms": 7198267,
+    "sentence_count": 893,
+    "translated_count": 893,
+    "started_utc": "2026-10-29T04:46:53.433000+00:00",
+    "completed_observed_utc": "2026-10-29T05:07:47Z",
+    "elapsed_seconds_observed": 1253.567,
+    "checks": {
+      "completed_with_result": true,
+      "six_of_six_published": true,
+      "full_media_duration_published": true,
+      "all_832_asr_cues_preserved": true,
+      "original_words_in_order_preserved": true,
+      "all_sentence_ranges_valid": true,
+      "sentence_ids_unique": true,
+      "all_sentences_have_analysis": true,
+      "all_sentences_have_translation": true,
+      "same_pcm_sample_count": true,
+      "clean_sha_matches_contract": true,
+      "video_matches_input_hash": true,
+      "database_quick_check_ok": true
+    },
+    "cursor": {
+      "material_id": "9125b9a18885b462159ac29a8c5e132ad4c37ac376ec74d954838e7502517d29",
+      "parent_request_id": "01a185fb-7bf9-7266-bde1-02ed8bda0956",
+      "next_index": 6,
+      "published_until_ms": 7198267,
+      "sentence_count": 893
+    },
+    "files": {
+      "source_media_path": {
+        "path": "D:\\Projects\\Linewise-artifacts\\working\\0915-full-course-20261029-01\\workspace\\linewise.sqlite.inputs\\01a185fb-7bf9-7266-bde1-02ed8bda0956\\media\\batch-original\\9125b9a18885b462159ac29a8c5e132ad4c37ac376ec74d954838e7502517d29\\source.mp4",
+        "bytes": 72527830,
+        "sha256": "24f58c224102f4e9d6fbcbf70f0cce529db914f0741b5eea5b546c0bc16b2c5f"
+      },
+      "raw_audio_path": {
+        "path": "D:\\Projects\\Linewise-artifacts\\working\\0915-full-course-20261029-01\\workspace\\linewise.sqlite.inputs\\01a185fb-7bf9-7266-bde1-02ed8bda0956\\media\\batch-original\\9125b9a18885b462159ac29a8c5e132ad4c37ac376ec74d954838e7502517d29\\raw.wav",
+        "bytes": 230344588,
+        "sha256": "5153aa28dff27de012a5e6a886e42976caf29bf4ba19cb949e5b16b15bf92feb",
+        "frames": 115172272,
+        "rate": 16000,
+        "channels": 1,
+        "sample_width": 2
+      },
+      "clean_audio_path": {
+        "path": "D:\\Projects\\Linewise-artifacts\\working\\0915-full-course-20261029-01\\workspace\\linewise.sqlite.inputs\\01a185fb-7bf9-7266-bde1-02ed8bda0956\\media\\batch-original\\5dd46224ae02ccb0974bf212fe9c0668b5728ec7de6e001cc1d894716dc15782-1793250461804658800\\clean.wav",
+        "bytes": 230344588,
+        "sha256": "4fe9d150b867eb714e46d809ba98b6e500a684167e123f1c3461d1ba0e3ffdd4",
+        "frames": 115172272,
+        "rate": 16000,
+        "channels": 1,
+        "sample_width": 2
+      }
+    },
+    "native_stage_count": 18,
+    "native_stage_receipts": [
+      {
+        "stage_id": "d64346ed601d5920ba63fa5bcbb1c92ca2cc2ad07028c3c52970fc0d3d28fbeb",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "0d9b481cbec3c5db0529bdc2d9fdf83f1634705335d7278926612a1be51b1292",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "31c80afd0a41a4b14e96278a55bbc2251efcfaff031dd7b8cd4c142431cebf34",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "d2e98c2307af167bb613607c2371dd9b1ccd283f7240ea6f9121305f6e1f8abf",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "63185601d787db4eaf9d6308b511753613838502bc5861774176cff2bac6499a",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "74abdea1da650acccf00dca311a2f46fdc453ab60bbbd3934bf8885150a0bfd6",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "fb4389df45ec4124d5974c71e451e90adc23c5ba9692595aef8b0932f29b1b8a",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "6b8dd029cb2b6a9c5be84c25403f11a8d753dc21fb43d7fd1cc2d42c21102dcd",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "07fdaa7f7a8303fa0dd04523fd49305e739df889ec3b0ec41816d4115816715d",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "ca994cb2a7a733195fb3698b465eb2c9a3e5c27ea1050c4d05358a52ac185400",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "05209d224fcade569bba5bf66f71f6002dd70581664fa7ba6b670bcdb47667c4",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "11e93c135eb45cdcc5503fad344177820690bdf54098f580972f9a52b5992283",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "2622b76b593045be99ad922a832c0361cfc96153942dbc5aaa61fc5d3fd3ac39",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "c24f3a7573ddedfb19ff4c94dc8ed39bd50f3da7e781965415a9af79b01255ca",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "be81cc0ed489cdd0aae45eb5fa4f54ac288c33e4a8e3c556b98feedc5c8eb926",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "750048ebbf61a8aff661c3f0274b554b5cc067191e60baa3d4b301354c1d9535",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "4c538d0930d930d89b5335ae0adf5cd2544660d81b4bb0c4327ef4603a660dd0",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      },
+      {
+        "stage_id": "1374cdb8bebe1b549e5f1878a355faee206d747e9a0ef414c68574f481a70dee",
+        "state": "stopped",
+        "record_keys": [
+          "key",
+          "request",
+          "output_path",
+          "state",
+          "revision",
+          "cancel_requested",
+          "artifact",
+          "stop"
+        ],
+        "record_stage": null,
+        "has_raw": true
+      }
+    ],
+    "raw_types": {
+      "asr_result": 11,
+      "non_json_or_sse": 6,
+      "silence_receipt": 1,
+      "chat_response": 9,
+      "other_json": 18
+    },
+    "silence_receipts": [
+      {
+        "linewise_file_asr_receipt": "doubao-file-no-speech-v1",
+        "http_status": 200,
+        "vendor_code": "20000003",
+        "message": "[Normal silence audio] no valid speech in audio",
+        "request_id": "20261029125028AC715CA5F752669EE8EB"
+      }
+    ],
+    "publication_milestones": [
+      {
+        "count": 1,
+        "utc": "2026-10-29T04:53:34Z"
+      },
+      {
+        "count": 2,
+        "utc": "2026-10-29T04:56:50Z"
+      },
+      {
+        "count": 3,
+        "utc": "2026-10-29T05:00:06Z"
+      },
+      {
+        "count": 4,
+        "utc": "2026-10-29T05:03:46Z"
+      },
+      {
+        "count": 5,
+        "utc": "2026-10-29T05:05:56Z"
+      },
+      {
+        "count": 6,
+        "utc": "2026-10-29T05:07:47Z"
+      }
+    ],
+    "provider_calls": [
+      {
+        "stage": "verification",
+        "batch": {
+          "index": 0,
+          "total": 6
+        },
+        "model": "DeepSeek · deepseek-flash",
+        "started_at_ms": 1793249355420,
+        "elapsed_ms": 233794,
+        "received_sentences": 0
+      },
+      {
+        "stage": "text",
+        "batch": {
+          "index": 1,
+          "total": 6
+        },
+        "model": "Claude（官方 OpenAI 兼容） · claude-haiku-5-5",
+        "started_at_ms": 1793249355660,
+        "elapsed_ms": 79953,
+        "received_sentences": 167
+      },
+      {
+        "stage": "verification",
+        "batch": {
+          "index": 1,
+          "total": 6
+        },
+        "model": "DeepSeek · deepseek-flash",
+        "started_at_ms": 1793249614604,
+        "elapsed_ms": 179805,
+        "received_sentences": 0
+      },
+      {
+        "stage": "text",
+        "batch": {
+          "index": 2,
+          "total": 6
+        },
+        "model": "Claude（官方 OpenAI 兼容） · claude-haiku-5-5",
+        "started_at_ms": 1793249614831,
+        "elapsed_ms": 91321,
+        "received_sentences": 146
+      },
+      {
+        "stage": "verification",
+        "batch": {
+          "index": 2,
+          "total": 6
+        },
+        "model": "DeepSeek · deepseek-flash",
+        "started_at_ms": 1793249806760,
+        "elapsed_ms": 182316,
+        "received_sentences": 0
+      },
+      {
+        "stage": "text",
+        "batch": {
+          "index": 3,
+          "total": 6
+        },
+        "model": "Claude（官方 OpenAI 兼容） · claude-haiku-5-5",
+        "started_at_ms": 1793249806991,
+        "elapsed_ms": 119731,
+        "received_sentences": 197
+      },
+      {
+        "stage": "verification",
+        "batch": {
+          "index": 3,
+          "total": 6
+        },
+        "model": "DeepSeek · deepseek-flash",
+        "started_at_ms": 1793250002639,
+        "elapsed_ms": 207444,
+        "received_sentences": 0
+      },
+      {
+        "stage": "text",
+        "batch": {
+          "index": 4,
+          "total": 6
+        },
+        "model": "Claude（官方 OpenAI 兼容） · claude-haiku-5-5",
+        "started_at_ms": 1793250002867,
+        "elapsed_ms": 43612,
+        "received_sentences": 155
+      },
+      {
+        "stage": "verification",
+        "batch": {
+          "index": 4,
+          "total": 6
+        },
+        "model": "DeepSeek · deepseek-flash",
+        "started_at_ms": 1793250223981,
+        "elapsed_ms": 119498,
+        "received_sentences": 0
+      },
+      {
+        "stage": "text",
+        "batch": {
+          "index": 5,
+          "total": 6
+        },
+        "model": "Claude（官方 OpenAI 兼容） · claude-haiku-5-5",
+        "started_at_ms": 1793250224205,
+        "elapsed_ms": 50948,
+        "received_sentences": 54
+      },
+      {
+        "stage": "verification",
+        "batch": {
+          "index": 5,
+          "total": 6
+        },
+        "model": "DeepSeek · deepseek-flash",
+        "started_at_ms": 1793250352629,
+        "elapsed_ms": 102823,
+        "received_sentences": 0
+      }
+    ],
+    "fallback_reason_counts": {
+      "完整原文与粗句范围保留；内部词时间或完整句界待核对，未按长度强拆。\nV6 translation unavailable for adopted text\nlocal source ownership fallback: V8 adjacent content could not prove individual ownership; original source/audio retained and candidate edits/MT rejected\n该源范围的核对候选不可采用，保留主处理的完整句、正文及对应译文\n句级原文原声范围已保留供学习；内部安全切点或完整句界证据待核对，未按长度强拆。": 5,
+      "清洗目标声音定位未完成，保留原声；目标词仍缺少足够证据，不借用邻词的时间": 3,
+      "该源范围的核对候选不可采用，保留主处理的完整句、正文及对应译文": 15,
+      "完整原文与粗句范围保留；内部词时间或完整句界待核对，未按长度强拆。\n句级原文原声范围已保留供学习；内部安全切点或完整句界证据待核对，未按长度强拆。": 5
+    },
+    "limitations": [
+      "Automatic playback and persisted evidence checked; no human listening acceptance claimed.",
+      "Sentence ranges may retain marked coarse evidence; successful production is not proof of word-perfect alignment."
+    ],
+    "native_operations": {
+      "align": 12,
+      "acoustic_only": 6
+    },
+    "native_operations_with_acoustic_model": 18,
+    "verification_provenance": {
+      "observer": "Development-only Python read-only SQLite observer; not shipped in client",
+      "automated_checks": "110 targeted checks and strict Clippy before standard frozen build",
+      "known_test_limitation": "Historical 90-minute fixture assumes 30-minute defaults; preserved as failed. New current 20-minute public-queue fixture passes, including replay and independent imports."
+    }
+  },
+  "installed_cold_reopen": {
+    "checked_utc": "2026-10-29T05:12:18.238182+00:00",
+    "installed_version": "1.0.2+14",
+    "pid": 20088,
+    "checks": {
+      "installed_components_match": true,
+      "old_user_files_unchanged_by_install": true,
+      "course_still_893_units": true,
+      "translations_still_893": true,
+      "publications_still_six": true,
+      "raw_response_count_unchanged": true,
+      "job_still_completed": true,
+      "database_check_ok": true
+    },
+    "raw_response_count_before_reopen": 45,
+    "raw_response_count_after_reopen": 45,
+    "gui": {
+      "normal_course_list": "893 units visible",
+      "video_loaded": true,
+      "clock_advanced": "00:24 to 00:25",
+      "selected_sentence_followed": "4 to 5",
+      "pause_clicked": true,
+      "human_listening_not_performed": true
+    },
+    "shortcut": "C:\\Users\\1\\Desktop\\Linewise - 0915完整课程.lnk",
+    "workspace": "D:\\Projects\\Linewise-artifacts\\working\\0915-full-course-20261029-01\\workspace",
+    "source_commit": "e76b13ce5cc7b8be09f231187e8124c688b27783"
+  },
+  "installation": {
+    "status": "installed_verified_pending_startup",
+    "started_utc": "2026-10-29T05:08:57.6915732Z",
+    "source_commit": "e76b13ce5cc7b8be09f231187e8124c688b27783",
+    "version": "1.0.2+14",
+    "numeric_version": "1.0.2.14",
+    "installed_path": "C:/Users/1/AppData/Local/Programs/linewise",
+    "manifest_sha256": "f77b83518b94b9d2d5bbf4efe860315c403ce1afdc25793729875555711e56d4",
+    "build_receipt_sha256": "30c7a841d25414591aeaa1b3d898aebebfefc6de77a95ed819a82b37e458708d",
+    "setup_sha256": "b9a92cecd699cee3d575d53976aa8696b7e8a4ed59f6c6b9e749698137dffd3d",
+    "zip_sha256": "91d576883d8a2921b452ef29c43ddcb505d08789a071d5daf03d109a494b4e25",
+    "installer_exit": 0,
+    "before_first_launch": true,
+    "gui_started_by_script": false,
+    "startup_check_pending": true,
+    "course_reopen_check_performed": false,
+    "error": null,
+    "user_file_count": 7,
+    "user_files_preserved_byte_for_byte": true,
+    "installed_version": {
+      "string": "1.0.2+14",
+      "numeric": "1.0.2.14",
+      "product": "1.0.2+14"
+    },
+    "components": [
+      {
+        "name": "linewise_app.exe",
+        "bytes": 84480,
+        "sha256": "68906683bfe555fc11bd08ffcee2b48b84c28c008559daf2660f8d36f43232dd",
+        "matches_candidate": true
+      },
+      {
+        "name": "linewise_ffi.dll",
+        "bytes": 20666368,
+        "sha256": "fce1ccc70c1ac5009e0ce673df6b9216179e638796cb6a3c2d5fa625f7454eed",
+        "matches_candidate": true
+      },
+      {
+        "name": "linewise-whisper-worker.exe",
+        "bytes": 39360512,
+        "sha256": "0268c967622fde3578e667dbd7e9c22139895738ef74de1d0a3197bb6de6388b",
+        "matches_candidate": true
+      },
+      {
+        "name": "data/app.so",
+        "bytes": 8012680,
+        "sha256": "0cbcfd330e8e518148cdce7d50327f8e7aa2e91aa8dac012d84c026fe7581a06",
+        "matches_candidate": true
+      }
+    ],
+    "ended_utc": "2026-10-29T05:09:53.7228629Z"
+  },
+  "evidence_root": "D:\\Projects\\Linewise-artifacts\\validation\\0915-full-course-20261029",
+  "screenshots": {
+    "cold_library": "auv/artifacts/01a18611-c477-77c5-b7a7-273fd4ae3592/01a18611-c4b3-73b8-ab55-375a22f6adc8.webp",
+    "cold_video": "auv/artifacts/01a18612-1b82-71d6-a1e2-49ffa432254e/01a18612-1bba-77f4-a8d8-353323583efa.webp",
+    "cold_play": "auv/artifacts/01a18612-5c5b-71e1-8e58-4bbf1638bfdc/01a18612-5c8a-72ca-9f4e-e863fdc1b8f5.webp",
+    "cold_pause": "auv/artifacts/01a18612-cb23-7426-8125-d0c85dfc16b9/01a18612-cb4d-72e9-8861-2670b3d2ba9d.webp"
+  },
+  "scope": "Windows real normal GUI only. Android and human listening not repeated. Existing private Release retained."
+}
