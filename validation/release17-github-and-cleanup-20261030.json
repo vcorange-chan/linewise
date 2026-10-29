@@ -1,0 +1,165 @@
+{
+  "checked_utc": "2026-10-29T14:53:30.107879+00:00",
+  "status": "private_release_published_old_release_removed_19_old_packages_deleted_12_extra_test_apks_retained",
+  "release": {
+    "verified": true,
+    "repository_private": true,
+    "tag": "v1.0.2-rc.13",
+    "version": "1.0.2+17",
+    "release_id": 427984339,
+    "url": "https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.13",
+    "source_commit": "01575e48596e612f280a9ffecf041622392bd875",
+    "asset_count": 3,
+    "assets": [
+      {
+        "id": 688864625,
+        "name": "Linewise-1.0.2-rc.13-windows-x64-setup.exe",
+        "size": 563400430,
+        "state": "uploaded",
+        "digest": "sha256:39e9f5e3f142ec1cd8841a6af83d7af5e77c47dacf6fc0c628f4a17b885bbf2d"
+      },
+      {
+        "id": 688850902,
+        "name": "Linewise-1.0.2-rc.13-windows-x64.zip",
+        "size": 597468189,
+        "state": "uploaded",
+        "digest": "sha256:485cb81c7bf6f47c4987f93689eccedcc3fcf6b388d97f19cdd5afe0812ae39a"
+      },
+      {
+        "id": 688850911,
+        "name": "SHA256SUMS.txt",
+        "size": 212,
+        "state": "uploaded",
+        "digest": "sha256:a1f65faa63261d8811c90514a520e724e513fc1deff298c3dffdd7abd1b4bb08"
+      }
+    ],
+    "all_server_digests_match": true,
+    "published_utc": "2026-10-29T14:47:50Z"
+  },
+  "old_release_removed": {
+    "id": 427431779,
+    "tag": "v1.0.2-rc.9",
+    "removed_asset_ids": [
+      687220584,
+      687220001,
+      687219999
+    ],
+    "git_tag_preserved": true
+  },
+  "remaining_release_tags": [
+    "v1.0.2-rc.13"
+  ],
+  "local_cleanup": {
+    "removed_files": 19,
+    "removed_logical_bytes": 7416868064.0,
+    "free_d_delta_bytes": 5558583296,
+    "free_c_delta_bytes": 563322880,
+    "free_d_after_bytes": 32932925440,
+    "free_c_after_bytes": 431203168256,
+    "current_installs_models_sources_courses_preserved": true
+  },
+  "extra_test_apks_retained_count": 12,
+  "extra_test_apks_retained": [
+    {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\android-course-management-20261024-01\\mpeg4-diagnostics-01\\build-01\\course-management-13317e5-arm64-debug.apk",
+      "bytes": 150164026,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\android-course-management-20261024-01\\course-management-bc4eb3b-arm64-debug.apk",
+      "bytes": 150164026,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\android-course-management-20261024-01\\build-02\\course-management-b61994b-arm64-debug.apk",
+      "bytes": 150164026,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise\\target\\android-bridge-entrypoints-20261020-01\\bridge-profile.apk",
+      "bytes": 73370538,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise\\target\\android-bridge-current-20261020-01\\bridge-profile.apk",
+      "bytes": 68318499,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise-integration-20261020\\target\\native-playback-failure-fix-20261024-01\\android-build-01\\course-management-09009ae-arm64-debug.apk",
+      "bytes": 176703244,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise\\target\\cloud-client-memory-20261020-01\\android-cloud-memory-profile.apk",
+      "bytes": 72416511,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise\\target\\cloud-client-memory-20261021-04\\android-cloud-memory-profile.apk",
+      "bytes": 81398698,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise\\target\\cloud-client-memory-20261021-01\\android-cloud-memory-profile.apk",
+      "bytes": 81398698,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-candidate-20261025-01\\android-ctc-proof-01\\java-release-probe-01\\unsigned.apk",
+      "bytes": 8214,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-candidate-20261025-01\\android-ctc-proof-01\\java-release-probe-01\\ctc-release-component.apk",
+      "bytes": 16787,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    },
+    {
+      "path": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-candidate-20261025-01\\android-ctc-proof-01\\java-release-probe-01\\aligned.apk",
+      "bytes": 8214,
+      "action": "retained_pending_explicit_approval",
+      "reason": "Automatic approval review rejected deletion of extra test/regression APK artifacts beyond the 19 verified obsolete packages"
+    }
+  ],
+  "approval_review_block": "Extra 12 test APK deletion rejected as outside the explicitly reviewed 19-package plan and possibly needed for regression; no deletion attempted after rejection. Await explicit user authorization.",
+  "git_tags_branches_history_preserved": true,
+  "current_windows_install_version": "1.0.2+17",
+  "current_install_models_courses_credentials_source_preserved": true,
+  "old_build_manifests_and_logs_preserved": true,
+  "latest_local_packages": [
+    {
+      "name": "Linewise-1.0.2-rc.13-windows-x64.zip",
+      "bytes": 597468189,
+      "sha256": "485cb81c7bf6f47c4987f93689eccedcc3fcf6b388d97f19cdd5afe0812ae39a",
+      "source": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-rc.13-20261030-17\\artifacts\\Linewise-geek-windows-x64-01575e48.zip",
+      "path": "D:\\Projects\\Linewise-artifacts\\maintenance\\release17-cleanup-20261030\\release-assets\\Linewise-1.0.2-rc.13-windows-x64.zip"
+    },
+    {
+      "name": "Linewise-1.0.2-rc.13-windows-x64-setup.exe",
+      "bytes": 563400430,
+      "sha256": "39e9f5e3f142ec1cd8841a6af83d7af5e77c47dacf6fc0c628f4a17b885bbf2d",
+      "source": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-rc.13-20261030-17\\artifacts\\Linewise-geek-windows-x64-01575e48-setup.exe",
+      "path": "D:\\Projects\\Linewise-artifacts\\maintenance\\release17-cleanup-20261030\\release-assets\\Linewise-1.0.2-rc.13-windows-x64-setup.exe"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 212,
+      "sha256": "a1f65faa63261d8811c90514a520e724e513fc1deff298c3dffdd7abd1b4bb08",
+      "source": null,
+      "path": "D:\\Projects\\Linewise-artifacts\\maintenance\\release17-cleanup-20261030\\release-assets\\SHA256SUMS.txt"
+    }
+  ],
+  "maintenance_proof_directory": "D:\\Projects\\Linewise-artifacts\\maintenance\\release17-cleanup-20261030"
+}
