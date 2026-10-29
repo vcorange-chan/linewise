@@ -1,0 +1,114 @@
+{
+  "status": "installed_and_0922_completed",
+  "source_commit": "09cee19b5c13bb0ddc6f76a755bbecbde643e1f5",
+  "version": "1.0.2+16",
+  "build_seconds": 821.4536657,
+  "targeted_tests_passed": 120,
+  "install_components": [
+    {
+      "name": "linewise_app.exe",
+      "bytes": 84480,
+      "sha256": "50d5ae19c5e049a058564f896a774fae110875cd308fffdc4593c250db54297d",
+      "matches_candidate": true
+    },
+    {
+      "name": "linewise_ffi.dll",
+      "bytes": 20677632,
+      "sha256": "9518b922e79c045dbd1d97e414d7c88b46b56cd760eeb1da6b79d878ec03235d",
+      "matches_candidate": true
+    },
+    {
+      "name": "linewise-whisper-worker.exe",
+      "bytes": 39360512,
+      "sha256": "0268c967622fde3578e667dbd7e9c22139895738ef74de1d0a3197bb6de6388b",
+      "matches_candidate": true
+    },
+    {
+      "name": "data/app.so",
+      "bytes": 8012680,
+      "sha256": "78d6430704e160e53e26bfe70f3d33a3376ea3b6621538411804b0c6e2b1dcb3",
+      "matches_candidate": true
+    }
+  ],
+  "default_user_files_preserved": true,
+  "default_user_files_checked": 8,
+  "recovered_D_workspace_unchanged_during_install": true,
+  "recovery": {
+    "status": "completed",
+    "cursor": [
+      6,
+      7198733,
+      473
+    ],
+    "before_sentences": 439,
+    "after_sentences": 473,
+    "all_source_cues": 952,
+    "old_prefix_source_retained": true,
+    "earlier_sentences_identical": true,
+    "previous_end_ms": 5980320,
+    "next_start_ms": 5980320,
+    "sentences_nonoverlapping": true,
+    "tasks": {
+      "before": 108,
+      "after": 108,
+      "identical": true
+    },
+    "raw_responses": {
+      "before": 108,
+      "after": 108,
+      "identical": true
+    },
+    "asr_chunks": {
+      "before": 240,
+      "after": 240,
+      "identical": true
+    },
+    "native_stages": {
+      "before": 55,
+      "after": 55,
+      "identical": true
+    },
+    "srs_records": {
+      "before": 0,
+      "after": 0,
+      "identical": true
+    },
+    "wrong_words": {
+      "before": 0,
+      "after": 0,
+      "identical": true
+    },
+    "sentence_choices": {
+      "before": 1,
+      "after": 1,
+      "identical": true
+    },
+    "other_courses_identical": true,
+    "old_analyses_identical": true,
+    "translations_nonempty": 472,
+    "sqlite_quick_check": "ok"
+  },
+  "post_gui_original_dispatch_records_unchanged": true,
+  "gui": {
+    "installed_executable_started": true,
+    "replay_only_guards_removed_for_user_session": true,
+    "0922_completed_progress_displayed": true,
+    "publish_and_media_6_of_6": true,
+    "new_unit_440_video_source_and_translation_opened": true,
+    "timeline_seek_selected_unit_440": true,
+    "continuous_play_then_pause_observed": "1:32",
+    "intensive_new_unit_440_natural_pause_observed": "1:40:08",
+    "human_listening_not_claimed": true,
+    "first_open_pause_warning": "client.playback_pause_unconfirmed; cleared on explicit play; subsequent seek and intensive EOF completed",
+    "keyboard_driver_unsupported": "AUV targeted Space delivery failed without presses; GUI buttons used"
+  },
+  "known_retained_diagnostics": {
+    "coarse_or_original_units": 51,
+    "nonempty_translations": 472,
+    "missing_translation_units": 1,
+    "new_API_to_fill_translation": false
+  },
+  "github_release_changed": false,
+  "android_rebuilt": false,
+  "proof_directory": "D:\\Projects\\Linewise-artifacts\\validation\\0922-batch-audio-seam-20261029"
+}
