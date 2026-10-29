@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-29",
+  "status": "windows_installed_started_recovery_verified_private_release_published_cleanup_completed",
+  "source_commit": "1062c1168735aa5d934c9dd00ea78494ccd07377",
+  "version": "1.0.2+13",
+  "tag": "v1.0.2-rc.9",
+  "platform": "Windows",
+  "android_rebuilt": false,
+  "tests_passed": 77,
+  "strict_clippy_libraries": 3,
+  "standard_build_exit": 0,
+  "build_seconds": 492.0508122,
+  "gpu_worker_reused": true,
+  "installed_path": "C:/Users/1/AppData/Local/Programs/linewise",
+  "installed_components_match": true,
+  "user_files_preserved": 8,
+  "user_files_byte_identical": true,
+  "actual_startup_verified": true,
+  "actual_course_list_verified": true,
+  "existing_course_sentences": 762,
+  "actual_whisper_resume": {
+    "name": "09151.mp4",
+    "failure_at_ms": 870000,
+    "current_asr_ms": 7198267,
+    "total_ms": 7198267,
+    "accepted_chunks": 240,
+    "all_chunks_accepted": true,
+    "original_prefix_30_raw_receipts_reused": true,
+    "failed_raw_hash_preserved": true,
+    "original_cancelled_doubao_task_not_restarted": true,
+    "text_processing_state_at_check": "active",
+    "full_course_completion_claimed": false
+  },
+  "github": {
+    "url": "https://github.com/vcorange-chan/linewise/releases/tag/v1.0.2-rc.9",
+    "private": true,
+    "assets": [
+      {
+        "name": "Linewise-1.0.2-rc.9-windows-x64-setup.exe",
+        "bytes": 563388245,
+        "sha256": "708583826c4e3267fed1045e29357355b30152193436a6f637c1d577adc095ce",
+        "server_digest_verified": true
+      },
+      {
+        "name": "Linewise-1.0.2-rc.9-windows-x64.zip",
+        "bytes": 597455997,
+        "sha256": "916ebde877f3cac9a74c72579afbf3810e39e596aeb396bc686e95a9ba095df0",
+        "server_digest_verified": true
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "bytes": 212,
+        "sha256": "d5555567f62a641315f2d0124c4a9abce2568e0ec87b0216ab3953e837531567",
+        "server_digest_verified": true
+      }
+    ],
+    "old_release_removed": "v1.0.2-rc.8",
+    "git_tags_and_history_retained": true
+  },
+  "cleanup": {
+    "cache_bytes_freed": 23384576000,
+    "old_package_bytes_freed": 1453645824,
+    "total_bytes_freed": 24838221824,
+    "old_package_paths_removed": 7,
+    "free_d_bytes": 43795619840,
+    "source_status_unchanged": true,
+    "current_build_source_models_originals_user_data_protected": true,
+    "periodic_disk_monitor_restarted": false
+  },
+  "evidence_root": "D:/Projects/Linewise-artifacts/maintenance/release-and-cleanup-20261029",
+  "candidate_root": "D:/Projects/Linewise-artifacts/working/linewise-v1.0.2-rc.9-20261029-13",
+  "limitations": [
+    "本轮仅更新Windows；Android未构建。",
+    "实际Whisper恢复已完成整课ASR，文字处理和完整课程完成仍待后续，不据此宣称整课验收。",
+    "此前构建被中断，日志保留，复用缓存重新打包成功。"
+  ]
+}
