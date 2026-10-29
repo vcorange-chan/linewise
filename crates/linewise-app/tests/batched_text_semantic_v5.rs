@@ -1304,3 +1304,50 @@ fn source_cue_envelopes_still_run_silero_without_inventing_words_or_ctc() {
             .all(|cue| cue.words.is_empty()));
     });
 }
+
+#[derive(Clone, Copy)]
+enum AcousticDefect { OutsidePcm, CrossNeighbour, WrongSource, WrongAnchor, BadPolicy }
+struct InvalidAcousticCandidate(AcousticDefect);
+#[async_trait]
+impl RawProvider for InvalidAcousticCandidate {
+    fn identity(&self)->&str { "optional-acoustic-invalid-candidate-v1" }
+    fn capability(&self)->DispatchCapability { DispatchCapability::LocalReadOnly }
+    async fn send(&self, task:&str, bytes:&[u8])->Result<Vec<u8>,ProviderError> {
+        let good=AcousticOnly { seen:Mutex::new(vec![]) };
+        let mut response:LocalAcousticResponse=serde_json::from_slice(&good.send(task,bytes).await?).unwrap();
+        let boundaries=response.boundaries.as_mut().unwrap();
+        match self.0 {
+            AcousticDefect::OutsidePcm=>boundaries.sentences[0].playback.end_ms=response.scope.end_frame/16+1000,
+            AcousticDefect::CrossNeighbour=>boundaries.sentences[0].playback.end_ms=boundaries.sentences[1].playback.start_ms+1,
+            AcousticDefect::WrongSource=>response.source_hash="c".repeat(64),
+            AcousticDefect::WrongAnchor=>boundaries.sentences[1].evidence.end_ms+=1,
+            AcousticDefect::BadPolicy=>boundaries.policy.minimum_quiet_ms=0,
+        }
+        Ok(serde_json::to_vec(&response).unwrap())
+    }
+}
+async fn acoustic_defect_result(defect:AcousticDefect)->Result<linewise_app::PreparedTranscriptBatch,AppError> {
+    let (mut app,_)=fixture(false,false,false);let raw=source(true,false);
+    app.prepare_transcript_batch_with_alignment(TranscriptBatchInput{prefix:&prefix(),raw:raw.clone(),degraded_ranges:vec![],spec:&spec(),sentence_policy:None,coarse_tail:false},Some(SemanticAudioAlignment{provider:Arc::new(InvalidAcousticCandidate(defect)),acoustic_refinement:true,audio_path:"controlled-source.wav".into(),audio_hash:"a".repeat(64),sample_rate_hz:16000,source_frames:raw.cues.last().unwrap().end_ms*16,fallback_recipe:None})).await
+}
+#[test]
+fn optional_acoustic_geometry_failure_keeps_course_source_words_and_translations() {
+    futures::executor::block_on(async {
+        for defect in [AcousticDefect::OutsidePcm,AcousticDefect::CrossNeighbour] {
+            let result=acoustic_defect_result(defect).await.unwrap();
+            assert_eq!(result.next_material.raw,source(true,false));
+            assert_eq!(result.next_material.sentences.len(),2);
+            assert!(result.candidate.analyses.iter().all(|a|!a.translation.is_empty()));
+            assert!(result.next_material.sentences.iter().all(|s|!s.words.is_empty()));
+            assert!(result.candidate.analyses.iter().any(|a|format!("{a:?}").contains("silero_invalid_playback_ranges")));
+        }
+    });
+}
+#[test]
+fn optional_acoustic_quality_fallback_does_not_hide_changed_source_anchor_or_policy() {
+    futures::executor::block_on(async {
+        for defect in [AcousticDefect::WrongSource,AcousticDefect::WrongAnchor,AcousticDefect::BadPolicy] {
+            assert!(acoustic_defect_result(defect).await.is_err());
+        }
+    });
+}

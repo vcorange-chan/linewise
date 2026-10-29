@@ -2035,16 +2035,40 @@ impl App {
             return Err(AppError::Invalid("Silero source identity changed".into()));
         }
         if let Some(boundaries) = response.boundaries {
-            boundaries
-                .validate(
-                    frame_ms(end_frame - start_frame, alignment.sample_rate_hz).saturating_add(1),
-                )
-                .map_err(|reason| AppError::Invalid(reason.into()))?;
             if response.reason.is_some() {
                 return Err(AppError::Invalid("Silero success carries a failure".into()));
             }
             if boundaries.sentences.len() != anchors.len() {
                 return Err(AppError::Invalid("Silero anchor coverage changed".into()));
+            }
+            // Validate every retained source anchor before touching any row.
+            // A bad optional playback candidate may fall back; another source
+            // or a corrupt identity never gains that permission.
+            for (range, (_, original)) in boundaries.sentences.iter().zip(&anchors) {
+                if offset.checked_add(range.evidence.start_ms) != Some(original.start_ms)
+                    || offset.checked_add(range.evidence.end_ms) != Some(original.end_ms)
+                {
+                    return Err(AppError::Invalid("Silero original anchor changed".into()));
+                }
+            }
+            if boundaries.recipe.is_empty()
+                || boundaries.model_sha256.len() != 64
+                || !boundaries.model_sha256.bytes().all(|b| b.is_ascii_hexdigit())
+            {
+                return Err(AppError::Invalid("Silero boundary identity invalid".into()));
+            }
+            boundaries.policy.validate().map_err(|e| AppError::Invalid(e.into()))?;
+            if boundaries.validate(
+                frame_ms(end_frame - start_frame, alignment.sample_rate_hz).saturating_add(1),
+            ).is_err() {
+                for (index, _) in &anchors {
+                    if let Some(index) = index {
+                        acoustic_notice(&mut rows[*index], "silero_invalid_playback_ranges");
+                    }
+                }
+                progress.failed = true;
+                progress.finish();
+                return Ok(());
             }
             for (n, (index, original)) in anchors.iter().enumerate() {
                 let range = &boundaries.sentences[n];
