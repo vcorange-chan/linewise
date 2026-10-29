@@ -71,6 +71,10 @@ fn evidence(stores: &StoreBundle) -> CourseBatchRawEvidence {
     let task_id = "durable-asr-batch".to_owned();
     let request_hash = content_hash(b"immutable-asr");
     let response_hash = content_hash(b"original-wire");
+    if let Some(raw) = stores.checkpoints.raw_response(&task_id).unwrap() {
+        assert_eq!(raw, b"original-wire");
+        return CourseBatchRawEvidence { task_id, request_hash, response_hash };
+    }
     for step in [DispatchStep::Dispatched, DispatchStep::Sent] {
         stores
             .checkpoints
@@ -1972,6 +1976,7 @@ fn v5_publication_with_fallback(
 }
 #[derive(Clone, Default)]
 struct FrozenPublicationPolicies {
+    instance: Option<serde_json::Value>,
     acoustic: Option<serde_json::Value>,
     native: bool,
     native_cloud: bool,
@@ -2035,6 +2040,9 @@ fn v5_publication_with_policy_options(
         payload["file_speech"] = serde_json::json!({"kind":"cloud","identity":"frozen-cloud-asr"});
     }
     if let Some(p) = &policies {
+        if let Some(value) = &p.instance {
+            payload["course_instance_recipe"] = value.clone();
+        }
         if let Some(value) = &p.fallback {
             payload["semantic_alignment_fallback_recipe"] = value.clone();
         }
@@ -2116,6 +2124,11 @@ fn v5_publication_with_policy_options(
             }),
         )
         .unwrap();
+        m.plan.processing_identity = course_instance_processing_identity(
+            &m.plan.processing_identity,
+            p.instance.as_ref().map(|_| CourseInstanceRecipe::RequestScopedV1),
+            &m.parent_request_id,
+        ).unwrap();
         if p.business.is_some() {
             m.plan.target_window_ms = linewise_core::course_batches::business_batch_window_ms(
                 p.business.as_ref().map(|v| {
@@ -3374,6 +3387,7 @@ fn v6_ctc_silero_parent_scope_accepts_frozen_acoustic_identity_for_all_audio_ent
             operation,
             "referenced_processed_text_v6",
             Some(FrozenPublicationPolicies {
+                instance: None,
                 native,
                 native_cloud,
                 tail: true,
@@ -3532,4 +3546,38 @@ fn bounded_tail_publication_keeps_original_overshooting_asr_bytes_and_hash() {
             .unwrap()
             .replayed
     );
+}
+
+#[test]
+fn new_course_instance_can_publish_beside_retained_course_after_old_task_is_purged() {
+    let stores = SqliteStores::memory().unwrap();
+    let policies = FrozenPublicationPolicies { tail: true, ..Default::default() };
+    let (old, _) = v5_publication_with_policy_options(
+        &stores, 19001, false, false, ProcessingOperation::AudioSource,
+        "endpoint_processed_text_v8", Some(policies.clone()),
+    );
+    stores.materials.append_course_batch(&old).unwrap();
+    let old_id = old.next_material.material_id.clone();
+    let original = stores.materials.get(&old_id).unwrap().unwrap();
+    let job = stores.queue.get(&old.parent_request_id).unwrap().unwrap();
+    let cancelling = stores.queue.cancel(&old.parent_request_id, job.revision).unwrap();
+    let stopped = stores.queue.settle_cancel(
+        &old.worker, &old.parent_request_id, old.generation, cancelling.revision,
+    ).unwrap();
+    stores.queue.purge(&old.parent_request_id, stopped.revision).unwrap();
+    assert!(stores.queue.get(&old.parent_request_id).unwrap().is_none());
+    assert!(stores.materials.get(&old_id).unwrap().is_some());
+    let cursor = stores.materials.course_batch_cursor(&old_id).unwrap().unwrap();
+    assert_eq!((cursor.next_index, cursor.total_batches), (1, 2));
+    let mut policies = policies;
+    policies.instance = Some(serde_json::json!("request_scoped_v1"));
+    let (fresh, _) = v5_publication_with_policy_options(
+        &stores, 19002, false, false, ProcessingOperation::AudioSource,
+        "endpoint_processed_text_v8", Some(policies),
+    );
+    assert_ne!(fresh.next_material.material_id, old_id);
+    assert!(!stores.materials.append_course_batch(&fresh).unwrap().replayed);
+    assert!(stores.materials.append_course_batch(&fresh).unwrap().replayed);
+    assert_eq!(stores.materials.get(&old_id).unwrap().unwrap(), original);
+    assert_eq!(stores.materials.list().unwrap().len(), 2);
 }

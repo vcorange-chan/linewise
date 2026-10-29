@@ -621,6 +621,7 @@ fn semantic_parent_identity(
                     | "business_batch_window_recipe"
                     | "source_text_budget_recipe"
                     | "cloud_asr_scheduling_recipe"
+                    | "course_instance_recipe"
             )
         })
     {
@@ -793,9 +794,14 @@ fn semantic_parent_identity(
             .map_err(corrupt)?;
     let selected_business =
         business_batch_window_processing_identity(&selected_fallback, business).map_err(corrupt)?;
-    semantic_source_budget_processing_identity(&selected_business, budget)
-        .map(Some)
-        .map_err(corrupt)
+    let selected_budget = semantic_source_budget_processing_identity(&selected_business, budget)
+        .map_err(corrupt)?;
+    let instance = payload.get("course_instance_recipe").filter(|v| !v.is_null())
+        .map(|v| serde_json::from_value::<linewise_core::semantic_audio_identity::CourseInstanceRecipe>(v.clone()))
+        .transpose().map_err(corrupt)?;
+    linewise_core::semantic_audio_identity::course_instance_processing_identity(
+        &selected_budget, instance, &command.request_id,
+    ).map(Some).map_err(corrupt)
 }
 
 /// A new native CTC selection must never use historical bare authorization.

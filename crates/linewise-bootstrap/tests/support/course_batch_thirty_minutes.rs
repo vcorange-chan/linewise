@@ -375,3 +375,79 @@ fn thirty_minute_cancel_joins_active_subrequest_and_keeps_committed_prefix() {
     });
     runtime.shutdown().unwrap();
 }
+
+struct CurrentTwentyText {
+    requests: Mutex<Vec<Value>>,
+}
+#[async_trait]
+impl RawProvider for CurrentTwentyText {
+    fn identity(&self) -> &str {
+        "current-twenty-joint-text-fixture"
+    }
+    fn supports_source_text_batch(&self, _: bool) -> bool {
+        true
+    }
+    fn text_batch_capability(&self, _: bool) -> Option<TextBatchCapability> {
+        Some(TextBatchCapability {
+            joint: true,
+            rewrite: true,
+            translate: true,
+        })
+    }
+    async fn send(&self, _: &str, b: &[u8]) -> Result<Vec<u8>, ProviderError> {
+        let r: Value = serde_json::from_slice(b).unwrap();
+        assert_eq!(r["operation"], "process_source_text_batch_v1");
+        assert_eq!(r["window"]["budget_recipe"], "twenty_minute_joint_stream_v1");
+        let sentences = r["source_text"]
+            .as_str()
+            .unwrap()
+            .split_inclusive('.')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| json!({"source_text":s,"edit_script":null,"translation":format!("MT {s}")}))
+            .collect::<Vec<_>>();
+        self.requests.lock().unwrap().push(r);
+        Ok(serde_json::to_vec(&json!({"schema_version":1,"sentences":sentences})).unwrap())
+    }
+}
+
+#[test]
+fn current_twenty_minute_new_course_instance_publishes_replays_and_stays_separate() {
+    let temp = Temp(root());
+    let audio = temp.0.join("source.wav");
+    large_audio(&audio);
+    let asr = Arc::new(ThirtySpeech { requests: Mutex::new(vec![]), unknown_fourth: false, cancel_fourth: false, entered_fourth: None });
+    let text = Arc::new(CurrentTwentyText { requests: Mutex::new(vec![]) });
+    let mut app = assemble(defaults::sqlite(temp.0.join("state.sqlite"), text.clone()).unwrap());
+    app.replace_services(text.clone(), Some(asr.clone()));
+    let mut runtime = ProcessingRuntime::start(app, "current-course-instance".into()).unwrap();
+    let handle = runtime.handle();
+    let cmd = thirty_command(&audio, 19901);
+    let first = handle.enqueue(cmd.clone(), 100, &ProcessControl::default()).unwrap();
+    let payload: Value = serde_json::from_slice(&first.command.payload).unwrap();
+    assert_eq!(payload["business_batch_window_recipe"], "twenty_minutes_v1");
+    assert_eq!(payload["course_instance_recipe"], "request_scoped_v1");
+    assert_eq!(wait_thirty(&handle, &first.command.request_id).state, TaskLifecycle::Completed);
+    let first_id = published_thirty(&handle, &first.command.request_id);
+    futures::executor::block_on(async {
+        let app = handle.lock_app().await.unwrap();
+        let cursor = app.course_batch_cursor(&first_id).unwrap().unwrap();
+        assert_eq!((cursor.next_index, cursor.total_batches), (5, 5));
+        assert_eq!(app.material(&first_id).unwrap().unwrap().raw.cues.len(), 18);
+    });
+    let calls = text.requests.lock().unwrap().len();
+    handle.enqueue(cmd, 100, &ProcessControl::default()).unwrap();
+    assert_eq!(wait_thirty(&handle, &first.command.request_id).state, TaskLifecycle::Completed);
+    assert_eq!(text.requests.lock().unwrap().len(), calls);
+    let second = handle.enqueue(thirty_command(&audio, 19902), 101, &ProcessControl::default()).unwrap();
+    assert_eq!(wait_thirty(&handle, &second.command.request_id).state, TaskLifecycle::Completed);
+    let second_id = published_thirty(&handle, &second.command.request_id);
+    assert_ne!(first_id, second_id);
+    assert_eq!(asr.requests.lock().unwrap().len(), 9);
+    futures::executor::block_on(async {
+        let app = handle.lock_app().await.unwrap();
+        assert!(app.material(&first_id).unwrap().is_some());
+        assert!(app.material(&second_id).unwrap().is_some());
+    });
+    runtime.shutdown().unwrap();
+}

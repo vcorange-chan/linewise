@@ -164,8 +164,45 @@ pub fn semantic_source_budget_processing_identity(
     ))
 }
 
+/// New user-created courses are distinct from retrying an existing parent.
+/// The optional frozen recipe preserves every historical plan identity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CourseInstanceRecipe {
+    RequestScopedV1,
+}
+
+pub fn course_instance_processing_identity(
+    base: &str,
+    recipe: Option<CourseInstanceRecipe>,
+    request_id: &str,
+) -> Result<String, &'static str> {
+    if recipe.is_none() {
+        return Ok(base.to_owned());
+    }
+    if !crate::execution::valid_request_id(request_id) {
+        return Err("course instance requires its admitted request UUID");
+    }
+    let bytes = serde_json::to_vec(&("course-instance-v1", base, request_id))
+        .map_err(|_| "invalid course instance identity")?;
+    Ok(format!("course-instance-v1:{}", content_hash(&bytes)))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn course_instance_separates_new_requests_and_preserves_retry_and_legacy() {
+        use super::*;
+        let a = "019a0000-0000-7000-8000-000000000001";
+        let b = "019a0000-0000-7000-8000-000000000002";
+        let recipe = Some(CourseInstanceRecipe::RequestScopedV1);
+        assert_eq!(course_instance_processing_identity("old", None, a).unwrap(), "old");
+        let first = course_instance_processing_identity("old", recipe, a).unwrap();
+        assert_eq!(first, course_instance_processing_identity("old", recipe, a).unwrap());
+        assert_ne!(first, course_instance_processing_identity("old", recipe, b).unwrap());
+        assert!(course_instance_processing_identity("old", recipe, "invalid").is_err());
+    }
+
     use super::*;
     #[test]
     fn v5_identity_matches_frozen_bootstrap_algorithm_and_golden() {

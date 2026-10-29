@@ -772,8 +772,13 @@ fn semantic_processing_identity(job: &ProcessingJob, base: String) -> Result<Str
         .map_err(AppError::Invalid)?;
     let with_business = business_batch_window_processing_identity(&previous, business)
         .map_err(|e| AppError::Invalid(e.into()))?;
-    semantic_source_budget_processing_identity(&with_business, budget)
-        .map_err(|e| AppError::Invalid(e.into()))
+    let with_budget = semantic_source_budget_processing_identity(&with_business, budget)
+        .map_err(|e| AppError::Invalid(e.into()))?;
+    let instance = crate::processing_queue::course_instance_recipe_for_job(job)
+        .map_err(AppError::Invalid)?;
+    linewise_core::semantic_audio_identity::course_instance_processing_identity(
+        &with_budget, instance, &job.command.request_id,
+    ).map_err(|e| AppError::Invalid(e.into()))
 }
 /// New cloud clip keys use only sealed PCM and the frozen ASR adapter.
 /// Historical None still selects its old plan/index path separately. Reuse is
@@ -2883,6 +2888,23 @@ mod semantic_wiring_identity_tests {
             result: None,
             failure: None,
         }
+    }
+
+    #[test]
+    fn new_course_instance_does_not_share_an_old_parent_plan_or_change_asr_identity() {
+        let old = job(BatchTextRecipe::EndpointProcessedTextV8, None);
+        let mut fresh = old.clone();
+        let mut payload: serde_json::Value = serde_json::from_slice(&fresh.command.payload).unwrap();
+        payload["course_instance_recipe"] = serde_json::json!("request_scoped_v1");
+        fresh.command.payload = serde_json::to_vec(&payload).unwrap();
+        fresh.command.payload_hash = content_hash(&fresh.command.payload);
+        let previous = semantic_processing_identity(&old, "base".into()).unwrap();
+        let next = semantic_processing_identity(&fresh, "base".into()).unwrap();
+        assert_ne!(previous, next);
+        assert_eq!(next, semantic_processing_identity(&fresh, "base".into()).unwrap());
+        assert_eq!(old.command.service_identity, fresh.command.service_identity);
+        let selected: serde_json::Value = serde_json::from_slice(&fresh.command.payload).unwrap();
+        assert_eq!(selected["file_speech"]["identity"], "asr");
     }
 
     #[test]

@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-29",
+  "status": "source_fix_checks_passed_package_and_real_full_course_pending",
+  "base_commit": "c9e6986ae15a82cb797577f5891cf21189d10652",
+  "root_cause": "Retained partial course 5/6 batches still owned by a deleted task; a fresh import collided before ASR dispatch.",
+  "initial_task": "01a185de-4f7a-7455-98af-d93f1323be71",
+  "initial_task_cancelled_after_failure": true,
+  "old_course_sentences_preserved": 762,
+  "new_recipe": "course_instance_recipe=request_scoped_v1",
+  "historical_none_identity_unchanged": true,
+  "source_provider_cache_identity_unchanged": true,
+  "core_tests": 10,
+  "storage_publication_tests": 69,
+  "bootstrap_semantic_tests": 30,
+  "public_current_twenty_minute_pipeline_tests": 1,
+  "total_passed": 110,
+  "strict_clippy_libraries": [
+    "linewise-core",
+    "linewise-storage",
+    "linewise-bootstrap"
+  ],
+  "earlier_test_attempts": [
+    "新存储夹具缺字段，已修正测试初始化。",
+    "同一固定原件夹具重复保存派发阶段，已改为复用已保存证据。",
+    "历史90分钟夹具硬编码30分钟默认，与既有20分钟产品规则不符；保留失败记录，并新增当前20分钟公共入口完整回归。"
+  ],
+  "evidence_root": "D:/Projects/Linewise-artifacts/validation/0915-full-course-20261029",
+  "user_db_manually_modified": false,
+  "new_package_installed": false,
+  "actual_full_course_completed": false
+}

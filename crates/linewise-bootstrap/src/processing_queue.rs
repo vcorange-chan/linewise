@@ -104,6 +104,8 @@ struct Payload {
     source_text_budget_recipe: Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     cloud_asr_scheduling_recipe: Option<linewise_core::course_batches::CloudAsrSchedulingRecipe>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    course_instance_recipe: Option<linewise_core::semantic_audio_identity::CourseInstanceRecipe>,
 }
 /// Non-secret execution identity captured before admission. Historical payloads
 /// without this field keep their explicitly persisted local configuration.
@@ -140,6 +142,17 @@ fn cloud_asr_schedule_for_admission(
     )
 }
 impl ProcessingCommand {
+    fn course_instance_for_admission(
+        &self,
+        previous: Option<&Payload>,
+    ) -> Option<linewise_core::semantic_audio_identity::CourseInstanceRecipe> {
+        if let Some(previous) = previous {
+            return previous.course_instance_recipe;
+        }
+        self.accepts_semantic_tail().then_some(
+            linewise_core::semantic_audio_identity::CourseInstanceRecipe::RequestScopedV1,
+        )
+    }
     fn accepts_semantic_tail(&self) -> bool {
         matches!(
             self,
@@ -407,6 +420,9 @@ impl ProcessingCommand {
             && !payload.command.accepts_semantic_alignment_fallback()
         {
             return Err("invalid semantic alignment fallback binding".into());
+        }
+        if payload.course_instance_recipe.is_some() && !payload.command.accepts_semantic_tail() {
+            return Err("course instance requires semantic audio preparation".into());
         }
         if payload.business_batch_window_recipe.is_some()
             && !payload.command.accepts_business_batch_window()
@@ -747,6 +763,7 @@ impl QueueIngress {
         );
         let payload = serde_json::to_vec(&Payload {
             version: 1,
+            course_instance_recipe: command.course_instance_for_admission(previous_payload.as_ref()),
             command: command.clone(),
             file_speech: file_speech.clone(),
             business_batch_window_recipe,
@@ -1584,6 +1601,7 @@ fn batch_publication_diagnostic(error: &AppError) -> Option<(&'static str, &'sta
         AppError::Invalid(marker) => match marker.as_str() {
             "appended mute ranges overlap retained prefix" => Some(("course_batch.mute_prefix_overlap", "本批静音范围与已发布前缀重叠；已发布声音保留，本批未发布。")),
             "retained processed prefix media is invalid" => Some(("course_batch.retained_media_invalid", "已发布前缀的处理音轨未通过校验；原件保留，本批未发布。")),
+            "unfinished batch course belongs to its original task; continue that task" => Some(("course_batch.original_task_required", "这份旧课程尚未完成且绑定原制课任务；请继续原任务。原任务已删除时，请新建制课任务生成独立课程，已有课程保留。")),
             "semantic final playback range invalid" => Some(("course_batch.playback_range_invalid", "本批最终播放范围无效；已发布课程保留，本批未发布。")),
             _ => None,
         },
@@ -2577,6 +2595,12 @@ pub(crate) fn business_batch_window_recipe_for_job(
     Ok(ProcessingCommand::decode(job)?.business_batch_window_recipe)
 }
 
+pub(crate) fn course_instance_recipe_for_job(
+    job: &ProcessingJob,
+) -> Result<Option<linewise_core::semantic_audio_identity::CourseInstanceRecipe>, String> {
+    Ok(ProcessingCommand::decode(job)?.course_instance_recipe)
+}
+
 pub(crate) fn source_text_budget_recipe_for_job(
     job: &ProcessingJob,
 ) -> Result<Option<linewise_core::source_text_batch::SourceTextBudgetRecipe>, String> {
@@ -3051,6 +3075,28 @@ mod semantic_alignment_fallback_contract_tests {
         ))
         .unwrap()
         .is_none());
+    }
+
+    #[test]
+    fn new_course_instance_is_frozen_and_old_payloads_do_not_upgrade() {
+        use linewise_core::semantic_audio_identity::CourseInstanceRecipe;
+        for tag in ["audio_source", "audio_pcm", "native_audio_source"] {
+            let cmd = command(tag, tag != "native_audio_source", Some("endpoint_processed_text_v8"));
+            assert_eq!(cmd.course_instance_for_admission(None), Some(CourseInstanceRecipe::RequestScopedV1));
+            let old = job(&cmd, None);
+            let previous = ProcessingCommand::decode(&old).unwrap();
+            assert!(cmd.course_instance_for_admission(Some(&previous)).is_none());
+            let mut value: serde_json::Value = serde_json::from_slice(&old.command.payload).unwrap();
+            value["course_instance_recipe"] = serde_json::json!("request_scoped_v1");
+            let mut selected = old;
+            selected.command.payload = serde_json::to_vec(&value).unwrap();
+            selected.command.payload_hash = content_hash(&selected.command.payload);
+            assert_eq!(course_instance_recipe_for_job(&selected).unwrap(), Some(CourseInstanceRecipe::RequestScopedV1));
+            value["course_instance_recipe"] = serde_json::json!("future_recipe");
+            selected.command.payload = serde_json::to_vec(&value).unwrap();
+            selected.command.payload_hash = content_hash(&selected.command.payload);
+            assert!(ProcessingCommand::decode(&selected).is_err());
+        }
     }
 
     fn with_business_fields(
