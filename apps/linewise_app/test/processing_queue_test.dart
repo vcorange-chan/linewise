@@ -1953,14 +1953,14 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: healthy, matching: find.text('课程已保存，部分处理未完成')),
+        find.descendant(of: healthy, matching: find.text('课程已保存，可开始学习')),
         findsNothing,
       );
       expect(
-        find.descendant(of: partial, matching: find.text('课程已保存，部分处理未完成')),
+        find.descendant(of: partial, matching: find.text('课程已保存，可开始学习')),
         findsOneWidget,
       );
-      const detail = '当前课程有3个片段保留原版或需复查，可先使用已有成果。';
+      const detail = '其中3个片段有处理说明，可在学习时按需查看审查页。';
       expect(
         find.descendant(of: partial, matching: find.text(detail)),
         findsOneWidget,

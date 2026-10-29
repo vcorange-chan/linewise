@@ -71,13 +71,45 @@ void main() {
         ),
       );
       expect(find.textContaining('最近一次实际处理：已处理 149 / 已收到 149'), findsOneWidget);
-      expect(find.text('课程已完成；未产生处理项的批次无需重复执行。'), findsOneWidget);
+      expect(find.text('这里只显示最近一次阶段记录，不代表整课处理总量。'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(find.textContaining('下一批'), findsNothing);
       expect(find.textContaining('old provider'), findsNothing);
       expect(find.textContaining('100%'), findsNothing);
     },
   );
+  testWidgets(
+    'finished CTC failure retains counts without implying pending work or an empty batch',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: StageProgressView(
+              jobId: '0924',
+              value: {
+                'stage': 'alignment',
+                'status': 'failed',
+                'completed': 2,
+                'total': null,
+                'percent': null,
+                'basis': 'received_input',
+                'unit': 'items',
+                'batch': null,
+                'observation_scope': 'last_measured_work',
+              },
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('已处理 2项；本次总量未记录。'), findsOneWidget);
+      expect(find.text('本次阶段未全部完成'), findsOneWidget);
+      expect(find.textContaining('课程已保存，可继续学习'), findsOneWidget);
+      expect(find.textContaining('待确认'), findsNothing);
+      expect(find.textContaining('未产生处理项'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    },
+  );
+
   testWidgets(
     'finished global text keeps true totals without expecting another batch',
     (tester) async {

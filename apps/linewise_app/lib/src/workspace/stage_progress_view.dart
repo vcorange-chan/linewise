@@ -21,7 +21,7 @@ class StageProgressView extends StatelessWidget {
     'text': '文本处理',
     'cleanup': '清洗文稿',
     'verification': '独立核对',
-    'alignment': 'CTC 对齐（含声学校正）',
+    'alignment': '文字与声音对齐（CTC）',
     'acoustic': '声音边界校正（Silero）',
     'translation': '翻译',
     'media': '准备学习音频',
@@ -67,7 +67,11 @@ class StageProgressView extends StatelessWidget {
     final basis = value['basis'];
     final String counts;
     if (nativeStage && total == null) {
-      counts = status == 'running' ? '正在处理，完成后显示实际总量。' : '实际总量待确认。';
+      counts = taskFinished
+          ? '已处理 ${completed?.toInt() ?? '未记录'}项；本次总量未记录。'
+          : status == 'running'
+          ? '正在处理，完成后显示实际总量。'
+          : '实际总量待确认。';
     } else if (value['unit'] == 'audio_ms' && completed != null) {
       final action = stage == 'upload' ? '已上传' : '已处理';
       counts =
@@ -132,11 +136,23 @@ class StageProgressView extends StatelessWidget {
             const Text('本批没有新增处理项，无需重复执行。')
           else
             Text(lastObservation ? '最近一次实际处理：$counts' : counts),
-          Text([_statuses[status] ?? '状态待确认', ?batchLabel].join(' · ')),
+          Text(
+            [
+              lastObservation && status == 'failed'
+                  ? '本次阶段未全部完成'
+                  : _statuses[status] ?? '状态待确认',
+              ?batchLabel,
+            ].join(' · '),
+          ),
           if (value['text_stream'] case final Map stream
               when status != 'completed' && !skipped && !taskFinished)
             _TextStreamStatus(value: stream),
-          if (lastObservation) const Text('课程已完成；未产生处理项的批次无需重复执行。'),
+          if (lastObservation)
+            Text(
+              status == 'failed' || status == 'stopped'
+                  ? '课程已保存，可继续学习；该阶段保留已有结果，详细说明见审查页。'
+                  : '这里只显示最近一次阶段记录，不代表整课处理总量。',
+            ),
           if (basis == 'received_input' &&
               !nativeStage &&
               !skipped &&
