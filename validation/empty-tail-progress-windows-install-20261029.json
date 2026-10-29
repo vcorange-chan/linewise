@@ -1,0 +1,148 @@
+{
+  "source_commit": "659f5b841e3be943f82274da33ebffa4da6b1141",
+  "version": "1.0.2+15",
+  "status": "installed_and_existing_0917_verified",
+  "targeted_tests": 97,
+  "build": {
+    "candidate": "linewise-v1.0.2-rc.11-20261029-15",
+    "shared_cargo_target": "D:/Projects/Linewise-artifacts/target-manual-structure",
+    "flutter_cargokit_cache_reused_in_place": true,
+    "platform": "Windows",
+    "source_commit": "659f5b841e3be943f82274da33ebffa4da6b1141",
+    "code_base": "659f5b841e3be943f82274da33ebffa4da6b1141",
+    "version": "1.0.2+15",
+    "started_utc": "2026-10-29T11:00:19.5713591Z",
+    "ended_utc": "2026-10-29T11:14:08.3995876Z",
+    "elapsed_seconds": 828.8282285,
+    "exit_code": 0,
+    "error": null,
+    "formal_entry": "lib/main.dart",
+    "targeted_tests_reused": true,
+    "targeted_checks_receipt": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-rc.11-20261029-15\\targeted-verification.json",
+    "targeted_checks_receipt_sha256": "d65171f2de4f3eb9f7cd0bb01953b6b6c84f49501aeb50bffa4c4e721894e3c0",
+    "mandatory_package_checks_enabled": true,
+    "gpu_worker_recompiled": false,
+    "prepared_worker_reused": true,
+    "prepared_worker_sha256": "0268c967622fde3578e667dbd7e9c22139895738ef74de1d0a3197bb6de6388b",
+    "worker_build_receipt": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-rc.3-20261026-07\\worker\\execution.json",
+    "free_d_before_bytes": 35511345152,
+    "free_d_after_bytes": 34300841984,
+    "build_log": "D:\\Projects\\Linewise-artifacts\\working\\linewise-v1.0.2-rc.11-20261029-15\\windows-build.log"
+  },
+  "installation": {
+    "status": "installed_verified_pending_startup",
+    "started_utc": "2026-10-29T11:16:37.6928986Z",
+    "source_commit": "659f5b841e3be943f82274da33ebffa4da6b1141",
+    "version": "1.0.2+15",
+    "numeric_version": "1.0.2.15",
+    "installed_path": "C:/Users/1/AppData/Local/Programs/linewise",
+    "manifest_sha256": "bb4a0ea93d0b2e5fb6d996af691b72c49a269a8cf0e9f395ebe396ae8f9c5c29",
+    "build_receipt_sha256": "60038dc71e17b96d238a2615df7c1673f9d8b956ccab11a8895d8a65bf2f53fa",
+    "setup_sha256": "fabff1b5e630de322b9e29fbc7bc9297ca712945dd12a5e403cc4ce91dea7f1e",
+    "zip_sha256": "a22d14d0d54691bbf783a0c25c3c14651d2b2df0bfdf8d998fc5bbce3eacb061",
+    "installer_exit": 0,
+    "before_first_launch": true,
+    "gui_started_by_script": false,
+    "startup_check_pending": true,
+    "course_reopen_check_performed": false,
+    "error": null,
+    "user_file_count": 8,
+    "user_files_preserved_byte_for_byte": true,
+    "installed_version": {
+      "string": "1.0.2+15",
+      "numeric": "1.0.2.15",
+      "product": "1.0.2+15"
+    },
+    "components": [
+      {
+        "name": "linewise_app.exe",
+        "bytes": 84480,
+        "sha256": "4b9f27284418f0f9f9f8a3e873da24fbfe281e2d105331ac6daf4da60d8acfd6",
+        "matches_candidate": true
+      },
+      {
+        "name": "linewise_ffi.dll",
+        "bytes": 20668928,
+        "sha256": "531f85703192920d8ee4a63113a77812da938f19c9f5e5a3eae74e2ab8be0f96",
+        "matches_candidate": true
+      },
+      {
+        "name": "linewise-whisper-worker.exe",
+        "bytes": 39360512,
+        "sha256": "0268c967622fde3578e667dbd7e9c22139895738ef74de1d0a3197bb6de6388b",
+        "matches_candidate": true
+      },
+      {
+        "name": "data/app.so",
+        "bytes": 8012680,
+        "sha256": "b84f5c08089c2ce6c131d10befc367959c71750b887215d8daa43cc861f63b4e",
+        "matches_candidate": true
+      }
+    ],
+    "ended_utc": "2026-10-29T11:17:32.9345583Z"
+  },
+  "actual_launch": {
+    "pid": 24824,
+    "path": "C:/Users/1/AppData/Local/Programs/linewise/linewise_app.exe",
+    "version": "1.0.2+15",
+    "workspace": "D:/Projects/Linewise-artifacts/working/0915-full-course-20261029-01/workspace",
+    "normal_main": true,
+    "started_utc": "2026-10-29T11:17:46.8595957Z"
+  },
+  "unchanged_course_verification": {
+    "checked_utc": "2026-10-29T11:19:32.889285+00:00",
+    "checks": {
+      "counts": true,
+      "materials": true,
+      "analysis": true,
+      "raw": true,
+      "stored_progress": true,
+      "jobs": true,
+      "sqlite_quick_check": true
+    },
+    "after": {
+      "counts": {
+        "processing_jobs": 2,
+        "materials": 2,
+        "sentence_analysis": 1377,
+        "raw_responses": 63,
+        "checkpoints": 189,
+        "dispatch_attempt_audit": 126,
+        "course_batch_publications": 10,
+        "native_stages": 22
+      },
+      "materials": "8c0b383d4050d23b6aca59947e7e2716d42ebe65e78eb7692d08cc98e9631d3a",
+      "analysis": "77c6d82608e08ad9652cba82285fef1e1763c63b6c21a5006f26d7b0fda614fe",
+      "raw": "13cc300dfbf49fe33507b3fcc4fec459f1562c3674cea5e47dcbab2188ae5fb3",
+      "stored_progress": "dc2fe1441d610e6bd00ba100f9a60d6986dcbb0e232b493d05b9dbcaea686021",
+      "jobs": [
+        [
+          "01a185fb-7bf9-7266-bde1-02ed8bda0956",
+          "completed"
+        ],
+        [
+          "01a18710-ebc5-7208-a23e-405db25441a8",
+          "completed"
+        ]
+      ]
+    },
+    "new_model_responses": 0
+  },
+  "gui": {
+    "old_task_0917_loaded": true,
+    "old_3_of_4_labels_removed": true,
+    "all_five_enhancement_rows_label_last_measured_work": true,
+    "next_batch_expectation_removed": true,
+    "old_provider_wait_hidden": true,
+    "publish_and_media_four_of_four_retained": true,
+    "course_not_restarted": true,
+    "normal_close_method": "Windows CloseMainWindow; old process exited within bounded normal wait, no force termination"
+  },
+  "evidence_root": "D:\\Projects\\Linewise-artifacts\\validation\\empty-tail-progress-20261029",
+  "screenshots": {
+    "0917_header": "auv/artifacts/01a18762-b075-7081-af35-28e5401a1a92/01a18762-b0be-7343-9bc4-70cd5b19c6af.webp",
+    "0917_all_enhancement_stages": "auv/artifacts/01a18763-43f7-74b6-8380-27b923a82949/01a18763-442f-7311-b5e6-d8ebe02cd3b7.webp",
+    "0917_saved_four_of_four": "auv/artifacts/01a18762-eadc-70f7-8652-89e8e7bfd9c8/01a18762-eb19-77c3-b884-e128ed84412c.webp"
+  },
+  "scope": "Windows only; no new course, ASR, text, review or CTC production requests. Existing Release not modified."
+}
