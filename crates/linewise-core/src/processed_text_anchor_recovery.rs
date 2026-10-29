@@ -12,6 +12,10 @@ struct Wire {
     source_binding: String,
     sentences: Vec<Value>,
     pending_tail: bool,
+    // Some providers repeat the requested language as metadata. It is never
+    // source ownership or permission to rewrite the immutable transcript.
+    #[serde(default)]
+    translation_target: Option<String>,
 }
 struct Anchor {
     end: usize,
@@ -179,6 +183,13 @@ pub fn decode_endpoint_text_response_local_recovery(
 ) -> Result<LocalReferencedRecovery, String> {
     let wire: Wire =
         serde_json::from_value(value).map_err(|_| "invalid V8 endpoint response schema")?;
+    if wire
+        .translation_target
+        .as_deref()
+        .is_some_and(|target| target != target_language)
+    {
+        return Err("V8 translation target metadata differs from request".into());
+    }
     if wire.schema_version != 2
         || binding.is_empty()
         || wire.source_binding != binding
@@ -397,6 +408,31 @@ mod tests {
     }
     fn run(p: &ReferencedTextPlan, v: Value, eof: bool) -> Result<LocalReferencedRecovery, String> {
         decode_endpoint_text_response_local_recovery(p, v, eof, "zh", "bound", "en")
+    }
+    #[test]
+    fn endpoint_v8_accepts_only_matching_optional_translation_target_metadata() {
+        let p = plan("Alpha. Beta.");
+        let mut value = wire(
+            json!([
+                {"processed_text":"Alpha.","translation":"甲"},
+                {"processed_text":"Beta.","translation":"乙"}
+            ]),
+            false,
+        );
+        value["translation_target"] = json!("zh");
+        let result = run(&p, value.clone(), true).unwrap();
+        assert_eq!(result.response.sentences.len(), 2);
+        assert!(result.fallback_ranges.is_empty());
+        value["translation_target"] = json!("fr");
+        assert!(run(&p, value.clone(), true).is_err());
+        value["translation_target"] = json!(3);
+        assert!(run(&p, value.clone(), true).is_err());
+        value["translation_target"] = json!("zh");
+        value["source_binding"] = json!("different");
+        assert!(run(&p, value.clone(), true).is_err());
+        value["source_binding"] = json!("bound");
+        value["unexpected"] = json!(true);
+        assert!(run(&p, value, true).is_err());
     }
     #[test]
     fn endpoint_v8_text_anchors_restore_duplicate_and_backward_commands_without_changing_v7() {

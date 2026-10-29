@@ -393,9 +393,11 @@ fn preserve_primary_for_review_gaps(
     let mut protected = primary
         .iter()
         .map(|row| {
-            fallback
-                .iter()
-                .any(|range| intersects(&row.span.canonical_span, range))
+            // A failed primary's raw-only fallback is not a validated semantic
+            // sentence. Do not let it swallow independently proved review
+            // sentences merely because one local review component was rejected.
+            !(row.coarse && row.failure.is_some() && row.script.is_none() && row.translation.is_none())
+                && fallback.iter().any(|range| intersects(&row.span.canonical_span, range))
         })
         .collect::<Vec<_>>();
     // If a review group crosses a retained primary sentence, retain every
@@ -470,6 +472,26 @@ struct ReferencedPrimaryChunk {
 #[cfg(test)]
 mod endpoint_review_recovery_tests {
     use super::*;
+    #[test]
+    fn failed_whole_primary_does_not_swallow_valid_review_sentences_around_a_local_gap() {
+        let plan=source::SourceTextPlan::from_fragments(&["Alpha. ".into(),"Beta. ".into(),"Gamma.".into()]);
+        let mut failed=source_row(&plan,0..19,0,Some("response schema rejected".into())).unwrap();
+        failed.coarse=true;
+        let mut rows=Vec::new();let mut raw_start=0;
+        for (index,range) in [0..6,7..12,13..19].into_iter().enumerate() {
+            let mut row=source_row(&plan,range,raw_start,None).unwrap();
+            raw_start=row.span.raw_span.end;
+            row.origin=FinalTextOrigin::Review;
+            if index!=1 {row.translation=Some(format!("review-{index}"));} else {row.coarse=true;}
+            rows.push(row);
+        }
+        let result=preserve_primary_for_review_gaps(&[failed],rows,std::slice::from_ref(&(7..12)));
+        assert_eq!(result.len(),3);
+        assert_eq!(result.iter().map(|r|r.span.raw_text.as_str()).collect::<String>(),plan.raw_text);
+        assert_eq!(result[0].translation.as_deref(),Some("review-0"));
+        assert!(result[1].translation.is_none());
+        assert_eq!(result[2].translation.as_deref(),Some("review-2"));
+    }
     #[test]
     fn review_crossing_bad_component_retains_whole_primary_sentences_without_duplicates() {
         let plan = source::SourceTextPlan::from_fragments(&[
