@@ -1,10 +1,11 @@
 //! Direct recording-file HTTP upload. This transport never paces audio in real
 //! time and never falls back to the historical streaming-file adapter.
-//! Successful response bytes are returned intact for save-before-decode.
+//! Speech responses retain exact wire bytes. Header-only no-speech completion
+//! retains the exact body and public terminal headers in a replayable receipt.
 use super::*;
-use base64::{engine::general_purpose::STANDARD, Engine};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use futures_util::{
-    future::{select, Either},
+    future::{Either, select},
     stream,
 };
 use linewise_media::process::ProcessControl;
@@ -135,6 +136,13 @@ pub(super) fn send_file_with_progress(
                 }
                 raw.extend_from_slice(&chunk);
             }
+            // A terminal no-speech result is a completed delivery, not a
+            // permanently failed request. Preserve its header evidence before
+            // the generic error classifier; the common queue advances time.
+            if (200..300).contains(&status) && headers.status_code.as_deref() == Some("20000003") {
+                return encode_silence_receipt(status, &headers, &raw)
+                    .map_err(|code| invalid(&code).into());
+            }
             if !(200..300).contains(&status)
                 || headers.reports_failure()
                 || headers.status_code.as_deref() != Some("20000000")
@@ -172,6 +180,106 @@ pub(super) fn send_file_with_progress(
     // There is no detached upload thread or background request after return.
     drop(runtime);
     result
+}
+
+const SILENCE_RECEIPT: &str = "doubao-file-no-speech-v1";
+
+#[derive(Serialize, Deserialize)]
+struct SilenceReceipt {
+    linewise_file_asr_receipt: String,
+    http_status: u16,
+    vendor_code: String,
+    message: Option<String>,
+    request_id: Option<String>,
+    // None means legacy audited headers; it never claims the old body survived.
+    body_base64: Option<String>,
+}
+
+fn encode_silence_receipt(
+    status: u16,
+    headers: &ErrorResponseHeaders,
+    raw: &[u8],
+) -> Result<Vec<u8>, String> {
+    serde_json::to_vec(&SilenceReceipt {
+        linewise_file_asr_receipt: SILENCE_RECEIPT.into(),
+        http_status: status,
+        vendor_code: headers.status_code.clone().unwrap_or_default(),
+        message: headers.message.clone(),
+        request_id: headers.request_id.clone(),
+        body_base64: Some(STANDARD.encode(raw)),
+    })
+    .map_err(|_| "asr.invalid_response".into())
+}
+
+/// Old clients persisted this precise terminal response as an error. Reuse
+/// the immutable public receipt without inventing a body or sending again.
+pub(super) fn recover_silence_receipt(
+    details: &linewise_core::processing_queue::ProviderFailureDetails,
+) -> Result<Option<Vec<u8>>, String> {
+    let Some(status) = details.http_status.filter(|s| (200..300).contains(s)) else {
+        return Ok(None);
+    };
+    if details.vendor_code.as_deref() != Some("20000003") {
+        return Ok(None);
+    }
+    serde_json::to_vec(&SilenceReceipt {
+        linewise_file_asr_receipt: SILENCE_RECEIPT.into(),
+        http_status: status,
+        vendor_code: "20000003".into(),
+        message: Some(details.message.clone()),
+        request_id: details.request_id.clone(),
+        body_base64: None,
+    }).map(Some).map_err(|_| "asr.invalid_response".into())
+}
+
+/// Transport evidence is necessary here: an absent result/body alone is never
+/// interpreted as silence. This decoder needs neither audio nor credentials.
+pub(super) fn decode_silence_receipt(
+    raw: &[u8],
+    requested: &str,
+) -> Result<Option<Subtitle>, String> {
+    let Ok(value) = serde_json::from_slice::<Value>(raw) else {
+        return Ok(None);
+    };
+    if value.get("linewise_file_asr_receipt").is_none() {
+        return Ok(None);
+    }
+    let receipt: SilenceReceipt =
+        serde_json::from_value(value).map_err(|_| "asr.invalid_response")?;
+    if receipt.linewise_file_asr_receipt != SILENCE_RECEIPT
+        || !(200..300).contains(&receipt.http_status)
+        || receipt.vendor_code != "20000003"
+    {
+        return Err("asr.invalid_response".into());
+    }
+    let body = receipt.body_base64.as_deref()
+        .map(|body| STANDARD.decode(body).map_err(|_| "asr.invalid_response"))
+        .transpose()?;
+    // The terminal header can accompany {} or an empty body. Do not manufacture
+    // text, but do not discard explicit speech in a contradictory JSON body.
+    if let Some(body) = body.as_deref().and_then(|body| serde_json::from_slice::<Value>(body).ok()) {
+        let result = match body.get("result") {
+            Some(Value::Array(items)) if items.len() == 1 => &items[0],
+            Some(result) => result,
+            None => &body,
+        };
+        if result
+            .get("text")
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.trim().is_empty())
+            || ["utterances", "words"].iter().any(|key| {
+                result
+                    .get(key)
+                    .is_some_and(|v| !v.is_null() && v.as_array().is_none_or(|a| !a.is_empty()))
+            })
+        {
+            return Err("asr.contradictory_no_speech_response".into());
+        }
+    }
+    Ok(Some(Subtitle {
+        cues: vec![],
+        lang: requested.to_owned(),
+    }))
 }
 
 fn notify(progress: &Option<UploadProgress>, sent: u64, total: u64) {

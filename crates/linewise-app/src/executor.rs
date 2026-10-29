@@ -55,6 +55,26 @@ pub async fn execute<T: DeserializeOwned>(
         cp
     };
     if cp.step.rank() < DispatchStep::ResponsePersisted.rank() {
+        // A provider may explicitly recognize a completed terminal outcome
+        // misclassified by an older adapter. Only exact audited evidence is
+        // eligible; preserve that audit, persist the receipt, and never resend.
+        let recovered = if !first_dispatch && cp.step == DispatchStep::Sent {
+            match audit.as_ref().and_then(|entries| entries.last()) {
+                Some(DispatchAuditEntry {
+                    task_id: recorded_task,
+                    request_hash,
+                    attempt,
+                    event: DispatchAuditEvent::PermanentRejected { details: Some(details), .. },
+                }) if recorded_task == task_id && request_hash == &cp.request_hash => {
+                    provider.recover_recorded_response(request, details)
+                        .map_err(AppError::ResponseFormat)?
+                        .map(|raw| (raw, *attempt))
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
         // Only a trusted local adapter may continue an existing, immutable
         // chunk plan. It owns prefix + actual-exit validation. This path neither
         // manufactures a new first-dispatch proof nor appends another Intent.
@@ -76,7 +96,9 @@ pub async fn execute<T: DeserializeOwned>(
         } else {
             None
         };
-        let (bytes, attempt, append_outcome) = if let Some(result) = continued {
+        let (bytes, attempt, append_outcome) = if let Some((raw, attempt)) = recovered {
+            (raw, attempt, false)
+        } else if let Some(result) = continued {
             // A chunk plan can only be created in the original attempt-1
             // admission. Old adapters use their unchanged retry rules below.
             let pending_intent = audit

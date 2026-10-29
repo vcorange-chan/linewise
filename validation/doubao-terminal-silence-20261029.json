@@ -1,0 +1,70 @@
+{
+  "status": "source_fix_and_targeted_checks_passed_not_packaged",
+  "date": "2026-10-29",
+  "observed_installed_version": "1.0.2+12",
+  "installed_components_match_published_package": true,
+  "fault": {
+    "http_status": 200,
+    "vendor_code": "20000003",
+    "message": "[Normal silence audio] no valid speech in audio",
+    "stopped_at_ms": 6600000,
+    "source_duration_ms": 7198267,
+    "reason": "Transport classified terminal silence as permanent rejection before shared empty-delivery logic"
+  },
+  "fix": [
+    "Adapter normalizes explicit terminal no-speech into a saved evidence receipt",
+    "Exact response body and public status are preserved for new responses",
+    "Old audited terminal headers recover without new Intent, network, or fabricated body",
+    "Cancellation wrapper forwards capability; default providers do not opt in"
+  ],
+  "checks": [
+    {
+      "passed": 11,
+      "log": "providers-recovery-tests.log"
+    },
+    {
+      "passed": 6,
+      "log": "app-recovery-final.log"
+    },
+    {
+      "passed": 1,
+      "log": "guarded-recovery.log"
+    }
+  ],
+  "checks_total_passed": 18,
+  "original_requests_sent": 0,
+  "user_database_modified": false,
+  "package_updated": false,
+  "logs": "D:/Projects/Linewise-artifacts/validation/doubao-silence-20261029",
+  "input_hashes": [
+    {
+      "path": "crates/linewise-providers/src/cloud_asr.rs",
+      "sha256": "71cde29890c8d8dbd43e58704304e773db1ff05a229713db136d1365abff092e"
+    },
+    {
+      "path": "crates/linewise-providers/src/cloud_asr/doubao_flash.rs",
+      "sha256": "61d0505ad846e47e4acd000bcb66d7280eeb65510aca20213ce823de9664bfd7"
+    },
+    {
+      "path": "crates/linewise-providers/src/transport.rs",
+      "sha256": "970e80d890fb0087af04292a898ce4542a7ff223969ef7ad12711ba2f4a5dd8d"
+    },
+    {
+      "path": "crates/linewise-providers/tests/support/doubao_flash_http.rs",
+      "sha256": "e7bd93628269b6553dccf7e314ba225396e4b44e2ef81deb8d8ba40e0f0e55a8"
+    },
+    {
+      "path": "crates/linewise-app/src/executor.rs",
+      "sha256": "77ca834186ebce705465f611960c67356576157df39d3e871fa27b29dc89fa92"
+    },
+    {
+      "path": "crates/linewise-app/src/cancellation.rs",
+      "sha256": "16043e9da1c2e40a6d7a32fc8f4dfb0afc8d66c22d2ea13c2e4e4bf74e5e6084"
+    },
+    {
+      "path": "crates/linewise-app/tests/cloud_silence_recovery.rs",
+      "sha256": "19cc7ede1515927b08d0e715c0c464b39354314ed6295dd61d751972bae81f10"
+    }
+  ],
+  "initial_test_fixture_failure": "Negative vendor cases initially used bigmodel for all vendors; corrected fixture to valid per-vendor model names, production configuration validation unchanged."
+}

@@ -4,8 +4,9 @@ use std::{
     net::{TcpListener, TcpStream},
     path::PathBuf,
     sync::{
+        Mutex,
         atomic::{AtomicUsize, Ordering},
-        mpsc, Mutex,
+        mpsc,
     },
     time::Instant,
 };
@@ -174,9 +175,11 @@ fn flash_upload_uses_one_unpaced_base64_body_and_returns_exact_raw_with_audio_pr
         values.last(),
         Some(&(audio.wave.len() as u64, audio.wave.len() as u64))
     );
-    assert!(values
-        .windows(2)
-        .all(|w| w[0].0 <= w[1].0 && w[0].1 == w[1].1));
+    assert!(
+        values
+            .windows(2)
+            .all(|w| w[0].0 <= w[1].0 && w[0].1 == w[1].1)
+    );
 }
 
 #[test]
@@ -194,7 +197,14 @@ fn flash_header_only_permissions_and_http200_business_failures_keep_vendor_diagn
             let (mut socket, _) = listener.accept().unwrap();
             let (_, length) = request_head(&mut socket);
             request_body(&mut socket, length);
-            respond(&mut socket,http,&format!("X-Api-Status-Code: {code}\r\nX-Api-Message: {message}\r\nX-Tt-Logid: controlled-logid\r\n"),b"{}");
+            respond(
+                &mut socket,
+                http,
+                &format!(
+                    "X-Api-Status-Code: {code}\r\nX-Api-Message: {message}\r\nX-Tt-Logid: controlled-logid\r\n"
+                ),
+                b"{}",
+            );
         });
         let failure = send_file(
             &config(endpoint),
@@ -419,5 +429,114 @@ fn flash_bare_languages_map_at_the_wire_boundary_without_relabeling_the_request(
         let value: Value = serde_json::from_slice(&[prefix, suffix].concat()).unwrap();
         assert_eq!(value["audio"]["language"], expected);
         assert_eq!(original, input);
+    }
+}
+
+#[test]
+fn flash_terminal_silence_saves_header_and_exact_body_and_decodes_without_audio() {
+    for body in [
+        b"".as_slice(),
+        b"{}",
+        br#"{"audio_info":{"duration":598267},"result":{"text":"","utterances":[]}}"#,
+    ] {
+        let audio = LocalAudio::new(3200);
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = format!("http://{}/flash", listener.local_addr().unwrap());
+        let wire = body.to_vec();
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            let (_, length) = request_head(&mut socket);
+            request_body(&mut socket, length);
+            respond(
+                &mut socket,
+                200,
+                "X-Api-Status-Code: 20000003\r\nX-Api-Message: [Normal silence audio] no valid speech in audio\r\nX-Tt-Logid: silence-logid\r\n",
+                &wire,
+            );
+            listener.set_nonblocking(true).unwrap();
+            assert!(
+                listener.accept().is_err(),
+                "normal silence must not trigger retries"
+            );
+        });
+        let raw = send_file(
+            &config(endpoint),
+            Secret::new("synthetic-key".into()).unwrap(),
+            &audio.input,
+            "last-chunk",
+            &ProcessControl::default(),
+        )
+        .unwrap();
+        server.join().unwrap();
+        let receipt: SilenceReceipt = serde_json::from_slice(&raw).unwrap();
+        assert_eq!(receipt.vendor_code, "20000003");
+        assert_eq!(receipt.request_id.as_deref(), Some("silence-logid"));
+        assert_eq!(STANDARD.decode(receipt.body_base64.unwrap()).unwrap(), body);
+        drop(audio);
+        let first = decode_silence_receipt(&raw, "en-US").unwrap().unwrap();
+        assert!(first.cues.is_empty());
+        assert_eq!(first.lang, "en-US");
+        assert_eq!(
+            decode_silence_receipt(&raw, "en-US").unwrap().unwrap(),
+            first
+        );
+    }
+}
+
+#[test]
+fn silence_receipt_does_not_hide_http_errors_other_codes_or_spoken_text() {
+    let headers = ErrorResponseHeaders {
+        status_code: Some("20000003".into()),
+        ..Default::default()
+    };
+    for (status, code, body) in [
+        (500, "20000003", b"{}".as_slice()),
+        (200, "45000002", b"{}"),
+        (200, "20000001", b"{}"),
+        (
+            200,
+            "20000003",
+            br#"{"result":{"text":"Preserve spoken text."}}"#,
+        ),
+        (
+            200,
+            "20000003",
+            br#"{"result":{"utterances":[{"text":"Speech"}]}}"#,
+        ),
+    ] {
+        let mut header = ErrorResponseHeaders {
+            status_code: Some(code.into()),
+            ..Default::default()
+        };
+        header.request_id = Some("same-recorded-request".into());
+        let raw = encode_silence_receipt(status, &header, body).unwrap();
+        assert!(decode_silence_receipt(&raw, "en").is_err());
+    }
+    assert!(decode_silence_receipt(b"{}", "en").unwrap().is_none());
+    assert!(
+        decode_silence_receipt(&encode_silence_receipt(200, &headers, b"{}").unwrap(), "en")
+            .unwrap()
+            .unwrap()
+            .cues
+            .is_empty()
+    );
+}
+
+
+#[test]
+fn old_recorded_silence_is_recoverable_without_fabricating_a_response_body() {
+    let mut details = linewise_core::processing_queue::ProviderFailureDetails {
+        http_status: Some(200), vendor_code: Some("20000003".into()),
+        message: "[Normal silence audio] no valid speech in audio".into(),
+        request_id: Some("recorded-silence-logid".into()), ws_message_type: None,
+    };
+    let raw = recover_silence_receipt(&details).unwrap().unwrap();
+    let receipt: SilenceReceipt = serde_json::from_slice(&raw).unwrap();
+    assert!(receipt.body_base64.is_none());
+    assert_eq!(receipt.request_id.as_deref(), Some("recorded-silence-logid"));
+    assert!(decode_silence_receipt(&raw, "en").unwrap().unwrap().cues.is_empty());
+    for (http, code) in [(200,"45000002"),(500,"20000003"),(200,"20000001")] {
+        details.http_status=Some(http);details.vendor_code=Some(code.into());
+        assert!(recover_silence_receipt(&details).unwrap().is_none());
     }
 }

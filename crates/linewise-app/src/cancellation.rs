@@ -58,6 +58,13 @@ pub(crate) fn guard_provider_with_progress(
 }
 #[async_trait::async_trait]
 impl RawProvider for CancellationGuardProvider {
+    fn recover_recorded_response(
+        &self,
+        request: &[u8],
+        details: &linewise_core::processing_queue::ProviderFailureDetails,
+    ) -> Result<Option<Vec<u8>>, String> {
+        self.provider.recover_recorded_response(request, details)
+    }
     fn supports_source_text_batch(&self, include_translation: bool) -> bool {
         self.provider
             .supports_source_text_batch(include_translation)
@@ -655,5 +662,29 @@ mod context_regression {
         assert_eq!(transport.fresh.load(Ordering::SeqCst), 1);
         assert_eq!(transport.resumed.load(Ordering::SeqCst), 1);
         assert_eq!(sink.0.load(Ordering::SeqCst), 2);
+    }
+}
+
+
+#[cfg(test)]
+mod recorded_silence_tests {
+    use super::*;
+    #[test]
+    fn guarded_provider_keeps_the_recorded_response_recovery_capability() {
+        use linewise_providers::{cloud_asr::{cloud_asr_provider,CloudAsrConfig,CloudAsrKind},config::MemorySecrets};
+        let provider=cloud_asr_provider(CloudAsrConfig {provider:CloudAsrKind::DoubaoFileFlash,
+            endpoint:"https://example.invalid/flash".into(),model:"bigmodel".into(),
+            credential_ref:"absent".into(),timeout_ms:100},Arc::new(MemorySecrets::default())).unwrap();
+        let guarded=guard_provider(provider,CancellationToken::default());
+        let details=linewise_core::processing_queue::ProviderFailureDetails {
+            http_status:Some(200),ws_message_type:None,vendor_code:Some("20000003".into()),
+            message:"no valid speech".into(),request_id:Some("saved-id".into()),
+        };
+        let request=serde_json::to_vec(&serde_json::json!({"operation":"transcribe_audio",
+            "audio_path":"absent.wav","source_hash":"a".repeat(64),"language":"en"})).unwrap();
+        let raw=guarded.recover_recorded_response(&request,&details).unwrap().unwrap();
+        let normalized=guarded.decode_response_for(&request,&raw).unwrap();
+        let subtitle:linewise_core::Subtitle=serde_json::from_slice(&normalized).unwrap();
+        assert!(subtitle.cues.is_empty());
     }
 }

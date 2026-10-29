@@ -45,6 +45,16 @@ pub enum DispatchCapability {
 pub trait RawProvider: Send + Sync {
     /// 稳定非机密模型/协议标识，绑定恢复身份；禁止含 Key。
     fn identity(&self) -> &str;
+    /// Pure opt-in recovery from a terminal response's saved public metadata.
+    /// No IO, resend, inferred success, or unknown-outcome recovery is allowed.
+    /// The executor binds this evidence to the original task/request/attempt.
+    fn recover_recorded_response(
+        &self,
+        _request: &[u8],
+        _details: &linewise_core::processing_queue::ProviderFailureDetails,
+    ) -> Result<Option<Vec<u8>>, String> {
+        Ok(None)
+    }
     /// Version of the immutable logical cue-grouping recipe. Existing adapters
     /// keep v1; a new version changes request bytes, never old sent evidence.
     /// True only inside a newly persisted explicit recovery attempt whose

@@ -2,19 +2,19 @@
 //! decoding is a separate, replayable operation after the executor stores them.
 //! No redirects, transport retries, model probes, or automatic provider fallback.
 use crate::{
-    config::{invalid, Secret, SecretResolver},
+    NotSentCause, ProviderError,
+    config::{Secret, SecretResolver, invalid},
     http::validate_endpoint,
     transport::{ProviderFailure, RawProvider},
-    NotSentCause, ProviderError,
 };
 use async_trait::async_trait;
 use linewise_core::{
     cachekey::content_hash,
     subtitle::{Subtitle, SubtitleCue},
-    timing::{word_evidence_within_cue, WordSpan},
+    timing::{WordSpan, word_evidence_within_cue},
 };
 use reqwest::{
-    blocking::{multipart, Client},
+    blocking::{Client, multipart},
     redirect::Policy,
 };
 use serde::{Deserialize, Serialize};
@@ -28,7 +28,7 @@ use std::{
     time::Duration,
 };
 mod bounded_timing;
-pub use bounded_timing::{retain_zero_width_cues_within_duration, BoundedAsrProjection};
+pub use bounded_timing::{BoundedAsrProjection, retain_zero_width_cues_within_duration};
 mod doubao;
 mod doubao_flash;
 
@@ -522,6 +522,17 @@ fn audio_request(bytes: &[u8]) -> Result<AudioRequest, String> {
 
 #[async_trait]
 impl RawProvider for CloudAsrProvider {
+    fn recover_recorded_response(
+        &self,
+        request: &[u8],
+        details: &linewise_core::processing_queue::ProviderFailureDetails,
+    ) -> Result<Option<Vec<u8>>, String> {
+        audio_request(request)?;
+        match self.config.provider {
+            CloudAsrKind::DoubaoFileFlash => doubao_flash::recover_silence_receipt(details),
+            _ => Ok(None),
+        }
+    }
     fn course_batch_policy(&self) -> Option<linewise_core::course_batches::CourseBatchPolicy> {
         // The shared queue consumes this trusted adapter capability; it never
         // branches on vendor names. Legacy websocket file mode is unchanged.
@@ -656,7 +667,12 @@ impl RawProvider for CloudAsrProvider {
             CloudAsrKind::OpenAiWhisper => decode_openai(raw, &input.language, self.partial_words)?,
             CloudAsrKind::ElevenLabs => decode_eleven(raw, &input.language, self.partial_words)?,
             CloudAsrKind::DoubaoFileFlash => {
-                doubao::decode_recording_json(raw, &input.language, self.partial_words)?
+                match doubao_flash::decode_silence_receipt(raw, &input.language)? {
+                    Some(silence) => silence,
+                    None => {
+                        doubao::decode_recording_json(raw, &input.language, self.partial_words)?
+                    }
+                }
             }
             CloudAsrKind::DoubaoStreamingFile => {
                 let secret = self.secrets.resolve(&self.config.credential_ref).ok();
